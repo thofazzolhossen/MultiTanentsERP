@@ -1,0 +1,41 @@
+@model CreateTenantUserRequest
+@{
+    ViewData["Title"] = "New user";
+    ViewData["Subtitle"] = "Create a tenant user and choose their baseline role.";
+}
+
+<div class="card">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="form-grid">
+            <label class="field">
+                <span>Display name</span>
+                <input asp-for="DisplayName" required />
+                <span asp-validation-for="DisplayName" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="Email" type="email" required />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Initial password</span>
+                <input asp-for="Password" type="password" minlength="8" required />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </label>
+        </div>
+
+        <label class="checkline">
+            <input asp-for="IsTenantAdmin" />
+            <span>Grant Tenant Admin (full access to every host-enabled page)</span>
+        </label>
+        <p class="hint">Leave unchecked for a standard user, then grant individual CRUD permissions from the Permissions matrix.</p>
+
+        <div class="divider"></div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Create user</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

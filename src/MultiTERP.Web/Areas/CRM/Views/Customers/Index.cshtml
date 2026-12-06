@@ -1,0 +1,80 @@
+@model IReadOnlyList<CustomerDto>
+@{
+    ViewData["Title"] = "Customers";
+    ViewData["Subtitle"] = "CRM accounts visible to your tenant.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Customer accounts</h2>
+            <p>@Model.Count record(s) in this tenant.</p>
+        </div>
+        @if (canCreate)
+        {
+            <a class="btn btn-primary" asp-action="Create">New customer</a>
+        }
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">🤝</div>
+            <h2>No customers</h2>
+            <p>Create the first customer account.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Industry</th>
+                    <th>E-mail</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var customer in Model)
+                {
+                    <tr>
+                        <td><strong>@customer.Name</strong></td>
+                        <td>@customer.Industry</td>
+                        <td>@customer.Email</td>
+                        <td>@customer.Phone</td>
+                        <td>
+                            <span class="badge @(customer.IsActive ? "badge-success" : "badge-muted")">
+                                @(customer.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="nowrap">@customer.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div class="actions">
+                                @if (canUpdate)
+                                {
+                                    <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@customer.Id">Edit</a>
+                                }
+                                @if (canDelete)
+                                {
+                                    <form method="post" asp-action="Delete" asp-route-id="@customer.Id"
+                                          data-confirm="Delete @customer.Name?">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

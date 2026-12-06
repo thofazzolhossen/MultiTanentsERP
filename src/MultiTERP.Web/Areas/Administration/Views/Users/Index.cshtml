@@ -1,0 +1,68 @@
+@model IReadOnlyList<UserDto>
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Subtitle"] = "Tenant users. Permissions are granted per user in the CRUD matrix.";
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Tenant users</h2>
+            <p>Tenant administrators can create users and decide C/R/U/D for every page enabled by the host.</p>
+        </div>
+        <a class="btn btn-primary" asp-action="Create">New user</a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>User</th>
+                <th>Roles</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var user in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@user.DisplayName</strong><br />
+                        <span class="muted">@user.Email</span>
+                    </td>
+                    <td>
+                        @foreach (var role in user.Roles)
+                        {
+                            <span class="badge badge-muted">@role</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @(user.IsActive ? "badge-success" : "badge-danger")">
+                            @(user.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td class="nowrap">@user.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <div class="actions">
+                            <a class="btn btn-sm btn-outline" asp-controller="Permissions" asp-action="Edit"
+                               asp-route-userId="@user.Id">Permissions</a>
+                            <form method="post" asp-action="SetActive" asp-route-id="@user.Id">
+                                <input type="hidden" name="active" value="@(user.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline" : "btn-outline")">
+                                    @(user.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                            <form method="post" asp-action="Delete" asp-route-id="@user.Id"
+                                  data-confirm="Delete @user.Email? This soft-deletes the user.">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

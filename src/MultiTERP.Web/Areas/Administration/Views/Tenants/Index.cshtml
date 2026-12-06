@@ -1,0 +1,90 @@
+@model IReadOnlyList<TenantDto>
+@{
+    ViewData["Title"] = "Tenants";
+    ViewData["Subtitle"] = "Provision workspaces, choose module access, and suspend tenants.";
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Tenant directory</h2>
+            <p>Each tenant is an isolated workspace. Tenant users never see another tenant's rows.</p>
+        </div>
+        <a class="btn btn-primary" asp-action="Create">New tenant</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">🏢</div>
+            <h2>No tenants yet</h2>
+            <p>Create the first tenant to begin.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Tenant</th>
+                    <th>Code</th>
+                    <th>Plan</th>
+                    <th>Users</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var tenant in Model)
+                {
+                    <tr>
+                        <td><strong>@tenant.Name</strong></td>
+                        <td><span class="mono">@tenant.Slug</span></td>
+                        <td>@tenant.Plan</td>
+                        <td>@tenant.UserCount</td>
+                        <td>
+                            <span class="badge @(tenant.IsActive ? "badge-success" : "badge-danger")">
+                                @(tenant.IsActive ? "Active" : "Suspended")
+                            </span>
+                        </td>
+                        <td class="nowrap">@tenant.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div class="actions">
+                                <a class="btn btn-sm btn-outline" asp-action="Access" asp-route-id="@tenant.Id">Modules &amp; pages</a>
+                                <form method="post" asp-action="SetActive" asp-route-id="@tenant.Id">
+                                    <input type="hidden" name="active" value="@(tenant.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn btn-sm @(tenant.IsActive ? "btn-danger" : "btn-outline")">
+                                        @(tenant.IsActive ? "Suspend" : "Activate")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Apply a module to all tenants</h2>
+            <p>Bulk host action. The tenant-level page matrix still controls individual pages.</p>
+        </div>
+    </div>
+    <form method="post" asp-action="ApplyModule" class="inline-form">
+        <select name="moduleKey" required>
+            @foreach (var module in ModuleCatalog.TenantModules)
+            {
+                <option value="@module.Key">@module.Name</option>
+            }
+        </select>
+        <button type="submit" name="enabled" value="true" class="btn btn-outline">Enable for all</button>
+        <button type="submit" name="enabled" value="false" class="btn btn-danger">Disable for all</button>
+    </form>
+    <p class="hint">Disabling a module hides its pages immediately. Tenant CRUD grants are kept but become inactive until the module is enabled again.</p>
+</div>

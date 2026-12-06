@@ -1,0 +1,50 @@
+@model OpportunityRequest
+@using MultiTERP.Domain.CRM.Enums
+@{
+    ViewData["Title"] = "New opportunity";
+    var customers = ViewBag.Customers as IReadOnlyList<CustomerDto> ?? Array.Empty<CustomerDto>();
+}
+
+<div class="card">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Customer</span>
+                <select asp-for="CustomerId" required>
+                    <option value="">— select customer —</option>
+                    @foreach (var customer in customers)
+                    {
+                        <option value="@customer.Id" selected="@(Model.CustomerId == customer.Id)">@customer.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="CustomerId" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Name</span>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Amount</span>
+                <input asp-for="Amount" type="number" step="0.01" min="0" />
+            </label>
+            <label class="field">
+                <span>Stage</span>
+                <select asp-for="Stage" asp-items="Html.GetEnumSelectList<OpportunityStage>()"></select>
+            </label>
+            <label class="field">
+                <span>Expected close</span>
+                <input asp-for="ExpectedCloseDate" type="date" asp-format="{0:yyyy-MM-dd}" />
+            </label>
+            <label class="field full">
+                <span>Notes</span>
+                <textarea asp-for="Notes"></textarea>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Create opportunity</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

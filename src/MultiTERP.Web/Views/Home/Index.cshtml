@@ -1,0 +1,116 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = Model.Access.IsHost
+        ? "Platform overview and tenant provisioning."
+        : $"{Model.TenantName ?? "Tenant"} workspace";
+
+    var tenantModules = ModuleCatalog.TenantModules
+        .Where(m => Model.Access.IsModuleEnabled(m.Key))
+        .ToList();
+}
+
+@if (Model.Access.IsHost)
+{
+    <div class="grid grid-3">
+        <div class="card stat">
+            <span class="stat-label">Tenants</span>
+            <span class="stat-value">@Model.TenantCount</span>
+            <span class="stat-foot">@Model.ActiveTenantCount active</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label">Modules in catalog</span>
+            <span class="stat-value">@ModuleCatalog.TenantModules.Count</span>
+            <span class="stat-foot">Host controls tenant access</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label">Console</span>
+            <span class="stat-value">Host</span>
+            <span class="stat-foot">Tenant data is isolated from this view</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <div>
+                <h2>Host responsibilities</h2>
+                <p>Enable modules and pages per tenant, then let each tenant administrator grant CRUD access to their users.</p>
+            </div>
+            <a class="btn btn-primary" asp-controller="Tenants" asp-action="Index" asp-area="Administration">Manage tenants</a>
+        </div>
+        <div class="flow">
+            <div class="flow-step">
+                <span class="flow-number">1</span>
+                <div>
+                    <strong>Create the tenant</strong>
+                    <p>Provision a workspace, tenant code and first tenant administrator.</p>
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="flow-number">2</span>
+                <div>
+                    <strong>Grant modules &amp; pages</strong>
+                    <p>Choose exactly which module pages the tenant receives, or apply a module to all tenants.</p>
+                </div>
+            </div>
+            <div class="flow-step">
+                <span class="flow-number">3</span>
+                <div>
+                    <strong>Tenant admin assigns CRUD</strong>
+                    <p>The tenant administrator opens Users → Permissions and ticks C/R/U/D per page.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="grid grid-2">
+        <div class="card stat">
+            <span class="stat-label">Enabled modules</span>
+            <span class="stat-value">@tenantModules.Count</span>
+            <span class="stat-foot">Granted by the host</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label">Accessible pages</span>
+            <span class="stat-value">@Model.Access.Pages.Count(p => p.Value != CrudAction.None)</span>
+            <span class="stat-foot">After host + tenant grants</span>
+        </div>
+    </div>
+
+    @if (tenantModules.Count == 0)
+    {
+        <div class="card empty-state">
+            <div class="empty-icon">🧩</div>
+            <h2>No modules enabled</h2>
+            <p>The host has not enabled any modules for this tenant yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="module-grid">
+            @foreach (var module in tenantModules)
+            {
+                <div class="card module-card">
+                    <div class="module-head">
+                        <span class="module-icon">@module.Icon</span>
+                        <div>
+                            <h2>@module.Name</h2>
+                            <p>@module.Description</p>
+                        </div>
+                    </div>
+                    <div class="module-pages">
+                        @foreach (var pageDef in module.Pages)
+                        {
+                            var flags = Model.Access.PermissionFor(pageDef.Key);
+                            <div class="page-row">
+                                <span>@pageDef.Name</span>
+                                <span class="crud @(flags == CrudAction.None ? "crud-none" : "")">@flags.ToShortString()</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

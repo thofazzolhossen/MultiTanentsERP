@@ -1,0 +1,68 @@
+@model LoginViewModel
+@{
+    Layout = null;
+    var error = TempData["Error"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign in - MultiTERP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="brand-mark">M</span>
+            <div>
+                <h1>MultiTERP</h1>
+                <p>Multi-tenant modular ERP</p>
+            </div>
+        </div>
+
+        <p class="muted">Sign in as a host administrator (leave tenant code empty) or as a tenant user.</p>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-error">@error</div>
+        }
+
+        <form method="post" asp-controller="Account" asp-action="Login">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="Email" type="email" autocomplete="username" placeholder="you@company.com" required />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </label>
+
+            <label class="field">
+                <span>Password</span>
+                <input asp-for="Password" type="password" autocomplete="current-password" required />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </label>
+
+            <label class="field">
+                <span>Tenant code <em>(leave blank for host)</em></span>
+                <input asp-for="TenantSlug" placeholder="acme" autocomplete="organization" />
+            </label>
+
+            <label class="checkline">
+                <input asp-for="RememberMe" />
+                <span>Keep me signed in</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+
+        <div class="auth-hints">
+            <strong>Demo accounts</strong>
+            <span>Host: host@multiterp.local / Host@12345</span>
+            <span>Acme admin: admin@acme.local / Tenant@12345 (code: acme)</span>
+            <span>Acme user: user@acme.local / User@12345 (code: acme)</span>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+@model TenantAccessDto
+@{
+    ViewData["Title"] = $"Access · {Model.TenantName}";
+    ViewData["Subtitle"] = "Host grants: choose the modules and pages this tenant receives.";
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>@Model.TenantName</h2>
+            <p>Tenant code: <span class="mono">@Model.TenantSlug</span> · @(Model.IsActive ? "Active" : "Suspended")</p>
+        </div>
+        <a class="btn btn-outline" asp-action="Index">Back to tenants</a>
+    </div>
+
+    <form method="post" asp-action="Access">
+        <input type="hidden" name="TenantId" value="@Model.TenantId" />
+
+        <div class="matrix">
+            @foreach (var module in Model.Modules)
+            {
+                <div class="matrix-module" data-module>
+                    <div class="matrix-module-head">
+                        <div>
+                            <strong>@module.Icon @module.Name</strong>
+                            <p>@module.Description</p>
+                        </div>
+                        <label class="checkline" style="margin:0">
+                            <input type="checkbox" name="EnabledModules" value="@module.ModuleKey"
+                                   data-module-toggle
+                                   checked="@module.IsEnabled" />
+                            <span>Module enabled</span>
+                        </label>
+                    </div>
+                    <div class="matrix-pages">
+                        @foreach (var pageDef in module.Pages)
+                        {
+                            <div class="matrix-page">
+                                <div class="matrix-page-meta">
+                                    <strong>@pageDef.Name</strong>
+                                    <small class="mono">@pageDef.PageKey</small>
+                                </div>
+                                <label class="checkline" style="margin:0">
+                                    <input type="checkbox" name="EnabledPages" value="@pageDef.PageKey"
+                                           data-page-checkbox
+                                           checked="@pageDef.IsEnabled"
+                                           disabled="@(!module.IsEnabled)" />
+                                    <span>Page enabled</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="actions" style="margin-top:22px">
+            <button type="submit" class="btn btn-primary">Save access</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

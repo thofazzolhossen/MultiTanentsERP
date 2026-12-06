@@ -1,0 +1,79 @@
+@model PermissionEditViewModel
+@{
+    ViewData["Title"] = "Permissions";
+    ViewData["Subtitle"] = $"CRUD matrix for {Model.DisplayName}";
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>@Model.DisplayName</h2>
+            <p>@Model.Email</p>
+            @if (Model.IsTenantAdmin)
+            {
+                <p class="badge badge-host" style="margin-top:8px">Tenant Admin · full access to all enabled pages</p>
+            }
+        </div>
+        <a class="btn btn-outline" asp-controller="Users" asp-action="Index">Back to users</a>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">🧩</div>
+            <h2>No pages available</h2>
+            <p>The host has not enabled any tenant pages yet.</p>
+        </div>
+    }
+    else
+    {
+        <form method="post" asp-action="Edit">
+            <input type="hidden" name="UserId" value="@Model.UserId" />
+            <input type="hidden" asp-for="DisplayName" />
+            <input type="hidden" asp-for="Email" />
+            <div class="table-wrap">
+                <table class="table perm-table">
+                    <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th>Page</th>
+                        <th>C</th>
+                        <th>R</th>
+                        <th>U</th>
+                        <th>D</th>
+                        <th>Inherited</th>
+                        <th>Effective</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var row = Model.Rows[i];
+                        <tr>
+                            <td>@row.ModuleName</td>
+                            <td>
+                                <strong>@row.PageName</strong><br />
+                                <span class="mono muted">@row.PageKey</span>
+                                <input type="hidden" name="Rows[@i].PageKey" value="@row.PageKey" />
+                            </td>
+                            <td><input type="checkbox" name="Rows[@i].CanCreate" value="true" checked="@row.CanCreate" /></td>
+                            <td><input type="checkbox" name="Rows[@i].CanRead" value="true" checked="@row.CanRead" /></td>
+                            <td><input type="checkbox" name="Rows[@i].CanUpdate" value="true" checked="@row.CanUpdate" /></td>
+                            <td><input type="checkbox" name="Rows[@i].CanDelete" value="true" checked="@row.CanDelete" /></td>
+                            <td class="mono muted">@(row.InheritedCreate ? "C" : "-")@(row.InheritedRead ? "R" : "-")@(row.InheritedUpdate ? "U" : "-")@(row.InheritedDelete ? "D" : "-")</td>
+                            <td class="mono"><strong>@(row.EffectiveCreate ? "C" : "-")@(row.EffectiveRead ? "R" : "-")@(row.EffectiveUpdate ? "U" : "-")@(row.EffectiveDelete ? "D" : "-")</strong></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="hint">Effective = host-enabled page ∩ (direct user grant ∪ role grant). Tenant Admins always receive full access to enabled pages.</p>
+
+            <div class="actions" style="margin-top:18px">
+                <button type="submit" class="btn btn-primary">Save permissions</button>
+                <a class="btn btn-outline" asp-controller="Users" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    }
+</div>

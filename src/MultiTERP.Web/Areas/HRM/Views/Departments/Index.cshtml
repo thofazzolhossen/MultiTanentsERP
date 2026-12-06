@@ -1,0 +1,72 @@
+@model IReadOnlyList<DepartmentDto>
+@{
+    ViewData["Title"] = "Departments";
+    ViewData["Subtitle"] = "Organisation units for your tenant.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Departments</h2>
+            <p>@Model.Count department(s).</p>
+        </div>
+        @if (canCreate)
+        {
+            <a class="btn btn-primary" asp-action="Create">New department</a>
+        }
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">🏷️</div>
+            <h2>No departments</h2>
+            <p>Create the first organisation unit.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Employees</th>
+                    <th>Description</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var department in Model)
+                {
+                    <tr>
+                        <td><strong>@department.Name</strong></td>
+                        <td class="mono">@department.Code</td>
+                        <td>@department.EmployeeCount</td>
+                        <td class="muted">@department.Description</td>
+                        <td>
+                            <div class="actions">
+                                @if (canUpdate)
+                                {
+                                    <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@department.Id">Edit</a>
+                                }
+                                @if (canDelete)
+                                {
+                                    <form method="post" asp-action="Delete" asp-route-id="@department.Id"
+                                          data-confirm="Delete @department.Name?">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

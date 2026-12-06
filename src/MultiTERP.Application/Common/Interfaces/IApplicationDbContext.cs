@@ -1,0 +1,33 @@
+using Microsoft.EntityFrameworkCore;
+using MultiTERP.Domain.Administration.Entities;
+using MultiTERP.Domain.CRM.Entities;
+using MultiTERP.Domain.HRM.Entities;
+
+namespace MultiTERP.Application.Common.Interfaces;
+
+/// <summary>
+/// Persistence abstraction used by the application layer. Implemented by the
+/// Infrastructure <c>ApplicationDbContext</c>.
+/// </summary>
+public interface IApplicationDbContext
+{
+    DbSet<Tenant> Tenants { get; }
+    DbSet<AppUser> Users { get; }
+    DbSet<AppRole> Roles { get; }
+    DbSet<UserRole> UserRoles { get; }
+    DbSet<RolePermission> RolePermissions { get; }
+    DbSet<UserPermission> UserPermissions { get; }
+    DbSet<TenantModule> TenantModules { get; }
+    DbSet<TenantPage> TenantPages { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+
+    DbSet<Customer> Customers { get; }
+    DbSet<Contact> Contacts { get; }
+    DbSet<Lead> Leads { get; }
+    DbSet<Opportunity> Opportunities { get; }
+
+    DbSet<Department> Departments { get; }
+    DbSet<Employee> Employees { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

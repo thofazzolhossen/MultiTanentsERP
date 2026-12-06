@@ -1,0 +1,73 @@
+@model IReadOnlyList<EmployeeDto>
+@{
+    ViewData["Title"] = "Employees";
+    ViewData["Subtitle"] = "Employee directory for your tenant.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<div class="card">
+    <div class="card-head">
+        <div>
+            <h2>Directory</h2>
+            <p>@Model.Count employee(s).</p>
+        </div>
+        @if (canCreate)
+        {
+            <a class="btn btn-primary" asp-action="Create">New employee</a>
+        }
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <h2>No employees</h2>
+            <p>Add the first employee record.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>No.</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var employee in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@employee.FirstName @employee.LastName</strong><br />
+                            <span class="muted">@employee.Email</span>
+                        </td>
+                        <td class="mono">@employee.EmployeeNo</td>
+                        <td>@employee.DepartmentName</td>
+                        <td>@employee.Designation</td>
+                        <td class="nowrap">@employee.JoinedOn.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <span class="badge @(employee.IsActive ? "badge-success" : "badge-muted")">
+                                @(employee.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            @if (canUpdate)
+                            {
+                                <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@employee.Id">Edit</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

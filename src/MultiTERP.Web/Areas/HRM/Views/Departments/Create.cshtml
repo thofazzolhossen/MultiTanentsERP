@@ -1,0 +1,30 @@
+@model DepartmentRequest
+@{
+    ViewData["Title"] = "New department";
+}
+
+<div class="card">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Name</span>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Code</span>
+                <input asp-for="Code" required />
+                <span asp-validation-for="Code" class="field-error"></span>
+            </label>
+            <label class="field full">
+                <span>Description</span>
+                <textarea asp-for="Description"></textarea>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Create department</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

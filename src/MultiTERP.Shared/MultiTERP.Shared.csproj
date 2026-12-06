@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>MultiTERP.Shared</RootNamespace>
+  </PropertyGroup>
+</Project>

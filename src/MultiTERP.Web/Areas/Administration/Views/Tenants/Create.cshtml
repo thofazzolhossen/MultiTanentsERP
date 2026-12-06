@@ -1,0 +1,77 @@
+@model CreateTenantRequest
+@{
+    ViewData["Title"] = "New tenant";
+    ViewData["Subtitle"] = "Create the workspace, first tenant administrator, and module grants.";
+    var modules = ViewBag.Modules as IReadOnlyList<ModuleDefinition> ?? ModuleCatalog.TenantModules;
+}
+
+<div class="card">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <h2>Tenant</h2>
+        <div class="form-grid">
+            <label class="field">
+                <span>Name</span>
+                <input asp-for="Name" placeholder="Acme Corporation" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Tenant code (used at sign-in)</span>
+                <input asp-for="Slug" placeholder="acme" required />
+                <span asp-validation-for="Slug" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Plan</span>
+                <input asp-for="Plan" placeholder="Standard" />
+            </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>First tenant administrator</h2>
+        <p class="hint">This user gets the Tenant Admin role and can immediately manage users and CRUD permissions.</p>
+        <div class="form-grid">
+            <label class="field">
+                <span>Display name</span>
+                <input asp-for="AdminDisplayName" required />
+                <span asp-validation-for="AdminDisplayName" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="AdminEmail" type="email" required />
+                <span asp-validation-for="AdminEmail" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Initial password</span>
+                <input asp-for="AdminPassword" type="password" minlength="8" required />
+                <span asp-validation-for="AdminPassword" class="field-error"></span>
+            </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>Host module grants</h2>
+        <p class="hint">Only selected modules and their pages will be available to this tenant.</p>
+        <div class="matrix">
+            @foreach (var module in modules)
+            {
+                <div class="matrix-module">
+                    <label class="matrix-module-head">
+                        <span>
+                            <strong>@module.Icon @module.Name</strong>
+                            <p>@module.Description</p>
+                        </span>
+                        <input type="checkbox" name="EnabledModules" value="@module.Key"
+                               checked="@(Model.EnabledModules.Contains(module.Key))" />
+                    </label>
+                </div>
+            }
+        </div>
+
+        <div class="actions" style="margin-top:22px">
+            <button type="submit" class="btn btn-primary">Create tenant</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

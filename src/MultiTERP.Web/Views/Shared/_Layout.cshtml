@@ -1,0 +1,146 @@
+@inject NavigationService Navigation
+@inject ICurrentUserService CurrentUser
+@using MultiTERP.Application.Common.Interfaces
+@{
+    var sections = User.Identity?.IsAuthenticated == true
+        ? await Navigation.BuildAsync(Context.RequestAborted)
+        : Array.Empty<NavSection>();
+
+    var displayName = User.FindFirst(AppClaimTypes.DisplayName)?.Value ?? User.Identity?.Name ?? "Guest";
+    var tenantName = User.FindFirst(AppClaimTypes.TenantName)?.Value;
+    var tenantSlug = User.FindFirst(AppClaimTypes.TenantSlug)?.Value;
+    var isHost = string.Equals(User.FindFirst(AppClaimTypes.IsHost)?.Value, "true", StringComparison.OrdinalIgnoreCase);
+    var currentPath = Context.Request.Path.Value ?? "/";
+
+    var areaName = ViewContext.RouteData.Values["area"] as string;
+    var pageTitle = ViewData["Title"] as string ?? "Dashboard";
+    var pageSubtitle = ViewData["Subtitle"] as string;
+
+    var areaModule = string.IsNullOrWhiteSpace(areaName)
+        ? null
+        : (isHost ? ModuleCatalog.HostModules : ModuleCatalog.TenantModules)
+            .FirstOrDefault(m => string.Equals(m.Area, areaName, StringComparison.OrdinalIgnoreCase));
+
+    var areaLabel = areaModule?.Name ?? areaName ?? "Workspace";
+    var areaHome = areaModule?.Pages.FirstOrDefault(p => p.Route != "/")?.Route
+                   ?? (isHost ? "/Administration/Tenants" : "/");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MultiTERP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" asp-controller="Home" asp-action="Index" asp-area="">
+            <span class="brand-mark">M</span>
+            <span>
+                <strong>MultiTERP</strong>
+                <small>Modular ERP cloud</small>
+            </span>
+        </a>
+
+        <div class="console-chip @(isHost ? "console-host" : "console-tenant")">
+            <span class="dot"></span>
+            @if (isHost)
+            {
+                <span>Host console</span>
+            }
+            else
+            {
+                <span>@(tenantName ?? "Tenant")</span>
+            }
+        </div>
+
+        <nav class="nav">
+            <a class="nav-link @(currentPath == "/" ? "active" : "")" asp-controller="Home" asp-action="Index" asp-area="">
+                <span class="nav-icon">◉</span> Dashboard
+            </a>
+
+            @foreach (var navSection in sections)
+            {
+                <div class="nav-section">
+                    <div class="nav-section-title">@navSection.Title</div>
+                    @foreach (var item in navSection.Items)
+                    {
+                        var active = currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase);
+                        <a class="nav-link @(active ? "active" : "")" href="@item.Url">
+                            <span class="nav-icon">@item.Icon</span> @item.Text
+                        </a>
+                    }
+                </div>
+            }
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-block">
+                <span class="avatar">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
+                <span class="user-meta">
+                    <strong>@displayName</strong>
+                    <small>@(isHost ? "Platform owner" : $"Tenant: {tenantSlug}")</small>
+                </span>
+            </div>
+            <form method="post" asp-controller="Account" asp-action="Logout" asp-area="">
+                <button type="submit" class="btn btn-ghost btn-block">Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-main">
+                <nav class="breadcrumbs" aria-label="Breadcrumb">
+                    <a asp-controller="Home" asp-action="Index" asp-area="">Dashboard</a>
+                    @if (!string.IsNullOrWhiteSpace(areaName))
+                    {
+                        <span class="crumb-sep">/</span>
+                        <a href="@areaHome">@areaLabel</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(areaName) ||
+                         !string.Equals(pageTitle, "Dashboard", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <span class="crumb-sep">/</span>
+                        <span class="crumb-current">@pageTitle</span>
+                    }
+                </nav>
+                <div class="topbar-title-row">
+                    <h1>@pageTitle</h1>
+                    @if (!string.IsNullOrWhiteSpace(pageSubtitle))
+                    {
+                        <span class="topbar-subtitle">@pageSubtitle</span>
+                    }
+                </div>
+            </div>
+            <div class="topbar-meta">
+                @if (isHost)
+                {
+                    <span class="badge badge-host">HOST</span>
+                }
+                else
+                {
+                    <span class="badge badge-tenant">@tenantSlug</span>
+                }
+            </div>
+        </header>
+
+        <main class="content">
+            @if (TempData["Success"] is string success)
+            {
+                <div class="alert alert-success">@success</div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-error">@error</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

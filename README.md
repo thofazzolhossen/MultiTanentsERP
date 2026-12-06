@@ -1,0 +1,160 @@
+# MultiTERP
+
+A multi-tenant, modular ERP starter built with **.NET 10**, **ASP.NET Core MVC Areas**, **EF Core (SQLite)** and a two-level permission model:
+
+1. **Host admin** decides which **modules and pages** each tenant (or all tenants) may access.
+2. **Tenant admin** decides **C/R/U/D** permissions for each user on each host-enabled page.
+
+The solution is a modular monolith: one deployable web app, isolated modules (CRM, HRM, Administration) and strict layer boundaries.
+
+---
+
+## Quick start
+
+```powershell
+cd MultiTERP
+dotnet build
+dotnet run --project src/MultiTERP.Web
+```
+
+Then open the URL printed by ASP.NET Core. The launch profile uses:
+
+- `https://localhost:7080`
+- `http://localhost:5080`
+
+The demo database (`multiterp.db`) is created on first run with `EnsureCreated` and seeded with two tenants.
+
+### Demo accounts
+
+| Role | E-mail | Password | Tenant code |
+|---|---|---|---|
+| Host admin | `host@multiterp.local` | `Host@12345` | *(leave blank)* |
+| Acme tenant admin | `admin@acme.local` | `Tenant@12345` | `acme` |
+| Acme standard user | `user@acme.local` | `User@12345` | `acme` |
+| Globex tenant admin | `admin@globex.local` | `Tenant@12345` | `globex` |
+
+`user@acme.local` has **read-only** role grants on CRM/HRM plus a **direct Create** grant on Customers, so the difference between role grants, direct grants and effective access is visible immediately.
+
+### Tests
+
+```powershell
+dotnet test
+```
+
+- **UnitTests** — permission resolution, host vs tenant access, global query-filter isolation.
+- **IntegrationTests** — login, host console, tenant CRM isolation, host-only route protection, tenant provisioning, the permission matrix round-trip, and CRUD enforcement.
+- **ArchitectureTests** — layer dependency rules.
+
+---
+
+## Solution layout
+
+```
+MultiTERP/
+├── src/
+│   ├── MultiTERP.Web/                  # Composition root, MVC Areas, filters, middleware
+│   │   ├── Areas/
+│   │   │   ├── Administration/         # Host console + tenant admin (users, permissions)
+│   │   │   ├── CRM/                    # Customers, leads, opportunities
+│   │   │   └── HRM/                    # Employees, departments
+│   │   ├── Controllers/                # Account + dashboard
+│   │   ├── Filters/                    # RequireModule, RequirePermission, exception filter
+│   │   ├── Middleware/                 # TenantResolutionMiddleware
+│   │   ├── Services/                   # CurrentUserService, NavigationService
+│   │   ├── wwwroot/                    # css / js / plugins
+│   │   └── Program.cs
+│   │
+│   ├── MultiTERP.Application/          # Use cases, DTOs, validators, permission engine
+│   │   ├── Common/                     # Interfaces, models, behaviors, security, exceptions
+│   │   ├── Administration/             # Tenant/user/access services + validators
+│   │   ├── CRM/                        # DTOs, interfaces, services, validators, mappings
+│   │   └── HRM/
+│   │
+│   ├── MultiTERP.Domain/               # Entities and domain events, no framework dependencies
+│   │   ├── Common/                     # BaseEntity, AuditableEntity, ITenantEntity
+│   │   ├── Administration/             # Tenant, users, roles, grants, audit
+│   │   ├── CRM/
+│   │   └── HRM/
+│   │
+│   ├── MultiTERP.Infrastructure/       # EF Core, SQLite, seeding, interceptors
+│   │   ├── Persistence/
+│   │   │   ├── ApplicationDbContext.cs # Global tenant filters
+│   │   │   ├── Configurations/
+│   │   │   ├── Interceptors/           # Audit + tenant stamping + soft delete
+│   │   │   └── Migrations/             # (EnsureCreated is used for the demo)
+│   │   ├── Identity/                   # PBKDF2 password hasher
+│   │   ├── Repositories/               # TenantStore
+│   │   └── Services/
+│   │
+│   └── MultiTERP.Shared/               # Cross-layer contracts
+│       ├── Constants/                  # claims, policies, role names
+│       ├── Enums/                      # CrudAction flags
+│       ├── Modules/                    # ModuleCatalog (single source of truth)
+│       ├── Responses/
+│       └── Utilities/
+│
+├── tests/
+│   ├── MultiTERP.UnitTests/
+│   ├── MultiTERP.IntegrationTests/
+│   └── MultiTERP.ArchitectureTests/
+│
+├── docs/
+│   ├── architecture.md
+│   └── multi-tenant-permissions.md
+├── Directory.Build.props
+├── Directory.Packages.props
+└── MultiTERP.sln
+```
+
+---
+
+## The two-level permission model
+
+```
+Host admin                          Tenant admin
+    │                                    │
+    │ TenantModule  (module on/off)      │ UserPermission (C/R/U/D per page)
+    │ TenantPage    (page on/off)        │ RolePermission (C/R/U/D per page)
+    ▼                                    ▼
+┌──────────────────────────────────────────────────────┐
+│ Effective permission for user U on page P            │
+│ = hostEnabled(U.tenant, P)                           │
+│   AND (directGrant(U, P) OR roleGrant(U.roles, P))   │
+└──────────────────────────────────────────────────────┘
+```
+
+- A **Tenant Admin** always receives full C/R/U/D on every page the host enabled.
+- The host never sees tenant CRM/HRM data from the host console; host pages and tenant pages are separate.
+- Disabling a module/page immediately removes effective access. Existing tenant CRUD grants are retained so re-enabling restores them.
+
+### Where it is enforced
+
+| Layer | Mechanism |
+|---|---|
+| Route/action | `[RequireModule("CRM")]`, `[RequirePermission("CRM.Customers", CrudAction.Update)]` |
+| Menu | `NavigationService` only renders modules/pages with `Read` access |
+| Database | EF Core global query filters on every `ITenantEntity` |
+| Writes | `AuditableEntityInterceptor` stamps/requires `TenantId` |
+| Tenant selection | `TenantResolutionMiddleware` from auth claims (`X-Tenant` supported for anonymous/API use) |
+
+See [docs/multi-tenant-permissions.md](docs/multi-tenant-permissions.md) for the full matrix and entity model.
+
+---
+
+## Adding a module
+
+1. Add entities under `Domain/<Module>/Entities` implementing `ITenantEntity`.
+2. Add configurations and `DbSet`s; query filters are explicit in `ApplicationDbContext`.
+3. Add the module + page definitions to `ModuleCatalog` (Shared). **No schema change is needed** — the host access matrix and tenant permission matrix are catalog-driven.
+4. Add `[Area("<Module>")]` controllers with `[RequireModule(...)]` and per-action `[RequirePermission(...)]`.
+5. Add application services/DTOs/validators and Razor views.
+6. The host can now enable the module/page from **Tenants → Modules & pages**. Tenant admins immediately see new rows in **Users → Permissions**.
+
+---
+
+## Production notes
+
+- The demo uses **SQLite** and `EnsureCreated` for zero-config startup. For production switch `UseSqlite` to `UseSqlServer` (or PostgreSQL), add EF migrations and remove `EnsureCreated`.
+- Cookie authentication is intentionally dependency-free for the starter. Swap in ASP.NET Core Identity / OpenIddict without touching the permission engine.
+- Store secrets (connection strings, cookie data protection keys) in user-secrets / Key Vault, not `appsettings.json`.
+- Add rate limiting, account lockout and audit retention before exposing the login endpoint publicly.

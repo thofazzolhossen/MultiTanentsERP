@@ -1,0 +1,110 @@
+using Microsoft.EntityFrameworkCore;
+using MultiTERP.Domain.Administration.Entities;
+using MultiTERP.Domain.CRM.Entities;
+using MultiTERP.Infrastructure.Persistence;
+using MultiTERP.Application.Common.Security;
+using Xunit;
+
+namespace MultiTERP.UnitTests;
+
+public sealed class TenantIsolationTests
+{
+    [Fact]
+    public async Task Query_filter_switches_with_ambient_tenant()
+    {
+        await using var harness = new TestHarness();
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+
+        harness.AddTenant(tenantA, "alpha");
+        harness.AddTenant(tenantB, "beta");
+        harness.Db.Customers.AddRange(
+            new Customer { TenantId = tenantA, Name = "Alpha Customer" },
+            new Customer { TenantId = tenantB, Name = "Beta Customer" });
+
+        await harness.Db.SaveChangesAsync();
+
+        harness.TenantContext.SetTenant(tenantA, "alpha");
+        var visibleToA = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        Assert.Single(visibleToA);
+        Assert.Equal("Alpha Customer", visibleToA[0].Name);
+
+        harness.TenantContext.SetTenant(tenantB, "beta");
+        var visibleToB = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        Assert.Single(visibleToB);
+        Assert.Equal("Beta Customer", visibleToB[0].Name);
+
+        harness.TenantContext.SetHost();
+        var visibleToHost = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        Assert.Equal(2, visibleToHost.Count);
+
+        harness.TenantContext.Clear();
+        var anonymous = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        Assert.Empty(anonymous);
+    }
+}
+
+public sealed class TestHarness : IAsyncDisposable
+{
+    public TenantContext TenantContext { get; } = new();
+    public ApplicationDbContext Db { get; }
+
+    public TestHarness()
+    {
+        TenantContext.SetHost();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase($"multiterp-tests-{Guid.NewGuid():N}")
+            .Options;
+
+        Db = new ApplicationDbContext(options, TenantContext);
+    }
+
+    public void AddTenant(Guid tenantId, string slug)
+    {
+        Db.Tenants.Add(new Tenant
+        {
+            Id = tenantId,
+            Name = slug,
+            Slug = slug,
+            IsActive = true
+        });
+    }
+
+    public void AddUser(Guid userId, Guid? tenantId, bool isHost)
+    {
+        Db.Users.Add(new AppUser
+        {
+            Id = userId,
+            TenantId = tenantId,
+            Email = $"{userId:N}@example.test",
+            NormalizedEmail = $"{userId:N}@example.test",
+            DisplayName = "Test User",
+            PasswordHash = "not-used",
+            IsHost = isHost,
+            IsActive = true
+        });
+    }
+
+    public void EnablePage(Guid tenantId, string moduleKey, string pageKey, bool enabled)
+    {
+        Db.TenantModules.Add(new TenantModule
+        {
+            TenantId = tenantId,
+            ModuleKey = moduleKey,
+            IsEnabled = true
+        });
+
+        Db.TenantPages.Add(new TenantPage
+        {
+            TenantId = tenantId,
+            ModuleKey = moduleKey,
+            PageKey = pageKey,
+            IsEnabled = enabled
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Db.DisposeAsync();
+    }
+}

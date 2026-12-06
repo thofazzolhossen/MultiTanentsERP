@@ -1,0 +1,45 @@
+@model LeadRequest
+@using MultiTERP.Domain.CRM.Enums
+@{
+    ViewData["Title"] = "Edit lead";
+}
+
+<div class="card">
+    <form method="post" asp-action="Edit">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Company</span>
+                <input asp-for="CompanyName" required />
+            </label>
+            <label class="field">
+                <span>Contact name</span>
+                <input asp-for="ContactName" required />
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="Email" type="email" />
+            </label>
+            <label class="field">
+                <span>Phone</span>
+                <input asp-for="Phone" />
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select asp-for="Status" asp-items="Html.GetEnumSelectList<LeadStatus>()"></select>
+            </label>
+            <label class="field">
+                <span>Estimated value</span>
+                <input asp-for="EstimatedValue" type="number" step="0.01" min="0" />
+            </label>
+            <label class="field full">
+                <span>Notes</span>
+                <textarea asp-for="Notes"></textarea>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

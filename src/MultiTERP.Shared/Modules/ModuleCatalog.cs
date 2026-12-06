@@ -1,0 +1,134 @@
+namespace MultiTERP.Shared.Modules;
+
+/// <summary>A routable page inside a module. Page keys are the unit of CRUD permissions.</summary>
+public sealed record PageDefinition(
+    string Key,
+    string Name,
+    string Route,
+    string Description = "");
+
+/// <summary>
+/// A module is a self-contained vertical slice (Area) that can be enabled per tenant by the host.
+/// </summary>
+public sealed record ModuleDefinition(
+    string Key,
+    string Name,
+    string Description,
+    string Area,
+    string Icon,
+    bool IsHostOnly,
+    IReadOnlyList<PageDefinition> Pages);
+
+public static class ModuleKeys
+{
+    public const string Host = "Host";
+    public const string Administration = "Administration";
+    public const string Crm = "CRM";
+    public const string Hrm = "HRM";
+}
+
+public static class PageKeys
+{
+    public const string HostDashboard = "Host.Dashboard";
+    public const string HostTenants = "Host.Tenants";
+
+    public const string AdminUsers = "Administration.Users";
+    public const string AdminPermissions = "Administration.Permissions";
+
+    public const string CrmCustomers = "CRM.Customers";
+    public const string CrmLeads = "CRM.Leads";
+    public const string CrmOpportunities = "CRM.Opportunities";
+
+    public const string HrmEmployees = "HRM.Employees";
+    public const string HrmDepartments = "HRM.Departments";
+}
+
+/// <summary>
+/// The single source of truth for modules and pages. Add a module here and it automatically
+/// becomes available to the host access matrix and the tenant permission matrix.
+/// </summary>
+public static class ModuleCatalog
+{
+    private static readonly IReadOnlyList<ModuleDefinition> Definitions =
+    [
+        new ModuleDefinition(
+            ModuleKeys.Host,
+            "Host Console",
+            "Platform-level tenant and module administration.",
+            "Administration",
+            "\u2699\uFE0F",
+            IsHostOnly: true,
+            Pages:
+            [
+                new PageDefinition(PageKeys.HostDashboard, "Dashboard", "/", "Host overview."),
+                new PageDefinition(PageKeys.HostTenants, "Tenants & Module Access", "/Administration/Tenants", "Create tenants and choose the modules/pages they receive.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Administration,
+            "Administration",
+            "Tenant user management and per-user CRUD permissions.",
+            "Administration",
+            "\uD83D\uDEE1\uFE0F",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.AdminUsers, "Users", "/Administration/Users", "Invite and manage tenant users."),
+                new PageDefinition(PageKeys.AdminPermissions, "Permissions", "/Administration/Users", "Set CRUD access per user and page.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Crm,
+            "CRM",
+            "Customers, leads and opportunities.",
+            "CRM",
+            "\uD83E\uDD1D",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.CrmCustomers, "Customers", "/CRM/Customers", "Customer accounts and contacts."),
+                new PageDefinition(PageKeys.CrmLeads, "Leads", "/CRM/Leads", "Inbound and outbound leads."),
+                new PageDefinition(PageKeys.CrmOpportunities, "Opportunities", "/CRM/Opportunities", "Pipeline and deal stages.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Hrm,
+            "HRM",
+            "Departments and employees.",
+            "HRM",
+            "\uD83D\uDC65",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.HrmEmployees, "Employees", "/HRM/Employees", "Employee directory."),
+                new PageDefinition(PageKeys.HrmDepartments, "Departments", "/HRM/Departments", "Organisation units.")
+            ])
+    ];
+
+    public static IReadOnlyList<ModuleDefinition> All => Definitions;
+
+    public static IReadOnlyList<ModuleDefinition> HostModules =>
+        Definitions.Where(m => m.IsHostOnly).ToList();
+
+    public static IReadOnlyList<ModuleDefinition> TenantModules =>
+        Definitions.Where(m => !m.IsHostOnly).ToList();
+
+    public static IReadOnlyList<PageDefinition> AllPages =>
+        Definitions.SelectMany(m => m.Pages).ToList();
+
+    public static IReadOnlyList<PageDefinition> TenantPages =>
+        TenantModules.SelectMany(m => m.Pages).ToList();
+
+    public static ModuleDefinition? FindModule(string key) =>
+        Definitions.FirstOrDefault(m => string.Equals(m.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    public static PageDefinition? FindPage(string key) =>
+        AllPages.FirstOrDefault(p => string.Equals(p.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    public static ModuleDefinition? FindModuleForPage(string pageKey) =>
+        Definitions.FirstOrDefault(m => m.Pages.Any(p =>
+            string.Equals(p.Key, pageKey, StringComparison.OrdinalIgnoreCase)));
+
+    public static bool IsHostOnlyPage(string pageKey) =>
+        FindModuleForPage(pageKey)?.IsHostOnly ?? true;
+}

@@ -1,0 +1,63 @@
+@model EmployeeRequest
+@{
+    ViewData["Title"] = "New employee";
+    var departments = ViewBag.Departments as IReadOnlyList<DepartmentDto> ?? Array.Empty<DepartmentDto>();
+}
+
+<div class="card">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Employee number</span>
+                <input asp-for="EmployeeNo" required />
+                <span asp-validation-for="EmployeeNo" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Department</span>
+                <select asp-for="DepartmentId">
+                    <option value="">— none —</option>
+                    @foreach (var department in departments)
+                    {
+                        <option value="@department.Id" selected="@(Model.DepartmentId == department.Id)">@department.Name</option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                <span>First name</span>
+                <input asp-for="FirstName" required />
+                <span asp-validation-for="FirstName" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Last name</span>
+                <input asp-for="LastName" required />
+                <span asp-validation-for="LastName" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="Email" type="email" required />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Designation</span>
+                <input asp-for="Designation" />
+            </label>
+            <label class="field">
+                <span>Joined on</span>
+                <input asp-for="JoinedOn" type="date" asp-format="{0:yyyy-MM-dd}" />
+            </label>
+            <label class="field">
+                <span>Monthly salary</span>
+                <input asp-for="MonthlySalary" type="number" step="0.01" min="0" />
+            </label>
+            <label class="checkline">
+                <input asp-for="IsActive" />
+                <span>Active</span>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Create employee</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>
