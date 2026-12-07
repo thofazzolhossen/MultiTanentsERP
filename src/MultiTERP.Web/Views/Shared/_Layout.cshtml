@@ -32,115 +32,218 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MultiTERP</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/ag-grid/ag-grid.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/ag-grid/ag-theme-quartz.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/common-grid.css" asp-append-version="true" />
 </head>
 <body>
-<div class="app-shell">
-    <aside class="sidebar">
-        <a class="brand" asp-controller="Home" asp-action="Index" asp-area="">
-            <span class="brand-mark">M</span>
-            <span>
-                <strong>MultiTERP</strong>
-                <small>Modular ERP cloud</small>
-            </span>
-        </a>
+    <div class="app-shell" id="appShell">
+        <aside class="sidebar" id="appSidebar" aria-label="Main navigation">
+            <div class="sidebar-head">
+                <a class="brand" asp-controller="Home" asp-action="Index" asp-area="">
+                    <span class="brand-mark">M</span>
+                    <span class="brand-text">
+                        <strong>MultiTERP</strong>
+                        <small>Modular ERP cloud</small>
+                    </span>
+                </a>
+                <button type="button" class="sidebar-dismiss" data-drawer-close aria-label="Close menu">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                        <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
 
-        <div class="console-chip @(isHost ? "console-host" : "console-tenant")">
-            <span class="dot"></span>
-            @if (isHost)
-            {
-                <span>Host console</span>
-            }
-            else
-            {
-                <span>@(tenantName ?? "Tenant")</span>
-            }
-        </div>
-
-        <nav class="nav">
-            <a class="nav-link @(currentPath == "/" ? "active" : "")" asp-controller="Home" asp-action="Index" asp-area="">
-                <span class="nav-icon">◉</span> Dashboard
-            </a>
-
-            @foreach (var navSection in sections)
-            {
-                <div class="nav-section">
-                    <div class="nav-section-title">@navSection.Title</div>
-                    @foreach (var item in navSection.Items)
+            <div class="console-chip @(isHost ? "console-host" : "console-tenant")">
+                <span class="dot"></span>
+                <span class="console-text">
+                    @if (isHost)
                     {
-                        var active = currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase);
-                        <a class="nav-link @(active ? "active" : "")" href="@item.Url">
-                            <span class="nav-icon">@item.Icon</span> @item.Text
-                        </a>
+                        <span>Host console</span>
                     }
-                </div>
-            }
-        </nav>
-
-        <div class="sidebar-footer">
-            <div class="user-block">
-                <span class="avatar">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
-                <span class="user-meta">
-                    <strong>@displayName</strong>
-                    <small>@(isHost ? "Platform owner" : $"Tenant: {tenantSlug}")</small>
+                    else
+                    {
+                        <span>@(tenantName ?? "Tenant")</span>
+                    }
                 </span>
             </div>
-            <form method="post" asp-controller="Account" asp-action="Logout" asp-area="">
-                <button type="submit" class="btn btn-ghost btn-block">Sign out</button>
-            </form>
-        </div>
-    </aside>
 
-    <div class="main">
-        <header class="topbar">
-            <div class="topbar-main">
-                <nav class="breadcrumbs" aria-label="Breadcrumb">
-                    <a asp-controller="Home" asp-action="Index" asp-area="">Dashboard</a>
-                    @if (!string.IsNullOrWhiteSpace(areaName))
+            <nav class="nav">
+                <a class="nav-link nav-dashboard @(currentPath == "/" ? "active" : "")" asp-controller="Home" asp-action="Index" asp-area="" title="Dashboard">
+                    <span class="nav-icon">◉</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+
+                @for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
+                {
+                    var navSection = sections[sectionIndex];
+                    var sectionActive = navSection.Items.Any(item => currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase));
+                    var sectionIcon = navSection.Items.Count > 0 ? navSection.Items[0].Icon : "•";
+                    var panelId = $"navGroup{sectionIndex}";
+
+                    <div class="nav-group @(sectionActive ? "is-open has-active" : "")" data-nav-group data-index="@sectionIndex">
+                        <button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="@(sectionActive ? "true" : "false")" aria-controls="@panelId" title="@navSection.Title">
+                            <span class="nav-icon" aria-hidden="true">@sectionIcon</span>
+                            <span class="nav-text nav-group-title">@navSection.Title</span>
+                            <span class="nav-count">@navSection.Items.Count</span>
+                            <svg class="nav-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
+                        <div class="nav-group-panel" id="@panelId">
+                            <div class="nav-group-inner">
+                                @foreach (var item in navSection.Items)
+                                {
+                                    var active = currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase);
+                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                        <span class="nav-text">@item.Text</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-block">
+                    <span class="avatar">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
+                    <span class="user-meta">
+                        <strong>@displayName</strong>
+                        <small>@(isHost ? "Platform owner" : $"Tenant: {tenantSlug}")</small>
+                    </span>
+                </div>
+                <form method="post" asp-controller="Account" asp-action="Logout" asp-area="">
+                    <button type="submit" class="btn btn-ghost btn-block" title="Sign out">
+                        <span class="nav-icon" aria-hidden="true">⎋</span>
+                        <span class="btn-text">Sign out</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <button type="button" class="drawer-scrim" data-drawer-close aria-label="Close menu" tabindex="-1"></button>
+
+        <div class="main">
+            <header class="topbar">
+                <div class="topbar-main">
+                    <div class="topbar-lead">
+                        <button type="button" class="topbar-menu" data-drawer-toggle aria-label="Toggle navigation" aria-controls="appSidebar" aria-expanded="true">
+                            <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true">
+                                <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                            </svg>
+                        </button>
+                        <div class="topbar-heading">
+                            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                                <a asp-controller="Home" asp-action="Index" asp-area="">Dashboard</a>
+                                @if (!string.IsNullOrWhiteSpace(areaName))
+                                {
+                                    <span class="crumb-sep">/</span>
+                                    <a href="@areaHome">@areaLabel</a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(areaName) ||
+                                     !string.Equals(pageTitle, "Dashboard", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="crumb-sep">/</span>
+                                    <span class="crumb-current">@pageTitle</span>
+                                }
+                            </nav>
+                            <div class="topbar-title-row">
+                                <h1>@pageTitle</h1>
+                                @if (!string.IsNullOrWhiteSpace(pageSubtitle))
+                                {
+                                    <span class="topbar-subtitle">@pageSubtitle</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="topbar-meta">
+                    @if (isHost)
                     {
-                        <span class="crumb-sep">/</span>
-                        <a href="@areaHome">@areaLabel</a>
+                        <span class="badge badge-host">HOST</span>
                     }
-                    @if (!string.IsNullOrWhiteSpace(areaName) ||
-                         !string.Equals(pageTitle, "Dashboard", StringComparison.OrdinalIgnoreCase))
+                    else
                     {
-                        <span class="crumb-sep">/</span>
-                        <span class="crumb-current">@pageTitle</span>
-                    }
-                </nav>
-                <div class="topbar-title-row">
-                    <h1>@pageTitle</h1>
-                    @if (!string.IsNullOrWhiteSpace(pageSubtitle))
-                    {
-                        <span class="topbar-subtitle">@pageSubtitle</span>
+                        <span class="badge badge-tenant">@tenantSlug</span>
                     }
                 </div>
-            </div>
-            <div class="topbar-meta">
-                @if (isHost)
-                {
-                    <span class="badge badge-host">HOST</span>
-                }
-                else
-                {
-                    <span class="badge badge-tenant">@tenantSlug</span>
-                }
-            </div>
-        </header>
 
-        <main class="content">
-            @if (TempData["Success"] is string success)
-            {
-                <div class="alert alert-success">@success</div>
-            }
-            @if (TempData["Error"] is string error)
-            {
-                <div class="alert alert-error">@error</div>
-            }
-            @RenderBody()
-        </main>
+                <div id="top-loader" class="top-loader" aria-hidden="true">
+                    <div class="top-loader-bar"></div>
+                </div>
+            </header>
+
+            <main class="content">
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="alert alert-success">@success</div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-error">@error</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
     </div>
-</div>
-<script src="~/js/site.js" asp-append-version="true"></script>
-@await RenderSectionAsync("Scripts", required: false)
+    <script src="~/lib/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
+    <script src="~/js/common-grid.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+            (function () {
+                const loader = document.getElementById("top-loader");
+                if (!loader) return;
+
+                function startLoader() {
+                    loader.classList.remove("is-done");
+                    loader.classList.add("is-loading");
+                }
+
+                function finishLoader() {
+                    loader.classList.add("is-done");
+                    setTimeout(() => {
+                        loader.classList.remove("is-loading", "is-done");
+                    }, 250);
+                }
+
+                if (document.readyState !== "complete") {
+                    startLoader();
+                }
+
+                window.addEventListener("load", finishLoader);
+
+                document.addEventListener("click", (e) => {
+                    const link = e.target.closest("a[href]");
+                    if (!link) return;
+
+                    const href = link.getAttribute("href");
+                    if (
+                        !href ||
+                        href.startsWith("#") ||
+                        href.startsWith("javascript:") ||
+                        link.target === "_blank" ||
+                        link.hasAttribute("download") ||
+                        e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+                    ) {
+                        return;
+                    }
+
+                    try {
+                        const url = new URL(link.href, window.location.origin);
+                        if (url.origin === window.location.origin) {
+                            startLoader();
+                        }
+                    } catch (_) { }
+                });
+
+                document.addEventListener("submit", () => {
+                    startLoader();
+                });
+
+                window.pageLoader = { start: startLoader, done: finishLoader };
+            })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

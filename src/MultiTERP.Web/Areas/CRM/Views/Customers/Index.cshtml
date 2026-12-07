@@ -5,76 +5,117 @@
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
+    var editUrl = Url.Action("Edit", new { id = "__id__" }) ?? "";
 }
 
-<div class="card">
-    <div class="card-head">
-        <div>
-            <h2>Customer accounts</h2>
-            <p>@Model.Count record(s) in this tenant.</p>
-        </div>
-        @if (canCreate)
-        {
-            <a class="btn btn-primary" asp-action="Create">New customer</a>
-        }
-    </div>
+<div id="CustomersGrid"></div>
 
-    @if (Model.Count == 0)
-    {
-        <div class="empty-state">
-            <div class="empty-icon">🤝</div>
-            <h2>No customers</h2>
-            <p>Create the first customer account.</p>
-        </div>
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Industry</th>
-                    <th>E-mail</th>
-                    <th>Phone</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach (var customer in Model)
-                {
-                    <tr>
-                        <td><strong>@customer.Name</strong></td>
-                        <td>@customer.Industry</td>
-                        <td>@customer.Email</td>
-                        <td>@customer.Phone</td>
-                        <td>
-                            <span class="badge @(customer.IsActive ? "badge-success" : "badge-muted")">
-                                @(customer.IsActive ? "Active" : "Inactive")
-                            </span>
-                        </td>
-                        <td class="nowrap">@customer.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
-                        <td>
-                            <div class="actions">
-                                @if (canUpdate)
-                                {
-                                    <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@customer.Id">Edit</a>
-                                }
-                                @if (canDelete)
-                                {
-                                    <form method="post" asp-action="Delete" asp-route-id="@customer.Id"
-                                          data-confirm="Delete @customer.Name?">
-                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                                    </form>
-                                }
-                            </div>
-                        </td>
-                    </tr>
+<form id="CustomersGrid_deleteForm" method="post" asp-action="Delete" hidden>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="CustomersGrid_deleteId" />
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const canEdit = @(canUpdate ? "true" : "false");
+            const canDelete = @(canDelete ? "true" : "false");
+            const customers = @Json.Serialize(Model);
+
+            const buttons = [];
+            @if (canCreate)
+            {
+                <text>
+            buttons.push({
+                text: "New customer",
+                className: "cg-btn cg-btn-primary",
+                onClick: function () {
+                    window.location.href = "@Url.Action("Create")";
                 }
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
+            });
+                </text>
+            }
+
+            window.initGrid("CustomersGrid", {
+                title: "Customer accounts",
+                exportFileName: "customers.csv",
+                rowData: customers,
+                buttons: buttons,
+                columnDefs: [
+                    {
+                        field: "name",
+                        headerName: "Name",
+                        flex: 2,
+                        minWidth: 160,
+                        cellRenderer: function (params) {
+                            return params.data
+                                ? "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>"
+                                : "";
+                        }
+                    },
+                    {
+                        field: "industry",
+                        headerName: "Industry",
+                        flex: 1.4,
+                        minWidth: 130,
+                        valueFormatter: function (params) {
+                            return params.value || "-";
+                        }
+                    },
+                    {
+                        field: "email",
+                        headerName: "E-mail",
+                        flex: 2,
+                        minWidth: 180,
+                        valueFormatter: function (params) {
+                            return params.value || "-";
+                        }
+                    },
+                    {
+                        field: "phone",
+                        headerName: "Phone",
+                        flex: 1.2,
+                        minWidth: 130,
+                        valueFormatter: function (params) {
+                            return params.value || "-";
+                        }
+                    },
+                    {
+                        field: "isActive",
+                        headerName: "Status",
+                        flex: 1,
+                        minWidth: 110,
+                        filter: false,
+                        cellRenderer: function (params) {
+                            return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        }
+                    },
+                    {
+                        field: "createdAtUtc",
+                        headerName: "Created",
+                        flex: 1.1,
+                        minWidth: 120,
+                        valueFormatter: function (params) {
+                            return CommonGrid.date(params.value);
+                        }
+                    },
+                    CommonGrid.actionsColumn({
+                        canEdit: canEdit,
+                        canDelete: canDelete,
+                        editHref: function (data) {
+                            return "@editUrl".replace("__id__", data.id);
+                        },
+                        onDelete: function (data) {
+                            if (!window.confirm("Delete " + data.name + "?")) {
+                                return;
+                            }
+
+                            document.getElementById("CustomersGrid_deleteId").value = data.id;
+                            document.getElementById("CustomersGrid_deleteForm").submit();
+                        }
+                    })
+                ]
+            });
+        })();
+    </script>
+}
