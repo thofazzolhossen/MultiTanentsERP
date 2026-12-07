@@ -45,6 +45,28 @@ dotnet test
 - **IntegrationTests** — login, host console, tenant CRM isolation, host-only route protection, tenant provisioning, the permission matrix round-trip, and CRUD enforcement.
 - **ArchitectureTests** — layer dependency rules.
 
+### Code quality (SonarQube)
+
+A local SonarQube stack is available in [`devops/`](devops/README.md):
+
+```powershell
+cd devops
+Copy-Item .env.example .env
+docker compose up -d
+cd ..
+```
+
+Open <http://localhost:9000> (`admin` / `admin` on first login), create a token,
+then run the scanner from the repository root:
+
+```powershell
+$env:SONAR_TOKEN = "<token>"
+pwsh devops/sonar/scan.ps1
+```
+
+The same folder is the place to add future developer tools (see
+[devops/README.md](devops/README.md)).
+
 ---
 
 ## Solution layout
@@ -97,6 +119,8 @@ MultiTERP/
 │   ├── MultiTERP.UnitTests/
 │   ├── MultiTERP.IntegrationTests/
 │   └── MultiTERP.ArchitectureTests/
+│
+├── devops/                             # Local Docker tooling (SonarQube, ...)
 │
 ├── docs/
 │   ├── architecture.md

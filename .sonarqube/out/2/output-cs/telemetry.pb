@@ -1,0 +1,1 @@
+gRZC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Application\MultiTERP.Application.csprojòCSharp14

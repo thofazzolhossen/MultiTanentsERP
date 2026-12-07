@@ -9,3 +9,9 @@ TestResults/
 *.db-shm
 *.db-wal
 appsettings.*.local.json
+
+# Local DevOps secrets and generated scan output
+devops/.env
+.sonar/
+.scannerwork/
+artifacts/

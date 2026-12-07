@@ -1,0 +1,14 @@
+﻿C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\DependencyInjection.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Identity\Pbkdf2PasswordHasher.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\ApplicationDbContext.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\AccessConfigurations.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\AuditLogConfiguration.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\CrmConfigurations.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\HrmConfigurations.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\IdentityConfigurations.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\TenantConfiguration.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\DatabaseInitializer.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Interceptors\AuditableEntityInterceptor.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Repositories\TenantStore.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Services\SystemDateTimeProvider.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Migrations\README.txt

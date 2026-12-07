@@ -1,0 +1,17 @@
+à
+}C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\obj\Release\net10.0\MultiTERP.Infrastructure.AssemblyInfo.csutf-8ê
+ÑC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\obj\Release\net10.0\.NETCoreApp,Version=v10.0.AssemblyAttributes.csutf-8ä
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\obj\Release\net10.0\MultiTERP.Infrastructure.GlobalUsings.g.csutf-8l
+cC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Services\SystemDateTimeProvider.csutf-8e
+\C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Repositories\TenantStore.csutf-8Ä
+wC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Interceptors\AuditableEntityInterceptor.csutf-8l
+cC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\DatabaseInitializer.csutf-8{
+rC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\TenantConfiguration.csutf-8~
+uC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\IdentityConfigurations.csutf-8y
+pC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\HrmConfigurations.csutf-8y
+pC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\CrmConfigurations.csutf-8}
+tC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\AuditLogConfiguration.csutf-8|
+sC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\Configurations\AccessConfigurations.csutf-8m
+dC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Persistence\ApplicationDbContext.csutf-8j
+aC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\Identity\Pbkdf2PasswordHasher.csutf-8`
+WC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\DependencyInjection.csutf-8

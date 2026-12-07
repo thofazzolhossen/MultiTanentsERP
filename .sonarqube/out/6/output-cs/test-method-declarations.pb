@@ -1,0 +1,6 @@
+û
+]C:\Users\PTL\Documents\AI\MultiTERP\tests\MultiTERP.ArchitectureTests\LayerDependencyTests.csMultiTERP.ArchitectureTestsg
+0MultiTERP.ArchitectureTests.LayerDependencyTests3Domain_has_no_framework_or_outer_layer_dependenciesh
+0MultiTERP.ArchitectureTests.LayerDependencyTests4Application_does_not_depend_on_infrastructure_or_webY
+0MultiTERP.ArchitectureTests.LayerDependencyTests%Infrastructure_does_not_depend_on_webO
+0MultiTERP.ArchitectureTests.LayerDependencyTestsWeb_is_the_composition_root

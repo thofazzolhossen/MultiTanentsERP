@@ -1,0 +1,1 @@
+sRfC:\Users\PTL\Documents\AI\MultiTERP\tests\MultiTERP.IntegrationTests\MultiTERP.IntegrationTests.csprojòCSharp14

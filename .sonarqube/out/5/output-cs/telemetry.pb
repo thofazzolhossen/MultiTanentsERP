@@ -1,0 +1,1 @@
+WRJC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Web\MultiTERP.Web.csprojòCSharp14

@@ -1,0 +1,1 @@
+mR`C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Infrastructure\MultiTERP.Infrastructure.csprojòCSharp14

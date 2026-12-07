@@ -1,0 +1,9 @@
+x
+mC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\obj\Release\net10.0\MultiTERP.Shared.AssemblyInfo.csutf-8‡
+|C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\obj\Release\net10.0\.NETCoreApp,Version=v10.0.AssemblyAttributes.csutf-8z
+oC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\obj\Release\net10.0\MultiTERP.Shared.GlobalUsings.g.csutf-8\
+SC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Utilities\TextUtilities.csutf-8Z
+QC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Responses\ApiResponse.csutf-8Z
+QC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Modules\ModuleCatalog.csutf-8[
+RC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Constants\AppConstants.csutf-8U
+LC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Enums\CrudAction.csutf-8

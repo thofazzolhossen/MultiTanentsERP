@@ -1,0 +1,1 @@
+]RPC:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Domain\MultiTERP.Domain.csprojòCSharp14

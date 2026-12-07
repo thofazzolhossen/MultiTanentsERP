@@ -1,0 +1,384 @@
+{
+  "scannerProperties": [
+    {
+      "key": "sonar.scanner.app",
+      "value": "ScannerMSBuild"
+    },
+    {
+      "key": "sonar.scanner.appVersion",
+      "value": "12.0"
+    },
+    {
+      "key": "sonar.scanner.bootstrapStartTime",
+      "value": "1796619675000"
+    },
+    {
+      "key": "sonar.projectKey",
+      "value": "MultiTERP"
+    },
+    {
+      "key": "sonar.projectName",
+      "value": "MultiTERP"
+    },
+    {
+      "key": "sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar"
+    },
+    {
+      "key": "sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP"
+    },
+    {
+      "key": "sonar.pullrequest.cache.basepath",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP"
+    },
+    {
+      "key": "sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\devops\\.env,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\devops\\compose.yaml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\devops\\sonar\\scan.ps1,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\devops\\sonar\\scan.sh,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.vs\\MultiTERP\\config\\applicationhost.config,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.vs\\MultiTERP\\v18\\DocumentLayout.backup.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.vs\\MultiTERP\\v18\\DocumentLayout.json"
+    },
+    {
+      "key": "sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "sonar.modules",
+      "value": "C7B7F0C4-6420-40BA-917E-B0975461AD44,3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB,2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF,88D4839B-4CA0-4AE7-9329-00C4B91BE0B7,AB69998D-184F-4FF9-B03D-72F065B38C6E,CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355,FCCC0A35-415B-4353-A04B-E9AED4465F5C,2431EC80-C1F3-4E9B-8030-0F4A1ED1A755"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.projectKey",
+      "value": "MultiTERP:C7B7F0C4-6420-40BA-917E-B0975461AD44"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.projectName",
+      "value": "MultiTERP.Shared"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod0"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\Constants\\AppConstants.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\Enums\\CrudAction.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\Modules\\ModuleCatalog.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\Responses\\ApiResponse.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\Utilities\\TextUtilities.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\obj\\MultiTERP.Shared.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\bin\\Debug\\net10.0\\MultiTERP.Shared.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\bin\\Release\\net10.0\\MultiTERP.Shared.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Shared\\obj\\Release\\net10.0\\MultiTERP.Shared.sourcelink.json"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\0"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\0\\Issues.json"
+    },
+    {
+      "key": "C7B7F0C4-6420-40BA-917E-B0975461AD44.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\0\\Telemetry.json"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.projectKey",
+      "value": "MultiTERP:3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.projectName",
+      "value": "MultiTERP.Domain"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod1"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\obj\\MultiTERP.Domain.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\bin\\Debug\\net10.0\\MultiTERP.Domain.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\bin\\Release\\net10.0\\MultiTERP.Domain.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\obj\\Release\\net10.0\\MultiTERP.Domain.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\AppRole.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\AppUser.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\AuditLog.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\RolePermission.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\Tenant.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\TenantModule.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\TenantPage.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\UserPermission.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Entities\\UserRole.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Administration\\Events\\TenantEvents.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Common\\AuditableEntity.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Common\\BaseEntity.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\Common\\ITenantEntity.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Entities\\Contact.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Entities\\Customer.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Entities\\Lead.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Entities\\Opportunity.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Enums\\CrmEnums.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\CRM\\Events\\CustomerEvents.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\HRM\\Entities\\Department.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\HRM\\Entities\\Employee.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Domain\\HRM\\Events\\EmployeeEvents.cs"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\1"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\1\\Issues.json"
+    },
+    {
+      "key": "3D6ACCD7-4F1A-4AEE-9E19-6AABF63B4ABB.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\1\\Telemetry.json"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.projectKey",
+      "value": "MultiTERP:2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.projectName",
+      "value": "MultiTERP.Application"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod2"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\obj\\MultiTERP.Application.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\bin\\Debug\\net10.0\\MultiTERP.Application.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\bin\\Release\\net10.0\\MultiTERP.Application.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\obj\\Release\\net10.0\\MultiTERP.Application.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\DTOs\\TenantDtos.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\DTOs\\UserDtos.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Interfaces\\AdministrationInterfaces.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Mappings\\AdministrationMappings.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Services\\AuditService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Services\\AuthenticationService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Services\\TenantManagementService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Services\\UserManagementService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Administration\\Validators\\AdministrationValidators.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Behaviors\\ValidationBehavior.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Exceptions\\AppExceptions.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\IApplicationDbContext.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\ICurrentUserService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\IPermissionService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\ISecurityServices.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\ITenantContext.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Interfaces\\ITenantStore.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Models\\CrudPermission.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Models\\Result.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Models\\UserAccessSnapshot.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Security\\PermissionService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\Common\\Security\\TenantContext.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\DTOs\\CrmDtos.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Interfaces\\CrmInterfaces.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Mappings\\CrmMappings.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Services\\CustomerService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Services\\LeadService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Services\\OpportunityService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\CRM\\Validators\\CrmValidators.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\DependencyInjection.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\DTOs\\HrmDtos.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\Interfaces\\HrmInterfaces.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\Mappings\\HrmMappings.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\Services\\DepartmentService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\Services\\EmployeeService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Application\\HRM\\Validators\\HrmValidators.cs"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\2"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\2\\Issues.json"
+    },
+    {
+      "key": "2AD8BA3B-A547-4CFC-B138-0DD11CBD54BF.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\2\\Telemetry.json"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.projectKey",
+      "value": "MultiTERP:88D4839B-4CA0-4AE7-9329-00C4B91BE0B7"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.projectName",
+      "value": "MultiTERP.Infrastructure"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod3"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\obj\\MultiTERP.Infrastructure.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\bin\\Debug\\net10.0\\MultiTERP.Infrastructure.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\bin\\Debug\\net10.0\\MultiTERP.Infrastructure.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\bin\\Release\\net10.0\\MultiTERP.Infrastructure.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\bin\\Release\\net10.0\\MultiTERP.Infrastructure.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\obj\\Release\\net10.0\\MultiTERP.Infrastructure.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\DependencyInjection.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Identity\\Pbkdf2PasswordHasher.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\ApplicationDbContext.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\AccessConfigurations.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\AuditLogConfiguration.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\CrmConfigurations.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\HrmConfigurations.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\IdentityConfigurations.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Configurations\\TenantConfiguration.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\DatabaseInitializer.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Interceptors\\AuditableEntityInterceptor.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Repositories\\TenantStore.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Services\\SystemDateTimeProvider.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Infrastructure\\Persistence\\Migrations\\README.txt"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\3"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\3\\Issues.json"
+    },
+    {
+      "key": "88D4839B-4CA0-4AE7-9329-00C4B91BE0B7.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\3\\Telemetry.json"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.projectKey",
+      "value": "MultiTERP:AB69998D-184F-4FF9-B03D-72F065B38C6E"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.projectName",
+      "value": "MultiTERP.UnitTests"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod4"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.sources",
+      "value": ""
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.tests",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\obj\\MultiTERP.UnitTests.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\bin\\Debug\\net10.0\\MultiTERP.UnitTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\bin\\Debug\\net10.0\\MultiTERP.UnitTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\bin\\Release\\net10.0\\MultiTERP.UnitTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\bin\\Release\\net10.0\\MultiTERP.UnitTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\obj\\Release\\net10.0\\MultiTERP.UnitTests.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\CrudActionTests.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\PermissionServiceTests.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.UnitTests\\TenantIsolationTests.cs"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\4"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\4\\Issues.json"
+    },
+    {
+      "key": "AB69998D-184F-4FF9-B03D-72F065B38C6E.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\4\\Telemetry.json"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.projectKey",
+      "value": "MultiTERP:CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.projectName",
+      "value": "MultiTERP.Web"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod5"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.tests",
+      "value": ""
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.sources",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\_ViewImports.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\_ViewStart.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\MultiTERP.Web.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Properties\\launchSettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\_ViewImports.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\_ViewStart.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\Account\\AccessDenied.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\Account\\Login.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\Home\\Error.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\Home\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Views\\Shared\\_Layout.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\wwwroot\\css\\site.css,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\wwwroot\\js\\site.js,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\ApiEndpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\MultiTERP.Web.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\rbcswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\rjimswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\rjsmcshtml.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\rjsmrazor.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\rpswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\staticwebassets.build.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\staticwebassets.build.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Debug\\net10.0\\staticwebassets.development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\MultiTERP.Web.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\rbcswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\rjimswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\rjsmcshtml.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\rjsmrazor.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\rpswa.dswa.cache.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\staticwebassets.build.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\staticwebassets.build.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\staticwebassets.development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Permissions\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Tenants\\Access.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Tenants\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Tenants\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Users\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Views\\Users\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Customers\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Customers\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Customers\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Leads\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Leads\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Leads\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Opportunities\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Opportunities\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Views\\Opportunities\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Departments\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Departments\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Departments\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Employees\\Create.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Employees\\Edit.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Views\\Employees\\Index.cshtml,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Controllers\\HomeController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Controllers\\PermissionsController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Controllers\\TenantsController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\Administration\\Controllers\\UsersController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Controllers\\CustomersController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Controllers\\HomeController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Controllers\\LeadsController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\CRM\\Controllers\\OpportunitiesController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Controllers\\DepartmentsController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Controllers\\EmployeesController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Areas\\HRM\\Controllers\\HomeController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Controllers\\AccountController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Controllers\\BaseController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Controllers\\HomeController.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Extensions\\ClaimsPrincipalExtensions.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Filters\\AppExceptionFilter.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Filters\\AuthorizationFilters.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Middleware\\TenantResolutionMiddleware.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Models\\ViewModels.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Program.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Services\\CurrentUserService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\Services\\NavigationService.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\MultiTERP.Web.GlobalUsings.g.cs,\"C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\.NETCoreApp,Version=v10.0.AssemblyAttributes.cs\",C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\MultiTERP.Web.AssemblyInfo.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\obj\\Release\\net10.0\\MultiTERP.Web.RazorAssemblyInfo.cs,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\wwwroot\\plugins\\README.txt,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\src\\MultiTERP.Web\\multiterp.db"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\5"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\5\\Issues.json"
+    },
+    {
+      "key": "CC6A6A71-D70D-4CE1-8FD9-1ED72AED7355.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\5\\Telemetry.json"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.projectKey",
+      "value": "MultiTERP:FCCC0A35-415B-4353-A04B-E9AED4465F5C"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.projectName",
+      "value": "MultiTERP.ArchitectureTests"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod6"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.sources",
+      "value": ""
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.tests",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\obj\\MultiTERP.ArchitectureTests.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.ArchitectureTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.ArchitectureTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.ArchitectureTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.ArchitectureTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\obj\\Release\\net10.0\\MultiTERP.ArchitectureTests.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.ArchitectureTests\\LayerDependencyTests.cs"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\6"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\6\\Issues.json"
+    },
+    {
+      "key": "FCCC0A35-415B-4353-A04B-E9AED4465F5C.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\6\\Telemetry.json"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.projectKey",
+      "value": "MultiTERP:2431EC80-C1F3-4E9B-8030-0F4A1ED1A755"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.projectName",
+      "value": "MultiTERP.IntegrationTests"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.projectBaseDir",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.working.directory",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\.sonar\\mod7"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.sourceEncoding",
+      "value": "utf-8"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.sources",
+      "value": ""
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.tests",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\obj\\MultiTERP.IntegrationTests.csproj.nuget.dgspec.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\obj\\project.assets.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Application.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Domain.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Infrastructure.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.IntegrationTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.IntegrationTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Shared.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Debug\\net10.0\\MvcTestingAppManifest.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\appsettings.Development.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\appsettings.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Application.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Domain.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Infrastructure.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.IntegrationTests.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.IntegrationTests.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Shared.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Web.deps.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Web.runtimeconfig.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.endpoints.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MultiTERP.Web.staticwebassets.runtime.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\bin\\Release\\net10.0\\MvcTestingAppManifest.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\obj\\Debug\\net10.0\\MvcTestingAppManifest.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\obj\\Release\\net10.0\\MultiTERP.IntegrationTests.sourcelink.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\obj\\Release\\net10.0\\MvcTestingAppManifest.json,C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\tests\\MultiTERP.IntegrationTests\\SmokeTests.cs"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.cs.analyzer.projectOutPaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\7"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.cs.roslyn.reportFilePaths",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\7\\Issues.json"
+    },
+    {
+      "key": "2431EC80-C1F3-4E9B-8030-0F4A1ED1A755.sonar.cs.scanner.telemetry",
+      "value": "C:\\Users\\PTL\\Documents\\AI\\MultiTERP\\.sonarqube\\out\\7\\Telemetry.json"
+    },
+    {
+      "key": "sonar.token",
+      "value": "***"
+    },
+    {
+      "key": "sonar.host.url",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "sonar.cs.opencover.reportsPaths",
+      "value": "artifacts/coverage/**/coverage.opencover.xml"
+    },
+    {
+      "key": "sonar.exclusions",
+      "value": "artifacts/coverage/**/coverage.opencover.xml"
+    }
+  ]
+}

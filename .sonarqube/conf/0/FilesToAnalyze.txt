@@ -1,0 +1,5 @@
+﻿C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Constants\AppConstants.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Enums\CrudAction.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Modules\ModuleCatalog.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Responses\ApiResponse.cs
+C:\Users\PTL\Documents\AI\MultiTERP\src\MultiTERP.Shared\Utilities\TextUtilities.cs

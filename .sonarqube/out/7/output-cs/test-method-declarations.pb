@@ -1,0 +1,11 @@
+ñ
+RC:\Users\PTL\Documents\AI\MultiTERP\tests\MultiTERP.IntegrationTests\SmokeTests.csMultiTERP.IntegrationTests=
+%MultiTERP.IntegrationTests.SmokeTestsLogin_page_is_publicS
+%MultiTERP.IntegrationTests.SmokeTests*Host_can_login_and_open_the_tenant_consoleR
+%MultiTERP.IntegrationTests.SmokeTests)Tenant_user_sees_only_own_tenant_crm_dataM
+%MultiTERP.IntegrationTests.SmokeTests$Tenant_user_cannot_open_host_consolef
+%MultiTERP.IntegrationTests.SmokeTests=Tenant_admin_can_open_every_module_page_and_permission_matrixM
+%MultiTERP.IntegrationTests.SmokeTests$Host_can_open_a_tenant_access_matrixd
+%MultiTERP.IntegrationTests.SmokeTests;Tenant_admin_can_grant_update_and_standard_user_receives_itT
+%MultiTERP.IntegrationTests.SmokeTests+Host_can_create_a_tenant_with_module_grantsU
+%MultiTERP.IntegrationTests.SmokeTests,Area_roots_redirect_instead_of_returning_404
