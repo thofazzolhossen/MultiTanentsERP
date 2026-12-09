@@ -109,7 +109,7 @@ public static class DatabaseInitializer
         // Role-level baseline: every standard user can read CRM/HRM pages.
         foreach (var pageKey in new[]
                  {
-                     PageKeys.CrmCustomerTypes,
+                     PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {
@@ -155,6 +155,24 @@ public static class DatabaseInitializer
                 TenantId = globex.Id,
                 Name = "Standard",
                 Description = "Standard customer",
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.LeadSources.AddRange(
+            new LeadSources
+            {
+                TenantId = acme.Id,
+                Name = "Website",
+                Description = "Inbound website enquiry",
+                CreationTime = now,
+                CreatorId = acmeUser.Id
+            },
+            new LeadSources
+            {
+                TenantId = globex.Id,
+                Name = "Referral",
+                Description = "Partner referral",
                 CreationTime = now,
                 CreatorId = globexAdmin.Id
             });

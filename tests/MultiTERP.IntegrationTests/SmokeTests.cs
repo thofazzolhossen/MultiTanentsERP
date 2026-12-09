@@ -115,6 +115,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.OK, matrixResponse.StatusCode);
         Assert.Contains("Effective", matrixHtml);
         Assert.Contains("CRM.CustomerTypes", matrixHtml);
+        Assert.Contains("CRM.LeadSources", matrixHtml);
     }
 
     [Fact]
@@ -172,6 +173,63 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         list = await client.GetStringAsync("/CRM/CustomerTypes/List");
         Assert.DoesNotContain("Enterprise Plus", list);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_lead_source()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/LeadSources");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/LeadSources");
+
+        var create = await client.PostAsync("/CRM/LeadSources/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Webinar",
+                ["Description"] = "Online event",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var list = await client.GetStringAsync("/CRM/LeadSources/List");
+        Assert.Contains("Webinar", list);
+
+        var update = await client.PostAsync($"/CRM/LeadSources/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Webinar Plus",
+                ["Description"] = "Online event",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/LeadSources/List");
+        Assert.Contains("Webinar Plus", list);
+
+        var delete = await client.PostAsync($"/CRM/LeadSources/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/LeadSources/List");
+        Assert.DoesNotContain("Webinar Plus", list);
     }
 
     [Fact]

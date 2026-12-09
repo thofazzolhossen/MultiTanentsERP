@@ -30,6 +30,7 @@ new ModuleDefinition(
     isHostOnly: false,
     pages: [
         new PageDefinition("CRM.CustomerTypes", "Customer Types", "/CRM/CustomerTypes"),
+        new PageDefinition("CRM.LeadSources", "Lead Sources", "/CRM/LeadSources"),
         ...
     ]);
 ```

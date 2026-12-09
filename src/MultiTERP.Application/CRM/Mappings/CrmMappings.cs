@@ -15,4 +15,15 @@ public static class CrmMappings
         customerTypes.Description = request.Description?.Trim();
         customerTypes.IsActive = request.IsActive;
     }
+
+    public static LeadSourcesDto ToDto(this LeadSources leadSources) =>
+        new(leadSources.Id, leadSources.Name, leadSources.Description,
+            leadSources.IsActive, leadSources.CreationTime);
+
+    public static void Apply(this LeadSources leadSources, LeadSourcesRequest request)
+    {
+        leadSources.Name = request.Name.Trim();
+        leadSources.Description = request.Description?.Trim();
+        leadSources.IsActive = request.IsActive;
+    }
 }

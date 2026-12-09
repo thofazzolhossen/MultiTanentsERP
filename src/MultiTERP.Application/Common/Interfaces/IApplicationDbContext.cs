@@ -22,6 +22,7 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
 
     DbSet<CustomerTypes> CustomerTypes { get; }
+    DbSet<LeadSources> LeadSources { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }
