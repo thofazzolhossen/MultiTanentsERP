@@ -142,7 +142,7 @@ public static class DatabaseInitializer
 
         // Demo CRM data (isolated per tenant).
         db.CustomerTypes.AddRange(
-            new CustomerType
+            new CustomerTypes
             {
                 TenantId = acme.Id,
                 Name = "VIP",
@@ -150,7 +150,7 @@ public static class DatabaseInitializer
                 CreationTime = now,
                 CreatorId = acmeUser.Id
             },
-            new CustomerType
+            new CustomerTypes
             {
                 TenantId = globex.Id,
                 Name = "Standard",

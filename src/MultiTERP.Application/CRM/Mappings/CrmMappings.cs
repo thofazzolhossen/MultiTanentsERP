@@ -5,14 +5,14 @@ namespace MultiTERP.Application.CRM.Mappings;
 
 public static class CrmMappings
 {
-    public static CustomerTypeDto ToDto(this CustomerType customerType) =>
-        new(customerType.Id, customerType.Name, customerType.Description,
-            customerType.IsActive, customerType.CreationTime);
+    public static CustomerTypesDto ToDto(this CustomerTypes customerTypes) =>
+        new(customerTypes.Id, customerTypes.Name, customerTypes.Description,
+            customerTypes.IsActive, customerTypes.CreationTime);
 
-    public static void Apply(this CustomerType customerType, CustomerTypeRequest request)
+    public static void Apply(this CustomerTypes customerTypes, CustomerTypesRequest request)
     {
-        customerType.Name = request.Name.Trim();
-        customerType.Description = request.Description?.Trim();
-        customerType.IsActive = request.IsActive;
+        customerTypes.Name = request.Name.Trim();
+        customerTypes.Description = request.Description?.Trim();
+        customerTypes.IsActive = request.IsActive;
     }
 }

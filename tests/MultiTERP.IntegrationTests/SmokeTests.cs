@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -56,11 +57,11 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         await PostLoginAsync(client, token, "user@acme.local", "User@12345", tenantSlug: "acme");
 
         var response = await client.GetAsync("/CRM/CustomerTypes");
-        var html = await response.Content.ReadAsStringAsync();
-
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("VIP", html);
-        Assert.DoesNotContain("Standard", html);
+
+        var data = await client.GetStringAsync("/CRM/CustomerTypes/List");
+        Assert.Contains("VIP", data);
+        Assert.DoesNotContain("Standard", data);
     }
 
     [Fact]
@@ -130,48 +131,47 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var index = await client.GetAsync("/CRM/CustomerTypes");
         Assert.Equal(HttpStatusCode.OK, index.StatusCode);
 
-        var createToken = await GetAntiforgeryTokenAsync(client, "/CRM/CustomerTypes/Create");
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/CustomerTypes");
+
         var create = await client.PostAsync("/CRM/CustomerTypes/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Enterprise",
                 ["Description"] = "Large accounts",
                 ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = createToken
+                ["__RequestVerificationToken"] = token
             }));
-        Assert.Equal(HttpStatusCode.Redirect, create.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
 
-        var html = await client.GetStringAsync("/CRM/CustomerTypes");
-        Assert.Contains("Enterprise", html);
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
 
-        var id = Regex.Match(html, "\"id\":\"([0-9a-fA-F-]{36})\"").Groups[1].Value;
-        Assert.False(string.IsNullOrWhiteSpace(id));
+        var list = await client.GetStringAsync("/CRM/CustomerTypes/List");
+        Assert.Contains("Enterprise", list);
 
-        var editToken = await GetAntiforgeryTokenAsync(client, $"/CRM/CustomerTypes/Edit/{id}");
-        var edit = await client.PostAsync($"/CRM/CustomerTypes/Edit/{id}", new FormUrlEncodedContent(
+        var update = await client.PostAsync($"/CRM/CustomerTypes/Update/{id}", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Enterprise Plus",
                 ["Description"] = "Large accounts",
                 ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = editToken
+                ["__RequestVerificationToken"] = token
             }));
-        Assert.Equal(HttpStatusCode.Redirect, edit.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
 
-        html = await client.GetStringAsync("/CRM/CustomerTypes");
-        Assert.Contains("Enterprise Plus", html);
+        list = await client.GetStringAsync("/CRM/CustomerTypes/List");
+        Assert.Contains("Enterprise Plus", list);
 
-        var deleteToken = await GetAntiforgeryTokenAsync(client, "/CRM/CustomerTypes");
-        var delete = await client.PostAsync("/CRM/CustomerTypes/Delete", new FormUrlEncodedContent(
+        var delete = await client.PostAsync($"/CRM/CustomerTypes/Delete/{id}", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
-                ["id"] = id,
-                ["__RequestVerificationToken"] = deleteToken
+                ["__RequestVerificationToken"] = token
             }));
-        Assert.Equal(HttpStatusCode.Redirect, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
 
-        html = await client.GetStringAsync("/CRM/CustomerTypes");
-        Assert.DoesNotContain("Enterprise Plus", html);
+        list = await client.GetStringAsync("/CRM/CustomerTypes/List");
+        Assert.DoesNotContain("Enterprise Plus", list);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
 
         var customerTypesHtml = await userClient.GetStringAsync("/CRM/CustomerTypes");
-        Assert.Contains("Edit", customerTypesHtml);
+        Assert.Contains("CustomerTypesGrid", customerTypesHtml);
 
         var deleteAttempt = await userClient.PostAsync(
             $"/CRM/CustomerTypes/Delete/{Guid.NewGuid()}",

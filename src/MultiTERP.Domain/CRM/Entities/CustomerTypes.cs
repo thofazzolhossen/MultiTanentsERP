@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.CRM.Entities;
 
 /// <summary>Maps to the existing <c>dbo.CrmCustomerTypes</c> table.</summary>
-public sealed class CustomerType : BaseEntity
+public sealed class CustomerTypes : BaseEntity
 {
     public Guid? TenantId { get; set; }
 

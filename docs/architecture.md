@@ -68,10 +68,10 @@ If a tenant is suspended, the middleware signs the user out and redirects to log
 
 ## Tenant isolation
 
-Tenant-owned aggregates are isolated through `ITenantEntity` or an explicit global filter in `ApplicationDbContext` (as used by `CustomerType`):
+Tenant-owned aggregates are isolated through `ITenantEntity` or an explicit global filter in `ApplicationDbContext` (as used by `CustomerTypes`):
 
 ```csharp
-modelBuilder.Entity<CustomerType>()
+modelBuilder.Entity<CustomerTypes>()
     .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 ```
 

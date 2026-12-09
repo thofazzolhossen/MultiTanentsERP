@@ -8,13 +8,13 @@ using MultiTERP.Domain.CRM.Entities;
 
 namespace MultiTERP.Application.CRM.Services;
 
-public sealed class CustomerTypeService : ICustomerTypeService
+public sealed class CustomerTypesService : ICustomerTypesService
 {
     private readonly IApplicationDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _clock;
 
-    public CustomerTypeService(
+    public CustomerTypesService(
         IApplicationDbContext db,
         ICurrentUserService currentUser,
         IDateTimeProvider clock)
@@ -24,7 +24,7 @@ public sealed class CustomerTypeService : ICustomerTypeService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<CustomerTypeDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<CustomerTypesDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var rows = await _db.CustomerTypes
             .AsNoTracking()
@@ -34,7 +34,7 @@ public sealed class CustomerTypeService : ICustomerTypeService
         return rows.Select(x => x.ToDto()).ToList();
     }
 
-    public async Task<CustomerTypeDto?> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<CustomerTypesDto?> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var row = await _db.CustomerTypes
             .AsNoTracking()
@@ -43,11 +43,11 @@ public sealed class CustomerTypeService : ICustomerTypeService
         return row?.ToDto();
     }
 
-    public async Task<CustomerTypeDto> CreateAsync(
-        CustomerTypeRequest request,
+    public async Task<CustomerTypesDto> CreateAsync(
+        CustomerTypesRequest request,
         CancellationToken cancellationToken = default)
     {
-        var entity = new CustomerType
+        var entity = new CustomerTypes
         {
             TenantId = _currentUser.TenantId,
             CreationTime = _clock.UtcNow,
@@ -65,11 +65,11 @@ public sealed class CustomerTypeService : ICustomerTypeService
 
     public async Task UpdateAsync(
         Guid id,
-        CustomerTypeRequest request,
+        CustomerTypesRequest request,
         CancellationToken cancellationToken = default)
     {
         var entity = await _db.CustomerTypes.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new NotFoundException(nameof(CustomerType), id);
+            ?? throw new NotFoundException(nameof(CustomerTypes), id);
 
         entity.Apply(request);
         entity.LastModificationTime = _clock.UtcNow;
@@ -82,7 +82,7 @@ public sealed class CustomerTypeService : ICustomerTypeService
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var entity = await _db.CustomerTypes.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
-            ?? throw new NotFoundException(nameof(CustomerType), id);
+            ?? throw new NotFoundException(nameof(CustomerTypes), id);
 
         entity.IsDeleted = true;
         entity.DeleterId = _currentUser.UserId;

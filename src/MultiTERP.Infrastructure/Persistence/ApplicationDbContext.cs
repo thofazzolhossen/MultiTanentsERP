@@ -32,7 +32,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<TenantPage> TenantPages => Set<TenantPage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
-    public DbSet<CustomerType> CustomerTypes => Set<CustomerType>();
+    public DbSet<CustomerTypes> CustomerTypes => Set<CustomerTypes>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -65,7 +65,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
             .HasQueryFilter(p => IsHostContext || p.TenantId == CurrentTenantId);
 
         // CRM isolation.
-        modelBuilder.Entity<CustomerType>()
+        modelBuilder.Entity<CustomerTypes>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

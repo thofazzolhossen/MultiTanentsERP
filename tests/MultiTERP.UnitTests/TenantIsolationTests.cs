@@ -19,8 +19,8 @@ public sealed class TenantIsolationTests
         harness.AddTenant(tenantA, "alpha");
         harness.AddTenant(tenantB, "beta");
         harness.Db.CustomerTypes.AddRange(
-            new CustomerType { TenantId = tenantA, Name = "Alpha Customer Type" },
-            new CustomerType { TenantId = tenantB, Name = "Beta Customer Type" });
+            new CustomerTypes { TenantId = tenantA, Name = "Alpha Customer Type" },
+            new CustomerTypes { TenantId = tenantB, Name = "Beta Customer Type" });
 
         await harness.Db.SaveChangesAsync();
 

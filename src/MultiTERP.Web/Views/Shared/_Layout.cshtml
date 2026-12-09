@@ -187,6 +187,7 @@
             </main>
         </div>
     </div>
+    <script src="~/lib/jquery/jquery-3.7.1.min.js" asp-append-version="true"></script>
     <script src="~/lib/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
     <script src="~/js/common-grid.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
@@ -237,7 +238,8 @@
                     } catch (_) { }
                 });
 
-                document.addEventListener("submit", () => {
+                document.addEventListener("submit", (event) => {
+                    if (event.defaultPrevented) return;
                     startLoader();
                 });
 

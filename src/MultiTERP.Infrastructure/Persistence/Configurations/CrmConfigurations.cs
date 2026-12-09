@@ -4,9 +4,9 @@ using MultiTERP.Domain.CRM.Entities;
 
 namespace MultiTERP.Infrastructure.Persistence.Configurations;
 
-public sealed class CustomerTypeConfiguration : IEntityTypeConfiguration<CustomerType>
+public sealed class CustomerTypesConfiguration : IEntityTypeConfiguration<CustomerTypes>
 {
-    public void Configure(EntityTypeBuilder<CustomerType> builder)
+    public void Configure(EntityTypeBuilder<CustomerTypes> builder)
     {
         builder.ToTable("CrmCustomerTypes");
 

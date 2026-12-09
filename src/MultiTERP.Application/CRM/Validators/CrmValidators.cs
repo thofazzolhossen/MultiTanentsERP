@@ -3,9 +3,9 @@ using MultiTERP.Application.CRM.DTOs;
 
 namespace MultiTERP.Application.CRM.Validators;
 
-public sealed class CustomerTypeRequestValidator : AbstractValidator<CustomerTypeRequest>
+public sealed class CustomerTypesRequestValidator : AbstractValidator<CustomerTypesRequest>
 {
-    public CustomerTypeRequestValidator()
+    public CustomerTypesRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(128);
         RuleFor(x => x.Description).MaximumLength(512);

@@ -1,3 +1,125 @@
+// Smart toast notifications: window.SmartToast.success("Saved.") etc.
+(function (window, document) {
+    "use strict";
+
+    const icons = {
+        success: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm3.03 4.28a.75.75 0 0 1 0 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.75.75 0 1 1 1.06-1.06L7 8.69l2.97-2.97a.75.75 0 0 1 1.06 0Z"/></svg>',
+        error: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm2.03 4.47a.75.75 0 0 1 0 1.06L9.06 8l.97.97a.75.75 0 1 1-1.06 1.06L8 9.06l-.97.97a.75.75 0 0 1-1.06-1.06L6.94 8l-.97-.97a.75.75 0 0 1 1.06-1.06L8 6.94l.97-.97a.75.75 0 0 1 1.06 0Z"/></svg>',
+        warning: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.13 1.84a1 1 0 0 1 1.74 0l6.1 10.6a1 1 0 0 1-.87 1.5H1.9a1 1 0 0 1-.87-1.5l6.1-10.6ZM8 5.5a.75.75 0 0 0-.75.75v3a.75.75 0 0 0 1.5 0v-3A.75.75 0 0 0 8 5.5Zm0 6.25a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/></svg>',
+        info: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 6a.9.9 0 1 1 0-1.8A.9.9 0 0 1 8 6Zm-.75 2.25a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0v-3Z"/></svg>'
+    };
+
+    const titles = {
+        success: "Success",
+        error: "Error",
+        warning: "Warning",
+        info: "Notice"
+    };
+
+    function ensureStack() {
+        let stack = document.getElementById("smartToastStack");
+        if (!stack) {
+            stack = document.createElement("div");
+            stack.id = "smartToastStack";
+            stack.className = "smart-toast-stack";
+            stack.setAttribute("aria-live", "polite");
+            document.body.appendChild(stack);
+        }
+
+        return stack;
+    }
+
+    function dismiss(element) {
+        if (!element || element.classList.contains("is-leaving")) {
+            return;
+        }
+
+        if (element._dismissTimer) {
+            window.clearTimeout(element._dismissTimer);
+        }
+
+        element.classList.remove("is-visible");
+        element.classList.add("is-leaving");
+        window.setTimeout(function () {
+            element.remove();
+        }, 220);
+    }
+
+    function show(type, message, title) {
+        const stack = ensureStack();
+        const kind = icons[type] ? type : "info";
+        const element = document.createElement("div");
+        element.className = "smart-toast smart-toast-" + kind;
+        element.setAttribute("role", kind === "error" ? "alert" : "status");
+
+        const icon = document.createElement("span");
+        icon.className = "smart-toast-icon";
+        icon.innerHTML = icons[kind];
+
+        const body = document.createElement("div");
+        body.className = "smart-toast-body";
+
+        const heading = document.createElement("strong");
+        heading.textContent = title || titles[kind];
+
+        const text = document.createElement("span");
+        text.textContent = message || "";
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "smart-toast-close";
+        close.setAttribute("aria-label", "Dismiss notification");
+        close.innerHTML = "&times;";
+        close.addEventListener("click", function () {
+            dismiss(element);
+        });
+
+        const progress = document.createElement("span");
+        progress.className = "smart-toast-progress";
+
+        body.appendChild(heading);
+        body.appendChild(text);
+        element.appendChild(icon);
+        element.appendChild(body);
+        element.appendChild(close);
+        element.appendChild(progress);
+
+        element.addEventListener("mouseenter", function () {
+            if (element._dismissTimer) {
+                window.clearTimeout(element._dismissTimer);
+            }
+            progress.style.animationPlayState = "paused";
+        });
+
+        element.addEventListener("mouseleave", function () {
+            progress.style.animationPlayState = "running";
+            element._dismissTimer = window.setTimeout(function () {
+                dismiss(element);
+            }, 1600);
+        });
+
+        stack.appendChild(element);
+
+        window.requestAnimationFrame(function () {
+            element.classList.add("is-visible");
+        });
+
+        element._dismissTimer = window.setTimeout(function () {
+            dismiss(element);
+        }, 4200);
+
+        return element;
+    }
+
+    window.SmartToast = {
+        success: function (message, title) { return show("success", message, title); },
+        error: function (message, title) { return show("error", message, title); },
+        warning: function (message, title) { return show("warning", message, title); },
+        info: function (message, title) { return show("info", message, title); },
+        dismiss: dismiss
+    };
+})(window, document);
+
 // Toggle page checkboxes when their module is disabled.
 document.addEventListener('change', function (event) {
     const input = event.target;

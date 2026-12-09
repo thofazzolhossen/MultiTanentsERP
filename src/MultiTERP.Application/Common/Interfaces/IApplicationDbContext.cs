@@ -21,7 +21,7 @@ public interface IApplicationDbContext
     DbSet<TenantPage> TenantPages { get; }
     DbSet<AuditLog> AuditLogs { get; }
 
-    DbSet<CustomerType> CustomerTypes { get; }
+    DbSet<CustomerTypes> CustomerTypes { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

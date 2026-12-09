@@ -16,76 +16,70 @@ namespace MultiTERP.Web.Areas.CRM.Controllers;
 [RequireModule(ModuleKeys.Crm)]
 public sealed class CustomerTypesController : BaseController
 {
-    private readonly ICustomerTypeService _customerTypes;
+    private readonly ICustomerTypesService _customerTypes;
     private readonly IPermissionService _permissions;
-    private readonly IValidator<CustomerTypeRequest> _validator;
+    private readonly IValidator<CustomerTypesRequest> _validator;
 
     public CustomerTypesController(
-        ICustomerTypeService customerTypes,
+        ICustomerTypesService customerTypes,
         IPermissionService permissions,
-        IValidator<CustomerTypeRequest> validator)
+        IValidator<CustomerTypesRequest> validator)
     {
         _customerTypes = customerTypes;
         _permissions = permissions;
         _validator = validator;
     }
 
+    [HttpGet]
     [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Read)]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         await SetActionFlagsAsync(cancellationToken);
-        var customerTypes = await _customerTypes.GetAllAsync(cancellationToken);
-        return View(customerTypes);
+        return View("CustomerTypesIndex");
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Create)]
-    public IActionResult Create() => View(new CustomerTypeRequest());
+    [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Read)]
+    public async Task<IActionResult> List(CancellationToken cancellationToken)
+    {
+        var customerTypes = await _customerTypes.GetAllAsync(cancellationToken);
+        return Json(customerTypes);
+    }
 
     [HttpPost]
     [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Create)]
-    public async Task<IActionResult> Create(CustomerTypeRequest model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        CustomerTypesRequest request,
+        CancellationToken cancellationToken)
     {
-        if (!await ValidateAsync(_validator, model, cancellationToken))
+        if (!await ValidateAsync(_validator, request, cancellationToken))
         {
-            return View(model);
+            return ValidationError();
         }
 
-        await _customerTypes.CreateAsync(model, cancellationToken);
-        TempData["Success"] = "Customer type created.";
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpGet]
-    [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Update)]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
-    {
-        var customerType = await _customerTypes.GetAsync(id, cancellationToken);
-        if (customerType is null)
+        var created = await _customerTypes.CreateAsync(request, cancellationToken);
+        return Json(new
         {
-            return NotFound();
-        }
-
-        return View(new CustomerTypeRequest
-        {
-            Name = customerType.Name,
-            Description = customerType.Description,
-            IsActive = customerType.IsActive
+            success = true,
+            message = "Customer type created.",
+            data = created
         });
     }
 
     [HttpPost]
     [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Update)]
-    public async Task<IActionResult> Edit(Guid id, CustomerTypeRequest model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(
+        Guid id,
+        CustomerTypesRequest request,
+        CancellationToken cancellationToken)
     {
-        if (!await ValidateAsync(_validator, model, cancellationToken))
+        if (!await ValidateAsync(_validator, request, cancellationToken))
         {
-            return View(model);
+            return ValidationError();
         }
 
-        await _customerTypes.UpdateAsync(id, model, cancellationToken);
-        TempData["Success"] = "Customer type updated.";
-        return RedirectToAction(nameof(Index));
+        await _customerTypes.UpdateAsync(id, request, cancellationToken);
+        return Json(new { success = true, message = "Customer type updated." });
     }
 
     [HttpPost]
@@ -93,8 +87,23 @@ public sealed class CustomerTypesController : BaseController
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _customerTypes.DeleteAsync(id, cancellationToken);
-        TempData["Success"] = "Customer type deleted.";
-        return RedirectToAction(nameof(Index));
+        return Json(new { success = true, message = "Customer type deleted." });
+    }
+
+    private IActionResult ValidationError()
+    {
+        var errors = ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0)
+            .ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray());
+
+        return BadRequest(new
+        {
+            success = false,
+            message = "Please fix the highlighted fields.",
+            errors
+        });
     }
 
     private async Task SetActionFlagsAsync(CancellationToken cancellationToken)

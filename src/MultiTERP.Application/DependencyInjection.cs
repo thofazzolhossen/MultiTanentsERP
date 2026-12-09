@@ -31,7 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthenticationService, AuthenticationService>();
         services.AddScoped<IAuditService, AuditService>();
 
-        services.AddScoped<ICustomerTypeService, CustomerTypeService>();
+        services.AddScoped<ICustomerTypesService, CustomerTypesService>();
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
