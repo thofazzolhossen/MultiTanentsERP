@@ -35,6 +35,7 @@ public static class PageKeys
     public const string AdminUsers = "Administration.Users";
     public const string AdminPermissions = "Administration.Permissions";
 
+    public const string CrmCustomerTypes = "CRM.CustomerTypes";
     public const string CrmCustomers = "CRM.Customers";
     public const string CrmLeads = "CRM.Leads";
     public const string CrmOpportunities = "CRM.Opportunities";
@@ -86,6 +87,7 @@ public static class ModuleCatalog
             IsHostOnly: false,
             Pages:
             [
+                new PageDefinition(PageKeys.CrmCustomerTypes, "Customer Types", "/CRM/CustomerTypes", "Customer type master data."),
                 new PageDefinition(PageKeys.CrmCustomers, "Customers", "/CRM/Customers", "Customer accounts and contacts."),
                 new PageDefinition(PageKeys.CrmLeads, "Leads", "/CRM/Leads", "Inbound and outbound leads."),
                 new PageDefinition(PageKeys.CrmOpportunities, "Opportunities", "/CRM/Opportunities", "Pipeline and deal stages.")

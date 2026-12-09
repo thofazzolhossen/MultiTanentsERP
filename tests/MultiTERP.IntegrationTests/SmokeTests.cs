@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Infrastructure.Persistence;
@@ -90,6 +90,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var pages = new[]
         {
             "/",
+            "/CRM/CustomerTypes",
             "/CRM/Customers",
             "/CRM/Leads",
             "/CRM/Opportunities",
@@ -116,6 +117,64 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.OK, matrixResponse.StatusCode);
         Assert.Contains("Effective", matrixHtml);
         Assert.Contains("CRM.Customers", matrixHtml);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_customer_type()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/CustomerTypes");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var createToken = await GetAntiforgeryTokenAsync(client, "/CRM/CustomerTypes/Create");
+        var create = await client.PostAsync("/CRM/CustomerTypes/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Enterprise",
+                ["Description"] = "Large accounts",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = createToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, create.StatusCode);
+
+        var html = await client.GetStringAsync("/CRM/CustomerTypes");
+        Assert.Contains("Enterprise", html);
+
+        var id = Regex.Match(html, "\"id\":\"([0-9a-fA-F-]{36})\"").Groups[1].Value;
+        Assert.False(string.IsNullOrWhiteSpace(id));
+
+        var editToken = await GetAntiforgeryTokenAsync(client, $"/CRM/CustomerTypes/Edit/{id}");
+        var edit = await client.PostAsync($"/CRM/CustomerTypes/Edit/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Enterprise Plus",
+                ["Description"] = "Large accounts",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = editToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, edit.StatusCode);
+
+        html = await client.GetStringAsync("/CRM/CustomerTypes");
+        Assert.Contains("Enterprise Plus", html);
+
+        var deleteToken = await GetAntiforgeryTokenAsync(client, "/CRM/CustomerTypes");
+        var delete = await client.PostAsync("/CRM/CustomerTypes/Delete", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["id"] = id,
+                ["__RequestVerificationToken"] = deleteToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, delete.StatusCode);
+
+        html = await client.GetStringAsync("/CRM/CustomerTypes");
+        Assert.DoesNotContain("Enterprise Plus", html);
     }
 
     [Fact]
@@ -317,16 +376,18 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
 public sealed class MultiTerpAppFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databasePath =
-        Path.Combine(Path.GetTempPath(), $"multiterp-integration-{Guid.NewGuid():N}.db");
+    private const string DatabaseServer = "(localdb)\\MSSQLLocalDB";
+    private readonly string _databaseName = $"MultiTERP_Integration_{Guid.NewGuid():N}";
+    private string ConnectionString =>
+        $"Server={DatabaseServer};Database={_databaseName};Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
 
         // Program.cs reads the connection string while registering services, before
-        // ConfigureAppConfiguration is applied. Re-register the DbContext with the
-        // test database instead so every test run starts from a clean, isolated file.
+        // ConfigureAppConfiguration is applied. Re-register the DbContext with an
+        // isolated SQL Server database so every test run starts clean.
         builder.ConfigureTestServices(services =>
         {
             var descriptors = services
@@ -341,7 +402,7 @@ public sealed class MultiTerpAppFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
             {
-                options.UseSqlite($"Data Source={_databasePath}");
+                options.UseSqlServer(ConnectionString);
                 options.AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
             });
         });
@@ -353,23 +414,18 @@ public sealed class MultiTerpAppFactory : WebApplicationFactory<Program>
 
         try
         {
-            SqliteConnection.ClearAllPools();
+            using var connection = new SqlConnection(
+                $"Server={DatabaseServer};Database=master;Trusted_Connection=True;TrustServerCertificate=True");
+            connection.Open();
 
-            if (File.Exists(_databasePath))
-            {
-                File.Delete(_databasePath);
-            }
-
-            var wal = _databasePath + "-wal";
-            var shm = _databasePath + "-shm";
-            if (File.Exists(wal)) File.Delete(wal);
-            if (File.Exists(shm)) File.Delete(shm);
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                $"IF DB_ID('{_databaseName}') IS NOT NULL " +
+                $"BEGIN ALTER DATABASE [{_databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
+                $"DROP DATABASE [{_databaseName}]; END";
+            command.ExecuteNonQuery();
         }
-        catch (IOException)
-        {
-            // Best-effort cleanup for test databases.
-        }
-        catch (UnauthorizedAccessException)
+        catch (SqlException)
         {
             // Best-effort cleanup for test databases.
         }

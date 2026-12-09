@@ -1,0 +1,103 @@
+@model IReadOnlyList<CustomerTypeDto>
+@{
+    ViewData["Title"] = "Customer Types";
+    ViewData["Subtitle"] = "Customer type master data for your tenant.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var editUrl = Url.Action("Edit", new { id = "__id__" }) ?? "";
+}
+
+<div id="CustomerTypesGrid"></div>
+
+<form id="CustomerTypesGrid_deleteForm" method="post" asp-action="Delete" hidden>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="CustomerTypesGrid_deleteId" />
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const canEdit = @(canUpdate ? "true" : "false");
+            const canDelete = @(canDelete ? "true" : "false");
+            const customerTypes = @Json.Serialize(Model);
+
+            const buttons = [];
+            @if (canCreate)
+            {
+                <text>
+            buttons.push({
+                text: "New customer type",
+                className: "cg-btn cg-btn-primary",
+                onClick: function () {
+                    window.location.href = "@Url.Action("Create")";
+                }
+            });
+                </text>
+            }
+
+            window.initGrid("CustomerTypesGrid", {
+                title: "Customer types",
+                exportFileName: "customer-types.csv",
+                rowData: customerTypes,
+                buttons: buttons,
+                columnDefs: [
+                    {
+                        field: "name",
+                        headerName: "Name",
+                        flex: 2,
+                        minWidth: 180,
+                        cellRenderer: function (params) {
+                            return params.data
+                                ? "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>"
+                                : "";
+                        }
+                    },
+                    {
+                        field: "description",
+                        headerName: "Description",
+                        flex: 3,
+                        minWidth: 240,
+                        valueFormatter: function (params) {
+                            return params.value || "-";
+                        }
+                    },
+                    {
+                        field: "isActive",
+                        headerName: "Status",
+                        flex: 1,
+                        minWidth: 110,
+                        filter: false,
+                        cellRenderer: function (params) {
+                            return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        }
+                    },
+                    {
+                        field: "creationTime",
+                        headerName: "Created",
+                        flex: 1.2,
+                        minWidth: 160,
+                        valueFormatter: function (params) {
+                            return CommonGrid.dateTime(params.value);
+                        }
+                    },
+                    CommonGrid.actionsColumn({
+                        canEdit: canEdit,
+                        canDelete: canDelete,
+                        editHref: function (data) {
+                            return "@editUrl".replace("__id__", data.id);
+                        },
+                        onDelete: function (data) {
+                            if (!window.confirm("Delete " + data.name + "?")) {
+                                return;
+                            }
+
+                            document.getElementById("CustomerTypesGrid_deleteId").value = data.id;
+                            document.getElementById("CustomerTypesGrid_deleteForm").submit();
+                        }
+                    })
+                ]
+            });
+        })();
+    </script>
+}

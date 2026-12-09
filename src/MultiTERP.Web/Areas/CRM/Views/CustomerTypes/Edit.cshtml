@@ -1,0 +1,31 @@
+@model CustomerTypeRequest
+@{
+    ViewData["Title"] = "Edit customer type";
+    ViewData["Subtitle"] = "Update the customer type.";
+}
+
+<div class="card">
+    <form method="post" asp-action="Edit">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Name</span>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </label>
+            <label class="checkline" style="margin-top:28px">
+                <input asp-for="IsActive" />
+                <span>Active</span>
+            </label>
+            <label class="field full">
+                <span>Description</span>
+                <textarea asp-for="Description"></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

@@ -110,7 +110,7 @@ public static class DatabaseInitializer
         // Role-level baseline: every standard user can read CRM/HRM pages.
         foreach (var pageKey in new[]
                  {
-                     PageKeys.CrmCustomers, PageKeys.CrmLeads, PageKeys.CrmOpportunities,
+                     PageKeys.CrmCustomerTypes, PageKeys.CrmCustomers, PageKeys.CrmLeads, PageKeys.CrmOpportunities,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {

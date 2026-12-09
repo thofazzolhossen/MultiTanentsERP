@@ -4,6 +4,22 @@ using MultiTERP.Domain.CRM.Entities;
 
 namespace MultiTERP.Infrastructure.Persistence.Configurations;
 
+public sealed class CustomerTypeConfiguration : IEntityTypeConfiguration<CustomerType>
+{
+    public void Configure(EntityTypeBuilder<CustomerType> builder)
+    {
+        builder.ToTable("CrmCustomerTypes");
+
+        builder.Property(x => x.Name).HasMaxLength(128).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(512);
+        builder.Property(x => x.ExtraProperties).IsRequired();
+        builder.Property(x => x.ConcurrencyStamp).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.CreationTime).IsRequired();
+
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
 public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 {
     public void Configure(EntityTypeBuilder<Customer> builder)

@@ -1,6 +1,6 @@
 # MultiTERP
 
-A multi-tenant, modular ERP starter built with **.NET 10**, **ASP.NET Core MVC Areas**, **EF Core (SQLite)** and a two-level permission model:
+A multi-tenant, modular ERP starter built with **.NET 10**, **ASP.NET Core MVC Areas**, **EF Core (SQL Server)** and a two-level permission model:
 
 1. **Host admin** decides which **modules and pages** each tenant (or all tenants) may access.
 2. **Tenant admin** decides **C/R/U/D** permissions for each user on each host-enabled page.
@@ -22,7 +22,7 @@ Then open the URL printed by ASP.NET Core. The launch profile uses:
 - `https://localhost:7080`
 - `http://localhost:5080`
 
-The demo database (`multiterp.db`) is created on first run with `EnsureCreated` and seeded with two tenants.
+The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created on first run with `EnsureCreated` and seeded with two tenants. Change `ConnectionStrings:Default` in `appsettings.json` to target another SQL Server instance.
 
 ### Demo accounts
 
@@ -178,7 +178,7 @@ See [docs/multi-tenant-permissions.md](docs/multi-tenant-permissions.md) for the
 
 ## Production notes
 
-- The demo uses **SQLite** and `EnsureCreated` for zero-config startup. For production switch `UseSqlite` to `UseSqlServer` (or PostgreSQL), add EF migrations and remove `EnsureCreated`.
+- The demo uses **SQL Server** and `EnsureCreated` for zero-config startup. For production, add EF migrations and replace `EnsureCreated` with `Migrate`.
 - Cookie authentication is intentionally dependency-free for the starter. Swap in ASP.NET Core Identity / OpenIddict without touching the permission engine.
 - Store secrets (connection strings, cookie data protection keys) in user-secrets / Key Vault, not `appsettings.json`.
 - Add rate limiting, account lockout and audit retention before exposing the login endpoint publicly.
