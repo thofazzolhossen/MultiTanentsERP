@@ -33,10 +33,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<CustomerType> CustomerTypes => Set<CustomerType>();
-    public DbSet<Customer> Customers => Set<Customer>();
-    public DbSet<Contact> Contacts => Set<Contact>();
-    public DbSet<Lead> Leads => Set<Lead>();
-    public DbSet<Opportunity> Opportunities => Set<Opportunity>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -70,14 +66,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
         // CRM isolation.
         modelBuilder.Entity<CustomerType>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<Customer>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<Contact>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<Lead>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<Opportunity>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

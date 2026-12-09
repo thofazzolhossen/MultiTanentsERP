@@ -18,28 +18,28 @@ public sealed class TenantIsolationTests
 
         harness.AddTenant(tenantA, "alpha");
         harness.AddTenant(tenantB, "beta");
-        harness.Db.Customers.AddRange(
-            new Customer { TenantId = tenantA, Name = "Alpha Customer" },
-            new Customer { TenantId = tenantB, Name = "Beta Customer" });
+        harness.Db.CustomerTypes.AddRange(
+            new CustomerType { TenantId = tenantA, Name = "Alpha Customer Type" },
+            new CustomerType { TenantId = tenantB, Name = "Beta Customer Type" });
 
         await harness.Db.SaveChangesAsync();
 
         harness.TenantContext.SetTenant(tenantA, "alpha");
-        var visibleToA = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        var visibleToA = await harness.Db.CustomerTypes.AsNoTracking().ToListAsync();
         Assert.Single(visibleToA);
-        Assert.Equal("Alpha Customer", visibleToA[0].Name);
+        Assert.Equal("Alpha Customer Type", visibleToA[0].Name);
 
         harness.TenantContext.SetTenant(tenantB, "beta");
-        var visibleToB = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        var visibleToB = await harness.Db.CustomerTypes.AsNoTracking().ToListAsync();
         Assert.Single(visibleToB);
-        Assert.Equal("Beta Customer", visibleToB[0].Name);
+        Assert.Equal("Beta Customer Type", visibleToB[0].Name);
 
         harness.TenantContext.SetHost();
-        var visibleToHost = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        var visibleToHost = await harness.Db.CustomerTypes.AsNoTracking().ToListAsync();
         Assert.Equal(2, visibleToHost.Count);
 
         harness.TenantContext.Clear();
-        var anonymous = await harness.Db.Customers.AsNoTracking().ToListAsync();
+        var anonymous = await harness.Db.CustomerTypes.AsNoTracking().ToListAsync();
         Assert.Empty(anonymous);
     }
 }

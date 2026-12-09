@@ -22,10 +22,6 @@ public interface IApplicationDbContext
     DbSet<AuditLog> AuditLogs { get; }
 
     DbSet<CustomerType> CustomerTypes { get; }
-    DbSet<Customer> Customers { get; }
-    DbSet<Contact> Contacts { get; }
-    DbSet<Lead> Leads { get; }
-    DbSet<Opportunity> Opportunities { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

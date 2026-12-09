@@ -55,12 +55,12 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         await PostLoginAsync(client, token, "user@acme.local", "User@12345", tenantSlug: "acme");
 
-        var response = await client.GetAsync("/CRM/Customers");
+        var response = await client.GetAsync("/CRM/CustomerTypes");
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Northwind Traders", html);
-        Assert.DoesNotContain("Globex Logistics", html);
+        Assert.Contains("VIP", html);
+        Assert.DoesNotContain("Standard", html);
     }
 
     [Fact]
@@ -91,9 +91,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         {
             "/",
             "/CRM/CustomerTypes",
-            "/CRM/Customers",
-            "/CRM/Leads",
-            "/CRM/Opportunities",
             "/HRM/Employees",
             "/HRM/Departments",
             "/Administration/Users"
@@ -116,7 +113,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         Assert.Equal(HttpStatusCode.OK, matrixResponse.StatusCode);
         Assert.Contains("Effective", matrixHtml);
-        Assert.Contains("CRM.Customers", matrixHtml);
+        Assert.Contains("CRM.CustomerTypes", matrixHtml);
     }
 
     [Fact]
@@ -223,7 +220,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             ["UserId"] = userId,
             ["DisplayName"] = "Acme Sales User",
             ["Email"] = "user@acme.local",
-            ["Rows[0].PageKey"] = "CRM.Customers",
+            ["Rows[0].PageKey"] = "CRM.CustomerTypes",
             ["Rows[0].CanCreate"] = "true",
             ["Rows[0].CanRead"] = "true",
             ["Rows[0].CanUpdate"] = "true",
@@ -242,15 +239,15 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
         await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
 
-        var customersHtml = await userClient.GetStringAsync("/CRM/Customers");
-        Assert.Contains("Edit", customersHtml);
+        var customerTypesHtml = await userClient.GetStringAsync("/CRM/CustomerTypes");
+        Assert.Contains("Edit", customerTypesHtml);
 
         var deleteAttempt = await userClient.PostAsync(
-            $"/CRM/Customers/Delete/{Guid.NewGuid()}",
+            $"/CRM/CustomerTypes/Delete/{Guid.NewGuid()}",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["__RequestVerificationToken"] =
-                    await GetAntiforgeryTokenAsync(userClient, "/CRM/Customers")
+                    await GetAntiforgeryTokenAsync(userClient, "/CRM/CustomerTypes")
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, deleteAttempt.StatusCode);
@@ -329,7 +326,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         var crmArea = await tenantClient.GetAsync("/CRM");
         Assert.Equal(HttpStatusCode.Redirect, crmArea.StatusCode);
-        Assert.Contains("/CRM/Customers", crmArea.Headers.Location?.OriginalString ?? string.Empty);
+        Assert.Contains("/CRM/CustomerTypes", crmArea.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     private static string ExtractUserId(string html, string email)

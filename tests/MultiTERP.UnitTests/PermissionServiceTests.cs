@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Security;
 using MultiTERP.Domain.Administration.Entities;
-using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Infrastructure.Persistence;
 using MultiTERP.Shared.Constants;
 using MultiTERP.Shared.Enums;
@@ -27,8 +26,8 @@ public sealed class PermissionServiceTests
         };
 
         harness.AddTenant(tenantId, "acme");
-        harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmCustomers, enabled: true);
-        harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmLeads, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmCustomerTypes, enabled: true);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmDepartments, enabled: false);
         harness.AddUser(userId, tenantId, isHost: false);
         harness.Db.Roles.Add(role);
         harness.Db.UserRoles.Add(new UserRole { UserId = userId, RoleId = role.Id, TenantId = tenantId });
@@ -36,14 +35,14 @@ public sealed class PermissionServiceTests
         {
             TenantId = tenantId,
             RoleId = role.Id,
-            PageKey = PageKeys.CrmCustomers,
+            PageKey = PageKeys.CrmCustomerTypes,
             CanRead = true
         });
         harness.Db.UserPermissions.Add(new UserPermission
         {
             TenantId = tenantId,
             UserId = userId,
-            PageKey = PageKeys.CrmCustomers,
+            PageKey = PageKeys.CrmCustomerTypes,
             CanCreate = true
         });
         await harness.Db.SaveChangesAsync();
@@ -52,14 +51,14 @@ public sealed class PermissionServiceTests
         var service = new PermissionService(harness.Db);
         var snapshot = await service.GetSnapshotAsync(userId);
 
-        Assert.True(snapshot.Can(PageKeys.CrmCustomers, CrudAction.Create));
-        Assert.True(snapshot.Can(PageKeys.CrmCustomers, CrudAction.Read));
-        Assert.False(snapshot.Can(PageKeys.CrmCustomers, CrudAction.Update));
-        Assert.False(snapshot.Can(PageKeys.CrmCustomers, CrudAction.Delete));
+        Assert.True(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Create));
+        Assert.True(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Read));
+        Assert.False(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Update));
+        Assert.False(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Delete));
 
-        // The host did not enable the Leads page, so even a role grant would not help.
-        Assert.False(snapshot.Can(PageKeys.CrmLeads, CrudAction.Read));
-        Assert.False(await service.HasPermissionAsync(userId, PageKeys.CrmLeads, CrudAction.Read));
+        // The host did not enable the Departments page, so even a role grant would not help.
+        Assert.False(snapshot.Can(PageKeys.HrmDepartments, CrudAction.Read));
+        Assert.False(await service.HasPermissionAsync(userId, PageKeys.HrmDepartments, CrudAction.Read));
     }
 
     [Fact]
@@ -109,7 +108,7 @@ public sealed class PermissionServiceTests
         Assert.True(snapshot.IsHost);
         Assert.True(snapshot.Can(PageKeys.HostTenants, CrudAction.Read));
         Assert.True(await service.IsModuleEnabledAsync(userId, ModuleKeys.Host));
-        Assert.False(snapshot.Can(PageKeys.CrmCustomers, CrudAction.Read));
+        Assert.False(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Read));
         Assert.False(await service.IsModuleEnabledAsync(userId, ModuleKeys.Crm));
     }
 }

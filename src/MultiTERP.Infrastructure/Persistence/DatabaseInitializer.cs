@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.CRM.Entities;
-using MultiTERP.Domain.CRM.Enums;
 using MultiTERP.Domain.HRM.Entities;
 using MultiTERP.Infrastructure.Persistence;
 using MultiTERP.Shared.Constants;
@@ -110,7 +109,7 @@ public static class DatabaseInitializer
         // Role-level baseline: every standard user can read CRM/HRM pages.
         foreach (var pageKey in new[]
                  {
-                     PageKeys.CrmCustomerTypes, PageKeys.CrmCustomers, PageKeys.CrmLeads, PageKeys.CrmOpportunities,
+                     PageKeys.CrmCustomerTypes,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {
@@ -131,74 +130,34 @@ public static class DatabaseInitializer
             });
         }
 
-        // Direct user grant: the Acme sales user can create customers on top of the role's read access.
+        // Direct user grant: the Acme sales user can create customer types on top of the role's read access.
         db.UserPermissions.Add(new UserPermission
         {
             TenantId = acme.Id,
             UserId = acmeUser.Id,
-            PageKey = PageKeys.CrmCustomers,
+            PageKey = PageKeys.CrmCustomerTypes,
             CanCreate = true,
             CanRead = true
         });
 
         // Demo CRM data (isolated per tenant).
-        var northwind = new Customer
-        {
-            TenantId = acme.Id,
-            Name = "Northwind Traders",
-            Email = "hello@northwind.example",
-            Phone = "+1 555 0100",
-            Industry = "Retail",
-            OwnerUserId = acmeUser.Id
-        };
-
-        var contoso = new Customer
-        {
-            TenantId = acme.Id,
-            Name = "Contoso Medical",
-            Email = "contact@contoso.example",
-            Industry = "Healthcare"
-        };
-
-        var globexCustomer = new Customer
-        {
-            TenantId = globex.Id,
-            Name = "Globex Logistics",
-            Email = "ops@globex.example",
-            Industry = "Transport"
-        };
-
-        db.Customers.AddRange(northwind, contoso, globexCustomer);
-
-        db.Leads.AddRange(
-            new Lead
+        db.CustomerTypes.AddRange(
+            new CustomerType
             {
                 TenantId = acme.Id,
-                CompanyName = "Fabrikam",
-                ContactName = "Nancy Davolio",
-                Email = "nancy@fabrikam.example",
-                Status = LeadStatus.Qualified,
-                EstimatedValue = 24000m
+                Name = "VIP",
+                Description = "High-value customer",
+                CreationTime = now,
+                CreatorId = acmeUser.Id
             },
-            new Lead
+            new CustomerType
             {
                 TenantId = globex.Id,
-                CompanyName = "Initech",
-                ContactName = "Peter Gibbons",
-                Email = "peter@initech.example",
-                Status = LeadStatus.New,
-                EstimatedValue = 8000m
+                Name = "Standard",
+                Description = "Standard customer",
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
             });
-
-        db.Opportunities.Add(new Opportunity
-        {
-            TenantId = acme.Id,
-            CustomerId = northwind.Id,
-            Name = "Northwind annual renewal",
-            Amount = 48000m,
-            Stage = OpportunityStage.Proposal,
-            ExpectedCloseDate = now.AddDays(30)
-        });
 
         var engineering = new Department
         {

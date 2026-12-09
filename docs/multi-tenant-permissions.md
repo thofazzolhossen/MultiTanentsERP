@@ -33,9 +33,11 @@ Page: **Administration → Tenants → Modules & pages**
 
 ```
 TenantModule (CRM = on)
-   └── TenantPage (CRM.Customers = on)
-   └── TenantPage (CRM.Leads     = off)
-   └── TenantPage (CRM.Opportunities = on)
+   └── TenantPage (CRM.CustomerTypes = on)
+
+TenantModule (HRM = on)
+   └── TenantPage (HRM.Employees     = on)
+   └── TenantPage (HRM.Departments   = off)
 ```
 
 Rules:
@@ -79,7 +81,7 @@ Tenant Admin is a system role by name (`SystemRoleNames.TenantAdmin`). The check
 
 ## Isolation guarantees
 
-1. **Read isolation** — every tenant aggregate implements `ITenantEntity`; EF global query filters apply. Setting no tenant returns no tenant rows.
+1. **Read isolation** — every tenant aggregate implements `ITenantEntity` or declares an explicit global query filter; setting no tenant returns no tenant rows.
 2. **Write isolation** — the audit interceptor assigns the ambient tenant on insert and throws when a tenant entity has no tenant. Cross-tenant ID guessing cannot read or update: `Find/FirstOrDefault` is filtered too.
 3. **Host isolation** — host context bypasses filters for host management queries, but host controllers are host-only and the host snapshot excludes tenant pages. There is no accidental "host browses all tenant CRM" screen.
 4. **Login isolation** — the login query uses `IgnoreQueryFilters` deliberately, requires the tenant code for tenant users, and checks tenant active status. Tenant code is part of the credential scope.
@@ -101,10 +103,10 @@ Tenant Admin is a system role by name (`SystemRoleNames.TenantAdmin`). The check
 
 ```csharp
 [HttpPost]
-[RequirePermission(PageKeys.CrmCustomers, CrudAction.Delete)]
+[RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Delete)]
 public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
 {
-    await _customers.DeleteAsync(id, ct);
+    await _customerTypes.DeleteAsync(id, ct);
     return RedirectToAction(nameof(Index));
 }
 ```

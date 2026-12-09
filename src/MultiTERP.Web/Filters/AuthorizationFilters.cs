@@ -7,7 +7,7 @@ using MultiTERP.Web.Extensions;
 namespace MultiTERP.Web.Filters;
 
 /// <summary>
-/// Page-level CRUD gate. Example: [RequirePermission(PageKeys.CrmCustomers, CrudAction.Update)].
+/// Page-level CRUD gate. Example: [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Update)].
 /// The effective permission already includes the host's tenant module/page grant.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]

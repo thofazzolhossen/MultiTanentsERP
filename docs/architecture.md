@@ -29,7 +29,7 @@ new ModuleDefinition(
     area: "CRM",
     isHostOnly: false,
     pages: [
-        new PageDefinition("CRM.Customers", "Customers", "/CRM/Customers"),
+        new PageDefinition("CRM.CustomerTypes", "Customer Types", "/CRM/CustomerTypes"),
         ...
     ]);
 ```
@@ -38,7 +38,7 @@ Each page key is a permission unit. Adding a page to the catalog automatically:
 
 - appears in the host tenant access matrix (`TenantPage` rows are persisted on save),
 - appears in the tenant admin permission matrix (only when host-enabled),
-- can be used in `[RequirePermission("CRM.Customers", CrudAction.Read)]`,
+- can be used in `[RequirePermission("CRM.CustomerTypes", CrudAction.Read)]`,
 - appears in the sidebar when the user has `Read`.
 
 Host modules (`IsHostOnly = true`) are never available to tenants.
@@ -68,10 +68,10 @@ If a tenant is suspended, the middleware signs the user out and redirects to log
 
 ## Tenant isolation
 
-`ITenantEntity` is implemented by all tenant-owned aggregates. `ApplicationDbContext` adds an explicit global filter per entity:
+Tenant-owned aggregates are isolated through `ITenantEntity` or an explicit global filter in `ApplicationDbContext` (as used by `CustomerType`):
 
 ```csharp
-modelBuilder.Entity<Customer>()
+modelBuilder.Entity<CustomerType>()
     .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 ```
 
@@ -87,12 +87,12 @@ Two filters implement the model:
 [Area("CRM")]
 [Authorize]
 [RequireModule(ModuleKeys.Crm)]
-public class CustomersController : BaseController
+public class CustomerTypesController : BaseController
 {
-    [RequirePermission(PageKeys.CrmCustomers, CrudAction.Read)]
+    [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Read)]
     public Task<IActionResult> Index(...) { ... }
 
-    [RequirePermission(PageKeys.CrmCustomers, CrudAction.Create)]
+    [RequirePermission(PageKeys.CrmCustomerTypes, CrudAction.Create)]
     public Task<IActionResult> Create(...) { ... }
 }
 ```
@@ -121,7 +121,7 @@ public class CustomersController : BaseController
 ## Tests
 
 - Unit tests exercise `PermissionService` and the EF global filters with an in-memory provider.
-- Integration tests use `WebApplicationFactory<Program>` against a temporary SQLite database.
+- Integration tests use `WebApplicationFactory<Program>` against a temporary SQL Server LocalDB database.
 - Architecture tests validate the dependency direction.
 
 ## Extension points

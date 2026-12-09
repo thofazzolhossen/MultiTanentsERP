@@ -33,7 +33,7 @@ The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created on fi
 | Acme standard user | `user@acme.local` | `User@12345` | `acme` |
 | Globex tenant admin | `admin@globex.local` | `Tenant@12345` | `globex` |
 
-`user@acme.local` has **read-only** role grants on CRM/HRM plus a **direct Create** grant on Customers, so the difference between role grants, direct grants and effective access is visible immediately.
+`user@acme.local` has **read-only** role grants on CRM/HRM plus a **direct Create** grant on Customer Types, so the difference between role grants, direct grants and effective access is visible immediately.
 
 ### Tests
 
@@ -77,7 +77,7 @@ MultiTERP/
 │   ├── MultiTERP.Web/                  # Composition root, MVC Areas, filters, middleware
 │   │   ├── Areas/
 │   │   │   ├── Administration/         # Host console + tenant admin (users, permissions)
-│   │   │   ├── CRM/                    # Customers, leads, opportunities
+│   │   │   ├── CRM/                    # Customer types
 │   │   │   └── HRM/                    # Employees, departments
 │   │   ├── Controllers/                # Account + dashboard
 │   │   ├── Filters/                    # RequireModule, RequirePermission, exception filter
@@ -98,7 +98,7 @@ MultiTERP/
 │   │   ├── CRM/
 │   │   └── HRM/
 │   │
-│   ├── MultiTERP.Infrastructure/       # EF Core, SQLite, seeding, interceptors
+│   ├── MultiTERP.Infrastructure/       # EF Core, SQL Server, seeding, interceptors
 │   │   ├── Persistence/
 │   │   │   ├── ApplicationDbContext.cs # Global tenant filters
 │   │   │   ├── Configurations/
@@ -155,7 +155,7 @@ Host admin                          Tenant admin
 
 | Layer | Mechanism |
 |---|---|
-| Route/action | `[RequireModule("CRM")]`, `[RequirePermission("CRM.Customers", CrudAction.Update)]` |
+| Route/action | `[RequireModule("CRM")]`, `[RequirePermission("CRM.CustomerTypes", CrudAction.Update)]` |
 | Menu | `NavigationService` only renders modules/pages with `Read` access |
 | Database | EF Core global query filters on every `ITenantEntity` |
 | Writes | `AuditableEntityInterceptor` stamps/requires `TenantId` |
