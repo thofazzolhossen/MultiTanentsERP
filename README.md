@@ -77,7 +77,7 @@ MultiTERP/
 │   ├── MultiTERP.Web/                  # Composition root, MVC Areas, filters, middleware
 │   │   ├── Areas/
 │   │   │   ├── Administration/         # Host console + tenant admin (users, permissions)
-│   │   │   ├── CRM/                    # Customer types and lead sources
+│   │   │   ├── CRM/                    # Customer types, lead sources and sales pipelines
 │   │   │   └── HRM/                    # Employees, departments
 │   │   ├── Controllers/                # Account + dashboard
 │   │   ├── Filters/                    # RequireModule, RequirePermission, exception filter

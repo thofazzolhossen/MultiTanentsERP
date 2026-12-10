@@ -6,8 +6,7 @@ using MultiTERP.Application.Administration.Services;
 using MultiTERP.Application.Common.Behaviors;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.Common.Security;
-using MultiTERP.Application.CRM.Interfaces;
-using MultiTERP.Application.CRM.Services;
+using MultiTERP.Application.CRM;
 using MultiTERP.Application.HRM.Interfaces;
 using MultiTERP.Application.HRM.Services;
 
@@ -33,6 +32,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICustomerTypesService, CustomerTypesService>();
         services.AddScoped<ILeadSourcesService, LeadSourcesService>();
+        services.AddScoped<ISalesPipelinesService, SalesPipelinesService>();
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();

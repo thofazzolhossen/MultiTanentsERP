@@ -1,12 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
-using MultiTERP.Application.CRM.DTOs;
-using MultiTERP.Application.CRM.Interfaces;
-using MultiTERP.Application.CRM.Mappings;
 using MultiTERP.Domain.CRM.Entities;
 
-namespace MultiTERP.Application.CRM.Services;
+namespace MultiTERP.Application.CRM;
 
 public sealed class CustomerTypesService : ICustomerTypesService
 {

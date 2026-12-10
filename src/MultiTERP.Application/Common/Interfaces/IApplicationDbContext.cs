@@ -23,6 +23,7 @@ public interface IApplicationDbContext
 
     DbSet<CustomerTypes> CustomerTypes { get; }
     DbSet<LeadSources> LeadSources { get; }
+    DbSet<SalesPipelines> SalesPipelines { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

@@ -37,6 +37,7 @@ public static class PageKeys
 
     public const string CrmCustomerTypes = "CRM.CustomerTypes";
     public const string CrmLeadSources = "CRM.LeadSources";
+    public const string CrmSalesPipelines = "CRM.SalesPipelines";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -79,14 +80,15 @@ public static class ModuleCatalog
         new ModuleDefinition(
             ModuleKeys.Crm,
             "CRM",
-            "Customer type and lead source master data.",
+            "Customer type, lead source and sales pipeline master data.",
             "CRM",
             "\uD83E\uDD1D",
             IsHostOnly: false,
             Pages:
             [
                 new PageDefinition(PageKeys.CrmCustomerTypes, "Customer Types", "/CRM/CustomerTypes", "Customer type master data."),
-                new PageDefinition(PageKeys.CrmLeadSources, "Lead Sources", "/CRM/LeadSources", "Lead source master data.")
+                new PageDefinition(PageKeys.CrmLeadSources, "Lead Sources", "/CRM/LeadSources", "Lead source master data."),
+                new PageDefinition(PageKeys.CrmSalesPipelines, "Sales Pipelines", "/CRM/SalesPipelines", "Sales pipeline master data.")
             ]),
 
         new ModuleDefinition(
