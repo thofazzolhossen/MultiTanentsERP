@@ -24,6 +24,12 @@
     var areaLabel = areaModule?.Name ?? areaName ?? "Workspace";
     var areaHome = areaModule?.Pages.FirstOrDefault(p => p.Route != "/")?.Route
                    ?? (isHost ? "/Administration/Tenants" : "/");
+
+    // Exact path or a true sub-route (/CRM/Leads/Edit), not a sibling prefix
+    // (/CRM/LeadSources must not match /CRM/Leads under OrdinalIgnoreCase).
+    bool IsNavActive(string path, string url) =>
+        string.Equals(path, url, StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(url.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -77,7 +83,7 @@
                 @for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
                 {
                     var navSection = sections[sectionIndex];
-                    var sectionActive = navSection.Items.Any(item => currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase));
+                    var sectionActive = navSection.Items.Any(item => IsNavActive(currentPath, item.Url));
                     var sectionIcon = navSection.Items.Count > 0 ? navSection.Items[0].Icon : "•";
                     var panelId = $"navGroup{sectionIndex}";
 
@@ -94,7 +100,7 @@
                             <div class="nav-group-inner">
                                 @foreach (var item in navSection.Items)
                                 {
-                                    var active = currentPath.StartsWith(item.Url, StringComparison.OrdinalIgnoreCase);
+                                    var active = IsNavActive(currentPath, item.Url);
                                     <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
                                         <span class="nav-text">@item.Text</span>
                                     </a>
