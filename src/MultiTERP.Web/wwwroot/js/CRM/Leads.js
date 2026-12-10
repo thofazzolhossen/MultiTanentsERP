@@ -364,13 +364,19 @@
                     field: "leadStageName",
                     headerName: "Stage",
                     flex: 1,
-                    minWidth: 120
+                    minWidth: 120,
+                    cellRenderer: function (params) {
+                        return params.data ? CommonGrid.colorBadge(params.value) : "";
+                    }
                 },
                 {
                     field: "leadSourceName",
                     headerName: "Source",
                     flex: 1,
-                    minWidth: 120
+                    minWidth: 120,
+                    cellRenderer: function (params) {
+                        return params.data ? CommonGrid.colorBadge(params.value) : "";
+                    }
                 },
                 {
                     field: "estimatedBudget",
@@ -384,10 +390,21 @@
                 {
                     field: "nextFollowUpDate",
                     headerName: "Next follow-up",
-                    flex: 1.1,
-                    minWidth: 140,
-                    valueFormatter: function (params) {
-                        return CommonGrid.date(params.value);
+                    flex: 1.4,
+                    minWidth: 190,
+                    cellRenderer: function (params) {
+                        if (!params.data) {
+                            return "";
+                        }
+
+                        if (!params.value) {
+                            return '<span class="muted">-</span>';
+                        }
+
+                        return '<span class="cg-date-with-badge">' +
+                            '<span>' + escapeHtml(CommonGrid.date(params.value)) + "</span>" +
+                            CommonGrid.relativeDayBadge(params.value, params.data.isConvertedToDeal) +
+                            "</span>";
                     }
                 },
                 {
@@ -402,12 +419,38 @@
                 {
                     field: "isConvertedToDeal",
                     headerName: "Status",
-                    flex: 0.9,
-                    minWidth: 110,
+                    flex: 1,
+                    minWidth: 120,
+                    valueGetter: function (params) {
+                        if (!params.data) {
+                            return "";
+                        }
+
+                        if (params.data.isConvertedToDeal === true) {
+                            return "Converted";
+                        }
+
+                        const dayDiff = CommonGrid.dayDiffFromToday(params.data.nextFollowUpDate);
+                        if (dayDiff === null) {
+                            return "Open";
+                        }
+                        if (dayDiff < 0) {
+                            return "Overdue";
+                        }
+                        if (dayDiff === 0) {
+                            return "Due today";
+                        }
+                        return "Upcoming";
+                    },
                     cellRenderer: function (params) {
-                        return params.data
-                            ? CommonGrid.statusBadge(params.value, "Converted", "Open")
-                            : "";
+                        if (!params.data) {
+                            return "";
+                        }
+
+                        return CommonGrid.followUpStatusBadge(
+                            params.data.nextFollowUpDate,
+                            params.data.isConvertedToDeal
+                        );
                     }
                 },
                 {

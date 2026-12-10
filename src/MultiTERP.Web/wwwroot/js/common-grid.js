@@ -437,6 +437,59 @@
             "</span>";
     }
 
+    const COLOR_BADGE_PALETTE = [
+        "badge-info",
+        "badge-tenant",
+        "badge-purple",
+        "badge-orange",
+        "badge-warning",
+        "badge-pink",
+        "badge-indigo",
+        "badge-success"
+    ];
+
+    function colorBadgeClass(text) {
+        const value = String(text || "").trim();
+        if (!value) {
+            return "badge-muted";
+        }
+
+        const key = value.toLowerCase();
+
+        if (/(won|closed won|converted|success|qualified|active)/.test(key)) {
+            return "badge-success";
+        }
+        if (/(lost|closed lost|rejected|inactive|dead)/.test(key)) {
+            return "badge-danger";
+        }
+        if (/(new|open|lead|prospect|inquiry|enquiry)/.test(key)) {
+            return "badge-info";
+        }
+        if (/(proposal|negotiation|follow|pending|warm)/.test(key)) {
+            return "badge-warning";
+        }
+        if (/(contact|meeting|demo|discovery)/.test(key)) {
+            return "badge-purple";
+        }
+
+        let hash = 0;
+        for (let i = 0; i < key.length; i += 1) {
+            hash = ((hash << 5) - hash) + key.charCodeAt(i);
+            hash |= 0;
+        }
+
+        return COLOR_BADGE_PALETTE[Math.abs(hash) % COLOR_BADGE_PALETTE.length];
+    }
+
+    function colorBadge(text) {
+        const value = text == null ? "" : String(text).trim();
+        if (!value) {
+            return '<span class="badge badge-muted">-</span>';
+        }
+
+        return '<span class="badge ' + colorBadgeClass(value) + '">' + escapeHtml(value) + "</span>";
+    }
+
     const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -456,6 +509,68 @@
     function formatDisplayDate(parsed) {
         return String(parsed.getDate()).padStart(2, "0") + "-" +
             MONTH_NAMES[parsed.getMonth()] + "-" + parsed.getFullYear();
+    }
+
+    function startOfDay(dateValue) {
+        return new Date(dateValue.getFullYear(), dateValue.getMonth(), dateValue.getDate());
+    }
+
+    function dayDiffFromToday(value) {
+        if (!value) {
+            return null;
+        }
+
+        const parsed = parseDateValue(value);
+        if (isNaN(parsed.getTime())) {
+            return null;
+        }
+
+        const today = startOfDay(new Date());
+        const target = startOfDay(parsed);
+        return Math.round((target - today) / 86400000);
+    }
+
+    function isTruthyFlag(value) {
+        return value === true || value === 1 || value === "true" || value === "True";
+    }
+
+    function followUpTone(followUpDate, isConverted) {
+        if (isTruthyFlag(isConverted)) {
+            return { className: "badge-success", label: "Converted", blink: false, dayDiff: dayDiffFromToday(followUpDate) };
+        }
+
+        const dayDiff = dayDiffFromToday(followUpDate);
+        if (dayDiff === null) {
+            return { className: "badge-muted", label: "Open", blink: false, dayDiff: null };
+        }
+
+        if (dayDiff < 0) {
+            return { className: "badge-danger", label: "Overdue", blink: false, dayDiff: dayDiff };
+        }
+
+        if (dayDiff === 0) {
+            return { className: "badge-warning", label: "Due today", blink: true, dayDiff: dayDiff };
+        }
+
+        return { className: "badge-info", label: "Upcoming", blink: false, dayDiff: dayDiff };
+    }
+
+    function relativeDayBadge(value, isConverted) {
+        const tone = followUpTone(value, isConverted);
+        if (tone.dayDiff === null || tone.dayDiff === undefined) {
+            return "";
+        }
+
+        return '<span class="badge cg-date-diff-badge ' + tone.className + (tone.blink ? " badge-blink" : "") + '">' +
+            escapeHtml(String(Math.abs(tone.dayDiff))) +
+            "</span>";
+    }
+
+    function followUpStatusBadge(followUpDate, isConverted) {
+        const tone = followUpTone(followUpDate, isConverted);
+        return '<span class="badge ' + tone.className + (tone.blink ? " badge-blink" : "") + '">' +
+            escapeHtml(tone.label) +
+            "</span>";
     }
 
     function date(value) {
@@ -889,6 +1004,10 @@
         init: window.initGrid,
         CheckboxSetFilter: CheckboxSetFilter,
         statusBadge: statusBadge,
+        colorBadge: colorBadge,
+        dayDiffFromToday: dayDiffFromToday,
+        relativeDayBadge: relativeDayBadge,
+        followUpStatusBadge: followUpStatusBadge,
         date: date,
         dateTime: dateTime,
         number: number,
