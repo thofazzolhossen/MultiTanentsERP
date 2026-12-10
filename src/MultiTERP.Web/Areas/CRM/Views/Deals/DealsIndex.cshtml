@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Deals";
+    ViewData["Subtitle"] = "Leads that have moved onto the deal board.";
+    var canViewLead = ViewBag.CanViewLead == true;
+    var canRevert = ViewBag.CanRevert == true;
+    var focusLeadId = Context.Request.Query["leadId"].ToString();
+}
+
+<div class="deals-page"
+     id="DealsPage"
+     data-list-url="@Url.Action("List")"
+     data-revert-url="@Url.Action("Revert")"
+     data-lead-url="@Url.Action("Index", "Leads", new { area = "CRM" })"
+     data-focus-lead-id="@focusLeadId"
+     data-can-view-lead="@(canViewLead ? "true" : "false")"
+     data-can-revert="@(canRevert ? "true" : "false")">
+
+    @Html.AntiForgeryToken()
+
+    <section class="card deals-focus" id="dealsFocus" hidden>
+        <div class="deals-focus-main">
+            <span class="deals-focus-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">
+                    <path d="M5.5 4V3.25A1.25 1.25 0 0 1 6.75 2h2.5A1.25 1.25 0 0 1 10.5 3.25V4h2.75A1.75 1.75 0 0 1 15 5.75v7.5A1.75 1.75 0 0 1 13.25 15h-10.5A1.75 1.75 0 0 1 1 13.25v-7.5A1.75 1.75 0 0 1 2.75 4H5.5Zm1.5 0h2V3.5a.25.25 0 0 0-.25-.25h-1.5a.25.25 0 0 0-.25.25V4Z" />
+                </svg>
+            </span>
+            <div>
+                <strong id="dealsFocusName">Deal</strong>
+                <p class="muted">This deal was opened from the lead grid.</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline" id="dealsShowAll">
+            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+            <span>Show all deals</span>
+        </button>
+    </section>
+
+    <div id="DealsGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/CRM/Deals.js" asp-append-version="true"></script>
+}

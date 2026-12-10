@@ -9,4 +9,5 @@ public sealed record LeadStageHistoriesDto(
     Guid NewStageId,
     string NewStageName,
     string? Remarks,
-    DateTime CreationTime);
+    DateTime CreationTime,
+    string? CreatorName);

@@ -8,11 +8,12 @@ public static class LeadStageHistoriesMappings
         this LeadStageHistories history,
         string leadName,
         string? oldStageName,
-        string newStageName) =>
+        string newStageName,
+        string? creatorName) =>
         new(history.Id, history.LeadId, leadName,
             history.OldStageId, oldStageName,
             history.NewStageId, newStageName,
-            history.Remarks, history.CreationTime);
+            history.Remarks, history.CreationTime, creatorName);
 
     public static void Apply(this LeadStageHistories history, LeadStageHistoriesRequest request)
     {

@@ -31,12 +31,23 @@ public sealed class CrmLeadsService : ICrmLeadsService
         var lookups = await LoadLookupsAsync(cancellationToken);
 
         return rows
-            .Select(row => row.ToDto(
-                NameOf(lookups.CustomerTypes, row.CustomerTypeId),
-                NameOf(lookups.LeadSources, row.LeadSourceId),
-                NameOf(lookups.LeadStages, row.LeadStageId),
-                NameOf(lookups.Services, row.ServiceId),
-                row.AssignedUserId is Guid userId ? NameOf(lookups.Users, userId) : null))
+            .Select(row => ToDto(row, lookups))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<CrmLeadsDto>> GetDealsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.CrmLeads
+            .AsNoTracking()
+            .Where(x => x.IsConvertedToDeal)
+            .OrderByDescending(x => x.ConvertedToDealTime)
+            .ThenByDescending(x => x.CreationTime)
+            .ToListAsync(cancellationToken);
+
+        var lookups = await LoadLookupsAsync(cancellationToken);
+
+        return rows
+            .Select(row => ToDto(row, lookups))
             .ToList();
     }
 
@@ -53,12 +64,7 @@ public sealed class CrmLeadsService : ICrmLeadsService
 
         var lookups = await LoadLookupsAsync(cancellationToken);
 
-        return row.ToDto(
-            NameOf(lookups.CustomerTypes, row.CustomerTypeId),
-            NameOf(lookups.LeadSources, row.LeadSourceId),
-            NameOf(lookups.LeadStages, row.LeadStageId),
-            NameOf(lookups.Services, row.ServiceId),
-            row.AssignedUserId is Guid assignedUserId ? NameOf(lookups.Users, assignedUserId) : null);
+        return ToDto(row, lookups);
     }
 
     public async Task<CrmLeadsOptionsDto> GetOptionsAsync(CancellationToken cancellationToken = default)
@@ -133,6 +139,51 @@ public sealed class CrmLeadsService : ICrmLeadsService
             ?? throw new NotFoundException(nameof(CrmLeads), entity.Id);
     }
 
+    public async Task<CrmLeadsDto> ConvertToDealAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.CrmLeads.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(CrmLeads), id);
+
+        if (!entity.IsConvertedToDeal)
+        {
+            var now = _clock.UtcNow;
+            entity.IsConvertedToDeal = true;
+            entity.ConvertedToDealTime ??= now;
+            entity.LastModificationTime = now;
+            entity.LastModifierId = _currentUser.UserId;
+            entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return await GetAsync(entity.Id, cancellationToken)
+            ?? throw new NotFoundException(nameof(CrmLeads), entity.Id);
+    }
+
+    public async Task<CrmLeadsDto> RevertDealAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.CrmLeads.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(CrmLeads), id);
+
+        if (entity.IsConvertedToDeal)
+        {
+            entity.IsConvertedToDeal = false;
+            entity.ConvertedToDealTime = null;
+            entity.LastModificationTime = _clock.UtcNow;
+            entity.LastModifierId = _currentUser.UserId;
+            entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return await GetAsync(entity.Id, cancellationToken)
+            ?? throw new NotFoundException(nameof(CrmLeads), entity.Id);
+    }
+
     public async Task UpdateAsync(
         Guid id,
         CrmLeadsRequest request,
@@ -177,6 +228,14 @@ public sealed class CrmLeadsService : ICrmLeadsService
 
         await _db.SaveChangesAsync(cancellationToken);
     }
+
+    private static CrmLeadsDto ToDto(CrmLeads row, CrmLeadLookups lookups) =>
+        row.ToDto(
+            NameOf(lookups.CustomerTypes, row.CustomerTypeId),
+            NameOf(lookups.LeadSources, row.LeadSourceId),
+            NameOf(lookups.LeadStages, row.LeadStageId),
+            NameOf(lookups.Services, row.ServiceId),
+            row.AssignedUserId is Guid userId ? NameOf(lookups.Users, userId) : null);
 
     private async Task<CrmLeadLookups> LoadLookupsAsync(CancellationToken cancellationToken)
     {

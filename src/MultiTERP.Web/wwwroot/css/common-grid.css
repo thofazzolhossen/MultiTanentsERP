@@ -51,7 +51,8 @@
     align-items: center;
 }
 
-    .cg-search-wrap svg {
+    .cg-search-wrap svg,
+    .cg-search-wrap i {
         position: absolute;
         left: 10px;
         color: var(--muted);

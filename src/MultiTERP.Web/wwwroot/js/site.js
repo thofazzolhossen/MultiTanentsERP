@@ -2,6 +2,24 @@
 (function (window, document) {
     "use strict";
 
+    // Global Font Awesome action icons. Page scripts consume these through
+    // `window.AppIcons` so every action button shares the same icon set.
+    window.AppIcons = {
+        add: '<i class="fa-solid fa-plus" aria-hidden="true"></i>',
+        view: '<i class="fa-solid fa-eye" aria-hidden="true"></i>',
+        edit: '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>',
+        trash: '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>',
+        deal: '<i class="fa-solid fa-handshake" aria-hidden="true"></i>',
+        back: '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i>',
+        search: '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>',
+        download: '<i class="fa-solid fa-file-csv" aria-hidden="true"></i>',
+        save: '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>',
+        check: '<i class="fa-solid fa-check" aria-hidden="true"></i>',
+        close: '<i class="fa-solid fa-xmark" aria-hidden="true"></i>',
+        grid: '<i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>',
+        history: '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>'
+    };
+
     const icons = {
         success: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm3.03 4.28a.75.75 0 0 1 0 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-1.5-1.5a.75.75 0 1 1 1.06-1.06L7 8.69l2.97-2.97a.75.75 0 0 1 1.06 0Z"/></svg>',
         error: '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm2.03 4.47a.75.75 0 0 1 0 1.06L9.06 8l.97.97a.75.75 0 1 1-1.06 1.06L8 9.06l-.97.97a.75.75 0 0 1-1.06-1.06L6.94 8l-.97-.97a.75.75 0 0 1 1.06-1.06L8 6.94l.97-.97a.75.75 0 0 1 1.06 0Z"/></svg>',
@@ -120,7 +138,59 @@
     };
 })(window, document);
 
-// Toggle page checkboxes when their module is disabled.
+// Select2 integration: any <select data-select2-init> is enhanced globally.
+// Note: do NOT name the marker "data-select2" — select2 uses jQuery's
+// .data("select2") internally and would pick the empty attribute up and
+// throw "(...).destroy is not a function" when re-initialising.
+(function (window) {
+    "use strict";
+
+    const $ = window.jQuery;
+    if (!$ || !$.fn || !$.fn.select2) {
+        return;
+    }
+
+    function configFor($element, options) {
+        const allowClear = String($element.data("allow-clear") || "").toLowerCase() === "true";
+
+        return Object.assign({
+            width: "100%",
+            placeholder: $element.data("placeholder") || "Select...",
+            allowClear: allowClear,
+            minimumResultsForSearch: 0
+        }, options || {});
+    }
+
+    function enhance(element, options) {
+        const $element = $(element);
+        if (!$element.length || $element.hasClass("select2-hidden-accessible")) {
+            return $element;
+        }
+
+        return $element.select2(configFor($element, options));
+    }
+
+    window.initSelect2 = function (target, options) {
+        $(target || "[data-select2-init]").each(function () {
+            enhance(this, options);
+        });
+    };
+
+    window.refreshSelect2 = function (target) {
+        $(target || "[data-select2-init]").each(function () {
+            const $element = $(this);
+            if ($element.hasClass("select2-hidden-accessible")) {
+                $element.trigger("change.select2");
+            } else {
+                enhance(this);
+            }
+        });
+    };
+
+    $(function () {
+        window.initSelect2();
+    });
+})(window);
 document.addEventListener('change', function (event) {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;

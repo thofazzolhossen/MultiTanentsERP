@@ -27,6 +27,9 @@ public static class DatabaseInitializer
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Database.EnsureCreatedAsync(cancellationToken);
 
+        // Keep existing databases in sync when the catalog gains new modules or pages.
+        await SyncCatalogAccessAsync(db, DateTime.UtcNow, cancellationToken);
+
         if (!seedDemoData)
         {
             return;
@@ -111,7 +114,7 @@ public static class DatabaseInitializer
                  {
                      PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources, PageKeys.CrmLeadStages,
                      PageKeys.CrmSalesPipelines, PageKeys.CrmServices, PageKeys.CrmLeads,
-                     PageKeys.CrmLeadStageHistories,
+                     PageKeys.CrmDeals, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {
@@ -385,6 +388,86 @@ public static class DatabaseInitializer
             });
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds catalog modules/pages that are missing from an already-seeded database.
+    /// New pages inherit their module's enabled state so existing tenants keep working.
+    /// </summary>
+    private static async Task SyncCatalogAccessAsync(
+        ApplicationDbContext db,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var tenants = await db.Tenants
+            .IgnoreQueryFilters()
+            .Where(t => !t.IsDeleted)
+            .ToListAsync(cancellationToken);
+
+        if (tenants.Count == 0)
+        {
+            return;
+        }
+
+        var moduleRows = await db.TenantModules
+            .IgnoreQueryFilters()
+            .ToListAsync(cancellationToken);
+
+        var pageRows = await db.TenantPages
+            .IgnoreQueryFilters()
+            .ToListAsync(cancellationToken);
+
+        var changed = false;
+
+        foreach (var tenant in tenants)
+        {
+            foreach (var module in ModuleCatalog.TenantModules)
+            {
+                var moduleRow = moduleRows.FirstOrDefault(m =>
+                    m.TenantId == tenant.Id &&
+                    string.Equals(m.ModuleKey, module.Key, StringComparison.OrdinalIgnoreCase));
+
+                if (moduleRow is null)
+                {
+                    moduleRow = new TenantModule
+                    {
+                        TenantId = tenant.Id,
+                        ModuleKey = module.Key,
+                        IsEnabled = false
+                    };
+                    db.TenantModules.Add(moduleRow);
+                    moduleRows.Add(moduleRow);
+                    changed = true;
+                }
+
+                foreach (var page in module.Pages)
+                {
+                    var exists = pageRows.Any(p =>
+                        p.TenantId == tenant.Id &&
+                        string.Equals(p.PageKey, page.Key, StringComparison.OrdinalIgnoreCase));
+
+                    if (exists)
+                    {
+                        continue;
+                    }
+
+                    db.TenantPages.Add(new TenantPage
+                    {
+                        TenantId = tenant.Id,
+                        ModuleKey = module.Key,
+                        PageKey = page.Key,
+                        IsEnabled = moduleRow.IsEnabled,
+                        EnabledAtUtc = moduleRow.IsEnabled ? now : null
+                    });
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static void SeedTenantModules(ApplicationDbContext db, Tenant tenant, DateTime now)

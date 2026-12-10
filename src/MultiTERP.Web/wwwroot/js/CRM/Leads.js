@@ -20,13 +20,11 @@
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
+        const canViewDetails = config.canViewDetails === "true";
+        const canSendToDeals = config.canSendToDeals === "true";
         const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
 
-        const icons = {
-            add: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 2.25a.75.75 0 0 1 .75.75v4.25H13a.75.75 0 0 1 0 1.5H8.75V13a.75.75 0 0 1-1.5 0V8.75H3a.75.75 0 0 1 0-1.5h4.25V3A.75.75 0 0 1 8 2.25Z"/></svg>',
-            edit: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.7 1.55a1.9 1.9 0 0 1 2.69 2.69l-8.2 8.2a.75.75 0 0 1-.33.19l-3 .8a.75.75 0 0 1-.92-.92l.8-3a.75.75 0 0 1 .19-.33l8.2-8.2Zm1.63 1.06a.4.4 0 0 0-.57 0l-.75.75 1.13 1.13.75-.75a.4.4 0 0 0 0-.57l-.56-.56ZM3.94 9.9l-.4 1.5 1.5-.4 6.38-6.38-1.1-1.1L3.94 9.9Z"/></svg>',
-            trash: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6.5 1.75h3a.75.75 0 0 1 .75.75v.75h2.25a.75.75 0 0 1 0 1.5h-.3l-.63 8.2A1.75 1.75 0 0 1 9.83 14.5H6.17a1.75 1.75 0 0 1-1.74-1.55l-.63-8.2h-.3a.75.75 0 0 1 0-1.5h2.25V2.5a.75.75 0 0 1 .75-.75Zm-1.25 3h5.5l-.61 7.9a.25.25 0 0 1-.25.22H6.17a.25.25 0 0 1-.25-.22l-.67-7.9Z"/></svg>'
-        };
+        const icons = window.AppIcons;
 
         let grid = null;
         let optionsPromise = null;
@@ -204,6 +202,34 @@
             pendingDelete = data;
             $("#deleteLeadName").text(data.name || "this lead");
             openModal($("#deleteLeadModal"));
+        }
+
+        function sendToDeals(data, trigger) {
+            const $button = $(trigger);
+            if ($button.prop("disabled")) {
+                return;
+            }
+
+            $button.prop("disabled", true).addClass("is-busy");
+
+            ajax({
+                url: makeUrl(config.convertUrl, data.id),
+                method: "POST",
+                data: { __RequestVerificationToken: antiForgeryToken }
+            })
+                .done(function (response) {
+                    toast("success", response.message || "Lead moved to deals.");
+                    window.location.href = makeUrl(config.dealsUrl, data.id);
+                })
+                .fail(function (xhr) {
+                    $button.prop("disabled", false).removeClass("is-busy");
+
+                    if (xhr.status === 403 || xhr.status === 401) {
+                        toast("error", "You do not have permission to move this lead to deals.");
+                    } else {
+                        toast("error", "Unable to move the lead to deals.");
+                    }
+                });
         }
 
         $("#leadForm").on("submit", function (event) {
@@ -455,8 +481,8 @@
                 },
                 {
                     headerName: "Actions",
-                    flex: 0.8,
-                    minWidth: 120,
+                    flex: 1.1,
+                    minWidth: 180,
                     filter: false,
                     sortable: false,
                     resizable: false,
@@ -467,6 +493,39 @@
 
                         const wrap = document.createElement("div");
                         wrap.className = "cg-row-actions";
+
+                        if (canViewDetails) {
+                            const viewLink = document.createElement("a");
+                            viewLink.className = "icon-btn icon-btn-view";
+                            viewLink.href = makeUrl(config.detailsUrl, params.data.id);
+                            viewLink.title = "View " + params.data.name;
+                            viewLink.setAttribute("aria-label", "View " + params.data.name);
+                            viewLink.innerHTML = icons.view;
+                            wrap.appendChild(viewLink);
+                        }
+
+                        if (canSendToDeals) {
+                            const isConverted = params.data.isConvertedToDeal === true;
+                            const dealButton = document.createElement("button");
+                            dealButton.type = "button";
+                            dealButton.className = "icon-btn icon-btn-deal";
+                            dealButton.disabled = isConverted;
+                            dealButton.title = isConverted
+                                ? params.data.name + " is already a deal"
+                                : "Move " + params.data.name + " to deals";
+                            dealButton.setAttribute("aria-label", dealButton.title);
+                            dealButton.innerHTML = icons.deal;
+
+                            if (isConverted) {
+                                dealButton.classList.add("is-converted");
+                            } else {
+                                dealButton.addEventListener("click", function () {
+                                    sendToDeals(params.data, dealButton);
+                                });
+                            }
+
+                            wrap.appendChild(dealButton);
+                        }
 
                         if (canUpdate) {
                             const editButton = document.createElement("button");
@@ -494,7 +553,7 @@
                             wrap.appendChild(deleteButton);
                         }
 
-                        if (!canUpdate && !canDelete) {
+                        if (!canViewDetails && !canSendToDeals && !canUpdate && !canDelete) {
                             return '<span class="muted">-</span>';
                         }
 

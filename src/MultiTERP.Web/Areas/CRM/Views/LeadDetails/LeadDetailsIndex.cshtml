@@ -1,0 +1,194 @@
+@{
+    ViewData["Title"] = "Lead Details";
+    ViewData["Subtitle"] = "Choose a lead to explore its profile, pipeline and stage journey.";
+}
+
+<div class="ld-page"
+     id="LeadDetailsPage"
+     data-list-url="@Url.Action("List")"
+     data-detail-url="@Url.Action("Detail", new { id = "__id__" })">
+
+    <section class="card ld-picker">
+        <div class="ld-picker-lead">
+            <span class="ld-picker-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor">
+                    <path d="M10 2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM4 16.2c0-2.4 2.7-4.2 6-4.2s6 1.8 6 4.2c0 .7-.6 1.3-1.3 1.3H5.3c-.7 0-1.3-.6-1.3-1.3Z" />
+                </svg>
+            </span>
+            <div>
+                <label for="leadDetailsSelect" class="ld-picker-label">Choose a lead</label>
+                <p class="muted">Pick a lead from the list to open its smart profile and complete stage journey.</p>
+            </div>
+        </div>
+        <div class="ld-picker-control">
+            <select id="leadDetailsSelect" aria-label="Choose a lead" data-select2-init data-placeholder="Select a lead…">
+                <option value="">Loading leads&hellip;</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="leadDetailsApply" title="Load the selected lead">
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                <span>OK</span>
+            </button>
+        </div>
+    </section>
+
+    <div class="card ld-empty" id="leadDetailsEmpty">
+        <span class="ld-empty-icon" aria-hidden="true">🤝</span>
+        <h2>No lead selected</h2>
+        <p class="muted">Select a lead above to see contact details, commercial insight and the stage transition timeline.</p>
+    </div>
+
+    <div class="card ld-loading" id="leadDetailsLoading" hidden>
+        <span class="ld-spinner" aria-hidden="true"></span>
+        <p>Loading lead details&hellip;</p>
+    </div>
+
+    <div id="leadDetailsContent" hidden>
+        <section class="card ld-hero">
+            <div class="ld-identity">
+                <span class="ld-avatar" id="ldAvatar">--</span>
+                <div class="ld-identity-main">
+                    <div class="ld-title-row">
+                        <h2 id="ldName">Lead</h2>
+                        <span id="ldStageBadge"></span>
+                        <span id="ldStatusBadge"></span>
+                    </div>
+                    <p class="ld-company" id="ldCompany"></p>
+                    <div class="ld-contact">
+                        <span id="ldEmail"></span>
+                        <span class="ld-contact-sep" aria-hidden="true"></span>
+                        <span id="ldPhone"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="ld-hero-meta">
+                <div class="ld-hero-meta-item">
+                    <span>Owner</span>
+                    <strong id="ldOwner">-</strong>
+                </div>
+                <div class="ld-hero-meta-item">
+                    <span>Source</span>
+                    <strong id="ldSource">-</strong>
+                </div>
+                <div class="ld-hero-meta-item">
+                    <span>Created</span>
+                    <strong id="ldCreated">-</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-4 ld-stats">
+            <div class="card stat ld-stat">
+                <span class="ld-stat-icon" aria-hidden="true">💰</span>
+                <div>
+                    <span class="stat-label">Estimated budget</span>
+                    <span class="stat-value" id="ldBudget">-</span>
+                    <span class="stat-foot">Value in the pipeline</span>
+                </div>
+            </div>
+            <div class="card stat ld-stat">
+                <span class="ld-stat-icon" aria-hidden="true">🎯</span>
+                <div>
+                    <span class="stat-label">Expected close</span>
+                    <span class="stat-value" id="ldExpectedClose">-</span>
+                    <span class="stat-foot" id="ldExpectedCloseHint">No close date set</span>
+                </div>
+            </div>
+            <div class="card stat ld-stat">
+                <span class="ld-stat-icon" aria-hidden="true">📅</span>
+                <div>
+                    <span class="stat-label">Next follow-up</span>
+                    <span class="stat-value" id="ldNextFollowUp">-</span>
+                    <span class="stat-foot" id="ldNextFollowUpHint">No follow-up scheduled</span>
+                </div>
+            </div>
+            <div class="card stat ld-stat">
+                <span class="ld-stat-icon" aria-hidden="true">⏱️</span>
+                <div>
+                    <span class="stat-label">Days in pipeline</span>
+                    <span class="stat-value" id="ldAge">-</span>
+                    <span class="stat-foot">Since the lead was captured</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card ld-tabs-card">
+            <div class="ld-tabbar" role="tablist" aria-label="Lead details sections">
+                <button type="button"
+                        class="ld-tab is-active"
+                        id="ldTabOverview"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="ldPanelOverview"
+                        data-tab="overview">
+                    <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
+                    <span>Overview</span>
+                </button>
+                <button type="button"
+                        class="ld-tab"
+                        id="ldTabHistory"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="ldPanelHistory"
+                        data-tab="history">
+                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                    <span>Stage History</span>
+                    <span class="ld-tab-count" id="ldHistoryCount">0</span>
+                </button>
+            </div>
+
+            <div class="ld-panel is-active" id="ldPanelOverview" role="tabpanel" aria-labelledby="ldTabOverview">
+                <div class="ld-detail-grid">
+                    <article class="ld-detail-card">
+                        <div class="ld-detail-head">
+                            <h3>Contact &amp; ownership</h3>
+                            <p>Who to reach and who owns the lead.</p>
+                        </div>
+                        <dl class="ld-defs" id="ldContactList"></dl>
+                    </article>
+                    <article class="ld-detail-card">
+                        <div class="ld-detail-head">
+                            <h3>Pipeline &amp; commercial</h3>
+                            <p>Where the deal sits today.</p>
+                        </div>
+                        <dl class="ld-defs" id="ldPipelineList"></dl>
+                    </article>
+                    <article class="ld-detail-card ld-span-2">
+                        <div class="ld-detail-head">
+                            <h3>Remarks</h3>
+                            <p>Notes captured with this lead.</p>
+                        </div>
+                        <p class="ld-remarks" id="ldRemarks"></p>
+                    </article>
+                </div>
+            </div>
+
+            <div class="ld-panel" id="ldPanelHistory" role="tabpanel" aria-labelledby="ldTabHistory" hidden>
+                <div class="ld-history-grid">
+                    <article class="ld-detail-card">
+                        <div class="ld-detail-head ld-detail-head-row">
+                            <div>
+                                <h3>Stage transition timeline</h3>
+                                <p>Every move through the sales pipeline.</p>
+                            </div>
+                            <span class="badge badge-tenant" id="ldTransitionCount">0 stages</span>
+                        </div>
+                        <ol class="ld-timeline" id="ldTimeline"></ol>
+                    </article>
+                    <article class="ld-detail-card">
+                        <div class="ld-detail-head ld-detail-head-row">
+                            <div>
+                                <h3>Audit history</h3>
+                                <p>Who changed what, and when.</p>
+                            </div>
+                        </div>
+                        <ul class="ld-audit" id="ldAudit"></ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/CRM/LeadDetails.js" asp-append-version="true"></script>
+}

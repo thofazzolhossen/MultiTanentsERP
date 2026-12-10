@@ -37,11 +37,57 @@ public sealed class LeadStageHistoriesService : ILeadStageHistoriesService
             .AsNoTracking()
             .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
+        var creators = await LoadCreatorNamesAsync(rows.Select(x => x.CreatorId), cancellationToken);
+
         return rows
             .Select(row => row.ToDto(
                 NameOf(leads, row.LeadId),
                 row.OldStageId is Guid oldStageId ? NameOf(stages, oldStageId) : null,
-                NameOf(stages, row.NewStageId)))
+                NameOf(stages, row.NewStageId),
+                row.CreatorId is Guid creatorId ? NameOf(creators, creatorId) : null))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<LeadStageHistoriesDto>> GetByLeadAsync(
+        Guid leadId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.LeadStageHistories
+            .AsNoTracking()
+            .Where(x => x.LeadId == leadId)
+            .OrderBy(x => x.CreationTime)
+            .ToListAsync(cancellationToken);
+
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var leadName = await _db.CrmLeads
+            .AsNoTracking()
+            .Where(x => x.Id == leadId)
+            .Select(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken) ?? "-";
+
+        var stageIds = rows
+            .SelectMany(row => new[] { row.NewStageId, row.OldStageId ?? Guid.Empty })
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        var stages = await _db.LeadStages
+            .AsNoTracking()
+            .Where(x => stageIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+
+        var creators = await LoadCreatorNamesAsync(rows.Select(x => x.CreatorId), cancellationToken);
+
+        return rows
+            .Select(row => row.ToDto(
+                leadName,
+                row.OldStageId is Guid oldStageId ? NameOf(stages, oldStageId) : null,
+                NameOf(stages, row.NewStageId),
+                row.CreatorId is Guid creatorId ? NameOf(creators, creatorId) : null))
             .ToList();
     }
 
@@ -69,10 +115,13 @@ public sealed class LeadStageHistoriesService : ILeadStageHistoriesService
             .Where(x => x.Id == row.NewStageId || x.Id == row.OldStageId)
             .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
+        var creators = await LoadCreatorNamesAsync([row.CreatorId], cancellationToken);
+
         return row.ToDto(
             leadName,
             row.OldStageId is Guid oldStageId ? NameOf(stageNames, oldStageId) : null,
-            NameOf(stageNames, row.NewStageId));
+            NameOf(stageNames, row.NewStageId),
+            row.CreatorId is Guid creatorId ? NameOf(creators, creatorId) : null);
     }
 
     public async Task<LeadStageHistoriesOptionsDto> GetOptionsAsync(
@@ -153,6 +202,30 @@ public sealed class LeadStageHistoriesService : ILeadStageHistoriesService
         // History rows have no soft-delete columns, so removal is permanent.
         _db.LeadStageHistories.Remove(entity);
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> LoadCreatorNamesAsync(
+        IEnumerable<Guid?> creatorIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = creatorIds
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await _db.Users
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .ToDictionaryAsync(
+                x => x.Id,
+                x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName,
+                cancellationToken);
     }
 
     private static string NameOf(IReadOnlyDictionary<Guid, string> lookup, Guid id) =>

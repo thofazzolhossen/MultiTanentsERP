@@ -90,6 +90,19 @@ public sealed class LeadsController : BaseController
     }
 
     [HttpPost]
+    [RequirePermission(PageKeys.CrmLeads, CrudAction.Update)]
+    public async Task<IActionResult> ConvertToDeal(Guid id, CancellationToken cancellationToken)
+    {
+        var deal = await _leads.ConvertToDealAsync(id, cancellationToken);
+        return Json(new
+        {
+            success = true,
+            message = "Lead moved to deals.",
+            data = new { deal.Id }
+        });
+    }
+
+    [HttpPost]
     [RequirePermission(PageKeys.CrmLeads, CrudAction.Delete)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
@@ -119,5 +132,8 @@ public sealed class LeadsController : BaseController
         ViewBag.CanCreate = snapshot.Can(PageKeys.CrmLeads, CrudAction.Create);
         ViewBag.CanUpdate = snapshot.Can(PageKeys.CrmLeads, CrudAction.Update);
         ViewBag.CanDelete = snapshot.Can(PageKeys.CrmLeads, CrudAction.Delete);
+        ViewBag.CanViewDetails = snapshot.Can(PageKeys.CrmLeadDetails, CrudAction.Read);
+        ViewBag.CanSendToDeals = snapshot.Can(PageKeys.CrmLeads, CrudAction.Update)
+            && snapshot.Can(PageKeys.CrmDeals, CrudAction.Read);
     }
 }

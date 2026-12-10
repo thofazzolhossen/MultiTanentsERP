@@ -32,18 +32,11 @@
     }
 
     /* -----------------------------------------------------
-     * Icons (inline SVG, no icon-font dependency)
+     * Icons (Font Awesome)
      * --------------------------------------------------- */
     const icons = {
-        search:
-            '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">' +
-            '<path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.867-3.834Zm-5.242.156a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/>' +
-            "</svg>",
-        download:
-            '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +
-            '<path d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5Z"/>' +
-            '<path d="M2.5 11.5a.75.75 0 0 1 .75.75v1.25h9.5v-1.25a.75.75 0 0 1 1.5 0v1.5a1.25 1.25 0 0 1-1.25 1.25h-10A1.25 1.25 0 0 1 1.75 13.75v-1.5a.75.75 0 0 1 .75-.75Z"/>' +
-            "</svg>"
+        search: '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>',
+        download: '<i class="fa-solid fa-file-csv" aria-hidden="true"></i>'
     };
 
     /* -----------------------------------------------------
@@ -1005,6 +998,7 @@
         CheckboxSetFilter: CheckboxSetFilter,
         statusBadge: statusBadge,
         colorBadge: colorBadge,
+        colorBadgeClass: colorBadgeClass,
         dayDiffFromToday: dayDiffFromToday,
         relativeDayBadge: relativeDayBadge,
         followUpStatusBadge: followUpStatusBadge,
