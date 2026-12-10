@@ -7,6 +7,8 @@
     padding: 0;
     overflow: hidden;
     margin-bottom: 20px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .cg-head {
@@ -117,7 +119,39 @@ input.cg-search {
 
 .cg-body {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     border-top: 1px solid #E6EFEC;
+}
+
+/* ---------------------------------------------------------
+- Horizontal scrollbar
+- Shown only when the columns are wider than the grid, so
+- every column stays readable instead of being squeezed or
+- clipped.
+- ------------------------------------------------------- */
+.ag-theme-quartz.cg-body .ag-body-horizontal-scroll-viewport {
+    scrollbar-width: thin;
+    scrollbar-color: #A9BFBB #F1F7F5;
+}
+
+.ag-theme-quartz.cg-body .ag-body-horizontal-scroll-viewport::-webkit-scrollbar {
+    height: 12px;
+}
+
+.ag-theme-quartz.cg-body .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-track {
+    background: #F1F7F5;
+    border-top: 1px solid #E6EFEC;
+}
+
+.ag-theme-quartz.cg-body .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb {
+    background: #A9BFBB;
+    border: 3px solid #F1F7F5;
+    border-radius: 8px;
+}
+
+.ag-theme-quartz.cg-body .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb:hover {
+    background: #0D9488;
 }
 
 .cg-row-actions {
@@ -397,6 +431,7 @@ input.cg-search {
     .cg-head {
         align-items: stretch;
         flex-direction: column;
+        padding: 14px;
     }
 
     .cg-actions {
@@ -406,5 +441,42 @@ input.cg-search {
     input.cg-search {
         flex: 1 1 160px;
         width: auto;
+    }
+
+    /* Keep the pager on-screen: let its parts wrap instead of clipping. */
+    .ag-theme-quartz.cg-body .ag-paging-panel {
+        height: auto;
+        min-height: 40px;
+        padding: 8px 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 2px 8px;
+    }
+
+    .ag-theme-quartz.cg-body .ag-paging-panel > * {
+        margin: 0;
+    }
+}
+
+@media (max-width: 520px) {
+    .cg-head {
+        padding: 12px;
+    }
+
+    .ag-theme-quartz.cg-body .ag-paging-panel {
+        justify-content: space-between;
+    }
+
+    /* Page-size selector is optional; free the width for row + page buttons. */
+    .ag-theme-quartz.cg-body .ag-paging-page-size {
+        display: none;
+    }
+
+    .ag-theme-quartz.cg-body .ag-paging-description {
+        white-space: nowrap;
+    }
+
+    .cg-filter {
+        max-width: calc(100vw - 24px);
     }
 }

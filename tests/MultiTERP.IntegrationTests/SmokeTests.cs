@@ -92,6 +92,12 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         {
             "/",
             "/CRM/CustomerTypes",
+            "/CRM/LeadSources",
+            "/CRM/LeadStages",
+            "/CRM/SalesPipelines",
+            "/CRM/Services",
+            "/CRM/Leads",
+            "/CRM/LeadStageHistories",
             "/HRM/Employees",
             "/HRM/Departments",
             "/Administration/Users"
@@ -116,7 +122,11 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Effective", matrixHtml);
         Assert.Contains("CRM.CustomerTypes", matrixHtml);
         Assert.Contains("CRM.LeadSources", matrixHtml);
+        Assert.Contains("CRM.LeadStages", matrixHtml);
         Assert.Contains("CRM.SalesPipelines", matrixHtml);
+        Assert.Contains("CRM.Services", matrixHtml);
+        Assert.Contains("CRM.Leads", matrixHtml);
+        Assert.Contains("CRM.LeadStageHistories", matrixHtml);
     }
 
     [Fact]
@@ -291,6 +301,228 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
+    public async Task Tenant_admin_can_crud_a_service()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/Services");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/Services");
+
+        var create = await client.PostAsync("/CRM/Services/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Consulting",
+                ["Description"] = "Advisory services",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var list = await client.GetStringAsync("/CRM/Services/List");
+        Assert.Contains("Consulting", list);
+
+        var update = await client.PostAsync($"/CRM/Services/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Consulting Plus",
+                ["Description"] = "Advisory services",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/Services/List");
+        Assert.Contains("Consulting Plus", list);
+
+        var delete = await client.PostAsync($"/CRM/Services/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/Services/List");
+        Assert.DoesNotContain("Consulting Plus", list);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_lead_stage()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/LeadStages");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/LeadStages");
+
+        var create = await client.PostAsync("/CRM/LeadStages/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Proposal",
+                ["Description"] = "Proposal sent to the lead",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var list = await client.GetStringAsync("/CRM/LeadStages/List");
+        Assert.Contains("Proposal", list);
+
+        var update = await client.PostAsync($"/CRM/LeadStages/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Proposal Sent",
+                ["Description"] = "Proposal sent to the lead",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/LeadStages/List");
+        Assert.Contains("Proposal Sent", list);
+
+        var delete = await client.PostAsync($"/CRM/LeadStages/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/LeadStages/List");
+        Assert.DoesNotContain("Proposal Sent", list);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_lead()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/Leads");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/Leads");
+        using var options = JsonDocument.Parse(await client.GetStringAsync("/CRM/Leads/Options"));
+
+        var form = new Dictionary<string, string>
+        {
+            ["Name"] = "Northwind Lead",
+            ["CompanyName"] = "Northwind Traders",
+            ["Email"] = "buyer@northwind.example",
+            ["Phone"] = "+1 555 0142",
+            ["EstimatedBudget"] = "12500.50",
+            ["CustomerTypeId"] = FirstOptionId(options.RootElement, "customerTypes").ToString(),
+            ["LeadSourceId"] = FirstOptionId(options.RootElement, "leadSources").ToString(),
+            ["LeadStageId"] = FirstOptionId(options.RootElement, "leadStages").ToString(),
+            ["ServiceId"] = FirstOptionId(options.RootElement, "services").ToString(),
+            ["IsConvertedToDeal"] = "false",
+            ["__RequestVerificationToken"] = token
+        };
+
+        var create = await client.PostAsync("/CRM/Leads/Create", new FormUrlEncodedContent(form));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var list = await client.GetStringAsync("/CRM/Leads/List");
+        Assert.Contains("Northwind Lead", list);
+
+        form["Name"] = "Northwind Lead Updated";
+        form["EstimatedBudget"] = "15000";
+        var update = await client.PostAsync($"/CRM/Leads/Update/{id}", new FormUrlEncodedContent(form));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/Leads/List");
+        Assert.Contains("Northwind Lead Updated", list);
+
+        var delete = await client.PostAsync($"/CRM/Leads/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/Leads/List");
+        Assert.DoesNotContain("Northwind Lead Updated", list);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_create_and_delete_a_lead_stage_history_entry()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/LeadStageHistories");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/LeadStageHistories");
+        using var options = JsonDocument.Parse(
+            await client.GetStringAsync("/CRM/LeadStageHistories/Options"));
+
+        var create = await client.PostAsync("/CRM/LeadStageHistories/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["LeadId"] = FirstOptionId(options.RootElement, "leads").ToString(),
+                ["NewStageId"] = FirstOptionId(options.RootElement, "stages").ToString(),
+                ["Remarks"] = "Integration-test stage change",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var list = await client.GetStringAsync("/CRM/LeadStageHistories/List");
+        Assert.Contains("Integration-test stage change", list);
+
+        var delete = await client.PostAsync(
+            $"/CRM/LeadStageHistories/Delete/{id}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/LeadStageHistories/List");
+        Assert.DoesNotContain("Integration-test stage change", list);
+    }
+
+    [Fact]
     public async Task Host_can_open_a_tenant_access_matrix()
     {
         using var client = _factory.CreateClient();
@@ -444,6 +676,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.Redirect, crmArea.StatusCode);
         Assert.Contains("/CRM/CustomerTypes", crmArea.Headers.Location?.OriginalString ?? string.Empty);
     }
+
+    private static Guid FirstOptionId(JsonElement root, string propertyName) =>
+        root.GetProperty(propertyName)[0].GetProperty("id").GetGuid();
 
     private static string ExtractUserId(string html, string email)
     {

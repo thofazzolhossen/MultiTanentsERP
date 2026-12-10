@@ -32,6 +32,7 @@ new ModuleDefinition(
         new PageDefinition("CRM.CustomerTypes", "Customer Types", "/CRM/CustomerTypes"),
         new PageDefinition("CRM.LeadSources", "Lead Sources", "/CRM/LeadSources"),
         new PageDefinition("CRM.SalesPipelines", "Sales Pipelines", "/CRM/SalesPipelines"),
+        new PageDefinition("CRM.Services", "Services", "/CRM/Services"),
         ...
     ]);
 ```

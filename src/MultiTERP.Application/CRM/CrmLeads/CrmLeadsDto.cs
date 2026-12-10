@@ -1,0 +1,26 @@
+namespace MultiTERP.Application.CRM;
+
+public sealed record CrmLeadsDto(
+    Guid Id,
+    string Name,
+    string CompanyName,
+    string Email,
+    string Phone,
+    decimal EstimatedBudget,
+    DateTime? ExpectedCloseDate,
+    DateTime? NextFollowUpDate,
+    string? Remarks,
+    Guid CustomerTypeId,
+    string CustomerTypeName,
+    Guid LeadSourceId,
+    string LeadSourceName,
+    Guid LeadStageId,
+    string LeadStageName,
+    Guid ServiceId,
+    string ServiceName,
+    Guid? AssignedUserId,
+    string? AssignedUserName,
+    string? ExternalId,
+    DateTime? ConvertedToDealTime,
+    bool IsConvertedToDeal,
+    DateTime CreationTime);

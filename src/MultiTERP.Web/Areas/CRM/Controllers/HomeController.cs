@@ -33,9 +33,29 @@ public sealed class HomeController : BaseController
             return RedirectToAction("Index", "LeadSources");
         }
 
+        if (snapshot.Can(PageKeys.CrmLeadStages, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "LeadStages");
+        }
+
         if (snapshot.Can(PageKeys.CrmSalesPipelines, CrudAction.Read))
         {
             return RedirectToAction("Index", "SalesPipelines");
+        }
+
+        if (snapshot.Can(PageKeys.CrmServices, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "Services");
+        }
+
+        if (snapshot.Can(PageKeys.CrmLeads, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "Leads");
+        }
+
+        if (snapshot.Can(PageKeys.CrmLeadStageHistories, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "LeadStageHistories");
         }
 
         return RedirectToAction("Index", "Home", new { area = "" });

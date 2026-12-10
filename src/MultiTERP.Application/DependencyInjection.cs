@@ -32,7 +32,11 @@ public static class DependencyInjection
 
         services.AddScoped<ICustomerTypesService, CustomerTypesService>();
         services.AddScoped<ILeadSourcesService, LeadSourcesService>();
+        services.AddScoped<ILeadStagesService, LeadStagesService>();
         services.AddScoped<ISalesPipelinesService, SalesPipelinesService>();
+        services.AddScoped<IServicesService, ServicesService>();
+        services.AddScoped<ICrmLeadsService, CrmLeadsService>();
+        services.AddScoped<ILeadStageHistoriesService, LeadStageHistoriesService>();
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();

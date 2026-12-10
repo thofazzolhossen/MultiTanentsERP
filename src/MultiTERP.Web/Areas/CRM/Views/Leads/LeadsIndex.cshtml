@@ -1,0 +1,153 @@
+@{
+    ViewData["Title"] = "Leads";
+    ViewData["Subtitle"] = "Capture leads and move them through your sales stages.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leadsAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeadsGrid"
+     data-list-url="@Url.Action("List")"
+     data-options-url="@Url.Action("Options")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leadModal" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leadModalTitle">New lead</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leadForm" novalidate>
+            <input type="hidden" id="leadId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leadFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Name</span>
+                        <input id="leadName" name="Name" type="text" maxlength="128" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company</span>
+                        <input id="leadCompanyName" name="CompanyName" type="text" maxlength="128" autocomplete="off" required />
+                        <span class="field-error" data-field-error="CompanyName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Email</span>
+                        <input id="leadEmail" name="Email" type="email" maxlength="256" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Email"></span>
+                    </label>
+                    <label class="field">
+                        <span>Phone</span>
+                        <input id="leadPhone" name="Phone" type="text" maxlength="32" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Phone"></span>
+                    </label>
+                    <label class="field">
+                        <span>Estimated budget</span>
+                        <input id="leadEstimatedBudget" name="EstimatedBudget" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="EstimatedBudget"></span>
+                    </label>
+                    <label class="field">
+                        <span>Assigned to</span>
+                        <select id="leadAssignedUserId" name="AssignedUserId"></select>
+                        <span class="field-error" data-field-error="AssignedUserId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Customer type</span>
+                        <select id="leadCustomerTypeId" name="CustomerTypeId" required></select>
+                        <span class="field-error" data-field-error="CustomerTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Lead source</span>
+                        <select id="leadLeadSourceId" name="LeadSourceId" required></select>
+                        <span class="field-error" data-field-error="LeadSourceId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Lead stage</span>
+                        <select id="leadLeadStageId" name="LeadStageId" required></select>
+                        <span class="field-error" data-field-error="LeadStageId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Service</span>
+                        <select id="leadServiceId" name="ServiceId" required></select>
+                        <span class="field-error" data-field-error="ServiceId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Expected close date</span>
+                        <input id="leadExpectedCloseDate" name="ExpectedCloseDate" type="date" />
+                        <span class="field-error" data-field-error="ExpectedCloseDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Next follow-up</span>
+                        <input id="leadNextFollowUpDate" name="NextFollowUpDate" type="date" />
+                        <span class="field-error" data-field-error="NextFollowUpDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>External ID</span>
+                        <input id="leadExternalId" name="ExternalId" type="text" maxlength="64" autocomplete="off" />
+                        <span class="field-error" data-field-error="ExternalId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Converted on</span>
+                        <input id="leadConvertedToDealTime" name="ConvertedToDealTime" type="date" />
+                        <span class="field-error" data-field-error="ConvertedToDealTime"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="leadRemarks" name="Remarks" maxlength="1000"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                    <label class="checkline full">
+                        <input id="leadIsConvertedToDeal" name="IsConvertedToDeal" type="checkbox" />
+                        <span>Converted to deal</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leadSave">
+                    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+                        <path d="M2.75 2A.75.75 0 0 1 3.5 1.25h7.19a.75.75 0 0 1 .53.22l2.56 2.56a.75.75 0 0 1 .22.53v8.94A.75.75 0 0 1 13.25 14h-9.5a.75.75 0 0 1-.75-.75V2Z" fill="none" stroke="currentColor" stroke-width="1.4" />
+                        <path d="M5 1.5v4h5v-4M5 14v-4.5h6V14" fill="none" stroke="currentColor" stroke-width="1.4" />
+                    </svg>
+                    <span id="leadSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeadModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeadTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeadTitle">Delete lead</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="deleteLeadName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLead">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+                    <path d="M6.5 1.75h3a.75.75 0 0 1 .75.75v.75h2.25a.75.75 0 0 1 0 1.5h-.3l-.63 8.2A1.75 1.75 0 0 1 9.83 14.5H6.17a1.75 1.75 0 0 1-1.74-1.55l-.63-8.2h-.3a.75.75 0 0 1 0-1.5h2.25V2.5a.75.75 0 0 1 .75-.75Zm-1.25 3h5.5l-.61 7.9a.25.25 0 0 1-.25.22H6.17a.25.25 0 0 1-.25-.22l-.67-7.9Z" />
+                </svg>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/CRM/Leads.js" asp-append-version="true"></script>
+}

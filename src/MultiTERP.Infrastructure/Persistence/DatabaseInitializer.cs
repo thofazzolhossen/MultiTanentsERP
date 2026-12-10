@@ -109,7 +109,9 @@ public static class DatabaseInitializer
         // Role-level baseline: every standard user can read CRM/HRM pages.
         foreach (var pageKey in new[]
                  {
-                     PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources, PageKeys.CrmSalesPipelines,
+                     PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources, PageKeys.CrmLeadStages,
+                     PageKeys.CrmSalesPipelines, PageKeys.CrmServices, PageKeys.CrmLeads,
+                     PageKeys.CrmLeadStageHistories,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {
@@ -141,41 +143,94 @@ public static class DatabaseInitializer
         });
 
         // Demo CRM data (isolated per tenant).
-        db.CustomerTypes.AddRange(
-            new CustomerTypes
-            {
-                TenantId = acme.Id,
-                Name = "VIP",
-                Description = "High-value customer",
-                CreationTime = now,
-                CreatorId = acmeUser.Id
-            },
-            new CustomerTypes
-            {
-                TenantId = globex.Id,
-                Name = "Standard",
-                Description = "Standard customer",
-                CreationTime = now,
-                CreatorId = globexAdmin.Id
-            });
+        var acmeCustomerType = new CustomerTypes
+        {
+            TenantId = acme.Id,
+            Name = "VIP",
+            Description = "High-value customer",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
 
-        db.LeadSources.AddRange(
-            new LeadSources
-            {
-                TenantId = acme.Id,
-                Name = "Website",
-                Description = "Inbound website enquiry",
-                CreationTime = now,
-                CreatorId = acmeUser.Id
-            },
-            new LeadSources
-            {
-                TenantId = globex.Id,
-                Name = "Referral",
-                Description = "Partner referral",
-                CreationTime = now,
-                CreatorId = globexAdmin.Id
-            });
+        var globexCustomerType = new CustomerTypes
+        {
+            TenantId = globex.Id,
+            Name = "Standard",
+            Description = "Standard customer",
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.CustomerTypes.AddRange(acmeCustomerType, globexCustomerType);
+
+        var acmeLeadSource = new LeadSources
+        {
+            TenantId = acme.Id,
+            Name = "Website",
+            Description = "Inbound website enquiry",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var globexLeadSource = new LeadSources
+        {
+            TenantId = globex.Id,
+            Name = "Referral",
+            Description = "Partner referral",
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.LeadSources.AddRange(acmeLeadSource, globexLeadSource);
+
+        var acmeNewStage = new LeadStages
+        {
+            TenantId = acme.Id,
+            Name = "New",
+            Description = "Lead has been captured.",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var acmeQualifiedStage = new LeadStages
+        {
+            TenantId = acme.Id,
+            Name = "Qualified",
+            Description = "Lead is qualified and ready for a proposal.",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var acmeWonStage = new LeadStages
+        {
+            TenantId = acme.Id,
+            Name = "Won",
+            Description = "Lead converted to a deal.",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var globexNewStage = new LeadStages
+        {
+            TenantId = globex.Id,
+            Name = "New",
+            Description = "Lead has been captured.",
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        var globexQualifiedStage = new LeadStages
+        {
+            TenantId = globex.Id,
+            Name = "Qualified",
+            Description = "Lead is qualified and ready for a proposal.",
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.LeadStages.AddRange(
+            acmeNewStage, acmeQualifiedStage, acmeWonStage,
+            globexNewStage, globexQualifiedStage);
 
         db.SalesPipelines.AddRange(
             new SalesPipelines
@@ -191,6 +246,96 @@ public static class DatabaseInitializer
                 TenantId = globex.Id,
                 Name = "SMB Sales",
                 Description = "Self-serve small business pipeline",
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        var acmeService = new CrmServices
+        {
+            TenantId = acme.Id,
+            Name = "Implementation",
+            Description = "Onboarding and implementation services",
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var globexService = new CrmServices
+        {
+            TenantId = globex.Id,
+            Name = "Support",
+            Description = "Ongoing support services",
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.Services.AddRange(acmeService, globexService);
+
+        var acmeLead = new CrmLeads
+        {
+            TenantId = acme.Id,
+            Name = "Acme Enterprise Lead",
+            CompanyName = "Contoso Ltd",
+            Email = "lead@contoso.example",
+            Phone = "+1 555 0100",
+            EstimatedBudget = 45000m,
+            ExpectedCloseDate = now.AddDays(30).Date,
+            NextFollowUpDate = now.AddDays(3).Date,
+            Remarks = "Interested in an enterprise rollout.",
+            CustomerTypeId = acmeCustomerType.Id,
+            LeadSourceId = acmeLeadSource.Id,
+            LeadStageId = acmeQualifiedStage.Id,
+            ServiceId = acmeService.Id,
+            AssignedUserId = acmeUser.Id,
+            CreationTime = now,
+            CreatorId = acmeUser.Id
+        };
+
+        var globexLead = new CrmLeads
+        {
+            TenantId = globex.Id,
+            Name = "Globex SMB Lead",
+            CompanyName = "Initech LLC",
+            Email = "hello@initech.example",
+            Phone = "+1 555 0199",
+            EstimatedBudget = 8500m,
+            NextFollowUpDate = now.AddDays(7).Date,
+            CustomerTypeId = globexCustomerType.Id,
+            LeadSourceId = globexLeadSource.Id,
+            LeadStageId = globexNewStage.Id,
+            ServiceId = globexService.Id,
+            AssignedUserId = globexAdmin.Id,
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.CrmLeads.AddRange(acmeLead, globexLead);
+
+        db.LeadStageHistories.AddRange(
+            new LeadStageHistories
+            {
+                TenantId = acme.Id,
+                LeadId = acmeLead.Id,
+                NewStageId = acmeNewStage.Id,
+                Remarks = "Lead created.",
+                CreationTime = now,
+                CreatorId = acmeUser.Id
+            },
+            new LeadStageHistories
+            {
+                TenantId = acme.Id,
+                LeadId = acmeLead.Id,
+                OldStageId = acmeNewStage.Id,
+                NewStageId = acmeQualifiedStage.Id,
+                Remarks = "Budget and timeline confirmed.",
+                CreationTime = now,
+                CreatorId = acmeUser.Id
+            },
+            new LeadStageHistories
+            {
+                TenantId = globex.Id,
+                LeadId = globexLead.Id,
+                NewStageId = globexNewStage.Id,
+                Remarks = "Lead created.",
                 CreationTime = now,
                 CreatorId = globexAdmin.Id
             });

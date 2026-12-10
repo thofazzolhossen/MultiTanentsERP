@@ -9,6 +9,8 @@
  *
  *   window.initGrid("CustomersGrid", {
  *       title: "Customers",
+ *       width: "100%",      // optional, default "100%"
+ *       maxWidth: 1600,     // optional, default no cap
  *       rowData: data,
  *       columnDefs: [ ... ]
  *   });
@@ -18,6 +20,9 @@
  *
  * By default the grid height follows the visible rows (minHeight 190px,
  * maxHeight 620px). Pass height: "560px" to lock a fixed height instead.
+ *
+ * By default the grid card fills the page width. Pass width: "90%" or
+ * maxWidth: 1600 to constrain it per page.
  * ========================================================= */
 (function (window, document) {
     "use strict";
@@ -360,6 +365,10 @@
         // "auto" sizes the grid to the visible rows (clamped by minHeight/maxHeight).
         // Pass a fixed value such as "560px" to lock the height instead.
         height: "auto",
+        // "100%" makes the card fill the page. Pass any CSS width such as
+        // "90%" or 1400, and optionally cap it with maxWidth.
+        width: "100%",
+        maxWidth: null,
         minHeight: 190,
         maxHeight: 620,
         rowHeight: 44,
@@ -386,9 +395,11 @@
             }
         },
         gridOptions: {
-            autoSizeStrategy: { type: "fitGridWidth" },
+            // Keep each column at a readable width. When the total width exceeds
+            // the container the grid shows a horizontal scrollbar instead of
+            // clipping the remaining columns.
             alwaysShowHorizontalScroll: false,
-            suppressHorizontalScroll: true,
+            suppressHorizontalScroll: false,
             animateRows: true,
             localeText: { noRowsToShow: "No records found" }
         }
@@ -581,6 +592,24 @@
                 "</div>" +
             "</div>" +
             '<div id="' + gridId + '_container" class="ag-theme-quartz cg-body"></div>';
+
+        const cssSize = function (value) {
+            return typeof value === "number" ? value + "px" : value;
+        };
+        const hasMaxWidth = cfg.maxWidth !== null && cfg.maxWidth !== undefined && cfg.maxWidth !== "none";
+
+        if (cfg.width !== null && cfg.width !== undefined) {
+            wrapper.style.width = cssSize(cfg.width);
+        }
+
+        if (hasMaxWidth) {
+            wrapper.style.maxWidth = cssSize(cfg.maxWidth);
+        }
+
+        if (hasMaxWidth || (cfg.width !== null && cfg.width !== undefined && cfg.width !== "100%")) {
+            wrapper.style.marginLeft = "auto";
+            wrapper.style.marginRight = "auto";
+        }
 
         gridDiv.parentNode.insertBefore(wrapper, gridDiv);
 

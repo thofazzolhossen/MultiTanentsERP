@@ -37,7 +37,11 @@ public static class PageKeys
 
     public const string CrmCustomerTypes = "CRM.CustomerTypes";
     public const string CrmLeadSources = "CRM.LeadSources";
+    public const string CrmLeadStages = "CRM.LeadStages";
     public const string CrmSalesPipelines = "CRM.SalesPipelines";
+    public const string CrmServices = "CRM.Services";
+    public const string CrmLeads = "CRM.Leads";
+    public const string CrmLeadStageHistories = "CRM.LeadStageHistories";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -80,7 +84,7 @@ public static class ModuleCatalog
         new ModuleDefinition(
             ModuleKeys.Crm,
             "CRM",
-            "Customer type, lead source and sales pipeline master data.",
+            "Customer, lead, pipeline and service management.",
             "CRM",
             "\uD83E\uDD1D",
             IsHostOnly: false,
@@ -88,7 +92,11 @@ public static class ModuleCatalog
             [
                 new PageDefinition(PageKeys.CrmCustomerTypes, "Customer Types", "/CRM/CustomerTypes", "Customer type master data."),
                 new PageDefinition(PageKeys.CrmLeadSources, "Lead Sources", "/CRM/LeadSources", "Lead source master data."),
-                new PageDefinition(PageKeys.CrmSalesPipelines, "Sales Pipelines", "/CRM/SalesPipelines", "Sales pipeline master data.")
+                new PageDefinition(PageKeys.CrmLeadStages, "Lead Stages", "/CRM/LeadStages", "Lead stage master data."),
+                new PageDefinition(PageKeys.CrmSalesPipelines, "Sales Pipelines", "/CRM/SalesPipelines", "Sales pipeline master data."),
+                new PageDefinition(PageKeys.CrmServices, "Services", "/CRM/Services", "Service catalogue master data."),
+                new PageDefinition(PageKeys.CrmLeads, "Leads", "/CRM/Leads", "Capture and manage sales leads."),
+                new PageDefinition(PageKeys.CrmLeadStageHistories, "Lead Stage History", "/CRM/LeadStageHistories", "Stage change history for leads.")
             ]),
 
         new ModuleDefinition(
