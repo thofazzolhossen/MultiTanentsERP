@@ -24,6 +24,12 @@
         const canSendToDeals = config.canSendToDeals === "true";
         const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
 
+        const icons = {
+            add: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 2.25a.75.75 0 0 1 .75.75v4.25H13a.75.75 0 0 1 0 1.5H8.75V13a.75.75 0 0 1-1.5 0V8.75H3a.75.75 0 0 1 0-1.5h4.25V3A.75.75 0 0 1 8 2.25Z"/></svg>',
+            upload: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 10.5a.75.75 0 0 1-.75-.75V3.56L5.03 5.78a.75.75 0 0 1-1.06-1.06l3.5-3.5a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 1 1-1.06 1.06L8.75 3.56v6.19a.75.75 0 0 1-.75.75Z"/><path d="M2.5 9.5a.75.75 0 0 1 .75.75v3.25h9.5V10.25a.75.75 0 0 1 1.5 0v3.5a1.25 1.25 0 0 1-1.25 1.25h-10A1.25 1.25 0 0 1 1.75 13.75v-3.5a.75.75 0 0 1 .75-.75Z"/></svg>',
+            edit: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.7 1.55a1.9 1.9 0 0 1 2.69 2.69l-8.2 8.2a.75.75 0 0 1-.33.19l-3 .8a.75.75 0 0 1-.92-.92l.8-3a.75.75 0 0 1 .19-.33l8.2-8.2Zm1.63 1.06a.4.4 0 0 0-.57 0l-.75.75 1.13 1.13.75-.75a.4.4 0 0 0 0-.57l-.56-.56ZM3.94 9.9l-.4 1.5 1.5-.4 6.38-6.38-1.1-1.1L3.94 9.9Z"/></svg>',
+            trash: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M6.5 1.75h3a.75.75 0 0 1 .75.75v.75h2.25a.75.75 0 0 1 0 1.5h-.3l-.63 8.2A1.75 1.75 0 0 1 9.83 14.5H6.17a1.75 1.75 0 0 1-1.74-1.55l-.63-8.2h-.3a.75.75 0 0 1 0-1.5h2.25V2.5a.75.75 0 0 1 .75-.75Zm-1.25 3h5.5l-.61 7.9a.25.25 0 0 1-.25.22H6.17a.25.25 0 0 1-.25-.22l-.67-7.9Z"/></svg>'
+        };
         const icons = window.AppIcons;
 
         let grid = null;
@@ -172,6 +178,60 @@
             });
         }
 
+        function resetUploadForm() {
+            const form = document.getElementById("uploadLeadForm");
+            if (form) {
+                form.reset();
+            }
+
+            $("#leadUploadError").prop("hidden", true).text("");
+            $("#leadUploadResult")
+                .prop("hidden", true)
+                .removeClass("alert-success alert-error alert-warning")
+                .empty();
+        }
+
+        function openUploadModal() {
+            resetUploadForm();
+            openModal($("#uploadLeadModal"));
+        }
+
+        function showUploadError(message) {
+            $("#leadUploadError").text(message).prop("hidden", false);
+        }
+
+        function renderUploadResult(response) {
+            const $result = $("#leadUploadResult");
+            const imported = Number(response.imported) || 0;
+            const skipped = Number(response.skipped) || 0;
+
+            $result
+                .removeClass("alert-success alert-error alert-warning")
+                .addClass(imported > 0 ? (skipped > 0 ? "alert-warning" : "alert-success") : "alert-error")
+                .empty()
+                .prop("hidden", false);
+
+            $("<p>").text(response.message || "Upload finished.").appendTo($result);
+
+            const errors = Array.isArray(response.errors) ? response.errors : [];
+            if (errors.length > 0) {
+                const $list = $("<ul>").addClass("upload-error-list");
+                errors.slice(0, 20).forEach(function (item) {
+                    $("<li>")
+                        .text("Row " + item.rowNumber + ": " + item.message)
+                        .appendTo($list);
+                });
+
+                if (errors.length > 20) {
+                    $("<li>")
+                        .text("... and " + (errors.length - 20) + " more.")
+                        .appendTo($list);
+                }
+
+                $list.appendTo($result);
+            }
+        }
+
         function openEditModal(data) {
             loadOptions().done(function () {
                 resetForm();
@@ -287,6 +347,69 @@
                 });
         });
 
+        $("#uploadLeadForm").on("submit", function (event) {
+            event.preventDefault();
+            $("#leadUploadError").prop("hidden", true).text("");
+            $("#leadUploadResult").prop("hidden", true).empty();
+
+            const input = document.getElementById("leadUploadFile");
+            if (!input || !input.files || input.files.length === 0) {
+                showUploadError("Choose an Excel file to upload.");
+                return;
+            }
+
+            const file = input.files[0];
+            if (!/\.(xls|xlsx)$/i.test(file.name)) {
+                showUploadError("Upload an Excel file with the .xls or .xlsx extension.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("__RequestVerificationToken", antiForgeryToken);
+
+            const $button = $("#leadUploadSave").prop("disabled", true);
+            $("#leadUploadSaveText").text("Uploading...");
+
+            $.ajax({
+                url: config.uploadUrl,
+                method: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: "json",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            })
+                .done(function (response) {
+                    renderUploadResult(response);
+
+                    if (response.imported > 0 && grid) {
+                        grid.refresh();
+                    }
+
+                    if (response.imported > 0 && (Number(response.skipped) || 0) === 0) {
+                        toast("success", response.message || "Leads imported.");
+                    } else if (response.imported > 0) {
+                        toast("warning", response.message || "Some rows were skipped.");
+                    } else {
+                        toast("error", response.message || "No leads were imported.");
+                    }
+                })
+                .fail(function (xhr) {
+                    const response = xhr.responseJSON;
+                    showUploadError(
+                        response && response.message
+                            ? response.message
+                            : "Unable to upload the file. Please try again."
+                    );
+                    toast("error", "Lead upload failed.");
+                })
+                .always(function () {
+                    $button.prop("disabled", false);
+                    $("#leadUploadSaveText").text("Upload");
+                });
+        });
+
         $("#confirmDeleteLead").on("click", function () {
             if (!pendingDelete) {
                 return;
@@ -340,6 +463,13 @@
         const buttons = [];
 
         if (canCreate) {
+            buttons.push({
+                html: icons.upload + "<span>Upload</span>",
+                className: "cg-btn",
+                title: "Upload leads from an Excel file",
+                onClick: openUploadModal
+            });
+
             buttons.push({
                 html: icons.add + "<span>New lead</span>",
                 className: "cg-btn cg-btn-primary",
