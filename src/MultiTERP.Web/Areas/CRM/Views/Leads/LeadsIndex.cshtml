@@ -16,6 +16,7 @@
      data-create-url="@Url.Action("Create")"
      data-update-url="@Url.Action("Update", new { id = "__id__" })"
      data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-upload-url="@Url.Action("Upload")"
      data-can-create="@(canCreate ? "true" : "false")"
      data-can-update="@(canUpdate ? "true" : "false")"
      data-can-delete="@(canDelete ? "true" : "false")"></div>
@@ -120,6 +121,53 @@
                         <path d="M5 1.5v4h5v-4M5 14v-4.5h6V14" fill="none" stroke="currentColor" stroke-width="1.4" />
                     </svg>
                     <span id="leadSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="uploadLeadModal" role="dialog" aria-modal="true" aria-labelledby="uploadLeadTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="uploadLeadTitle">Upload leads</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="uploadLeadForm" enctype="multipart/form-data" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="leadUploadError" hidden></div>
+                <p class="muted">
+                    Upload an Excel file (.xls or .xlsx). The first row must contain the column headers.
+                </p>
+
+                <label class="field">
+                    <span>Excel file</span>
+                    <input id="leadUploadFile" name="file" type="file"
+                           accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                           required />
+                </label>
+
+                <p class="hint">
+                    Required columns: Name, Company Name, Email, Phone, Customer Type, Lead Source, Lead Stage, Service.
+                </p>
+                <p class="hint">
+                    Optional columns: Estimated Budget, Assigned To, Expected Close Date, Next Follow Up,
+                    External ID, Remarks, Is Converted To Deal, Converted To Deal Time.
+                </p>
+                <p class="hint">
+                    Header names are matched case-insensitively; extra columns are ignored.
+                </p>
+
+                <div class="alert" id="leadUploadResult" hidden></div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leadUploadSave">
+                    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
+                        <path d="M8 1.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5Z"/>
+                        <path d="M2.5 11.5a.75.75 0 0 1 .75.75v1.25h9.5v-1.25a.75.75 0 0 1 1.5 0v1.5a1.25 1.25 0 0 1-1.25 1.25h-10A1.25 1.25 0 0 1 1.75 13.75v-1.5a.75.75 0 0 1 .75-.75Z"/>
+                    </svg>
+                    <span id="leadUploadSaveText">Upload</span>
                 </button>
             </div>
         </form>

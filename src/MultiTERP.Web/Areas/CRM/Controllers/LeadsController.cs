@@ -15,16 +15,22 @@ namespace MultiTERP.Web.Areas.CRM.Controllers;
 [RequireModule(ModuleKeys.Crm)]
 public sealed class LeadsController : BaseController
 {
+    private const long MaxUploadBytes = 10 * 1024 * 1024;
+    private static readonly string[] AllowedUploadExtensions = { ".xls", ".xlsx" };
+
     private readonly ICrmLeadsService _leads;
+    private readonly ICrmLeadsImportService _import;
     private readonly IPermissionService _permissions;
     private readonly IValidator<CrmLeadsRequest> _validator;
 
     public LeadsController(
         ICrmLeadsService leads,
+        ICrmLeadsImportService import,
         IPermissionService permissions,
         IValidator<CrmLeadsRequest> validator)
     {
         _leads = leads;
+        _import = import;
         _permissions = permissions;
         _validator = validator;
     }
@@ -95,6 +101,64 @@ public sealed class LeadsController : BaseController
     {
         await _leads.DeleteAsync(id, cancellationToken);
         return Json(new { success = true, message = "Lead deleted." });
+    }
+
+    [HttpPost]
+    [RequirePermission(PageKeys.CrmLeads, CrudAction.Create)]
+    [RequestSizeLimit(MaxUploadBytes)]
+    public async Task<IActionResult> Upload(IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = "Choose an Excel file to upload."
+            });
+        }
+
+        if (file.Length > MaxUploadBytes)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = "The file is too large. Upload a file smaller than 10 MB."
+            });
+        }
+
+        var extension = Path.GetExtension(file.FileName);
+        if (!AllowedUploadExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = "Upload an Excel file with the .xls or .xlsx extension."
+            });
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var result = await _import.ImportAsync(stream, cancellationToken);
+
+            return Json(new
+            {
+                success = result.Success,
+                message = result.Message,
+                totalRows = result.TotalRows,
+                imported = result.Imported,
+                skipped = result.Skipped,
+                errors = result.Errors
+            });
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = ex.Message
+            });
+        }
     }
 
     private IActionResult ValidationError()
