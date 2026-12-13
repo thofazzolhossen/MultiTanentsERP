@@ -30,6 +30,7 @@
         const state = {
             bucket: "all",
             rows: [],
+            summary: null,
             grid: null
         };
 
@@ -105,8 +106,25 @@
             });
         }
 
+        function bucketTotal(bucket) {
+            const summary = state.summary;
+
+            if (!summary) {
+                return 0;
+            }
+
+            return {
+                all: summary.totalActive,
+                overdue: summary.overdueCount,
+                today: summary.dueTodayCount,
+                week: summary.upcomingCount,
+                unscheduled: summary.unscheduledCount
+            }[bucket] || 0;
+        }
+
         function updateFilterHint() {
             const count = filterRows(state.rows).length;
+            const total = bucketTotal(state.bucket);
             const label = {
                 all: "active lead(s) ranked by urgency, value and lead age.",
                 overdue: "overdue lead(s) — the top of this list is today's priority.",
@@ -115,7 +133,11 @@
                 unscheduled: "active lead(s) with no follow-up date yet."
             }[state.bucket] || "lead(s) in this view.";
 
-            $("#fuFilterHint").text(count + " " + label);
+            const prefix = count < total
+                ? "Showing the top " + count + " of " + total
+                : String(count);
+
+            $("#fuFilterHint").text(prefix + " " + label);
         }
 
         function syncBucketUi() {
@@ -188,7 +210,8 @@
             return ajax({ url: config.boardUrl, method: "GET" })
                 .then(function (board) {
                     state.rows = board && Array.isArray(board.rows) ? board.rows : [];
-                    renderSummary(board ? board.summary : null);
+                    state.summary = board ? board.summary : null;
+                    renderSummary(state.summary);
                     return filterRows(state.rows);
                 })
                 .fail(function (xhr) {

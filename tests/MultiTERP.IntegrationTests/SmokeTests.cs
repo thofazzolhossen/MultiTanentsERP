@@ -476,6 +476,90 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
+    public async Task Tenants_leads_grid_pages_sorts_and_filters_on_the_server()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var paged = await client.GetStringAsync(
+            "/CRM/Leads/List?page=1&pageSize=10&sortBy=estimatedBudget&sortDir=desc");
+        using var pagedJson = JsonDocument.Parse(paged);
+
+        Assert.True(pagedJson.RootElement.GetProperty("totalCount").GetInt32() >= 1);
+        Assert.True(pagedJson.RootElement.GetProperty("items").GetArrayLength() <= 10);
+        Assert.Equal(
+            "Acme Enterprise Lead",
+            pagedJson.RootElement.GetProperty("items")[0].GetProperty("name").GetString());
+
+        // Lookup columns sort through correlated subqueries - make sure EF can
+        // translate every sort the grid can send.
+        foreach (var sortBy in new[]
+                 {
+                     "name", "companyName", "email", "phone", "leadStageName", "leadSourceName",
+                     "assignedUserName", "nextFollowUpDate", "creationTime"
+                 })
+        {
+            var sorted = await client.GetStringAsync(
+                $"/CRM/Leads/List?page=1&pageSize=5&sortBy={sortBy}&sortDir=asc");
+            using var sortedJson = JsonDocument.Parse(sorted);
+            Assert.True(sortedJson.RootElement.GetProperty("totalCount").GetInt32() >= 1);
+        }
+
+        var filters = Uri.EscapeDataString(
+            "[{\"field\":\"estimatedBudget\",\"type\":\"greaterThan\",\"value\":\"40000\"}]");
+        var filtered = await client.GetStringAsync(
+            $"/CRM/Leads/List?page=1&pageSize=10&filters={filters}");
+        using var filteredJson = JsonDocument.Parse(filtered);
+
+        Assert.Equal(1, filteredJson.RootElement.GetProperty("totalCount").GetInt32());
+        Assert.Equal(
+            "Acme Enterprise Lead",
+            filteredJson.RootElement.GetProperty("items")[0].GetProperty("name").GetString());
+
+        var lookupFilters = Uri.EscapeDataString(
+            "[{\"field\":\"leadStageName\",\"type\":\"contains\",\"value\":\"Qualified\"}," +
+            "{\"field\":\"assignedUserName\",\"type\":\"contains\",\"value\":\"Acme Sales\"}," +
+            "{\"field\":\"nextFollowUpDate\",\"type\":\"greaterThanOrEqual\",\"value\":\"2000-01-01\"}]");
+        var lookupFiltered = await client.GetStringAsync(
+            $"/CRM/Leads/List?page=1&pageSize=10&filters={lookupFilters}");
+        using var lookupJson = JsonDocument.Parse(lookupFiltered);
+
+        Assert.Equal(1, lookupJson.RootElement.GetProperty("totalCount").GetInt32());
+
+        var missing = Uri.EscapeDataString(
+            "[{\"field\":\"name\",\"type\":\"contains\",\"value\":\"no-such-lead\"}]");
+        var empty = await client.GetStringAsync(
+            $"/CRM/Leads/List?page=1&pageSize=10&filters={missing}");
+        using var emptyJson = JsonDocument.Parse(empty);
+
+        Assert.Equal(0, emptyJson.RootElement.GetProperty("totalCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_export_leads_as_csv()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var response = await client.GetAsync("/CRM/Leads/Export");
+        var csv = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Acme Enterprise Lead", csv);
+    }
+
+    [Fact]
     public async Task Tenant_admin_can_create_and_delete_a_lead_stage_history_entry()
     {
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions

@@ -15,6 +15,10 @@ public sealed class CrmFollowUpsService : ICrmFollowUpsService
     private const int MaxNoteLength = 400;
     private const int RemarksMaxLength = 1000;
 
+    // The queue is a "what needs attention now" list, not a full lead export.
+    // Each bucket keeps its most urgent rows; the KPI counters are still exact.
+    private const int MaxRowsPerBucket = 200;
+
     private readonly IApplicationDbContext _db;
     private readonly IDateTimeProvider _clock;
 
@@ -27,11 +31,94 @@ public sealed class CrmFollowUpsService : ICrmFollowUpsService
     public async Task<CrmFollowUpsBoardDto> GetBoardAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.UtcNow.Date;
+        var tomorrow = today.AddDays(1);
 
-        var leads = await _db.CrmLeads
+        // Only the two columns behind the KPI cards are read for every lead, so
+        // the totals stay exact even though the queue itself is capped.
+        var stats = await _db.CrmLeads
             .AsNoTracking()
             .Where(x => !x.IsConvertedToDeal)
+            .Select(x => new { x.NextFollowUpDate, x.EstimatedBudget })
             .ToListAsync(cancellationToken);
+
+        var overdueCount = 0;
+        var dueTodayCount = 0;
+        var upcomingCount = 0;
+        var laterCount = 0;
+        var unscheduledCount = 0;
+        var overdueValue = 0m;
+        var pipelineValue = 0m;
+        var oldestOverdueDays = 0;
+
+        foreach (var stat in stats)
+        {
+            pipelineValue += stat.EstimatedBudget;
+
+            if (stat.NextFollowUpDate is not DateTime followUp)
+            {
+                unscheduledCount++;
+                continue;
+            }
+
+            var days = (int)(followUp.Date - today).TotalDays;
+
+            if (days < 0)
+            {
+                overdueCount++;
+                overdueValue += stat.EstimatedBudget;
+                oldestOverdueDays = Math.Max(oldestOverdueDays, -days);
+            }
+            else if (days == 0)
+            {
+                dueTodayCount++;
+            }
+            else if (days <= 7)
+            {
+                upcomingCount++;
+            }
+            else
+            {
+                laterCount++;
+            }
+        }
+
+        var active = _db.CrmLeads
+            .AsNoTracking()
+            .Where(x => !x.IsConvertedToDeal);
+
+        var overdueLeads = await active
+            .Where(x => x.NextFollowUpDate != null && x.NextFollowUpDate < today)
+            .OrderBy(x => x.NextFollowUpDate)
+            .ThenByDescending(x => x.EstimatedBudget)
+            .Take(MaxRowsPerBucket)
+            .ToListAsync(cancellationToken);
+
+        var todayLeads = await active
+            .Where(x => x.NextFollowUpDate >= today && x.NextFollowUpDate < tomorrow)
+            .OrderByDescending(x => x.EstimatedBudget)
+            .ThenBy(x => x.NextFollowUpDate)
+            .Take(MaxRowsPerBucket)
+            .ToListAsync(cancellationToken);
+
+        var upcomingLeads = await active
+            .Where(x => x.NextFollowUpDate >= tomorrow)
+            .OrderBy(x => x.NextFollowUpDate)
+            .ThenByDescending(x => x.EstimatedBudget)
+            .Take(MaxRowsPerBucket)
+            .ToListAsync(cancellationToken);
+
+        var unscheduledLeads = await active
+            .Where(x => x.NextFollowUpDate == null)
+            .OrderByDescending(x => x.EstimatedBudget)
+            .ThenByDescending(x => x.CreationTime)
+            .Take(MaxRowsPerBucket)
+            .ToListAsync(cancellationToken);
+
+        var leads = overdueLeads
+            .Concat(todayLeads)
+            .Concat(upcomingLeads)
+            .Concat(unscheduledLeads)
+            .ToList();
 
         var stages = await _db.LeadStages
             .AsNoTracking()
@@ -41,13 +128,21 @@ public sealed class CrmFollowUpsService : ICrmFollowUpsService
             .AsNoTracking()
             .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
-        var users = await _db.Users
-            .AsNoTracking()
-            .Where(x => !x.IsHost)
-            .ToDictionaryAsync(
-                x => x.Id,
-                x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName,
-                cancellationToken);
+        var ownerIds = leads
+            .Where(x => x.AssignedUserId is not null)
+            .Select(x => x.AssignedUserId!.Value)
+            .Distinct()
+            .ToList();
+
+        var users = ownerIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _db.Users
+                .AsNoTracking()
+                .Where(x => !x.IsHost && ownerIds.Contains(x.Id))
+                .ToDictionaryAsync(
+                    x => x.Id,
+                    x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName,
+                    cancellationToken);
 
         var rows = leads
             .Select(lead => BuildRow(lead, stages, sources, users, today))
@@ -56,24 +151,16 @@ public sealed class CrmFollowUpsService : ICrmFollowUpsService
             .ThenByDescending(x => x.EstimatedBudget)
             .ToList();
 
-        var overdue = rows.Where(x => x.Bucket == FollowUpBuckets.Overdue).ToList();
-        var dueToday = rows.Where(x => x.Bucket == FollowUpBuckets.Today).ToList();
-        var upcoming = rows
-            .Where(x => x.Bucket == FollowUpBuckets.Upcoming)
-            .ToList();
-
         var summary = new CrmFollowUpsSummaryDto(
-            TotalActive: rows.Count,
-            OverdueCount: overdue.Count,
-            DueTodayCount: dueToday.Count,
-            UpcomingCount: upcoming.Count(x => x.DaysUntilFollowUp is >= 0 and <= 7),
-            LaterCount: upcoming.Count(x => x.DaysUntilFollowUp > 7),
-            UnscheduledCount: rows.Count(x => x.Bucket == FollowUpBuckets.Unscheduled),
-            OverdueValue: overdue.Sum(x => x.EstimatedBudget),
-            PipelineValue: rows.Sum(x => x.EstimatedBudget),
-            OldestOverdueDays: overdue.Count == 0
-                ? 0
-                : overdue.Max(x => Math.Abs(x.DaysUntilFollowUp ?? 0)),
+            TotalActive: stats.Count,
+            OverdueCount: overdueCount,
+            DueTodayCount: dueTodayCount,
+            UpcomingCount: upcomingCount,
+            LaterCount: laterCount,
+            UnscheduledCount: unscheduledCount,
+            OverdueValue: overdueValue,
+            PipelineValue: pipelineValue,
+            OldestOverdueDays: oldestOverdueDays,
             GeneratedAtUtc: _clock.UtcNow);
 
         return new CrmFollowUpsBoardDto(summary, rows);

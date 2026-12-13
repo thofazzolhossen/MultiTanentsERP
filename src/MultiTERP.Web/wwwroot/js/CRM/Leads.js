@@ -92,11 +92,155 @@
             return optionsPromise;
         }
 
-        function loadData() {
-            return ajax({ url: config.listUrl, method: "GET" })
-                .fail(function () {
-                    toast("error", "Failed to load leads.");
+        let searchTerm = "";
+
+        function toParam(value) {
+            if (value === null || value === undefined) {
+                return null;
+            }
+
+            if (value instanceof Date) {
+                return value.toISOString();
+            }
+
+            return String(value);
+        }
+
+        // Flatten AG Grid's filter model into the list the server understands.
+        function toServerFilters(model) {
+            const filters = [];
+
+            Object.keys(model || {}).forEach(function (field) {
+                const item = model[field];
+                if (!item) {
+                    return;
+                }
+
+                const conditions = Array.isArray(item.conditions) && item.conditions.length
+                    ? item.conditions
+                    : [item];
+
+                conditions.forEach(function (condition) {
+                    const type = condition.type || "contains";
+                    const value = condition.filter !== undefined && condition.filter !== null
+                        ? condition.filter
+                        : condition.dateFrom;
+                    const valueTo = condition.filterTo !== undefined && condition.filterTo !== null
+                        ? condition.filterTo
+                        : condition.dateTo;
+                    const normalized = toParam(value);
+
+                    if (type !== "blank" && type !== "notBlank" &&
+                        (normalized === null || normalized === "")) {
+                        return;
+                    }
+
+                    filters.push({
+                        field: field,
+                        type: type,
+                        value: normalized,
+                        valueTo: toParam(valueTo)
+                    });
                 });
+            });
+
+            return filters;
+        }
+
+        function listData(params) {
+            const sort = Array.isArray(params.sortModel) && params.sortModel.length
+                ? params.sortModel[0]
+                : null;
+            const take = Math.max(params.endRow - params.startRow, 1);
+
+            return ajax({
+                url: config.listUrl,
+                method: "GET",
+                data: {
+                    skip: params.startRow,
+                    pageSize: take,
+                    search: searchTerm || undefined,
+                    sortBy: sort ? sort.colId : undefined,
+                    sortDir: sort ? sort.sort : undefined,
+                    filters: JSON.stringify(toServerFilters(params.filterModel))
+                }
+            });
+        }
+
+        function buildDataSource() {
+            return {
+                getRows: function (params) {
+                    listData(params)
+                        .done(function (response) {
+                            params.successCallback(response.items || [], Number(response.totalCount) || 0);
+                        })
+                        .fail(function () {
+                            toast("error", "Failed to load leads.");
+                            params.failCallback();
+                        });
+                }
+            };
+        }
+
+        function currentSort(api) {
+            // AG Grid v31+ replaced api.getSortModel() with the column state.
+            const columnState = typeof api.getColumnState === "function"
+                ? api.getColumnState()
+                : [];
+            const sorted = columnState.find(function (column) {
+                return column.sort;
+            });
+
+            return sorted ? { colId: sorted.colId, sort: sorted.sort } : null;
+        }
+
+        function exportLeads(api) {
+            const sort = currentSort(api);
+            const query = {
+                search: searchTerm || undefined,
+                sortBy: sort ? sort.colId : undefined,
+                sortDir: sort ? sort.sort : undefined,
+                filters: JSON.stringify(toServerFilters(api.getFilterModel()))
+            };
+
+            const encoded = Object.keys(query)
+                .filter(function (key) {
+                    return query[key] !== undefined && query[key] !== null;
+                })
+                .map(function (key) {
+                    return encodeURIComponent(key) + "=" + encodeURIComponent(query[key]);
+                })
+                .join("&");
+
+            window.location.href = config.exportUrl + (encoded ? "?" + encoded : "");
+        }
+
+        function applySearch(value) {
+            searchTerm = value;
+
+            if (!grid) {
+                return;
+            }
+
+            const api = grid.gridApi;
+            const onFirstPage = typeof api.paginationGetCurrentPage !== "function" ||
+                api.paginationGetCurrentPage() === 0;
+
+            // Purge without reloading when we can jump to page 1, otherwise the
+            // grid would fetch the current block and then fetch it again.
+            if (!onFirstPage && typeof api.purgeInfiniteCache === "function") {
+                api.purgeInfiniteCache();
+                api.paginationGoToFirstPage();
+                return;
+            }
+
+            if (typeof api.refreshInfiniteCache === "function") {
+                api.refreshInfiniteCache();
+            }
+
+            if (!onFirstPage) {
+                api.paginationGoToFirstPage();
+            }
         }
 
         function openModal($modal) {
@@ -483,7 +627,13 @@
         grid = window.initGrid("LeadsGrid", {
             title: "Leads",
             exportFileName: "leads.csv",
-            rowData: loadData,
+            rowModelType: "infinite",
+            dataSource: buildDataSource(),
+            cacheBlockSize: 100,
+            pageSize: 50,
+            pageSizes: [25, 50, 100, 200],
+            onSearch: applySearch,
+            onExport: exportLeads,
             buttons: buttons,
             columnDefs: [
                 {
@@ -491,6 +641,7 @@
                     headerName: "Lead",
                     flex: 1.6,
                     minWidth: 180,
+                    filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         if (!params.data) {
                             return "";
@@ -501,9 +652,11 @@
                     }
                 },
                 {
+                    field: "email",
                     headerName: "Contact",
                     flex: 1.8,
                     minWidth: 200,
+                    filter: "agTextColumnFilter",
                     valueGetter: function (params) {
                         return params.data ? params.data.email : "";
                     },
@@ -521,6 +674,7 @@
                     headerName: "Stage",
                     flex: 1,
                     minWidth: 120,
+                    filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.colorBadge(params.value) : "";
                     }
@@ -530,6 +684,7 @@
                     headerName: "Source",
                     flex: 1,
                     minWidth: 120,
+                    filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.colorBadge(params.value) : "";
                     }
@@ -539,6 +694,7 @@
                     headerName: "Budget",
                     flex: 1,
                     minWidth: 120,
+                    filter: "agNumberColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.number(params.value) : "";
                     }
@@ -548,6 +704,7 @@
                     headerName: "Next follow-up",
                     flex: 1.4,
                     minWidth: 190,
+                    filter: "agDateColumnFilter",
                     cellRenderer: function (params) {
                         if (!params.data) {
                             return "";
@@ -568,6 +725,7 @@
                     headerName: "Assigned to",
                     flex: 1.2,
                     minWidth: 150,
+                    filter: "agTextColumnFilter",
                     valueFormatter: function (params) {
                         return params.value || "Unassigned";
                     }
@@ -577,6 +735,8 @@
                     headerName: "Status",
                     flex: 1,
                     minWidth: 120,
+                    filter: false,
+                    sortable: false,
                     valueGetter: function (params) {
                         if (!params.data) {
                             return "";

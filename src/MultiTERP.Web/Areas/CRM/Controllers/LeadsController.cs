@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,10 +48,36 @@ public sealed class LeadsController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.CrmLeads, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken)
+    public async Task<IActionResult> List(
+        int page = 1,
+        int pageSize = 50,
+        int? skip = null,
+        string? search = null,
+        string? sortBy = null,
+        string? sortDir = null,
+        string? filters = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _leads.GetAllAsync(cancellationToken);
-        return Json(rows);
+        var request = BuildListRequest(page, pageSize, search, sortBy, sortDir, filters, skip);
+        var result = await _leads.GetPageAsync(request, cancellationToken);
+        return Json(result);
+    }
+
+    [HttpGet]
+    [RequirePermission(PageKeys.CrmLeads, CrudAction.Read)]
+    public async Task<IActionResult> Export(
+        string? search = null,
+        string? sortBy = null,
+        string? sortDir = null,
+        string? filters = null,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildListRequest(1, 100, search, sortBy, sortDir, filters);
+        var rows = await _leads.GetForExportAsync(request, cancellationToken);
+        var csv = BuildCsv(rows);
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
+
+        return File(bytes, "text/csv", "leads.csv");
     }
 
     [HttpGet]
@@ -189,6 +218,72 @@ public sealed class LeadsController : BaseController
             errors
         });
     }
+
+    private static CrmLeadsListRequest BuildListRequest(
+        int page,
+        int pageSize,
+        string? search,
+        string? sortBy,
+        string? sortDir,
+        string? filters,
+        int? skip = null)
+    {
+        IReadOnlyList<CrmLeadsColumnFilter> parsed = [];
+
+        if (!string.IsNullOrWhiteSpace(filters))
+        {
+            try
+            {
+                parsed = JsonSerializer.Deserialize<List<CrmLeadsColumnFilter>>(filters, FilterJsonOptions)
+                    ?? [];
+            }
+            catch (JsonException)
+            {
+                parsed = [];
+            }
+        }
+
+        return new CrmLeadsListRequest
+        {
+            Page = page,
+            PageSize = pageSize,
+            Skip = skip,
+            Search = search,
+            SortBy = sortBy,
+            SortDir = sortDir,
+            Filters = parsed
+        };
+    }
+
+    private static string BuildCsv(IReadOnlyList<CrmLeadsDto> rows)
+    {
+        static string Cell(string? value) =>
+            "\"" + (value ?? string.Empty).Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+        var builder = new StringBuilder();
+        builder.AppendLine("Name,Company,Email,Phone,Stage,Source,Budget,Next Follow-up,Assigned To,Status,Created");
+
+        foreach (var row in rows)
+        {
+            builder
+                .Append(Cell(row.Name)).Append(',')
+                .Append(Cell(row.CompanyName)).Append(',')
+                .Append(Cell(row.Email)).Append(',')
+                .Append(Cell(row.Phone)).Append(',')
+                .Append(Cell(row.LeadStageName)).Append(',')
+                .Append(Cell(row.LeadSourceName)).Append(',')
+                .Append(Cell(row.EstimatedBudget.ToString(CultureInfo.InvariantCulture))).Append(',')
+                .Append(Cell(row.NextFollowUpDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))).Append(',')
+                .Append(Cell(row.AssignedUserName ?? "Unassigned")).Append(',')
+                .Append(Cell(row.IsConvertedToDeal ? "Converted" : "Open")).Append(',')
+                .Append(Cell(row.CreationTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))
+                .AppendLine();
+        }
+
+        return builder.ToString();
+    }
+
+    private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);
 
     private async Task SetActionFlagsAsync(CancellationToken cancellationToken)
     {

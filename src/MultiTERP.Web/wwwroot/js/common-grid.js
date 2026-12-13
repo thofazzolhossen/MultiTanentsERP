@@ -23,6 +23,17 @@
  *
  * By default the grid card fills the page width. Pass width: "90%" or
  * maxWidth: 1600 to constrain it per page.
+ *
+ * Large tables (10k+ rows) should page on the server instead of passing all
+ * rows at once:
+ *   window.initGrid("LeadsGrid", {
+ *       rowModelType: "infinite",
+ *       dataSource: { getRows: function (params) { ... } },
+ *       cacheBlockSize: 100,
+ *       pageSize: 50,
+ *       onSearch: function (text) { ... },   // server-side search
+ *       onExport: function (gridApi) { ... } // server-side CSV
+ *   });
  * ========================================================= */
 (function (window, document) {
     "use strict";
@@ -775,6 +786,11 @@
                     return;
                 }
 
+                if (typeof cfg.onExport === "function") {
+                    cfg.onExport(gridApi);
+                    return;
+                }
+
                 const fileName = cfg.exportFileName || (cfg.gridId + ".csv");
                 gridApi.exportDataAsCsv({ fileName: fileName });
             });
@@ -851,12 +867,27 @@
 
         buildButtons(shell.buttonGroup, cfg, getGridApi);
 
+        // Server-driven grids (infinite row model) stream one block of rows at a
+        // time instead of downloading the whole table up front.
+        const infinite = Boolean(cfg.dataSource) || cfg.rowModelType === "infinite";
+
         const columnDefs = (cfg.showSerialColumn ? [serialColumn] : []).concat(cfg.columnDefs || []);
         const fixedHeight = cfg.height && cfg.height !== "auto";
 
+        function rowTotal(api) {
+            if (infinite && typeof api.paginationGetRowCount === "function") {
+                const total = api.paginationGetRowCount();
+                if (typeof total === "number" && total >= 0) {
+                    return total;
+                }
+            }
+
+            return api.getDisplayedRowCount();
+        }
+
         function updateCount(api) {
             if (shell.countEl) {
-                shell.countEl.textContent = formatCount(cfg.countLabel, api.getDisplayedRowCount());
+                shell.countEl.textContent = formatCount(cfg.countLabel, rowTotal(api));
             }
         }
 
@@ -885,6 +916,15 @@
             rowHeight: cfg.rowHeight,
             headerHeight: cfg.headerHeight
         }, cfg.gridOptions);
+
+        if (infinite) {
+            gridOptions.rowModelType = "infinite";
+            gridOptions.datasource = cfg.dataSource;
+
+            if (cfg.cacheBlockSize) {
+                gridOptions.cacheBlockSize = cfg.cacheBlockSize;
+            }
+        }
 
         const userModelUpdated = gridOptions.onModelUpdated;
         gridOptions.onModelUpdated = function (params) {
@@ -915,14 +955,40 @@
         }
 
         if (shell.searchEl) {
+            let searchTimer = null;
+
             shell.searchEl.addEventListener("input", function () {
+                const value = this.value;
+
+                // Server-driven grids filter on the server, so debounce the
+                // keystrokes and let the page reload the first block.
+                if (typeof cfg.onSearch === "function") {
+                    window.clearTimeout(searchTimer);
+                    searchTimer = window.setTimeout(function () {
+                        cfg.onSearch(value);
+                    }, 300);
+                    return;
+                }
+
                 if (gridApi) {
-                    gridApi.setGridOption("quickFilterText", this.value);
+                    gridApi.setGridOption("quickFilterText", value);
                 }
             });
         }
 
         function loadData() {
+            if (infinite) {
+                if (gridApi) {
+                    if (typeof gridApi.refreshInfiniteCache === "function") {
+                        gridApi.refreshInfiniteCache();
+                    } else if (typeof gridApi.purgeInfiniteCache === "function") {
+                        gridApi.purgeInfiniteCache();
+                    }
+                }
+
+                return Promise.resolve();
+            }
+
             if (typeof cfg.rowData === "function") {
                 if (typeof gridApi.showLoadingOverlay === "function") {
                     gridApi.showLoadingOverlay();
@@ -953,7 +1019,10 @@
             return Promise.resolve();
         }
 
-        loadData();
+        // Infinite grids start loading from their datasource on creation.
+        if (!infinite) {
+            loadData();
+        }
 
         const api = {
             gridId: gridId,
