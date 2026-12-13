@@ -11,12 +11,10 @@ namespace MultiTERP.Application.HRM.Services;
 public sealed class EmployeeService : IEmployeeService
 {
     private readonly IApplicationDbContext _db;
-    private readonly IDateTimeProvider _clock;
 
-    public EmployeeService(IApplicationDbContext db, IDateTimeProvider clock)
+    public EmployeeService(IApplicationDbContext db)
     {
         _db = db;
-        _clock = clock;
     }
 
     public async Task<IReadOnlyList<EmployeeDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -92,9 +90,8 @@ public sealed class EmployeeService : IEmployeeService
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Employee), id);
 
-        employee.IsDeleted = true;
-        employee.DeletedAtUtc = _clock.UtcNow;
         employee.IsActive = false;
+        _db.Employees.Remove(employee);
         await _db.SaveChangesAsync(cancellationToken);
     }
 

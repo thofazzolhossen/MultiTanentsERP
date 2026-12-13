@@ -5,7 +5,7 @@ namespace MultiTERP.Domain.Administration.Entities;
 /// <summary>
 /// Host grant: which modules a tenant may use.
 /// </summary>
-public sealed class TenantModule : BaseEntity, ITenantEntity
+public sealed class TenantModule : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Tenant Tenant { get; set; } = null!;

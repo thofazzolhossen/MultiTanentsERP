@@ -19,20 +19,17 @@ public sealed class UserManagementService : IUserManagementService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IPermissionService _permissions;
     private readonly IAuditService _audit;
-    private readonly IDateTimeProvider _clock;
 
     public UserManagementService(
         IApplicationDbContext db,
         IPasswordHasher passwordHasher,
         IPermissionService permissions,
-        IAuditService audit,
-        IDateTimeProvider clock)
+        IAuditService audit)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _permissions = permissions;
         _audit = audit;
-        _clock = clock;
     }
 
     public async Task<IReadOnlyList<UserDto>> GetUsersAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -181,9 +178,8 @@ public sealed class UserManagementService : IUserManagementService
             .FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && !u.IsDeleted, cancellationToken)
             ?? throw new NotFoundException(nameof(AppUser), userId);
 
-        user.IsDeleted = true;
-        user.DeletedAtUtc = _clock.UtcNow;
         user.IsActive = false;
+        _db.Users.Remove(user);
 
         await _audit.LogAsync(actorId, tenantId, "UserDeleted", nameof(AppUser), user.Id.ToString(),
             null, cancellationToken);

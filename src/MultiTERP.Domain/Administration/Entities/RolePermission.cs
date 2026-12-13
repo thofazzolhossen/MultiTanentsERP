@@ -4,7 +4,7 @@ using MultiTERP.Shared.Enums;
 namespace MultiTERP.Domain.Administration.Entities;
 
 /// <summary>CRUD grant attached to a role. Tenant admins edit these; user grants win by union.</summary>
-public sealed class RolePermission : BaseEntity
+public sealed class RolePermission : AuditableEntity
 {
     public Guid? TenantId { get; set; }
 

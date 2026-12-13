@@ -11,7 +11,6 @@ public sealed class LeadStageHistoriesConfiguration : IEntityTypeConfiguration<L
         builder.ToTable("CrmLeadStageHistories");
 
         builder.Property(x => x.Remarks).HasMaxLength(1000);
-        builder.Property(x => x.CreationTime).IsRequired();
 
         builder.HasIndex(x => new { x.TenantId, x.LeadId });
 

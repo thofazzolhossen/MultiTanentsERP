@@ -27,6 +27,9 @@ public static class DatabaseInitializer
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await db.Database.EnsureCreatedAsync(cancellationToken);
 
+        // Upgrade databases created before the audit fields moved to AuditableEntity.
+        await DatabaseSchemaUpgrader.UpgradeAsync(db, cancellationToken);
+
         // Keep existing databases in sync when the catalog gains new modules or pages.
         await SyncCatalogAccessAsync(db, DateTime.UtcNow, cancellationToken);
 
@@ -114,7 +117,8 @@ public static class DatabaseInitializer
                  {
                      PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources, PageKeys.CrmLeadStages,
                      PageKeys.CrmSalesPipelines, PageKeys.CrmServices, PageKeys.CrmLeads,
-                     PageKeys.CrmDeals, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
+                     PageKeys.CrmDeals, PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails,
+                     PageKeys.CrmLeadStageHistories,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments
                  })
         {

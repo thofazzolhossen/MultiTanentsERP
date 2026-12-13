@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.Administration.Entities;
 
-public sealed class UserRole : BaseEntity
+public sealed class UserRole : AuditableEntity
 {
     public Guid UserId { get; set; }
     public AppUser User { get; set; } = null!;

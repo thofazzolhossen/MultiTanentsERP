@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.Administration.Entities;
 
-public sealed class AuditLog : BaseEntity
+public sealed class AuditLog : AuditableEntity
 {
     public Guid? TenantId { get; set; }
     public Guid? UserId { get; set; }

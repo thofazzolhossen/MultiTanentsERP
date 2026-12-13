@@ -11,12 +11,10 @@ namespace MultiTERP.Application.HRM.Services;
 public sealed class DepartmentService : IDepartmentService
 {
     private readonly IApplicationDbContext _db;
-    private readonly IDateTimeProvider _clock;
 
-    public DepartmentService(IApplicationDbContext db, IDateTimeProvider clock)
+    public DepartmentService(IApplicationDbContext db)
     {
         _db = db;
-        _clock = clock;
     }
 
     public async Task<IReadOnlyList<DepartmentDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -99,8 +97,7 @@ public sealed class DepartmentService : IDepartmentService
             throw new ValidationAppException("Move employees to another department before deleting this one.");
         }
 
-        department.IsDeleted = true;
-        department.DeletedAtUtc = _clock.UtcNow;
+        _db.Departments.Remove(department);
         await _db.SaveChangesAsync(cancellationToken);
     }
 }

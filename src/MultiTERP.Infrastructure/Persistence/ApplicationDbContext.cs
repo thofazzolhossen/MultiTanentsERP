@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Domain.Administration.Entities;
+using MultiTERP.Domain.Common;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
 
@@ -49,6 +50,21 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
+        // Every entity derives from AuditableEntity, so its shared columns are
+        // configured once here instead of being repeated per entity.
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType)))
+        {
+            modelBuilder.Entity(entityType.ClrType)
+                .Property(nameof(AuditableEntity.ConcurrencyStamp))
+                .HasMaxLength(40)
+                .IsRequired();
+
+            modelBuilder.Entity(entityType.ClrType)
+                .Property(nameof(AuditableEntity.CreationTime))
+                .IsRequired();
+        }
+
         // Host-only aggregate.
         modelBuilder.Entity<Tenant>().HasQueryFilter(t => !t.IsDeleted);
 
@@ -58,17 +74,17 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<AppRole>()
             .HasQueryFilter(r => (IsHostContext || r.TenantId == CurrentTenantId) && !r.IsDeleted);
         modelBuilder.Entity<UserRole>()
-            .HasQueryFilter(ur => IsHostContext || ur.TenantId == CurrentTenantId);
+            .HasQueryFilter(ur => (IsHostContext || ur.TenantId == CurrentTenantId) && !ur.IsDeleted);
 
         // Permission + module grants.
         modelBuilder.Entity<TenantModule>()
-            .HasQueryFilter(m => IsHostContext || m.TenantId == CurrentTenantId);
+            .HasQueryFilter(m => (IsHostContext || m.TenantId == CurrentTenantId) && !m.IsDeleted);
         modelBuilder.Entity<TenantPage>()
-            .HasQueryFilter(p => IsHostContext || p.TenantId == CurrentTenantId);
+            .HasQueryFilter(p => (IsHostContext || p.TenantId == CurrentTenantId) && !p.IsDeleted);
         modelBuilder.Entity<RolePermission>()
-            .HasQueryFilter(p => IsHostContext || p.TenantId == CurrentTenantId);
+            .HasQueryFilter(p => (IsHostContext || p.TenantId == CurrentTenantId) && !p.IsDeleted);
         modelBuilder.Entity<UserPermission>()
-            .HasQueryFilter(p => IsHostContext || p.TenantId == CurrentTenantId);
+            .HasQueryFilter(p => (IsHostContext || p.TenantId == CurrentTenantId) && !p.IsDeleted);
 
         // CRM isolation.
         modelBuilder.Entity<CustomerTypes>()
@@ -84,9 +100,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<CrmLeads>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
-        // Stage history has no soft-delete column; it is isolated by tenant only.
+        // Stage history is isolated by tenant and hides soft-deleted rows.
         modelBuilder.Entity<LeadStageHistories>()
-            .HasQueryFilter(e => IsHostContext || e.TenantId == CurrentTenantId);
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.
         modelBuilder.Entity<Department>()

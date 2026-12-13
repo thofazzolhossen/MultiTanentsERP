@@ -58,6 +58,11 @@ public sealed class HomeController : BaseController
             return RedirectToAction("Index", "Deals");
         }
 
+        if (snapshot.Can(PageKeys.CrmFollowUps, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "FollowUps");
+        }
+
         if (snapshot.Can(PageKeys.CrmLeadDetails, CrudAction.Read))
         {
             return RedirectToAction("Index", "LeadDetails");
