@@ -17,7 +17,9 @@
         check: '<i class="fa-solid fa-check" aria-hidden="true"></i>',
         close: '<i class="fa-solid fa-xmark" aria-hidden="true"></i>',
         grid: '<i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>',
-        history: '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>'
+        history: '<i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>',
+        upload: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 10.5a.75.75 0 0 1-.75-.75V3.56L5.03 5.78a.75.75 0 0 1-1.06-1.06l3.5-3.5a.75.75 0 0 1 1.06 0l3.5 3.5a.75.75 0 1 1-1.06 1.06L8.75 3.56v6.19a.75.75 0 0 1-.75.75Z"/><path d="M2.5 9.5a.75.75 0 0 1 .75.75v3.25h9.5V10.25a.75.75 0 0 1 1.5 0v3.5a1.25 1.25 0 0 1-1.25 1.25h-10A1.25 1.25 0 0 1 1.75 13.75v-3.5a.75.75 0 0 1 .75-.75Z"/></svg>',
+
     };
 
     const icons = {
