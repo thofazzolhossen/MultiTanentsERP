@@ -6,7 +6,7 @@ namespace MultiTERP.Domain.Administration.Entities;
 /// Host grant: which pages inside an enabled module a tenant may use.
 /// A page is only effective when its parent module is also enabled.
 /// </summary>
-public sealed class TenantPage : BaseEntity, ITenantEntity
+public sealed class TenantPage : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Tenant Tenant { get; set; } = null!;

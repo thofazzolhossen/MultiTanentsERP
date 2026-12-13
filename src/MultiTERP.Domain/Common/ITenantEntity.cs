@@ -12,5 +12,5 @@ public interface ITenantEntity
 public interface ISoftDelete
 {
     bool IsDeleted { get; set; }
-    DateTime? DeletedAtUtc { get; set; }
+    DateTime? DeletionTime { get; set; }
 }

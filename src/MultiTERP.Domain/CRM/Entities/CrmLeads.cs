@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.CRM.Entities;
 
 /// <summary>Maps to the existing <c>dbo.CrmLeads</c> table.</summary>
-public sealed class CrmLeads : BaseEntity
+public sealed class CrmLeads : AuditableEntity
 {
     public Guid? TenantId { get; set; }
 
@@ -23,14 +23,6 @@ public sealed class CrmLeads : BaseEntity
     public Guid? AssignedUserId { get; set; }
 
     public string ExtraProperties { get; set; } = "{}";
-    public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
-    public DateTime CreationTime { get; set; } = DateTime.UtcNow;
-    public Guid? CreatorId { get; set; }
-    public DateTime? LastModificationTime { get; set; }
-    public Guid? LastModifierId { get; set; }
-    public bool IsDeleted { get; set; }
-    public Guid? DeleterId { get; set; }
-    public DateTime? DeletionTime { get; set; }
 
     public string? ExternalId { get; set; }
     public DateTime? ConvertedToDealTime { get; set; }

@@ -199,7 +199,6 @@ public sealed class LeadStageHistoriesService : ILeadStageHistoriesService
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(LeadStageHistories), id);
 
-        // History rows have no soft-delete columns, so removal is permanent.
         _db.LeadStageHistories.Remove(entity);
         await _db.SaveChangesAsync(cancellationToken);
     }

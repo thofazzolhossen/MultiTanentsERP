@@ -42,6 +42,7 @@ public static class PageKeys
     public const string CrmServices = "CRM.Services";
     public const string CrmLeads = "CRM.Leads";
     public const string CrmDeals = "CRM.Deals";
+    public const string CrmFollowUps = "CRM.FollowUps";
     public const string CrmLeadDetails = "CRM.LeadDetails";
     public const string CrmLeadStageHistories = "CRM.LeadStageHistories";
 
@@ -99,6 +100,7 @@ public static class ModuleCatalog
                 new PageDefinition(PageKeys.CrmServices, "Services", "/CRM/Services", "Service catalogue master data."),
                 new PageDefinition(PageKeys.CrmLeads, "Leads", "/CRM/Leads", "Capture and manage sales leads."),
                 new PageDefinition(PageKeys.CrmDeals, "Deals", "/CRM/Deals", "Converted leads and the deals they became."),
+                new PageDefinition(PageKeys.CrmFollowUps, "Follow-ups", "/CRM/FollowUps", "Smart, priority-ranked queue of leads that need attention."),
                 new PageDefinition(PageKeys.CrmLeadDetails, "Lead Details", "/CRM/LeadDetails", "Lead profile, pipeline insight and stage transition history."),
                 new PageDefinition(PageKeys.CrmLeadStageHistories, "Lead Stage History", "/CRM/LeadStageHistories", "Stage change history for leads.")
             ]),

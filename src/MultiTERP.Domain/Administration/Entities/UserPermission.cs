@@ -4,7 +4,7 @@ using MultiTERP.Shared.Enums;
 namespace MultiTERP.Domain.Administration.Entities;
 
 /// <summary>Direct, per-user CRUD grant. This is what a tenant admin edits in the matrix.</summary>
-public sealed class UserPermission : BaseEntity
+public sealed class UserPermission : AuditableEntity
 {
     public Guid? TenantId { get; set; }
 

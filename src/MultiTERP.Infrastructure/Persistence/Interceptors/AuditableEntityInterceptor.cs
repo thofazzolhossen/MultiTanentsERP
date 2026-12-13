@@ -52,7 +52,7 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
         }
 
         var now = _clock.UtcNow;
-        var actor = _currentUser.UserName ?? "system";
+        var actorId = _currentUser.UserId;
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
@@ -61,24 +61,31 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
                 switch (entry.State)
                 {
                     case EntityState.Added:
-                        if (auditable.CreatedAtUtc == default)
+                        if (auditable.CreationTime == default)
                         {
-                            auditable.CreatedAtUtc = now;
+                            auditable.CreationTime = now;
                         }
-                        auditable.CreatedBy ??= actor;
+                        auditable.CreatorId ??= actorId;
+                        if (string.IsNullOrWhiteSpace(auditable.ConcurrencyStamp))
+                        {
+                            auditable.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+                        }
                         break;
 
                     case EntityState.Modified:
-                        auditable.LastModifiedAtUtc = now;
-                        auditable.LastModifiedBy = actor;
+                        auditable.LastModificationTime = now;
+                        auditable.LastModifierId = actorId;
+                        auditable.ConcurrencyStamp = Guid.NewGuid().ToString("N");
                         break;
 
                     case EntityState.Deleted:
                         entry.State = EntityState.Modified;
                         auditable.IsDeleted = true;
-                        auditable.DeletedAtUtc = now;
-                        auditable.LastModifiedAtUtc = now;
-                        auditable.LastModifiedBy = actor;
+                        auditable.DeleterId = actorId;
+                        auditable.DeletionTime = now;
+                        auditable.LastModificationTime = now;
+                        auditable.LastModifierId = actorId;
+                        auditable.ConcurrencyStamp = Guid.NewGuid().ToString("N");
                         break;
                 }
             }

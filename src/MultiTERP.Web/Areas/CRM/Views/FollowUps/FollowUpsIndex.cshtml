@@ -1,0 +1,169 @@
+@{
+    ViewData["Title"] = "Follow-ups";
+    ViewData["Subtitle"] = "A smart, priority-ranked queue of the leads that need you next.";
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canViewDetails = ViewBag.CanViewDetails == true;
+    var canViewLeads = ViewBag.CanViewLeads == true;
+}
+
+<form id="followUpsAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="FollowUpsPage"
+     data-board-url="@Url.Action("Board")"
+     data-reschedule-url="@Url.Action("Reschedule", new { id = "__id__" })"
+     data-details-url="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = "__id__" })"
+     data-leads-url="@Url.Action("Index", "Leads", new { area = "CRM" })"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-view-details="@(canViewDetails ? "true" : "false")"
+     data-can-view-leads="@(canViewLeads ? "true" : "false")">
+
+    <section class="card fu-hero">
+        <div class="fu-hero-copy">
+            <span class="fu-eyebrow">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                <span>Smart queue</span>
+            </span>
+            <h2>Today's follow-up focus</h2>
+            <p class="fu-insight" id="fuInsight">Reading your pipeline&hellip;</p>
+        </div>
+
+        <div class="fu-hero-meta">
+            <div class="fu-hero-stat">
+                <span>Active pipeline</span>
+                <strong id="fuPipelineValue">&mdash;</strong>
+            </div>
+            <div class="fu-hero-stat fu-hero-stat-danger">
+                <span>Overdue value</span>
+                <strong id="fuOverdueValue">&mdash;</strong>
+            </div>
+            <div class="fu-hero-stat">
+                <span>Oldest overdue</span>
+                <strong id="fuOldestOverdue">&mdash;</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="fu-kpis" aria-label="Follow-up summary">
+        <button type="button" class="fu-kpi is-active" data-bucket="all">
+            <span class="fu-kpi-icon fu-kpi-icon-all" aria-hidden="true">
+                <i class="fa-solid fa-layer-group"></i>
+            </span>
+            <span class="fu-kpi-body">
+                <strong id="fuTotal">0</strong>
+                <span>Active leads</span>
+            </span>
+        </button>
+
+        <button type="button" class="fu-kpi fu-kpi-overdue" data-bucket="overdue">
+            <span class="fu-kpi-icon fu-kpi-icon-overdue" aria-hidden="true">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </span>
+            <span class="fu-kpi-body">
+                <strong id="fuOverdue">0</strong>
+                <span>Overdue</span>
+            </span>
+        </button>
+
+        <button type="button" class="fu-kpi fu-kpi-today" data-bucket="today">
+            <span class="fu-kpi-icon fu-kpi-icon-today" aria-hidden="true">
+                <i class="fa-solid fa-bell"></i>
+            </span>
+            <span class="fu-kpi-body">
+                <strong id="fuDueToday">0</strong>
+                <span>Due today</span>
+            </span>
+        </button>
+
+        <button type="button" class="fu-kpi fu-kpi-week" data-bucket="week">
+            <span class="fu-kpi-icon fu-kpi-icon-week" aria-hidden="true">
+                <i class="fa-solid fa-calendar-week"></i>
+            </span>
+            <span class="fu-kpi-body">
+                <strong id="fuUpcoming">0</strong>
+                <span>Next 7 days</span>
+            </span>
+        </button>
+
+        <button type="button" class="fu-kpi fu-kpi-unscheduled" data-bucket="unscheduled">
+            <span class="fu-kpi-icon fu-kpi-icon-unscheduled" aria-hidden="true">
+                <i class="fa-solid fa-calendar-plus"></i>
+            </span>
+            <span class="fu-kpi-body">
+                <strong id="fuUnscheduled">0</strong>
+                <span>Not scheduled</span>
+            </span>
+        </button>
+    </section>
+
+    <div class="fu-filterbar">
+        <div class="fu-segmented" role="group" aria-label="Filter follow-ups">
+            <button type="button" class="is-active" data-bucket="all">All</button>
+            <button type="button" data-bucket="overdue">Overdue</button>
+            <button type="button" data-bucket="today">Due today</button>
+            <button type="button" data-bucket="week">Next 7 days</button>
+            <button type="button" data-bucket="unscheduled">Not scheduled</button>
+        </div>
+        <span class="fu-filter-hint" id="fuFilterHint">Ranked by urgency, value and lead age.</span>
+        @if (canViewLeads)
+        {
+            <a class="fu-leads-link" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
+                <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                <span>Open all leads</span>
+            </a>
+        }
+    </div>
+
+    <div id="FollowUpsGrid"></div>
+</div>
+
+<div class="modal" id="followUpModal" role="dialog" aria-modal="true" aria-labelledby="followUpModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="followUpModalTitle">Schedule follow-up</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="followUpForm" novalidate>
+            <input type="hidden" id="followUpLeadId" />
+            <div class="modal-body">
+                <div class="fu-modal-lead" id="followUpLeadPreview"></div>
+                <div class="alert alert-error" id="followUpFormError" hidden></div>
+
+                <label class="field">
+                    <span>Next follow-up date</span>
+                    <input id="followUpDate" name="NextFollowUpDate" type="date" required />
+                    <span class="field-error" data-field-error="NextFollowUpDate"></span>
+                </label>
+
+                <div class="field">
+                    <span>Quick pick</span>
+                    <div class="fu-quick-dates">
+                        <button type="button" class="btn btn-outline btn-sm" data-quick-days="1">Tomorrow</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-quick-days="3">In 3 days</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-quick-days="7">In a week</button>
+                        <button type="button" class="btn btn-outline btn-sm" data-quick-days="14">In 2 weeks</button>
+                    </div>
+                </div>
+
+                <label class="field">
+                    <span>Note <em>optional &middot; added to lead remarks</em></span>
+                    <textarea id="followUpNote" name="Note" maxlength="400" rows="3"
+                              placeholder="What was discussed, or what should happen next?"></textarea>
+                    <span class="field-error" data-field-error="Note"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="followUpSave">
+                    <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                    <span>Save follow-up</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/CRM/FollowUps.js" asp-append-version="true"></script>
+}
