@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Domain.Administration.Entities;
+using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
 
@@ -31,6 +32,9 @@ public interface IApplicationDbContext
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }
+
+    DbSet<AutomationSheetConnection> AutomationSheetConnections { get; }
+    DbSet<AutomationSheetEvent> AutomationSheetEvents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

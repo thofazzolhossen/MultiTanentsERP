@@ -25,6 +25,7 @@ public static class ModuleKeys
     public const string Administration = "Administration";
     public const string Crm = "CRM";
     public const string Hrm = "HRM";
+    public const string Automation = "Automation";
 }
 
 public static class PageKeys
@@ -48,6 +49,8 @@ public static class PageKeys
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
+
+    public const string AutomationGoogleSheet = "Automation.GoogleSheet";
 }
 
 /// <summary>
@@ -116,6 +119,18 @@ public static class ModuleCatalog
             [
                 new PageDefinition(PageKeys.HrmEmployees, "Employees", "/HRM/Employees", "Employee directory."),
                 new PageDefinition(PageKeys.HrmDepartments, "Departments", "/HRM/Departments", "Organisation units.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Automation,
+            "Automation",
+            "Google Sheets integration: live lead capture from a sheet into CRM.",
+            "Automation",
+            "\u26A1",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.AutomationGoogleSheet, "Google Sheet", "/Automation/GoogleSheet", "Live sheet activity and secure ingress settings.")
             ])
     ];
 

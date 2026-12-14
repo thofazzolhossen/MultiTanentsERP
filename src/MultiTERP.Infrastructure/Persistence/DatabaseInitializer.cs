@@ -119,7 +119,8 @@ public static class DatabaseInitializer
                      PageKeys.CrmSalesPipelines, PageKeys.CrmServices, PageKeys.CrmLeads,
                      PageKeys.CrmDeals, PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails,
                      PageKeys.CrmLeadStageHistories,
-                     PageKeys.HrmEmployees, PageKeys.HrmDepartments
+                     PageKeys.HrmEmployees, PageKeys.HrmDepartments,
+                     PageKeys.AutomationGoogleSheet
                  })
         {
             db.RolePermissions.Add(new RolePermission

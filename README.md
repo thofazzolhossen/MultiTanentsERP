@@ -5,7 +5,7 @@ A multi-tenant, modular ERP starter built with **.NET 10**, **ASP.NET Core MVC A
 1. **Host admin** decides which **modules and pages** each tenant (or all tenants) may access.
 2. **Tenant admin** decides **C/R/U/D** permissions for each user on each host-enabled page.
 
-The solution is a modular monolith: one deployable web app, isolated modules (CRM, HRM, Administration) and strict layer boundaries.
+The solution is a modular monolith: one deployable web app, isolated modules (CRM, HRM, Automation, Administration) and strict layer boundaries.
 
 ---
 
@@ -34,6 +34,15 @@ The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created on fi
 | Globex tenant admin | `admin@globex.local` | `Tenant@12345` | `globex` |
 
 `user@acme.local` has **read-only** role grants on CRM/HRM plus a **direct Create** grant on Customer Types, so the difference between role grants, direct grants and effective access is visible immediately.
+
+### Google Sheets automation
+
+The **Automation** module captures leads from a Google Sheet through a key-protected webhook:
+
+1. Open **Automation → Google Sheet**, save the sheet/tab names and generate an API key.
+2. Copy the generated Apps Script into **Extensions → Apps Script**, paste the key, and add an installable `onSheetEdit` trigger.
+3. New rows post to `/api/automation/sheet/leads` with the `X-Automation-Key` header. The API resolves tenant lookups by name, skips duplicate e-mails and records every attempt in the live activity feed.
+4. Accepted rows become normal leads on **CRM → Leads**; the Automation module keeps only the sheet activity feed.
 
 ### Tests
 
@@ -77,9 +86,10 @@ MultiTERP/
 │   ├── MultiTERP.Web/                  # Composition root, MVC Areas, filters, middleware
 │   │   ├── Areas/
 │   │   │   ├── Administration/         # Host console + tenant admin (users, permissions)
+│   │   │   ├── Automation/             # Google Sheet ingress, live activity and Sheet leads
 │   │   │   ├── CRM/                    # Customer types, lead sources, sales pipelines and services
 │   │   │   └── HRM/                    # Employees, departments
-│   │   ├── Controllers/                # Account + dashboard
+│   │   ├── Controllers/                # Account, dashboard + automation webhook API
 │   │   ├── Filters/                    # RequireModule, RequirePermission, exception filter
 │   │   ├── Middleware/                 # TenantResolutionMiddleware
 │   │   ├── Services/                   # CurrentUserService, NavigationService
@@ -89,12 +99,14 @@ MultiTERP/
 │   ├── MultiTERP.Application/          # Use cases, DTOs, validators, permission engine
 │   │   ├── Common/                     # Interfaces, models, behaviors, security, exceptions
 │   │   ├── Administration/             # Tenant/user/access services + validators
+│   │   ├── Automation/                 # Sheet settings, key handling, ingestion, live feed
 │   │   ├── CRM/                        # DTOs, interfaces, services, validators, mappings
 │   │   └── HRM/
 │   │
 │   ├── MultiTERP.Domain/               # Entities and domain events, no framework dependencies
 │   │   ├── Common/                     # BaseEntity, AuditableEntity, ITenantEntity
 │   │   ├── Administration/             # Tenant, users, roles, grants, audit
+│   │   ├── Automation/                 # Sheet connection and append-only activity events
 │   │   ├── CRM/
 │   │   └── HRM/
 │   │

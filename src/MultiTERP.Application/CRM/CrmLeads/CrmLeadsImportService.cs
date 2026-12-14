@@ -216,10 +216,10 @@ public sealed class CrmLeadsImportService : ICrmLeadsImportService
 
                     var request = new CrmLeadsRequest
                     {
-                        Name = GetText(row.Values, headers, NameColumn),
-                        CompanyName = GetText(row.Values, headers, CompanyColumn),
-                        Email = GetText(row.Values, headers, EmailColumn),
-                        Phone = GetText(row.Values, headers, PhoneColumn),
+                        Name = GetText(row.Values, headers, NameColumn) ?? string.Empty,
+                        CompanyName = GetText(row.Values, headers, CompanyColumn) ?? string.Empty,
+                        Email = GetText(row.Values, headers, EmailColumn) ?? string.Empty,
+                        Phone = GetText(row.Values, headers, PhoneColumn) ?? string.Empty,
                         EstimatedBudget = GetDecimal(row.Values, headers, BudgetColumn, rowErrors),
                         ExpectedCloseDate = GetDate(row.Values, headers, ExpectedCloseColumn, "Expected close date", rowErrors),
                         NextFollowUpDate = GetDate(row.Values, headers, NextFollowUpColumn, "Next follow up date", rowErrors),
@@ -278,7 +278,7 @@ public sealed class CrmLeadsImportService : ICrmLeadsImportService
                         continue;
                     }
 
-                    var email = request.Email.Trim();
+                    var email = (request.Email ?? string.Empty).Trim();
                     if (existingEmails.Contains(email))
                     {
                         errors.Add(new CrmLeadsImportRowError(

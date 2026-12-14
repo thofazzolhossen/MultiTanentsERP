@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Domain.Administration.Entities;
+using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.Common;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
@@ -43,6 +44,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<AutomationSheetConnection> AutomationSheetConnections => Set<AutomationSheetConnection>();
+    public DbSet<AutomationSheetEvent> AutomationSheetEvents => Set<AutomationSheetEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -108,6 +112,12 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<Department>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<Employee>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        // Automation isolation.
+        modelBuilder.Entity<AutomationSheetConnection>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AutomationSheetEvent>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
     }
 }

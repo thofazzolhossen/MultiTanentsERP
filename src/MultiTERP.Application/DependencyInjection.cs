@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Administration.Interfaces;
 using MultiTERP.Application.Administration.Services;
+using MultiTERP.Application.Automation;
 using MultiTERP.Application.Common.Behaviors;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.Common.Security;
@@ -42,6 +43,9 @@ public static class DependencyInjection
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
+
+        services.AddScoped<IAutomationSheetService, AutomationSheetService>();
+        services.AddScoped<IAutomationSheetIngestService, AutomationSheetIngestService>();
 
         return services;
     }

@@ -1,0 +1,213 @@
+@{
+    ViewData["Title"] = "Google Sheet";
+    ViewData["Subtitle"] = "Capture leads from Google Sheets in real time through a secure webhook.";
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canViewCrmLeads = ViewBag.CanViewCrmLeads == true;
+    var crmLeadsUrl = canViewCrmLeads
+        ? Url.Action("Index", "Leads", new { area = "CRM" }, Context.Request.Scheme)
+        : null;
+}
+
+<form id="automationSheetAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="AutomationSheetPage"
+     data-settings-url="@Url.Action("Settings")"
+     data-list-url="@Url.Action("List")"
+     data-save-url="@Url.Action("Save")"
+     data-key-url="@Url.Action("GenerateKey")"
+     data-can-update="@(canUpdate ? "true" : "false")">
+
+    <div class="alert alert-warning" id="sheetLocalhostWarning" hidden>
+        Google Apps Script runs in Google&rsquo;s cloud and cannot reach <code>localhost</code>.
+        Expose this app with a tunnel (for example
+        <code>cloudflared tunnel --url http://localhost:5080</code>), then paste the public
+        HTTPS address into <strong>Public webhook base URL</strong> below.
+    </div>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Sheet connection</h2>
+                <p>Rows added to your lead sheet are pushed here by Google Apps Script.</p>
+            </div>
+            <span class="as-live is-off" id="sheetLiveBadge">Not connected</span>
+        </div>
+
+        <div class="grid grid-4 as-stats" aria-label="Sheet activity summary">
+            <div class="stat">
+                <span class="stat-label">Rows received</span>
+                <span class="stat-value" id="sheetTotalEvents">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Leads imported</span>
+                <span class="stat-value" id="sheetTotalLeads">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Last row received</span>
+                <span class="stat-value" id="sheetLastEvent">&mdash;</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Last lead created</span>
+                <span class="stat-value" id="sheetLastLead">&mdash;</span>
+            </div>
+        </div>
+
+        <form id="automationSheetForm" novalidate>
+            <div class="alert alert-error" id="sheetFormError" hidden></div>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>Sheet name</span>
+                    <input id="sheetName" name="SheetName" type="text" maxlength="128" autocomplete="off" required />
+                    <span class="field-error" data-field-error="SheetName"></span>
+                </label>
+
+                <label class="field">
+                    <span>Lead tab name</span>
+                    <input id="sheetTabName" name="LeadTabName" type="text" maxlength="128" autocomplete="off" required />
+                    <span class="field-error" data-field-error="LeadTabName"></span>
+                </label>
+
+                <label class="field full">
+                    <span>Spreadsheet URL <em>(optional reference)</em></span>
+                    <input id="sheetSpreadsheetUrl" name="SpreadsheetUrl" type="url" maxlength="512" autocomplete="off"
+                           placeholder="https://docs.google.com/spreadsheets/d/..." />
+                    <span class="field-error" data-field-error="SpreadsheetUrl"></span>
+                </label>
+
+                <label class="field full">
+                    <span>Public webhook base URL <em>(optional)</em></span>
+                    <input id="sheetPublicBaseUrl" name="PublicBaseUrl" type="url" maxlength="512" autocomplete="off"
+                           placeholder="https://your-tunnel.trycloudflare.com" />
+                    <span class="hint">
+                        Used in the webhook URL and generated script. Set this when Apps Script must reach
+                        a tunnel or production domain instead of localhost.
+                    </span>
+                    <span class="field-error" data-field-error="PublicBaseUrl"></span>
+                </label>
+            </div>
+
+            <label class="checkline">
+                <input id="sheetEnabled" name="IsEnabled" type="checkbox" checked />
+                <span>Accept new rows from this sheet</span>
+            </label>
+
+            @if (canUpdate)
+            {
+                <div class="as-actions">
+                    <button type="submit" class="btn btn-primary" id="saveSheetSettings">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        <span>Save settings</span>
+                    </button>
+                </div>
+            }
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Google Apps Script webhook</h2>
+                <p>Apps Script posts each sheet row to the endpoint below. Accepted rows appear in CRM &rarr; Leads.</p>
+            </div>
+            <span class="badge badge-muted" id="sheetKeyState">No key</span>
+        </div>
+
+        <p class="as-endpoint-label">Webhook URL</p>
+        <div class="as-endpoint">
+            <code id="sheetEndpoint">Loading&hellip;</code>
+            <button type="button" class="btn btn-outline btn-sm" id="copyEndpoint">
+                <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                <span>Copy webhook URL</span>
+            </button>
+        </div>
+
+        @if (canViewCrmLeads)
+        {
+            <p class="as-endpoint-label">Leads destination</p>
+            <div class="as-endpoint">
+                <code id="sheetCrmLeadsUrl">@crmLeadsUrl</code>
+                <a class="btn btn-outline btn-sm" href="@crmLeadsUrl" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    <span>Open CRM Leads</span>
+                </a>
+            </div>
+        }
+
+        <p class="hint" id="sheetKeyHint">Generate an API key to start accepting rows.</p>
+
+        @if (canUpdate)
+        {
+            <div class="as-actions">
+                <button type="button" class="btn btn-outline" id="generateSheetKey">
+                    <i class="fa-solid fa-key" aria-hidden="true"></i>
+                    <span>Generate new key</span>
+                </button>
+            </div>
+        }
+    </section>
+
+    <div id="SheetEventsGrid"></div>
+
+    <section class="card">
+        <details class="as-details" id="sheetScriptDetails">
+            <summary>Google Apps Script setup</summary>
+
+            <ol class="as-steps">
+                <li>Open your sheet, choose <strong>Extensions &rarr; Apps Script</strong> and paste the script below.</li>
+                <li>Replace <code>PASTE_YOUR_API_KEY_HERE</code> with the key generated above.</li>
+                <li>If you are testing through a tunnel, replace <code>ENDPOINT</code> with the public HTTPS webhook URL.</li>
+                <li>Add an installable trigger: <strong>Triggers &rarr; Add Trigger &rarr; onSheetEdit &rarr; From spreadsheet &rarr; On edit</strong>.</li>
+                <li>
+                    Run <code>syncAllRows</code> once and approve the authorization prompt. This backfills
+                    existing rows and prints one result per row in the <strong>Execution log</strong>.
+                    Running <code>onSheetEdit</code> manually does nothing because it needs an edit event.
+                </li>
+            </ol>
+
+            <p class="hint">
+                Expected column order: Name, Company Name, Email, Phone, Estimated Budget,
+                Customer Type, Lead Source, Lead Stage, Service, Assigned To, Expected Close Date,
+                Next Follow Up, External ID, Remarks. Lookup values must match existing CRM names.
+            </p>
+
+            <pre class="as-code"><code id="sheetScriptCode">Loading script&hellip;</code></pre>
+
+            <div class="as-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="copySheetScript">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                    <span>Copy script</span>
+                </button>
+            </div>
+        </details>
+    </section>
+</div>
+
+<div class="modal" id="sheetKeyModal" role="dialog" aria-modal="true" aria-labelledby="sheetKeyTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="sheetKeyTitle">Your new API key</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Copy this key now. It is stored as a hash and cannot be shown again.</p>
+            <div class="as-key">
+                <input id="sheetKeyValue" type="text" readonly />
+                <button type="button" class="btn btn-outline" id="copySheetKey">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                    <span>Copy</span>
+                </button>
+            </div>
+            <p class="hint">If you lose it, generate a new key and update the Apps Script constant.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-primary" data-modal-close>Done</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Automation/GoogleSheet.js" asp-append-version="true"></script>
+}
