@@ -18,7 +18,7 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default")
-                               ?? "Server=(localdb)\\MSSQLLocalDB;Database=MultiTERP_App;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+                               ?? "Server=(localdb)\\MSSQLLocalDB;Database=MultiTERP_App;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;ConnectRetryCount=3;ConnectRetryInterval=5";
 
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
@@ -28,7 +28,17 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
         {
-            options.UseSqlServer(connectionString);
+            options.UseSqlServer(connectionString, sqlServer =>
+            {
+                // SQL LocalDB can stop while idle and pooled connections can be
+                // dropped mid-query (transport-level error, "Physical connection
+                // is not usable"). Retry transient failures instead of failing
+                // the request; 19 covers the physical-connection error.
+                sqlServer.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: new[] { 19 });
+            });
             options.AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
         });
 

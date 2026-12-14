@@ -1,13 +1,14 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Infrastructure.Persistence;
 
 /// <summary>
-/// Brings databases created before the audit refactor up to the shared
-/// <see cref="AuditableEntity"/> schema. Fresh databases already have the
-/// columns because <c>EnsureCreated</c> builds them from the current model,
-/// so every step is a no-op there.
+/// Brings databases created by an older model up to the current one.
+/// <c>EnsureCreated</c> only builds the schema when the database is empty, so
+/// databases that predate a new table or the shared <see cref="AuditableEntity"/>
+/// columns need these steps. Every step is a no-op on a fresh database.
 /// </summary>
 internal static class DatabaseSchemaUpgrader
 {
@@ -39,18 +40,80 @@ internal static class DatabaseSchemaUpgrader
             return;
         }
 
-        var tables = db.Model.GetEntityTypes()
-            .Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType))
+        var allTables = db.Model.GetEntityTypes()
             .Select(t => t.GetTableName())
-            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        foreach (var table in tables)
+        // Modules added after the database was first created are missing their
+        // tables entirely (EnsureCreated does not add new tables to an existing
+        // database), so create them before patching the audit columns.
+        await CreateMissingTablesAsync(db, allTables, cancellationToken);
+
+        var auditableTables = db.Model.GetEntityTypes()
+            .Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType))
+            .Select(t => t.GetTableName())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var table in auditableTables)
         {
-            await RenameLegacyColumnsAsync(db, table!, cancellationToken);
-            await AddMissingAuditColumnsAsync(db, table!, cancellationToken);
+            await RenameLegacyColumnsAsync(db, table, cancellationToken);
+            await AddMissingAuditColumnsAsync(db, table, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Creates the tables that exist in the current model but not in the
+    /// database yet. The model's create script is replayed batch by batch and
+    /// statements for objects that already exist are ignored, so only the
+    /// missing tables (and their indexes) are added.
+    /// </summary>
+    private static async Task CreateMissingTablesAsync(
+        ApplicationDbContext db,
+        IReadOnlyCollection<string> tableNames,
+        CancellationToken cancellationToken)
+    {
+        var existingTables = await db.Database
+            .SqlQueryRaw<string>("SELECT [t].[name] AS [Value] FROM sys.tables AS [t]")
+            .ToListAsync(cancellationToken);
+
+        var existing = existingTables.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (tableNames.All(existing.Contains))
+        {
+            return;
+        }
+
+        foreach (var batch in SplitCreateScript(db.Database.GenerateCreateScript()))
+        {
+            var sql = $"""
+                BEGIN TRY
+                    {batch}
+                END TRY
+                BEGIN CATCH
+                    -- 2714 = object already exists, 1913 = index already exists,
+                    -- 1779 = constraint already exists.
+                    IF ERROR_NUMBER() NOT IN (2714, 1913, 1779)
+                    BEGIN
+                        THROW;
+                    END
+                END CATCH
+                """;
+
+            await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+        }
+    }
+
+    private static IEnumerable<string> SplitCreateScript(string script)
+    {
+        return Regex
+            .Split(script, @"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)
+            .Select(batch => batch.Trim())
+            .Where(batch => batch.Length > 0);
     }
 
     private static async Task RenameLegacyColumnsAsync(

@@ -157,6 +157,11 @@
 
             <ol class="as-steps">
                 <li>Open your sheet, choose <strong>Extensions &rarr; Apps Script</strong> and paste the script below.</li>
+                <li>
+                    <strong>Replace the entire editor content</strong> (delete the old code first &mdash; do not
+                    append it, otherwise the old functions keep running). The page always generates the
+                    latest script, marked <code>Script v2 - header-based mapping</code>.
+                </li>
                 <li>Replace <code>PASTE_YOUR_API_KEY_HERE</code> with the key generated above.</li>
                 <li>If you are testing through a tunnel, replace <code>ENDPOINT</code> with the public HTTPS webhook URL.</li>
                 <li>Add an installable trigger: <strong>Triggers &rarr; Add Trigger &rarr; onSheetEdit &rarr; From spreadsheet &rarr; On edit</strong>.</li>
@@ -168,9 +173,11 @@
             </ol>
 
             <p class="hint">
-                Expected column order: Name, Company Name, Email, Phone, Estimated Budget,
+                Columns are matched by <strong>header name</strong>, so their order in the sheet does
+                not matter. Supported headers: Name, Company Name, Email, Phone, Estimated Budget,
                 Customer Type, Lead Source, Lead Stage, Service, Assigned To, Expected Close Date,
-                Next Follow Up, External ID, Remarks. Lookup values must match existing CRM names.
+                Next Follow Up, External ID, Remarks, Is Converted To Deal, Converted To Deal Time.
+                Lookup values (customer type, source, stage, service, user) must match existing CRM names.
             </p>
 
             <pre class="as-code"><code id="sheetScriptCode">Loading script&hellip;</code></pre>

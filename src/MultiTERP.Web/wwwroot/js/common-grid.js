@@ -404,6 +404,10 @@
             // clipping the remaining columns.
             alwaysShowHorizontalScroll: false,
             suppressHorizontalScroll: false,
+            // Let users select and copy text inside cells (error messages, IDs,
+            // dates) in every grid.
+            enableCellTextSelection: true,
+            ensureDomOrder: true,
             animateRows: true,
             localeText: { noRowsToShow: "No records found" }
         }
@@ -901,8 +905,9 @@
             const minHeight = parseFloat(cfg.minHeight) || 190;
             const maxHeight = parseFloat(cfg.maxHeight) || 620;
             const paginationHeight = parseFloat(cfg.paginationPanelHeight) || 46;
+            const hScrollHeight = cfg.gridOptions && cfg.gridOptions.alwaysShowHorizontalScroll ? 16 : 0;
             const rows = Math.max(api.getDisplayedRowCount(), 1);
-            const wanted = headerHeight + (rows * rowHeight) + paginationHeight + 2;
+            const wanted = headerHeight + (rows * rowHeight) + paginationHeight + hScrollHeight + 2;
             const clamped = Math.min(Math.max(wanted, minHeight), maxHeight);
             shell.gridDiv.style.height = clamped + "px";
         }

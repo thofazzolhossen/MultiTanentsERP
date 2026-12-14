@@ -58,6 +58,10 @@ if (!app.Environment.IsEnvironment("Testing"))
     app.UseHttpsRedirection();
 }
 
+// Quietly absorb cancellations caused by the browser going away (grid reloads,
+// page navigation) so they are not reported as unhandled SQL/transport errors.
+app.UseMiddleware<ClientDisconnectMiddleware>();
+
 app.UseStaticFiles();
 app.UseRouting();
 
