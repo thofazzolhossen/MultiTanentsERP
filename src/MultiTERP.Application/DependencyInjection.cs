@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IServicesService, ServicesService>();
         services.AddScoped<ICrmLeadsService, CrmLeadsService>();
         services.AddScoped<ICrmFollowUpsService, CrmFollowUpsService>();
+        services.AddScoped<ICrmDashboardService, CrmDashboardService>();
+        services.AddScoped<IMonthlyTargetsService, MonthlyTargetsService>();
         services.AddScoped<ICrmLeadsImportService, CrmLeadsImportService>();
         services.AddScoped<ILeadStageHistoriesService, LeadStageHistoriesService>();
 

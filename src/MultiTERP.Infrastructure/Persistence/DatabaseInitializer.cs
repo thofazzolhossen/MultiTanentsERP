@@ -115,10 +115,10 @@ public static class DatabaseInitializer
         // Role-level baseline: every standard user can read CRM/HRM pages.
         foreach (var pageKey in new[]
                  {
-                     PageKeys.CrmCustomerTypes, PageKeys.CrmLeadSources, PageKeys.CrmLeadStages,
-                     PageKeys.CrmSalesPipelines, PageKeys.CrmServices, PageKeys.CrmLeads,
-                     PageKeys.CrmDeals, PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails,
-                     PageKeys.CrmLeadStageHistories,
+                     PageKeys.CrmDashboard, PageKeys.CrmMonthlyTargets, PageKeys.CrmCustomerTypes,
+                     PageKeys.CrmLeadSources, PageKeys.CrmLeadStages, PageKeys.CrmSalesPipelines,
+                     PageKeys.CrmServices, PageKeys.CrmLeads, PageKeys.CrmDeals, PageKeys.CrmFollowUps,
+                     PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
                      PageKeys.HrmEmployees, PageKeys.HrmDepartments,
                      PageKeys.AutomationGoogleSheet
                  })
@@ -317,6 +317,43 @@ public static class DatabaseInitializer
         };
 
         db.CrmLeads.AddRange(acmeLead, globexLead);
+
+        var previousMonth = now.AddMonths(-1);
+
+        db.MonthlyTargets.AddRange(
+            new MonthlyTargets
+            {
+                TenantId = acme.Id,
+                Year = now.Year,
+                Month = now.Month,
+                AssignedUserId = acmeUser.Id,
+                TargetAmount = 100000m,
+                Notes = "Enterprise expansion push",
+                CreationTime = now,
+                CreatorId = acmeUser.Id
+            },
+            new MonthlyTargets
+            {
+                TenantId = acme.Id,
+                Year = previousMonth.Year,
+                Month = previousMonth.Month,
+                AssignedUserId = acmeUser.Id,
+                TargetAmount = 90000m,
+                Notes = "Previous month goal",
+                CreationTime = previousMonth,
+                CreatorId = acmeUser.Id
+            },
+            new MonthlyTargets
+            {
+                TenantId = globex.Id,
+                Year = now.Year,
+                Month = now.Month,
+                AssignedUserId = globexAdmin.Id,
+                TargetAmount = 25000m,
+                Notes = "SMB growth goal",
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
 
         db.LeadStageHistories.AddRange(
             new LeadStageHistories

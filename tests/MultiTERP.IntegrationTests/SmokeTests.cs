@@ -91,6 +91,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var pages = new[]
         {
             "/",
+            "/CRM/Dashboard",
+            "/CRM/MonthlyTargets",
             "/CRM/CustomerTypes",
             "/CRM/LeadSources",
             "/CRM/LeadStages",
@@ -120,6 +122,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         Assert.Equal(HttpStatusCode.OK, matrixResponse.StatusCode);
         Assert.Contains("Effective", matrixHtml);
+        Assert.Contains("CRM.Dashboard", matrixHtml);
+        Assert.Contains("CRM.MonthlyTargets", matrixHtml);
         Assert.Contains("CRM.CustomerTypes", matrixHtml);
         Assert.Contains("CRM.LeadSources", matrixHtml);
         Assert.Contains("CRM.LeadStages", matrixHtml);
@@ -184,6 +188,87 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         list = await client.GetStringAsync("/CRM/CustomerTypes/List");
         Assert.DoesNotContain("Enterprise Plus", list);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_monthly_target()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var loginToken = await GetAntiforgeryTokenAsync(client, "/Account/Login");
+        await PostLoginAsync(client, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var index = await client.GetAsync("/CRM/MonthlyTargets");
+        Assert.Equal(HttpStatusCode.OK, index.StatusCode);
+        Assert.Contains("Monthly revenue goal", await index.Content.ReadAsStringAsync());
+
+        var summaryJson = await client.GetStringAsync("/CRM/MonthlyTargets/Summary");
+        Assert.Contains("targetAmount", summaryJson);
+
+        var usersHtml = await client.GetStringAsync("/Administration/Users");
+        var ownerId = ExtractUserId(usersHtml, "user@acme.local");
+        Assert.False(string.IsNullOrWhiteSpace(ownerId));
+
+        var token = await GetAntiforgeryTokenAsync(client, "/CRM/MonthlyTargets");
+
+        var create = await client.PostAsync("/CRM/MonthlyTargets/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["AssignedUserId"] = ownerId,
+                ["Year"] = "2099",
+                ["Month"] = "1",
+                ["TargetAmount"] = "12345",
+                ["Notes"] = "Future goal",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+
+        using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+
+        var duplicate = await client.PostAsync("/CRM/MonthlyTargets/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["AssignedUserId"] = ownerId,
+                ["Year"] = "2099",
+                ["Month"] = "1",
+                ["TargetAmount"] = "5000",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+
+        var list = await client.GetStringAsync("/CRM/MonthlyTargets/List");
+        Assert.Contains("January 2099", list);
+        Assert.Contains("Acme Sales User", list);
+
+        var update = await client.PostAsync($"/CRM/MonthlyTargets/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["AssignedUserId"] = ownerId,
+                ["Year"] = "2099",
+                ["Month"] = "2",
+                ["TargetAmount"] = "15000",
+                ["Notes"] = "Future goal revised",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/MonthlyTargets/List");
+        Assert.Contains("February 2099", list);
+
+        var delete = await client.PostAsync($"/CRM/MonthlyTargets/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+
+        list = await client.GetStringAsync("/CRM/MonthlyTargets/List");
+        Assert.DoesNotContain("February 2099", list);
     }
 
     [Fact]
@@ -758,7 +843,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         var crmArea = await tenantClient.GetAsync("/CRM");
         Assert.Equal(HttpStatusCode.Redirect, crmArea.StatusCode);
-        Assert.Contains("/CRM/CustomerTypes", crmArea.Headers.Location?.OriginalString ?? string.Empty);
+        Assert.Contains("/CRM/Dashboard", crmArea.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

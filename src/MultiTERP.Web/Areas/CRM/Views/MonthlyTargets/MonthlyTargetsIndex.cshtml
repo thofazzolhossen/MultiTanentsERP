@@ -1,0 +1,249 @@
+@model MonthlyTargetsPageDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Monthly Target";
+    ViewData["Subtitle"] = "Assign a revenue goal to each sales owner and track it against the deals they win.";
+
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var canViewDeals = ViewBag.CanViewDeals == true;
+
+    var summary = Model.Summary;
+    var owners = Model.Owners;
+    var attained = Math.Clamp(summary.AttainmentPercent, 0m, 100m);
+    var donutDegrees = (attained * 3.6m).ToString("0.##", CultureInfo.InvariantCulture) + "deg";
+    var donutStyle = summary.TargetAmount <= 0
+        ? "background: conic-gradient(#E3EDEA 0 360deg);"
+        : $"background: conic-gradient(var(--primary) 0 {donutDegrees}, #E3EDEA {donutDegrees} 360deg);";
+
+    var heroTitle = summary.TargetCount == 0
+        ? $"{summary.MonthLabel} team target not set"
+        : $"{summary.MonthLabel} team revenue target";
+    var ownerCountText = summary.TargetCount == 1
+        ? "1 owner target"
+        : $"{summary.TargetCount} owner targets";
+}
+
+@functions {
+    private static string Money(decimal value) =>
+        "$" + value.ToString("N0", CultureInfo.InvariantCulture);
+
+    private static string Pct(decimal value) =>
+        value.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+    private static string PaceText(MonthlyTargetSummaryDto summary)
+    {
+        if (summary.TargetAmount <= 0m)
+        {
+            return "No goal set";
+        }
+
+        if (summary.RemainingAmount <= 0m)
+        {
+            return "Goal reached";
+        }
+
+        return summary.DaysLeft <= 0
+            ? "Final day"
+            : Money(summary.DailyPaceNeeded) + " / day needed";
+    }
+
+    private static string DaysLeftText(MonthlyTargetSummaryDto summary)
+    {
+        if (summary.TargetAmount <= 0m)
+        {
+            return "Set a goal to start tracking pace";
+        }
+
+        if (summary.DaysLeft <= 0)
+        {
+            return "Final day of the month";
+        }
+
+        return summary.DaysLeft == 1
+            ? "1 day left"
+            : summary.DaysLeft + " days left";
+    }
+}
+
+<div id="MonthlyTargetsPage"
+     data-list-url="@Url.Action("List")"
+     data-summary-url="@Url.Action("Summary")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"
+     data-default-year="@summary.Year"
+     data-default-month="@summary.Month"
+     data-default-owner-id="@(Model.DefaultOwnerId?.ToString() ?? string.Empty)">
+
+    <form id="monthlyTargetsAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card mt-hero">
+        <div class="mt-hero-copy">
+            <span class="mt-eyebrow">
+                <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                <span>Monthly revenue goal</span>
+            </span>
+            <h2 id="mtHeroTitle">@heroTitle</h2>
+            <p class="mt-hero-insight" id="mtHeroInsight">@summary.Insight</p>
+
+            <div class="mt-last-month">
+                <span>Last month</span>
+                <strong>@Money(summary.PreviousMonthAchieved)</strong>
+                <span>of @Money(summary.PreviousMonthTarget)</span>
+                <span class="mt-last-month-pct">@Pct(summary.PreviousMonthAttainmentPercent) attained</span>
+            </div>
+
+            <div class="mt-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="mtAddTarget">
+                        <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                        <span>Set owner target</span>
+                    </button>
+                }
+                @if (canViewDeals)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("Index", "Deals", new { area = "CRM" })">
+                        <i class="fa-solid fa-handshake" aria-hidden="true"></i>
+                        <span>View won deals</span>
+                    </a>
+                }
+                <span class="mt-hero-note">
+                    Achievement updates automatically when a lead is converted to a deal.
+                </span>
+            </div>
+        </div>
+
+        <div class="mt-hero-stats">
+            <div class="mt-stat">
+                <span>Team target</span>
+                <strong id="mtTargetValue">@Money(summary.TargetAmount)</strong>
+                <small id="mtTargetCaption">@ownerCountText</small>
+            </div>
+
+            <div class="mt-stat">
+                <span>Achieved</span>
+                <strong id="mtAchievedValue">@Money(summary.AchievedAmount)</strong>
+                <small><span id="mtWonDeals">@summary.WonDeals</span> deal(s) won</small>
+            </div>
+
+            <div class="mt-stat is-accent">
+                <span>Remaining</span>
+                <strong id="mtRemainingValue">@(summary.TargetAmount <= 0m ? "—" : Money(summary.RemainingAmount))</strong>
+                <small id="mtDailyPace">@PaceText(summary)</small>
+            </div>
+
+            <div class="mt-attainment">
+                <div class="mt-donut" id="mtDonut" style="@donutStyle" role="img" aria-label="Target attainment">
+                    <span class="mt-donut-center">
+                        <strong id="mtAttainmentValue">@Pct(summary.AttainmentPercent)</strong>
+                        <small>attained</small>
+                    </span>
+                </div>
+                <div class="mt-attainment-copy">
+                    <span class="mt-status is-@summary.StatusTone" id="mtStatus">@summary.Status</span>
+                    <span id="mtDaysLeft">@DaysLeftText(summary)</span>
+                    <span id="mtExpectedPace">@(summary.TargetAmount <= 0m ? "No pace yet" : "Expected pace " + Pct(summary.ExpectedPacePercent))</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="MonthlyTargetsGrid"></div>
+</div>
+
+<div class="modal" id="monthlyTargetModal" role="dialog" aria-modal="true" aria-labelledby="monthlyTargetModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="monthlyTargetModalTitle">Set monthly target</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="monthlyTargetForm" novalidate>
+            <input type="hidden" id="monthlyTargetId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="monthlyTargetFormError" hidden></div>
+
+                <label class="field">
+                    <span>Assigned to</span>
+                    <select id="monthlyTargetOwner" name="AssignedUserId" required>
+                        <option value="">Choose an owner…</option>
+                        @foreach (var owner in owners)
+                        {
+                            <option value="@owner.Id">@owner.Name · @owner.Email</option>
+                        }
+                    </select>
+                    <span class="field-error" data-field-error="AssignedUserId"></span>
+                </label>
+
+                <label class="field">
+                    <span>Month</span>
+                    <input id="monthlyTargetMonth"
+                           name="Month"
+                           type="month"
+                           min="2000-01"
+                           max="2100-12"
+                           required />
+                    <span class="field-error" data-field-error="Month"></span>
+                </label>
+
+                <label class="field">
+                    <span>Target amount (USD)</span>
+                    <input id="monthlyTargetAmount"
+                           name="TargetAmount"
+                           type="number"
+                           min="0.01"
+                           step="0.01"
+                           inputmode="decimal"
+                           autocomplete="off"
+                           required />
+                    <span class="field-error" data-field-error="TargetAmount"></span>
+                </label>
+
+                <label class="field">
+                    <span>Notes</span>
+                    <textarea id="monthlyTargetNotes" name="Notes" maxlength="512"
+                              placeholder="What will make this month successful?"></textarea>
+                    <span class="field-error" data-field-error="Notes"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="monthlyTargetSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="monthlyTargetSaveText">Save target</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteMonthlyTargetModal" role="dialog" aria-modal="true" aria-labelledby="deleteMonthlyTargetTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteMonthlyTargetTitle">Delete monthly target</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete the target for <strong id="deleteMonthlyTargetName"></strong>?</p>
+            <p class="muted">Won deals stay in place; only the revenue goal is removed.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteMonthlyTarget">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/CRM/MonthlyTargets.js" asp-append-version="true"></script>
+}

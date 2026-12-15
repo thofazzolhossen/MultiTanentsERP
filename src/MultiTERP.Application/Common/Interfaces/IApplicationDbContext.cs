@@ -29,6 +29,7 @@ public interface IApplicationDbContext
     DbSet<CrmServices> Services { get; }
     DbSet<CrmLeads> CrmLeads { get; }
     DbSet<LeadStageHistories> LeadStageHistories { get; }
+    DbSet<MonthlyTargets> MonthlyTargets { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

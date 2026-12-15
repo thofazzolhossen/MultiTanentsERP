@@ -23,6 +23,11 @@ public sealed class HomeController : BaseController
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
 
+        if (snapshot.Can(PageKeys.CrmDashboard, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "Dashboard");
+        }
+
         if (snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Read))
         {
             return RedirectToAction("Index", "CustomerTypes");

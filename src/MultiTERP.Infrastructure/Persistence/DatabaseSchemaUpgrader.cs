@@ -52,6 +52,10 @@ internal static class DatabaseSchemaUpgrader
         // database), so create them before patching the audit columns.
         await CreateMissingTablesAsync(db, allTables, cancellationToken);
 
+        // The monthly target owner column/index was added after the table first
+        // shipped, so patch databases that already have the older shape.
+        await UpgradeMonthlyTargetsAsync(db, cancellationToken);
+
         var auditableTables = db.Model.GetEntityTypes()
             .Where(t => typeof(AuditableEntity).IsAssignableFrom(t.ClrType))
             .Select(t => t.GetTableName())
@@ -106,6 +110,103 @@ internal static class DatabaseSchemaUpgrader
 
             await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Brings the monthly target table from the original one-target-per-month
+    /// shape to the current one-target-per-owner shape.
+    /// </summary>
+    private static async Task UpgradeMonthlyTargetsAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND COL_LENGTH(N'dbo.CrmMonthlyTargets', N'AssignedUserId') IS NULL
+            BEGIN
+                ALTER TABLE [dbo].[CrmMonthlyTargets] ADD [AssignedUserId] uniqueidentifier NULL;
+            END
+            """,
+            cancellationToken);
+
+        // Existing targets predate ownership. Give each one to a user in the
+        // same tenant so the new non-null column can be enforced.
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND COL_LENGTH(N'dbo.CrmMonthlyTargets', N'AssignedUserId') IS NOT NULL
+            BEGIN
+                UPDATE mt
+                SET mt.[AssignedUserId] = (
+                    SELECT TOP (1) u.[Id]
+                    FROM [dbo].[Users] AS u
+                    WHERE u.[TenantId] = mt.[TenantId]
+                      AND u.[IsHost] = 0
+                      AND u.[IsDeleted] = 0
+                    ORDER BY u.[IsActive] DESC, u.[CreationTime], u.[Id])
+                FROM [dbo].[CrmMonthlyTargets] AS mt
+                WHERE mt.[AssignedUserId] IS NULL;
+            END
+            """,
+            cancellationToken);
+
+        // A tenant with targets but no users cannot own them. Drop only those
+        // orphan rows so the ownership column can be made required.
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND EXISTS (
+                    SELECT 1 FROM sys.columns
+                    WHERE [object_id] = OBJECT_ID(N'[dbo].[CrmMonthlyTargets]')
+                      AND [name] = N'AssignedUserId'
+                      AND [is_nullable] = 1)
+            BEGIN
+                DELETE FROM [dbo].[CrmMonthlyTargets] WHERE [AssignedUserId] IS NULL;
+
+                ALTER TABLE [dbo].[CrmMonthlyTargets]
+                    ALTER COLUMN [AssignedUserId] uniqueidentifier NOT NULL;
+            END
+            """,
+            cancellationToken);
+
+        // Replace the old one-target-per-month index with the per-owner index.
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE [name] = N'IX_CrmMonthlyTargets_TenantId_Year_Month'
+                      AND [object_id] = OBJECT_ID(N'[dbo].[CrmMonthlyTargets]'))
+            BEGIN
+                DROP INDEX [IX_CrmMonthlyTargets_TenantId_Year_Month]
+                    ON [dbo].[CrmMonthlyTargets];
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND COL_LENGTH(N'dbo.CrmMonthlyTargets', N'IsDeleted') IS NOT NULL
+               AND NOT EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE [name] = N'IX_CrmMonthlyTargets_TenantId_Year_Month_AssignedUserId'
+                      AND [object_id] = OBJECT_ID(N'[dbo].[CrmMonthlyTargets]'))
+            BEGIN
+                CREATE UNIQUE INDEX [IX_CrmMonthlyTargets_TenantId_Year_Month_AssignedUserId]
+                    ON [dbo].[CrmMonthlyTargets]
+                        ([TenantId], [Year], [Month], [AssignedUserId])
+                    WHERE [IsDeleted] = 0;
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmMonthlyTargets]', N'U') IS NOT NULL
+               AND NOT EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE [name] = N'IX_CrmMonthlyTargets_AssignedUserId'
+                      AND [object_id] = OBJECT_ID(N'[dbo].[CrmMonthlyTargets]'))
+            BEGIN
+                CREATE INDEX [IX_CrmMonthlyTargets_AssignedUserId]
+                    ON [dbo].[CrmMonthlyTargets] ([AssignedUserId]);
+            END
+            """,
+            cancellationToken);
     }
 
     private static IEnumerable<string> SplitCreateScript(string script)

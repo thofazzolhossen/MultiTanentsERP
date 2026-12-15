@@ -41,6 +41,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CrmServices> Services => Set<CrmServices>();
     public DbSet<CrmLeads> CrmLeads => Set<CrmLeads>();
     public DbSet<LeadStageHistories> LeadStageHistories => Set<LeadStageHistories>();
+    public DbSet<MonthlyTargets> MonthlyTargets => Set<MonthlyTargets>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -106,6 +107,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
         // Stage history is isolated by tenant and hides soft-deleted rows.
         modelBuilder.Entity<LeadStageHistories>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        modelBuilder.Entity<MonthlyTargets>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

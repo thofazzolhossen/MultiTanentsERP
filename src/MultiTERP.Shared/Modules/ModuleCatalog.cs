@@ -36,6 +36,8 @@ public static class PageKeys
     public const string AdminUsers = "Administration.Users";
     public const string AdminPermissions = "Administration.Permissions";
 
+    public const string CrmDashboard = "CRM.Dashboard";
+    public const string CrmMonthlyTargets = "CRM.MonthlyTargets";
     public const string CrmCustomerTypes = "CRM.CustomerTypes";
     public const string CrmLeadSources = "CRM.LeadSources";
     public const string CrmLeadStages = "CRM.LeadStages";
@@ -96,6 +98,8 @@ public static class ModuleCatalog
             IsHostOnly: false,
             Pages:
             [
+                new PageDefinition(PageKeys.CrmDashboard, "CRM Dashboard", "/CRM/Dashboard", "Live pipeline, follow-up pressure and revenue momentum."),
+                new PageDefinition(PageKeys.CrmMonthlyTargets, "Monthly Target", "/CRM/MonthlyTargets", "Revenue goal for each month, tracked against won deals."),
                 new PageDefinition(PageKeys.CrmCustomerTypes, "Customer Types", "/CRM/CustomerTypes", "Customer type master data."),
                 new PageDefinition(PageKeys.CrmLeadSources, "Lead Sources", "/CRM/LeadSources", "Lead source master data."),
                 new PageDefinition(PageKeys.CrmLeadStages, "Lead Stages", "/CRM/LeadStages", "Lead stage master data."),
