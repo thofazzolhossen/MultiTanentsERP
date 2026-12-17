@@ -432,6 +432,21 @@ document.addEventListener('submit', function (event) {
         if (group) setExpanded(group, true);
     }
 
+    // Keep the active link visible inside the scrollable nav area.
+    const nav = sidebar.querySelector('.nav');
+    const activeLink = nav ? nav.querySelector('.nav-link.active') : null;
+    function revealActive() {
+        if (!nav || !activeLink || shell.classList.contains('sidebar-collapsed')) return;
+        const navRect = nav.getBoundingClientRect();
+        const linkRect = activeLink.getBoundingClientRect();
+        if (linkRect.top < navRect.top) {
+            nav.scrollTop -= navRect.top - linkRect.top + 8;
+        } else if (linkRect.bottom > navRect.bottom) {
+            nav.scrollTop += linkRect.bottom - navRect.bottom + 8;
+        }
+    }
+    revealActive();
+
     groups.forEach(function (group) {
         const button = group.querySelector('[data-nav-toggle]');
         if (!button) return;
@@ -442,6 +457,7 @@ document.addEventListener('submit', function (event) {
                 setCollapsed(false);
                 openOnly(group);
                 writeStore(STORAGE_OPEN, group.getAttribute('data-index'));
+                setTimeout(revealActive, 240);
                 return;
             }
 
