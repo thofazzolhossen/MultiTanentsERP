@@ -42,6 +42,16 @@ internal static class DatabaseSchemaUpgrader
             return;
         }
 
+        // LocalDB creates databases with AUTO_CLOSE enabled. After an idle
+        // gap the database shuts down and the next pooled connection can stall
+        // until the 30s SQL command timeout. Keep it open for the app lifetime.
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF (SELECT is_auto_close_on FROM sys.databases WHERE name = DB_NAME()) = 1
+                ALTER DATABASE CURRENT SET AUTO_CLOSE OFF;
+            """,
+            cancellationToken);
+
         var allTables = db.Model.GetEntityTypes()
             .Select(t => t.GetTableName())
             .Where(name => !string.IsNullOrWhiteSpace(name))

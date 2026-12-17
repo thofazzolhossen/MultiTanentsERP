@@ -16,6 +16,7 @@
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
     var canSend = ViewBag.CanSend == true;
+    var canOrder = ViewBag.CanOrder == true;
     var focusLeadId = Context.Request.Query["leadId"].ToString();
     var summary = Model.Summary;
 
@@ -41,13 +42,15 @@
      data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
      data-download-url="@Url.Action("DownloadPdf", new { id = "__id__" })"
      data-send-url="@Url.Action("Send", new { id = "__id__" })"
+     data-order-url="@Url.Action("Index", "SalesOrders", new { area = "Sales", quotationId = "__id__" })"
      data-default-issue-date="@Model.DefaultIssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
      data-default-valid-until="@Model.DefaultValidUntil.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
      data-focus-lead-id="@focusLeadId"
      data-can-create="@(canCreate ? "true" : "false")"
      data-can-update="@(canUpdate ? "true" : "false")"
      data-can-delete="@(canDelete ? "true" : "false")"
-     data-can-send="@(canSend ? "true" : "false")">
+     data-can-send="@(canSend ? "true" : "false")"
+     data-can-order="@(canOrder ? "true" : "false")">
 
     <form id="salesDocumentsAntiForgery" hidden>
         @Html.AntiForgeryToken()
@@ -130,7 +133,7 @@
                     </div>
 
                     <div class="form-grid">
-                        <label class="field full">
+                        <div class="field full">
                             <span>Start from CRM lead</span>
                             <select id="sdLeadSelect" name="LeadId" data-select2-init data-placeholder="Choose a lead to prefill (optional)" data-allow-clear="true">
                                 <option value="">Choose a lead to prefill...</option>
@@ -149,7 +152,7 @@
                             </select>
                             <span class="hint">Selecting a lead fills the contact fields and suggests a service line.</span>
                             <span class="field-error" data-field-error="LeadId"></span>
-                        </label>
+                        </div>
 
                         <label class="field full">
                             <span>Document title</span>

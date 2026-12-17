@@ -5,6 +5,7 @@ using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.Common;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
+using MultiTERP.Domain.Sales.Entities;
 
 namespace MultiTERP.Infrastructure.Persistence;
 
@@ -45,6 +46,11 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<MonthlyTargets> MonthlyTargets => Set<MonthlyTargets>();
     public DbSet<CrmSalesDocuments> CrmSalesDocuments => Set<CrmSalesDocuments>();
     public DbSet<CrmSalesDocumentItems> CrmSalesDocumentItems => Set<CrmSalesDocumentItems>();
+
+    public DbSet<SalesOrders> SalesOrders => Set<SalesOrders>();
+    public DbSet<SalesOrderItems> SalesOrderItems => Set<SalesOrderItems>();
+    public DbSet<SalesInvoices> SalesInvoices => Set<SalesInvoices>();
+    public DbSet<SalesInvoiceItems> SalesInvoiceItems => Set<SalesInvoiceItems>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -123,6 +129,16 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<CrmSalesDocuments>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<CrmSalesDocumentItems>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        // Sales orders and invoices isolation.
+        modelBuilder.Entity<SalesOrders>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalesOrderItems>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalesInvoices>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalesInvoiceItems>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

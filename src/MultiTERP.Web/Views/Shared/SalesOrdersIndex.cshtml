@@ -1,0 +1,453 @@
+@model SalesOrdersPageDto
+@using System.Globalization
+@using System.Text.Json
+@using MultiTERP.Application.Sales
+@{
+    ViewData["Title"] = "Sales Orders";
+    ViewData["Subtitle"] = "Raise one or many sales orders from a quotation, then invoice each order partially or in full.";
+
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var summary = Model.Summary;
+
+    var heroTitle = summary.OrderCount == 0
+        ? "Turn accepted quotations into billable orders"
+        : "Sales orders moving from order to invoice";
+
+    var totalMoney = "$" + summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture);
+    var invoicedMoney = "$" + summary.InvoicedValue.ToString("N0", CultureInfo.InvariantCulture);
+    var remainingMoney = "$" + summary.RemainingValue.ToString("N0", CultureInfo.InvariantCulture);
+    var defaultIssueDate = Model.DefaultIssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var defaultDeliveryDate = Model.DefaultDeliveryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var defaultDueDate = Model.DefaultDueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var focusQuotationId = Context.Request.Query["quotationId"].ToString();
+}
+
+<div id="SalesOrdersPage"
+     data-list-url="@Url.Action("List")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-summary-url="@Url.Action("Summary")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-create-invoice-url="@Url.Action("CreateInvoice", new { id = "__id__" })"
+     data-delete-invoice-url="@Url.Action("DeleteInvoice", new { id = "__id__" })"
+     data-default-issue-date="@defaultIssueDate"
+     data-default-delivery-date="@defaultDeliveryDate"
+     data-default-due-date="@defaultDueDate"
+     data-focus-quotation-id="@focusQuotationId"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")">
+
+    <form id="salesOrdersAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                <span>Sales order management</span>
+            </span>
+            <h2 id="soHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="soHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="soAddOrder">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>New sales order</span>
+                    </button>
+                }
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    Multiple orders can come from one quotation. Invoice partially or in one click.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Order value</span>
+                <strong id="soTotalValue">@totalMoney</strong>
+                <small><span id="soOrderCount">@summary.OrderCount</span> order(s) on record</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Invoiced</span>
+                <strong id="soInvoicedValue">@invoicedMoney</strong>
+                <small><span id="soFullyCount">@summary.FullyInvoicedCount</span> fully invoiced</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Remaining to bill</span>
+                <strong id="soRemainingValue">@remainingMoney</strong>
+                <small><span id="soPartialCount">@summary.PartiallyInvoicedCount</span> partially invoiced</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> <b id="soDraftCount">@summary.DraftCount</b> draft</span>
+                <span class="sd-chip is-info"><i class="fa-solid fa-check" aria-hidden="true"></i> <b id="soConfirmedCount">@summary.ConfirmedCount</b> confirmed</span>
+                <span class="sd-chip is-warning"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <b id="soPartialChipCount">@summary.PartiallyInvoicedCount</b> partial</span>
+                <span class="sd-chip is-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <b id="soFullyChipCount">@summary.FullyInvoicedCount</b> invoiced</span>
+                <span class="sd-chip is-muted" id="soCancelledChip">
+                    <i class="fa-solid fa-ban" aria-hidden="true"></i> <b id="soCancelledCount">@summary.CancelledCount</b> cancelled
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <div id="SalesOrdersGrid"></div>
+</div>
+
+<div class="modal" id="soOrderModal" role="dialog" aria-modal="true" aria-labelledby="soOrderModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="soOrderModalTitle">New sales order</h2>
+                <p class="sd-modal-sub" id="soOrderModalSub">Create an order manually or prefill it from a quotation.</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="soOrderForm" novalidate>
+            <input type="hidden" id="soOrderId" />
+            <input type="hidden" id="soLeadId" />
+            <div class="modal-body sd-editor-body">
+                <div class="alert alert-error" id="soOrderFormError" hidden></div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Customer &amp; order</h3>
+                        <span class="muted">Start from a quotation; the same quotation can create more orders later.</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field full">
+                            <span>Start from quotation <em>(optional)</em></span>
+                            <select id="soQuotationSelect" name="QuotationId" data-select2-init data-placeholder="Choose a quotation to prefill (optional)" data-allow-clear="true">
+                                <option value="">Choose a quotation to prefill...</option>
+                                @foreach (var quotation in Model.Quotations)
+                                {
+                                    var itemsJson = JsonSerializer.Serialize(quotation.Items);
+                                    <option value="@quotation.Id"
+                                            data-number="@quotation.DocumentNumber"
+                                            data-title="@quotation.Title"
+                                            data-customer="@quotation.CustomerName"
+                                            data-company="@quotation.CompanyName"
+                                            data-email="@quotation.CustomerEmail"
+                                            data-phone="@quotation.CustomerPhone"
+                                            data-address="@quotation.CustomerAddress"
+                                            data-lead-id="@quotation.LeadId"
+                                            data-issue-date="@quotation.IssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                                            data-currency="@quotation.Currency"
+                                            data-notes="@quotation.Notes"
+                                            data-terms="@quotation.Terms"
+                                            data-discount="@quotation.DiscountAmount.ToString(CultureInfo.InvariantCulture)"
+                                            data-tax="@quotation.TaxPercent.ToString(CultureInfo.InvariantCulture)"
+                                            data-items="@itemsJson"
+                                            data-order-count="@quotation.OrderCount">
+                                        @quotation.DocumentNumber - @quotation.Title (@quotation.CustomerName)@(quotation.OrderCount > 0 ? $" · {quotation.OrderCount} order(s)" : "")
+                                    </option>
+                                }
+                            </select>
+                            <span class="hint">Choosing a quotation fills the customer details, line items and totals; you can then adjust them for this order.</span>
+                            <span class="field-error" data-field-error="QuotationId"></span>
+                        </div>
+
+                        <label class="field full">
+                            <span>Order title</span>
+                            <input id="soTitle" name="Title" type="text" maxlength="160" autocomplete="off" required placeholder="e.g. Phase 1 implementation order" />
+                            <span class="field-error" data-field-error="Title"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Customer name</span>
+                            <input id="soCustomerName" name="CustomerName" type="text" maxlength="200" autocomplete="off" required />
+                            <span class="field-error" data-field-error="CustomerName"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Company</span>
+                            <input id="soCompanyName" name="CompanyName" type="text" maxlength="200" autocomplete="off" />
+                            <span class="field-error" data-field-error="CompanyName"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Email</span>
+                            <input id="soCustomerEmail" name="CustomerEmail" type="email" maxlength="256" autocomplete="off" placeholder="customer@company.com" />
+                            <span class="field-error" data-field-error="CustomerEmail"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Phone / WhatsApp</span>
+                            <input id="soCustomerPhone" name="CustomerPhone" type="text" maxlength="40" autocomplete="off" placeholder="+1 555 0100" />
+                            <span class="field-error" data-field-error="CustomerPhone"></span>
+                        </label>
+
+                        <label class="field full">
+                            <span>Customer address</span>
+                            <input id="soCustomerAddress" name="CustomerAddress" type="text" maxlength="500" autocomplete="off" />
+                            <span class="field-error" data-field-error="CustomerAddress"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Order date</span>
+                            <input id="soIssueDate" name="IssueDate" type="date" required />
+                            <span class="field-error" data-field-error="IssueDate"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Delivery date <em>(optional)</em></span>
+                            <input id="soDeliveryDate" name="DeliveryDate" type="date" />
+                            <span class="field-error" data-field-error="DeliveryDate"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Currency</span>
+                            <select id="soCurrency" name="Currency">
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                                <option value="INR">INR</option>
+                                <option value="AED">AED</option>
+                                <option value="CAD">CAD</option>
+                                <option value="AUD">AUD</option>
+                            </select>
+                            <span class="field-error" data-field-error="Currency"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Order status</span>
+                            <select id="soStatus" name="Status">
+                                <option value="@((int)SalesOrderStatus.Draft)">Draft</option>
+                                <option value="@((int)SalesOrderStatus.Confirmed)">Confirmed</option>
+                                <option value="@((int)SalesOrderStatus.Cancelled)">Cancelled</option>
+                            </select>
+                            <span class="field-error" data-field-error="Status"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Ordered line items</h3>
+                        <div class="sd-items-tools">
+                            <select id="soServiceQuickAdd" aria-label="Add a service from the catalogue">
+                                <option value="">Add from service catalogue...</option>
+                                @foreach (var service in Model.Services)
+                                {
+                                    <option value="@service.Id"
+                                            data-name="@service.Name"
+                                            data-description="@service.Description">
+                                        @service.Name
+                                    </option>
+                                }
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" id="soAddItem">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span>Add line</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sd-items-head" aria-hidden="true">
+                        <span>Description</span>
+                        <span>Qty</span>
+                        <span>Unit price</span>
+                        <span>Amount</span>
+                        <span></span>
+                    </div>
+                    <div id="soItems" class="sd-items"></div>
+                    <span class="field-error" data-field-error="Items"></span>
+
+                    <div class="sd-totals-row">
+                        <div class="sd-adjustments">
+                            <label class="field">
+                                <span>Discount amount</span>
+                                <input id="soDiscountAmount" name="DiscountAmount" type="number" min="0" step="0.01" value="0" inputmode="decimal" />
+                                <span class="field-error" data-field-error="DiscountAmount"></span>
+                            </label>
+                            <label class="field">
+                                <span>Tax %</span>
+                                <input id="soTaxPercent" name="TaxPercent" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal" />
+                                <span class="field-error" data-field-error="TaxPercent"></span>
+                            </label>
+                        </div>
+
+                        <div class="sd-totals" aria-live="polite">
+                            <div><span>Subtotal</span><strong id="soSubtotal">0.00</strong></div>
+                            <div><span>Discount</span><strong id="soDiscountDisplay">0.00</strong></div>
+                            <div><span id="soTaxLabel">Tax (0%)</span><strong id="soTaxDisplay">0.00</strong></div>
+                            <div class="is-total"><span>Order total</span><strong id="soTotalDisplay">0.00</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Notes &amp; terms</h3>
+                        <span class="muted">Internal context and customer-facing terms for this order.</span>
+                    </div>
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Notes</span>
+                            <textarea id="soNotes" name="Notes" maxlength="2000" placeholder="Delivery notes, scope assumptions or next steps"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                        <label class="field">
+                            <span>Terms &amp; conditions</span>
+                            <textarea id="soTerms" name="Terms" maxlength="4000" placeholder="Payment terms, delivery expectations"></textarea>
+                            <span class="field-error" data-field-error="Terms"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="soSaveOrder">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="soSaveOrderText">Save sales order</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="soInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="soInvoiceModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="soInvoiceModalTitle">Invoices</h2>
+                <p class="sd-modal-sub" id="soInvoiceModalSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body sd-editor-body">
+            <div class="so-overview" id="soInvoiceOverview"></div>
+
+            <div class="sd-form-section">
+                <div class="sd-section-head">
+                    <h3>Invoice history</h3>
+                    <span class="muted" id="soInvoiceCountLabel"></span>
+                </div>
+                <div id="soInvoiceList" class="so-invoice-list"></div>
+            </div>
+
+            <div class="sd-form-section" id="soInvoiceCreateSection">
+                <div class="sd-section-head">
+                    <h3>Create invoice</h3>
+                    <span class="muted">Bill part of the order now, or close the remaining balance with a full invoice.</span>
+                </div>
+
+                <div class="alert alert-error" id="soInvoiceFormError" hidden></div>
+                <p class="muted so-invoice-closed" id="soInvoiceClosedNote" hidden></p>
+
+                <form id="soInvoiceForm" novalidate>
+                    <div class="sd-channel-grid">
+                        <label class="sd-channel-option">
+                            <input type="radio" name="soInvoiceMode" value="Partial" checked />
+                            <span class="sd-channel-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+                            <span>
+                                <strong>Partial invoice</strong>
+                                <small>Choose quantities to bill now; invoice the rest later.</small>
+                            </span>
+                        </label>
+                        <label class="sd-channel-option">
+                            <input type="radio" name="soInvoiceMode" value="Full" />
+                            <span class="sd-channel-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+                            <span>
+                                <strong>Full invoice</strong>
+                                <small>Bill every remaining quantity and close the order.</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="so-lines-head" aria-hidden="true">
+                        <span>Description</span>
+                        <span>Ordered</span>
+                        <span>Invoiced</span>
+                        <span>Remaining</span>
+                        <span>Invoice qty</span>
+                    </div>
+                    <div id="soInvoiceItems" class="so-invoice-lines"></div>
+                    <span class="field-error" data-field-error="Items"></span>
+
+                    <div class="form-grid so-invoice-meta">
+                        <label class="field">
+                            <span>Invoice date</span>
+                            <input id="soInvoiceIssueDate" name="IssueDate" type="date" required />
+                            <span class="field-error" data-field-error="IssueDate"></span>
+                        </label>
+                        <label class="field">
+                            <span>Due date <em>(optional)</em></span>
+                            <input id="soInvoiceDueDate" name="DueDate" type="date" />
+                            <span class="field-error" data-field-error="DueDate"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Invoice notes <em>(optional)</em></span>
+                            <textarea id="soInvoiceNotes" name="Notes" maxlength="2000" placeholder="Milestone, payment reference or delivery note"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                    </div>
+
+                    <div class="so-invoice-submit-row">
+                        <span class="muted" id="soInvoicePreview"></span>
+                        <button type="submit" class="btn btn-primary" id="soInvoiceSubmit">
+                            <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+                            <span>Create invoice</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="soDeleteOrderModal" role="dialog" aria-modal="true" aria-labelledby="soDeleteOrderModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="soDeleteOrderModalTitle">Delete sales order</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="soDeleteOrderName"></strong>?</p>
+            <p class="muted">The order and its line items will be removed from the workspace. Orders with invoices cannot be deleted.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="soConfirmDeleteOrder">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete order</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="soDeleteInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="soDeleteInvoiceModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="soDeleteInvoiceModalTitle">Delete invoice</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="soDeleteInvoiceName"></strong>?</p>
+            <p class="muted">Invoiced quantities and totals will be returned to the sales order balance.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="soConfirmDeleteInvoice">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete invoice</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Sales/SalesOrders.js" asp-append-version="true"></script>
+}

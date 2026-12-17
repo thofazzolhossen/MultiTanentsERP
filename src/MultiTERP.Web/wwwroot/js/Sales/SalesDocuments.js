@@ -24,6 +24,7 @@
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
         const canSend = config.canSend === "true";
+        const canOrder = config.canOrder === "true";
         const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
         const icons = window.AppIcons || {};
 
@@ -264,6 +265,16 @@
             download.setAttribute("download", "");
             download.innerHTML = icons.pdf || '<i class="fa-solid fa-file-pdf" aria-hidden="true"></i>';
             wrap.appendChild(download);
+
+            if (!isProposal && canOrder) {
+                const order = document.createElement("a");
+                order.className = "icon-btn icon-btn-order";
+                order.href = makeUrl(config.orderUrl, row.id);
+                order.title = "Create sales order from " + row.documentNumber;
+                order.setAttribute("aria-label", order.title);
+                order.innerHTML = icons.order || '<i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>';
+                wrap.appendChild(order);
+            }
 
             if (canSend) {
                 const send = document.createElement("button");

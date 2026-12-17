@@ -20,7 +20,7 @@ public static class DatabaseInitializer
         PageKeys.CrmLeadSources, PageKeys.CrmLeadStages, PageKeys.CrmSalesPipelines,
         PageKeys.CrmServices, PageKeys.CrmLeads, PageKeys.CrmProposals, PageKeys.CrmDeals,
         PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
-        PageKeys.SalesQuotations,
+        PageKeys.SalesQuotations, PageKeys.SalesOrders, PageKeys.SalesInvoices,
         PageKeys.HrmEmployees, PageKeys.HrmDepartments,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];

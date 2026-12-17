@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.CRM;
+using MultiTERP.Shared.Constants;
 using MultiTERP.Shared.Enums;
+using MultiTERP.Shared.Modules;
 
 namespace MultiTERP.Web.Controllers;
 
@@ -168,5 +170,7 @@ public abstract class SalesDocumentsControllerBase : BaseController
         ViewBag.CanUpdate = snapshot.Can(PageKey, CrudAction.Update);
         ViewBag.CanDelete = snapshot.Can(PageKey, CrudAction.Delete);
         ViewBag.CanSend = snapshot.Can(PageKey, CrudAction.Update);
+        ViewBag.CanOrder = DocumentType == SalesDocumentType.Quotation &&
+            snapshot.Can(PageKeys.SalesOrders, CrudAction.Create);
     }
 }

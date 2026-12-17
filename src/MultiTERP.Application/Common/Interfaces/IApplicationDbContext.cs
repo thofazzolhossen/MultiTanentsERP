@@ -3,6 +3,7 @@ using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
+using MultiTERP.Domain.Sales.Entities;
 
 namespace MultiTERP.Application.Common.Interfaces;
 
@@ -33,6 +34,11 @@ public interface IApplicationDbContext
     DbSet<MonthlyTargets> MonthlyTargets { get; }
     DbSet<CrmSalesDocuments> CrmSalesDocuments { get; }
     DbSet<CrmSalesDocumentItems> CrmSalesDocumentItems { get; }
+
+    DbSet<SalesOrders> SalesOrders { get; }
+    DbSet<SalesOrderItems> SalesOrderItems { get; }
+    DbSet<SalesInvoices> SalesInvoices { get; }
+    DbSet<SalesInvoiceItems> SalesInvoiceItems { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

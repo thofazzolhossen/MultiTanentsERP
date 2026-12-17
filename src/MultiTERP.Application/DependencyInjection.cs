@@ -10,6 +10,7 @@ using MultiTERP.Application.Common.Security;
 using MultiTERP.Application.CRM;
 using MultiTERP.Application.HRM.Interfaces;
 using MultiTERP.Application.HRM.Services;
+using MultiTERP.Application.Sales;
 
 namespace MultiTERP.Application;
 
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ICrmDashboardService, CrmDashboardService>();
         services.AddScoped<IMonthlyTargetsService, MonthlyTargetsService>();
         services.AddScoped<ISalesDocumentsService, SalesDocumentsService>();
+        services.AddScoped<ISalesOrdersService, SalesOrdersService>();
         services.AddScoped<ICrmLeadsImportService, CrmLeadsImportService>();
         services.AddScoped<ILeadStageHistoriesService, LeadStageHistoriesService>();
 

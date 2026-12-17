@@ -1,0 +1,279 @@
+@model SalesInvoicesPageDto
+@using System.Globalization
+@using MultiTERP.Application.Sales
+@{
+    ViewData["Title"] = "Sales Invoice";
+    ViewData["Subtitle"] = "Review every partial and full invoice raised against sales orders, and bill eligible orders in a few clicks.";
+
+    var canCreate = ViewBag.CanCreate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var summary = Model.Summary;
+
+    string Money(decimal value) => "$" + value.ToString("N0", CultureInfo.InvariantCulture);
+    string Amount(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    var heroTitle = summary.InvoiceCount == 0
+        ? "Invoice eligible sales orders with confidence"
+        : "Every invoice raised against your sales orders";
+
+    var totalMoney = Money(summary.TotalInvoiced);
+    var fullMoney = Money(summary.FullInvoiceValue);
+    var partialMoney = Money(summary.PartialInvoiceValue);
+    var taxMoney = Money(summary.TotalTax);
+    var discountMoney = Money(summary.TotalDiscount);
+
+    var defaultIssueDate = Model.DefaultIssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var defaultDueDate = Model.DefaultDueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var focusOrderId = Context.Request.Query["orderId"].ToString();
+}
+
+<div id="SalesInvoicesPage"
+     data-list-url="@Url.Action("List")"
+     data-summary-url="@Url.Action("Summary")"
+     data-eligible-orders-url="@Url.Action("EligibleOrders")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-get-order-url="@Url.Action("GetOrder", new { id = "__id__" })"
+     data-create-url="@Url.Action("Create", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-default-issue-date="@defaultIssueDate"
+     data-default-due-date="@defaultDueDate"
+     data-focus-order-id="@focusOrderId"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")">
+
+    <form id="salesInvoicesAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+                <span>Sales invoice management</span>
+            </span>
+            <h2 id="siHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="siHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="siAddInvoice">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>New sales invoice</span>
+                    </button>
+                }
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    Invoices stay within the ordered quantities. Deleting one restores the order balance.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Invoice value</span>
+                <strong id="siTotalInvoiced">@totalMoney</strong>
+                <small><span id="siInvoiceCount">@summary.InvoiceCount</span> invoice(s) on record</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Full invoices</span>
+                <strong id="siFullValue">@fullMoney</strong>
+                <small><span id="siFullCount">@summary.FullInvoiceCount</span> closing order balance</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Partial invoices</span>
+                <strong id="siPartialValue">@partialMoney</strong>
+                <small><span id="siPartialCount">@summary.PartialInvoiceCount</span> staged billing runs</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                    <b id="siTotalChipCount">@summary.InvoiceCount</b> total
+                </span>
+                <span class="sd-chip is-success">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    <b id="siFullChipCount">@summary.FullInvoiceCount</b> full
+                </span>
+                <span class="sd-chip is-warning">
+                    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+                    <b id="siPartialChipCount">@summary.PartialInvoiceCount</b> partial
+                </span>
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-percent" aria-hidden="true"></i>
+                    Tax billed <b id="siTaxBilled">@taxMoney</b>
+                </span>
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-tag" aria-hidden="true"></i>
+                    Discounts <b id="siDiscountGiven">@discountMoney</b>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <div id="SalesInvoicesGrid"></div>
+</div>
+
+<div class="modal" id="siInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="siInvoiceModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="siInvoiceModalTitle">New sales invoice</h2>
+                <p class="sd-modal-sub" id="siInvoiceModalSub">Choose an eligible sales order, then bill a partial or full quantity.</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="siInvoiceForm" novalidate>
+            <div class="modal-body sd-editor-body">
+                <div class="alert alert-error" id="siInvoiceFormError" hidden></div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Sales order</h3>
+                        <span class="muted">Only orders with a remaining quantity are listed.</span>
+                    </div>
+
+                    <div class="field full">
+                        <span>Sales order</span>
+                        <select id="siOrderSelect" data-select2-init data-placeholder="Choose a sales order to invoice">
+                            <option value="">Choose a sales order to invoice...</option>
+                            @foreach (var order in Model.EligibleOrders)
+                            {
+                                <option value="@order.Id"
+                                        data-number="@order.OrderNumber"
+                                        data-title="@order.Title"
+                                        data-customer="@order.CustomerName"
+                                        data-company="@order.CompanyName"
+                                        data-currency="@order.Currency"
+                                        data-status="@((int)order.Status)"
+                                        data-status-label="@order.StatusLabel"
+                                        data-status-tone="@order.StatusTone"
+                                        data-total="@order.Total.ToString(CultureInfo.InvariantCulture)"
+                                        data-invoiced="@order.InvoicedTotal.ToString(CultureInfo.InvariantCulture)"
+                                        data-remaining="@order.RemainingAmount.ToString(CultureInfo.InvariantCulture)"
+                                        data-remaining-lines="@order.RemainingLineCount">
+                                    @order.OrderNumber - @order.CustomerName (@order.Title) - @Amount(order.RemainingAmount) @order.Currency remaining
+                                </option>
+                            }
+                        </select>
+                        <span class="hint">Partial invoices bill selected quantities; a full invoice bills every remaining quantity and closes the order.</span>
+                        <span class="field-error" data-field-error="OrderId"></span>
+                    </div>
+
+                    <p class="muted so-empty" id="siNoOrders" hidden="@(Model.EligibleOrders.Count > 0)">
+                        There are no sales orders with a remaining balance to invoice right now.
+                    </p>
+
+                    <div id="siOrderOverview" class="so-overview" hidden></div>
+                </div>
+
+                <div class="alert alert-error" id="siInvoiceClosedNote" hidden></div>
+
+                <div id="siInvoiceDetails" class="sd-form-section" hidden>
+                    <div class="sd-section-head">
+                        <h3>Invoice details</h3>
+                        <span class="muted">Choose how much of the remaining order to bill.</span>
+                    </div>
+
+                    <div class="sd-channel-grid">
+                        <label class="sd-channel-option">
+                            <input type="radio" name="siInvoiceMode" value="Partial" checked />
+                            <span class="sd-channel-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+                            <span>
+                                <strong>Partial invoice</strong>
+                                <small>Choose quantities to bill now; invoice the rest later.</small>
+                            </span>
+                        </label>
+                        <label class="sd-channel-option">
+                            <input type="radio" name="siInvoiceMode" value="Full" />
+                            <span class="sd-channel-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+                            <span>
+                                <strong>Full invoice</strong>
+                                <small>Bill every remaining quantity and close the order.</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="so-lines-head" aria-hidden="true">
+                        <span>Description</span>
+                        <span>Ordered</span>
+                        <span>Invoiced</span>
+                        <span>Remaining</span>
+                        <span>Invoice qty</span>
+                    </div>
+                    <div id="siInvoiceItems" class="so-invoice-lines"></div>
+                    <span class="field-error" data-field-error="Items"></span>
+
+                    <div class="form-grid so-invoice-meta">
+                        <label class="field">
+                            <span>Invoice date</span>
+                            <input id="siInvoiceIssueDate" name="IssueDate" type="date" required />
+                            <span class="field-error" data-field-error="IssueDate"></span>
+                        </label>
+                        <label class="field">
+                            <span>Due date <em>(optional)</em></span>
+                            <input id="siInvoiceDueDate" name="DueDate" type="date" />
+                            <span class="field-error" data-field-error="DueDate"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Invoice notes <em>(optional)</em></span>
+                            <textarea id="siInvoiceNotes" name="Notes" maxlength="2000" placeholder="Milestone, payment reference or delivery note"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                    </div>
+
+                    <div class="so-invoice-submit-row">
+                        <span class="muted" id="siInvoicePreview"></span>
+                        <button type="submit" class="btn btn-primary" id="siInvoiceSubmit">
+                            <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+                            <span id="siInvoiceSubmitText">Create partial invoice</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="siViewInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="siViewInvoiceTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <div>
+                <h2 id="siViewInvoiceTitle">Invoice</h2>
+                <p class="sd-modal-sub" id="siViewInvoiceSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="siViewInvoiceBody"></div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="siDeleteInvoiceModal" role="dialog" aria-modal="true" aria-labelledby="siDeleteInvoiceModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="siDeleteInvoiceModalTitle">Delete invoice</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="siDeleteInvoiceName"></strong>?</p>
+            <p class="muted">Invoiced quantities and totals will be returned to the sales order balance.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="siConfirmDeleteInvoice">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete invoice</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Sales/SalesInvoices.js" asp-append-version="true"></script>
+}
