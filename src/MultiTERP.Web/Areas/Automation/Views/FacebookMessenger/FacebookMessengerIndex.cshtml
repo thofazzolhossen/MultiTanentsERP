@@ -1,0 +1,186 @@
+@{
+    ViewData["Title"] = "Facebook Messenger";
+    ViewData["Subtitle"] = "Connect multiple Facebook Pages and chat with Messenger users in real time.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var appModel = new MultiTERP.Web.Models.FacebookMessengerAppModel
+    {
+        IsWidget = false,
+        ShowConnections = true,
+        CanCreate = canCreate,
+        CanUpdate = canUpdate,
+        CanDelete = canDelete
+    };
+}
+
+<div id="FacebookMessengerPage" class="fm-page"
+     data-fm-can-create="@(canCreate ? "true" : "false")"
+     data-fm-can-update="@(canUpdate ? "true" : "false")"
+     data-fm-can-delete="@(canDelete ? "true" : "false")">
+
+    <section class="fm-summary-card">
+        <div class="fm-summary-stats">
+            <div class="fm-summary-stat">
+                <span class="fm-summary-icon fm-summary-icon--pages"><i class="fa-brands fa-facebook" aria-hidden="true"></i></span>
+                <span>
+                    <small>Connected pages</small>
+                    <strong id="fmSummaryPages">0</strong>
+                </span>
+            </div>
+            <div class="fm-summary-stat">
+                <span class="fm-summary-icon fm-summary-icon--chats"><i class="fa-solid fa-comments" aria-hidden="true"></i></span>
+                <span>
+                    <small>Active chats</small>
+                    <strong id="fmSummaryChats">0</strong>
+                </span>
+            </div>
+            <div class="fm-summary-stat">
+                <span class="fm-summary-icon fm-summary-icon--unread"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
+                <span>
+                    <small>Unread messages</small>
+                    <strong id="fmSummaryUnread">0</strong>
+                </span>
+            </div>
+        </div>
+        <div class="fm-summary-actions">
+            <span class="fm-live-pill" id="fmLivePill"><span class="dot"></span> Live</span>
+            <button type="button" class="btn btn-outline btn-sm" data-fm-open-connections>
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                <span>Manage Facebook Pages</span>
+            </button>
+        </div>
+    </section>
+
+    <section class="fm-shell-card" aria-label="Messenger inbox">
+        @await Html.PartialAsync("~/Views/Shared/_FacebookMessengerApp.cshtml", appModel)
+    </section>
+</div>
+
+<div class="modal fm-modal" id="fmConnectionsModal" role="dialog" aria-modal="true" aria-labelledby="fmConnectionsTitle" hidden>
+    <div class="modal-dialog fm-modal-dialog">
+        <div class="modal-head">
+            <div>
+                <h2 id="fmConnectionsTitle">Facebook Pages</h2>
+                <p class="fm-modal-sub">Connect one or more Facebook Pages. Each page keeps its own token and webhook verify token.</p>
+            </div>
+            <button type="button" class="modal-close" data-fm-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body fm-connections-body">
+            <div class="fm-connections-grid">
+                <div class="fm-connections-pane">
+                    <div class="fm-pane-head">
+                        <h3>Connected pages</h3>
+                        @if (canCreate)
+                        {
+                            <button type="button" class="btn btn-outline btn-sm" id="fmNewConnection">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span>New connection</span>
+                            </button>
+                        }
+                    </div>
+                    <div class="fm-connections-list" id="fmConnectionsList">
+                        <div class="fm-list-loading">
+                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+                            <span>Loading pages&hellip;</span>
+                        </div>
+                    </div>
+
+                    <div class="fm-webhook-box">
+                        <label for="fmWebhookUrl">Webhook callback URL</label>
+                        <div class="fm-copy-row">
+                            <input type="text" id="fmWebhookUrl" readonly value="" />
+                            <button type="button" class="btn btn-outline btn-sm" id="fmCopyWebhookUrl">
+                                <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                                <span>Copy</span>
+                            </button>
+                        </div>
+                        <p class="hint">Paste this URL into your Meta app's Messenger webhook settings, then subscribe to <code>messages</code>, <code>messaging_postbacks</code>, <code>message_reads</code> and <code>message_deliveries</code>.</p>
+                    </div>
+                </div>
+
+                <form id="fmConnectionForm" class="fm-connection-form" novalidate>
+                    <div class="fm-form-head">
+                        <h3 id="fmConnectionFormTitle">Connect a Facebook Page</h3>
+                        <p class="hint">Tokens and app secrets are stored server-side and never shown again after saving.</p>
+                    </div>
+
+                    <div class="alert alert-error" id="fmConnectionError" hidden></div>
+
+                    <input type="hidden" name="Id" id="fmConnectionId" />
+
+                    <div class="fm-form-grid">
+                        <label class="field">
+                            <span>Page ID</span>
+                            <input type="text" name="PageId" id="fmConnectionPageId" maxlength="64" autocomplete="off" placeholder="e.g. 102938475610293" required />
+                            <span class="field-error" data-fm-field-error="PageId"></span>
+                        </label>
+                        <label class="field">
+                            <span>Page name</span>
+                            <input type="text" name="PageName" id="fmConnectionPageName" maxlength="256" autocomplete="off" placeholder="e.g. Acme Store" required />
+                            <span class="field-error" data-fm-field-error="PageName"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Page access token</span>
+                            <input type="password" name="PageAccessToken" id="fmConnectionPageAccessToken" maxlength="2048" autocomplete="new-password" placeholder="Paste the page access token from Meta" />
+                            <span class="hint" id="fmConnectionTokenHint" hidden>A token is already saved. Leave this blank to keep it.</span>
+                            <span class="field-error" data-fm-field-error="PageAccessToken"></span>
+                        </label>
+                        <label class="field full">
+                            <span>App secret <em>(optional, used to verify webhook signatures)</em></span>
+                            <input type="password" name="AppSecret" id="fmConnectionAppSecret" maxlength="256" autocomplete="new-password" placeholder="Meta app secret" />
+                            <span class="hint" id="fmConnectionSecretHint" hidden>An app secret is already saved. Leave this blank to keep it.</span>
+                            <span class="field-error" data-fm-field-error="AppSecret"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Webhook verify token</span>
+                            <div class="fm-secret-row">
+                                <input type="text" name="WebhookVerifyToken" id="fmConnectionVerifyToken" maxlength="128" autocomplete="off" required />
+                                <button type="button" class="btn btn-outline btn-sm" id="fmGenerateVerifyToken">
+                                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                                    <span>Generate</span>
+                                </button>
+                            </div>
+                            <span class="hint">Use the same token in Meta's webhook configuration. Each page can have its own token.</span>
+                            <span class="field-error" data-fm-field-error="WebhookVerifyToken"></span>
+                        </label>
+                    </div>
+
+                    <label class="checkline">
+                        <input type="checkbox" name="IsEnabled" id="fmConnectionEnabled" checked />
+                        <span>Enable this page for sending and receiving messages</span>
+                    </label>
+
+                    <p class="fm-form-error" id="fmFormPermissionError" hidden>You do not have permission to add or edit Facebook Page connections.</p>
+
+                    @if (canCreate || canUpdate)
+                    {
+                        <div class="fm-form-actions">
+                            <button type="submit" class="btn btn-primary" id="fmSaveConnection">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                                <span>Save connection</span>
+                            </button>
+                            <button type="button" class="btn btn-ghost" id="fmResetConnectionForm" hidden>
+                                <span>Cancel edit</span>
+                            </button>
+                        </div>
+                    }
+                </form>
+            </div>
+
+            <details class="fm-setup-steps">
+                <summary>Meta webhook setup checklist</summary>
+                <ol>
+                    <li>Create or open your app at <strong>developers.facebook.com</strong> and add the <strong>Messenger</strong> product.</li>
+                    <li>Generate a <strong>Page access token</strong> for the Facebook Page (Messenger settings &rarr; access tokens) and paste it above.</li>
+                    <li>Copy the <strong>Webhook callback URL</strong> above and the page's <strong>Webhook verify token</strong>, then add them in Messenger &rarr; Webhook settings.</li>
+                    <li>Subscribe the webhook to <code>messages</code>, <code>messaging_postbacks</code>, <code>message_reads</code> and <code>message_deliveries</code>.</li>
+                    <li>Copy the <strong>App secret</strong> from App settings &rarr; Basic into the connection so incoming webhooks are signature-verified.</li>
+                    <li>Expose this app through a public HTTPS URL (for example a tunnel during development). Meta cannot reach <code>localhost</code>.</li>
+                </ol>
+            </details>
+        </div>
+    </div>
+</div>
+
+@* FacebookMessenger.js is loaded by _Layout.cshtml together with the global widget. *@

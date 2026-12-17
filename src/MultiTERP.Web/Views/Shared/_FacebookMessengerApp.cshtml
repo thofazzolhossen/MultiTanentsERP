@@ -1,0 +1,163 @@
+@model MultiTERP.Web.Models.FacebookMessengerAppModel
+@{
+    var area = new { area = "Automation" };
+    var connectionsUrl = Url.Action("Connections", "FacebookMessenger", area);
+    var conversationsUrl = Url.Action("Conversations", "FacebookMessenger", area);
+    var messagesUrl = Url.Action("Messages", "FacebookMessenger", area);
+    var markReadUrl = Url.Action("MarkRead", "FacebookMessenger", area);
+    var sendTextUrl = Url.Action("SendText", "FacebookMessenger", area);
+    var sendAttachmentUrl = Url.Action("SendAttachment", "FacebookMessenger", area);
+    var saveConnectionUrl = Url.Action("SaveConnection", "FacebookMessenger", area);
+    var toggleConnectionUrl = Url.Action("ToggleConnection", "FacebookMessenger", area);
+    var deleteConnectionUrl = Url.Action("DeleteConnection", "FacebookMessenger", area);
+    var attachmentUrl = Url.Action("Attachment", "FacebookMessenger", area);
+    var inboxUrl = Url.Action("Index", "FacebookMessenger", area);
+}
+
+<div class="fm-app @(Model.IsWidget ? "fm-app--widget" : "fm-app--page")"
+     data-fm-app
+     data-fm-widget="@(Model.IsWidget ? "true" : "false")"
+     data-fm-show-connections="@(Model.ShowConnections ? "true" : "false")"
+     data-fm-can-create="@(Model.CanCreate ? "true" : "false")"
+     data-fm-can-update="@(Model.CanUpdate ? "true" : "false")"
+     data-fm-can-delete="@(Model.CanDelete ? "true" : "false")"
+     data-fm-connections-url="@connectionsUrl"
+     data-fm-conversations-url="@conversationsUrl"
+     data-fm-messages-url="@messagesUrl"
+     data-fm-mark-read-url="@markReadUrl"
+     data-fm-send-text-url="@sendTextUrl"
+     data-fm-send-attachment-url="@sendAttachmentUrl"
+     data-fm-save-connection-url="@saveConnectionUrl"
+     data-fm-toggle-connection-url="@toggleConnectionUrl"
+     data-fm-delete-connection-url="@deleteConnectionUrl"
+     data-fm-attachment-url="@attachmentUrl"
+     data-fm-inbox-url="@inboxUrl">
+    @Html.AntiForgeryToken()
+
+    <aside class="fm-sidebar" aria-label="Conversations">
+        <div class="fm-sidebar-head">
+            <div class="fm-sidebar-title">
+                <span class="fm-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 36 36" width="22" height="22">
+                        <defs>
+                            <linearGradient id="fmBrandGradient-@(Model.IsWidget ? "w" : "p")" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#00B2FF" />
+                                <stop offset="1" stop-color="#006AFF" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="18" cy="18" r="18" fill="url(#fmBrandGradient-@(Model.IsWidget ? "w" : "p"))" />
+                        <path d="M18 7.5c-5.9 0-10.5 4.2-10.5 9.8 0 3.1 1.4 5.8 3.8 7.6v3.6l3.5-1.9c1 .3 2.1.4 3.2.4 5.9 0 10.5-4.2 10.5-9.7S23.9 7.5 18 7.5zm-1.1 13-2.7-2.9-5.3 3 5.8-6.2 2.8 2.9 5.2-2.9-1.1 6.1h-4.7z" fill="#fff" />
+                    </svg>
+                </span>
+                <div class="fm-sidebar-heading">
+                    <h3>Chats</h3>
+                    <small>Facebook Messenger</small>
+                </div>
+                <div class="fm-sidebar-actions">
+                    @if (Model.ShowConnections)
+                    {
+                        <button type="button" class="fm-icon-btn" data-fm-open-connections title="Manage Facebook Pages" aria-label="Manage Facebook Pages">
+                            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                        </button>
+                    }
+                    @if (Model.IsWidget)
+                    {
+                        <a class="fm-icon-btn" href="@inboxUrl" title="Open full inbox" aria-label="Open full inbox">
+                            <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <label class="fm-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" data-fm-search placeholder="Search Messenger" autocomplete="off" />
+            </label>
+
+            <div class="fm-filter-row">
+                <select data-fm-connection-filter aria-label="Filter conversations by Facebook Page">
+                    <option value="">All Facebook Pages</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="fm-conversations" data-fm-conversations>
+            <div class="fm-list-loading">
+                <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+                <span>Loading conversations&hellip;</span>
+            </div>
+        </div>
+    </aside>
+
+    <section class="fm-thread" aria-label="Conversation">
+        <div class="fm-thread-empty" data-fm-thread-empty>
+            <div class="fm-empty-art" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="52" height="52">
+                    <defs>
+                        <linearGradient id="fmEmptyGradient-@(Model.IsWidget ? "w" : "p")" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#00B2FF" />
+                            <stop offset="1" stop-color="#006AFF" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="18" cy="18" r="18" fill="url(#fmEmptyGradient-@(Model.IsWidget ? "w" : "p"))" />
+                    <path d="M18 7.5c-5.9 0-10.5 4.2-10.5 9.8 0 3.1 1.4 5.8 3.8 7.6v3.6l3.5-1.9c1 .3 2.1.4 3.2.4 5.9 0 10.5-4.2 10.5-9.7S23.9 7.5 18 7.5zm-1.1 13-2.7-2.9-5.3 3 5.8-6.2 2.8 2.9 5.2-2.9-1.1 6.1h-4.7z" fill="#fff" />
+                </svg>
+            </div>
+            <h4>Your messages</h4>
+            <p>Select a conversation to read and reply to Messenger chats from your connected Facebook Pages.</p>
+            @if (Model.ShowConnections && Model.CanCreate)
+            {
+                <button type="button" class="btn btn-primary btn-sm" data-fm-open-connections>
+                    <i class="fa-brands fa-facebook-messenger" aria-hidden="true"></i>
+                    <span>Connect a Facebook Page</span>
+                </button>
+            }
+        </div>
+
+        <div class="fm-thread-panel" data-fm-thread-panel hidden>
+            <header class="fm-thread-head">
+                <button type="button" class="fm-icon-btn fm-back" data-fm-back title="Back to conversations" aria-label="Back to conversations">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                </button>
+                <span class="fm-avatar fm-avatar--sm" data-fm-thread-avatar></span>
+                <div class="fm-thread-meta">
+                    <strong data-fm-thread-name>Conversation</strong>
+                    <small data-fm-thread-page></small>
+                </div>
+                <div class="fm-thread-head-actions">
+                    <a class="fm-icon-btn" href="@inboxUrl" data-fm-full-inbox title="Open full inbox" aria-label="Open full inbox" hidden>
+                        <i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </header>
+
+            <div class="fm-messages" data-fm-messages></div>
+
+            <div class="fm-composer-wrap">
+                <div class="fm-emoji-picker" data-fm-emoji-picker hidden></div>
+                <div class="fm-composer" data-fm-composer>
+                    <button type="button" class="fm-icon-btn fm-composer-icon" data-fm-emoji-toggle title="Emoji" aria-label="Insert emoji">
+                        <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="fm-icon-btn fm-composer-icon" data-fm-attach title="Attach a file or image" aria-label="Attach a file or image">
+                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                    </button>
+                    <input type="file" data-fm-file hidden />
+                    <textarea data-fm-input rows="1" maxlength="2000" placeholder="Aa" aria-label="Write a message"></textarea>
+                    <button type="button" class="fm-icon-btn fm-send" data-fm-send title="Send" aria-label="Send message">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="fm-upload-chip" data-fm-upload-chip hidden>
+                    <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                    <span data-fm-upload-name></span>
+                    <button type="button" class="fm-chip-remove" data-fm-upload-clear aria-label="Remove attachment">&times;</button>
+                </div>
+                <p class="fm-composer-note" data-fm-readonly-note hidden>
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    You have read-only access. Ask an administrator for update permission to reply.
+                </p>
+            </div>
+        </div>
+    </section>
+</div>

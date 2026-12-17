@@ -22,7 +22,7 @@ public static class DatabaseInitializer
         PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
         PageKeys.SalesQuotations,
         PageKeys.HrmEmployees, PageKeys.HrmDepartments,
-        PageKeys.AutomationGoogleSheet
+        PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
     public static async Task InitializeAsync(

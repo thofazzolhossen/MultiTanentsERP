@@ -51,6 +51,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<AutomationSheetConnection> AutomationSheetConnections => Set<AutomationSheetConnection>();
     public DbSet<AutomationSheetEvent> AutomationSheetEvents => Set<AutomationSheetEvent>();
+    public DbSet<AutomationFacebookConnection> AutomationFacebookConnections => Set<AutomationFacebookConnection>();
+    public DbSet<AutomationFacebookConversation> AutomationFacebookConversations => Set<AutomationFacebookConversation>();
+    public DbSet<AutomationFacebookMessage> AutomationFacebookMessages => Set<AutomationFacebookMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -132,6 +135,12 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<AutomationSheetConnection>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<AutomationSheetEvent>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AutomationFacebookConnection>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AutomationFacebookConversation>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AutomationFacebookMessage>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
     }
 }

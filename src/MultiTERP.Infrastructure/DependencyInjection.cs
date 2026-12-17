@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.Automation;
 using MultiTERP.Application.Common.Security;
 using MultiTERP.Application.CRM;
+using MultiTERP.Infrastructure.Automation;
 using MultiTERP.Infrastructure.Documents;
 using MultiTERP.Infrastructure.Identity;
 using MultiTERP.Infrastructure.Persistence;
@@ -52,6 +54,9 @@ public static class DependencyInjection
 
         services.AddSingleton<ISalesDocumentPdfRenderer, SalesDocumentPdfRenderer>();
         services.AddScoped<ISalesDocumentDeliveryService, SalesDocumentDeliveryService>();
+
+        services.AddSingleton<IFacebookGraphClient, FacebookGraphClient>();
+        services.AddSingleton<IFacebookAttachmentStorage, LocalFacebookAttachmentStorage>();
 
         return services;
     }

@@ -39,6 +39,9 @@ public interface IApplicationDbContext
 
     DbSet<AutomationSheetConnection> AutomationSheetConnections { get; }
     DbSet<AutomationSheetEvent> AutomationSheetEvents { get; }
+    DbSet<AutomationFacebookConnection> AutomationFacebookConnections { get; }
+    DbSet<AutomationFacebookConversation> AutomationFacebookConversations { get; }
+    DbSet<AutomationFacebookMessage> AutomationFacebookMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

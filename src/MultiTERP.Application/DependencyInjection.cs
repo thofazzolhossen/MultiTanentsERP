@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<IDeliverySettingsService, DeliverySettingsService>();
         services.AddScoped<IAutomationSheetService, AutomationSheetService>();
         services.AddScoped<IAutomationSheetIngestService, AutomationSheetIngestService>();
+        services.AddScoped<IFacebookMessengerService, FacebookMessengerService>();
+        services.AddScoped<IFacebookMessengerIngestService, FacebookMessengerIngestService>();
 
         return services;
     }

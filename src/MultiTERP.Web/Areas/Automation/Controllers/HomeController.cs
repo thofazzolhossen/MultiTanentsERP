@@ -28,6 +28,11 @@ public sealed class HomeController : BaseController
             return RedirectToAction("Index", "GoogleSheet");
         }
 
+        if (snapshot.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Read))
+        {
+            return RedirectToAction("Index", "FacebookMessenger");
+        }
+
         return RedirectToAction("Index", "Home", new { area = "" });
     }
 }

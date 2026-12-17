@@ -1,5 +1,6 @@
 @inject NavigationService Navigation
 @inject ICurrentUserService CurrentUser
+@inject IPermissionService Permissions
 @using MultiTERP.Application.Common.Interfaces
 @{
     var sections = User.Identity?.IsAuthenticated == true
@@ -30,6 +31,18 @@
     bool IsNavActive(string path, string url) =>
         string.Equals(path, url, StringComparison.OrdinalIgnoreCase)
         || path.StartsWith(url.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+
+    // Global Messenger widget: tenant users with Automation module + page read access.
+    var showMessenger = false;
+    var canReplyMessenger = false;
+    if (User.Identity?.IsAuthenticated == true && !isHost && CurrentUser.UserId is Guid messengerUserId)
+    {
+        var messengerAccess = await Permissions.GetSnapshotAsync(messengerUserId, Context.RequestAborted);
+        showMessenger = messengerAccess.IsModuleEnabled(ModuleKeys.Automation) &&
+                        messengerAccess.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Read);
+        canReplyMessenger = showMessenger &&
+                            messengerAccess.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Update);
+    }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -195,11 +208,27 @@
             </main>
         </div>
     </div>
+    @if (showMessenger)
+    {
+        var messengerWidgetModel = new MultiTERP.Web.Models.FacebookMessengerAppModel
+        {
+            IsWidget = true,
+            ShowConnections = false,
+            CanCreate = false,
+            CanUpdate = canReplyMessenger,
+            CanDelete = false
+        };
+        @await Html.PartialAsync("~/Views/Shared/_FacebookMessengerWidget.cshtml", messengerWidgetModel)
+    }
     <script src="~/lib/jquery/jquery-3.7.1.min.js" asp-append-version="true"></script>
     <script src="~/lib/select2/select2.min.js" asp-append-version="true"></script>
     <script src="~/lib/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
     <script src="~/js/common-grid.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (showMessenger)
+    {
+        <script src="~/js/Automation/FacebookMessenger.js" asp-append-version="true"></script>
+    }
     <script>
             (function () {
                 const loader = document.getElementById("top-loader");

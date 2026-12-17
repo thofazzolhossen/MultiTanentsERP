@@ -1,0 +1,25 @@
+@model MultiTERP.Web.Models.FacebookMessengerAppModel
+
+<div class="fm-widget" id="facebookMessengerWidget">
+    <div class="fm-widget-panel" id="fmWidgetPanel" role="dialog" aria-modal="false" aria-label="Facebook Messenger" hidden>
+        <div class="fm-widget-bar">
+            <span class="fm-widget-bar-title">
+                <i class="fa-brands fa-facebook-messenger" aria-hidden="true"></i>
+                Messenger
+            </span>
+            <button type="button" class="fm-icon-btn" data-fm-widget-close title="Minimize Messenger" aria-label="Minimize Messenger">
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="fm-widget-body">
+            @await Html.PartialAsync("~/Views/Shared/_FacebookMessengerApp.cshtml", Model)
+        </div>
+    </div>
+
+    <button type="button" class="fm-fab" id="fmFab" aria-label="Open Messenger" aria-expanded="false" aria-controls="fmWidgetPanel">
+        <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+            <path d="M18 4.5C10.2 4.5 4 10.3 4 17.5c0 4.1 1.9 7.8 5.2 10.3v4.7l4.7-2.6c1.3.4 2.7.6 4.1.6 7.8 0 14-5.8 14-13S25.8 4.5 18 4.5zm-10 15.2 5.1-7.9 4 3 4.2-3 6.7 5.7-5.1 4.9-4-3-4.2 3-6.7-5.7z" fill="#fff" />
+        </svg>
+        <span class="fm-fab-badge" id="fmFabBadge" hidden>0</span>
+    </button>
+</div>

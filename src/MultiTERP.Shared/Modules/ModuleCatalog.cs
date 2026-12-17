@@ -58,6 +58,7 @@ public static class PageKeys
     public const string HrmDepartments = "HRM.Departments";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
+    public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
 
 /// <summary>
@@ -147,13 +148,14 @@ public static class ModuleCatalog
         new ModuleDefinition(
             ModuleKeys.Automation,
             "Automation",
-            "Google Sheets integration: live lead capture from a sheet into CRM.",
+            "Google Sheets lead capture and a real-time Facebook Messenger inbox.",
             "Automation",
             "\u26A1",
             IsHostOnly: false,
             Pages:
             [
-                new PageDefinition(PageKeys.AutomationGoogleSheet, "Google Sheet", "/Automation/GoogleSheet", "Live sheet activity and secure ingress settings.")
+                new PageDefinition(PageKeys.AutomationGoogleSheet, "Google Sheet", "/Automation/GoogleSheet", "Live sheet activity and secure ingress settings."),
+                new PageDefinition(PageKeys.AutomationFacebookMessenger, "Facebook Messenger", "/Automation/FacebookMessenger", "Connect multiple Facebook Pages and chat in real time.")
             ])
     ];
 
