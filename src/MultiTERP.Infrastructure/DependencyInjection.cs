@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.Common.Security;
+using MultiTERP.Application.CRM;
+using MultiTERP.Infrastructure.Documents;
 using MultiTERP.Infrastructure.Identity;
 using MultiTERP.Infrastructure.Persistence;
 using MultiTERP.Infrastructure.Persistence.Interceptors;
@@ -47,6 +49,9 @@ public static class DependencyInjection
 
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+
+        services.AddSingleton<ISalesDocumentPdfRenderer, SalesDocumentPdfRenderer>();
+        services.AddScoped<ISalesDocumentDeliveryService, SalesDocumentDeliveryService>();
 
         return services;
     }

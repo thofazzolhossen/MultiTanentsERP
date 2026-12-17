@@ -21,6 +21,7 @@ public interface IApplicationDbContext
     DbSet<TenantModule> TenantModules { get; }
     DbSet<TenantPage> TenantPages { get; }
     DbSet<AuditLog> AuditLogs { get; }
+    DbSet<DocumentDeliverySettings> DocumentDeliverySettings { get; }
 
     DbSet<CustomerTypes> CustomerTypes { get; }
     DbSet<LeadSources> LeadSources { get; }
@@ -30,6 +31,8 @@ public interface IApplicationDbContext
     DbSet<CrmLeads> CrmLeads { get; }
     DbSet<LeadStageHistories> LeadStageHistories { get; }
     DbSet<MonthlyTargets> MonthlyTargets { get; }
+    DbSet<CrmSalesDocuments> CrmSalesDocuments { get; }
+    DbSet<CrmSalesDocumentItems> CrmSalesDocumentItems { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

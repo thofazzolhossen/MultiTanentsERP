@@ -1,0 +1,407 @@
+@model SalesDocumentsPageDto
+@using System.Globalization
+@using MultiTERP.Shared.Enums
+@{
+    var isProposal = Model.DocumentType == SalesDocumentType.Proposal;
+    var pageTitle = isProposal ? "Proposals" : "Sales Quotations";
+    var newLabel = isProposal ? "New proposal" : "New quotation";
+    var crmArea = isProposal ? "CRM" : "Sales";
+
+    ViewData["Title"] = pageTitle;
+    ViewData["Subtitle"] = isProposal
+        ? "Shape customer proposals, generate branded PDFs and send them by email or WhatsApp."
+        : "Build, price and send formal sales quotations with one-click PDF delivery.";
+
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var canSend = ViewBag.CanSend == true;
+    var focusLeadId = Context.Request.Query["leadId"].ToString();
+    var summary = Model.Summary;
+
+    var heroTitle = summary.DocumentCount == 0
+        ? "Start your first " + Model.DocumentLabel.ToLowerInvariant()
+        : isProposal
+            ? "Proposals that move deals forward"
+            : "Quotations ready for customer decisions";
+
+    var totalMoney = "$" + summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture);
+    var sentMoney = "$" + summary.SentValue.ToString("N0", CultureInfo.InvariantCulture);
+    var acceptedMoney = "$" + summary.AcceptedValue.ToString("N0", CultureInfo.InvariantCulture);
+}
+
+<div id="SalesDocumentsPage"
+     data-document-type="@Model.DocumentType"
+     data-document-label="@Model.DocumentLabel"
+     data-list-url="@Url.Action("List")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-summary-url="@Url.Action("Summary")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-download-url="@Url.Action("DownloadPdf", new { id = "__id__" })"
+     data-send-url="@Url.Action("Send", new { id = "__id__" })"
+     data-default-issue-date="@Model.DefaultIssueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+     data-default-valid-until="@Model.DefaultValidUntil.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+     data-focus-lead-id="@focusLeadId"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"
+     data-can-send="@(canSend ? "true" : "false")">
+
+    <form id="salesDocumentsAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid @(isProposal ? "fa-file-lines" : "fa-file-invoice-dollar")" aria-hidden="true"></i>
+                <span>@(isProposal ? "Customer proposals" : "Sales quotations")</span>
+            </span>
+            <h2 id="sdHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="sdHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="sdAddDocument">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>@newLabel</span>
+                    </button>
+                }
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    PDFs are branded and ready to download or send.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total value</span>
+                <strong id="sdTotalValue">@totalMoney</strong>
+                <small><span id="sdDocumentCount">@summary.DocumentCount</span> document(s) on record</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Awaiting decision</span>
+                <strong id="sdSentValue">@sentMoney</strong>
+                <small><span id="sdSentCount">@summary.SentCount</span> sent</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Accepted</span>
+                <strong id="sdAcceptedValue">@acceptedMoney</strong>
+                <small><span id="sdAcceptedCount">@summary.AcceptedCount</span> accepted</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i> <b id="sdDraftCount">@summary.DraftCount</b> draft</span>
+                <span class="sd-chip is-info"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <b id="sdSentChipCount">@summary.SentCount</b> sent</span>
+                <span class="sd-chip is-success"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <b id="sdAcceptedChipCount">@summary.AcceptedCount</b> accepted</span>
+                <span class="sd-chip is-warning" id="sdExpiringChip">
+                    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+                    <b id="sdExpiringCount">@summary.ExpiringSoonCount</b> expiring soon
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <div id="SalesDocumentsGrid"></div>
+</div>
+
+<div class="modal" id="sdDocumentModal" role="dialog" aria-modal="true" aria-labelledby="sdDocumentModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="sdDocumentModalTitle">@newLabel</h2>
+                <p class="sd-modal-sub" id="sdDocumentModalSub">@Model.DocumentLabel details, line items and totals.</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="sdDocumentForm" novalidate>
+            <input type="hidden" id="sdDocumentId" />
+            <div class="modal-body sd-editor-body">
+                <div class="alert alert-error" id="sdDocumentFormError" hidden></div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Customer &amp; document</h3>
+                        <span class="muted">Start from a CRM lead or type the details manually.</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <label class="field full">
+                            <span>Start from CRM lead</span>
+                            <select id="sdLeadSelect" name="LeadId" data-select2-init data-placeholder="Choose a lead to prefill (optional)" data-allow-clear="true">
+                                <option value="">Choose a lead to prefill...</option>
+                                @foreach (var lead in Model.Leads)
+                                {
+                                    <option value="@lead.Id"
+                                            data-name="@lead.Name"
+                                            data-company="@lead.CompanyName"
+                                            data-email="@lead.Email"
+                                            data-phone="@lead.Phone"
+                                            data-service="@lead.ServiceName"
+                                            data-budget="@lead.EstimatedBudget.ToString(CultureInfo.InvariantCulture)">
+                                        @lead.Name@(string.IsNullOrWhiteSpace(lead.CompanyName) ? "" : " - " + lead.CompanyName)
+                                    </option>
+                                }
+                            </select>
+                            <span class="hint">Selecting a lead fills the contact fields and suggests a service line.</span>
+                            <span class="field-error" data-field-error="LeadId"></span>
+                        </label>
+
+                        <label class="field full">
+                            <span>Document title</span>
+                            <input id="sdTitle" name="Title" type="text" maxlength="160" autocomplete="off" required placeholder="e.g. Enterprise implementation proposal" />
+                            <span class="field-error" data-field-error="Title"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Customer name</span>
+                            <input id="sdCustomerName" name="CustomerName" type="text" maxlength="200" autocomplete="off" required />
+                            <span class="field-error" data-field-error="CustomerName"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Company</span>
+                            <input id="sdCompanyName" name="CompanyName" type="text" maxlength="200" autocomplete="off" />
+                            <span class="field-error" data-field-error="CompanyName"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Email</span>
+                            <input id="sdCustomerEmail" name="CustomerEmail" type="email" maxlength="256" autocomplete="off" placeholder="customer@company.com" />
+                            <span class="field-error" data-field-error="CustomerEmail"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Phone / WhatsApp</span>
+                            <input id="sdCustomerPhone" name="CustomerPhone" type="text" maxlength="40" autocomplete="off" placeholder="+1 555 0100" />
+                            <span class="field-error" data-field-error="CustomerPhone"></span>
+                        </label>
+
+                        <label class="field full">
+                            <span>Customer address</span>
+                            <input id="sdCustomerAddress" name="CustomerAddress" type="text" maxlength="500" autocomplete="off" />
+                            <span class="field-error" data-field-error="CustomerAddress"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Issue date</span>
+                            <input id="sdIssueDate" name="IssueDate" type="date" required />
+                            <span class="field-error" data-field-error="IssueDate"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Valid until</span>
+                            <input id="sdValidUntil" name="ValidUntil" type="date" />
+                            <span class="field-error" data-field-error="ValidUntil"></span>
+                        </label>
+
+                        <label class="field">
+                            <span>Currency</span>
+                            <select id="sdCurrency" name="Currency">
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                                <option value="INR">INR</option>
+                                <option value="AED">AED</option>
+                                <option value="CAD">CAD</option>
+                                <option value="AUD">AUD</option>
+                            </select>
+                            <span class="field-error" data-field-error="Currency"></span>
+                        </label>
+
+                        <label class="field" id="sdStatusField" hidden>
+                            <span>Status</span>
+                            <select id="sdStatus" name="Status">
+                                <option value="@((int)SalesDocumentStatus.Draft)">Draft</option>
+                                <option value="@((int)SalesDocumentStatus.Sent)">Sent</option>
+                                <option value="@((int)SalesDocumentStatus.Accepted)">Accepted</option>
+                                <option value="@((int)SalesDocumentStatus.Rejected)">Rejected</option>
+                            </select>
+                            <span class="field-error" data-field-error="Status"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Line items</h3>
+                        <div class="sd-items-tools">
+                            <select id="sdServiceQuickAdd" aria-label="Add a service from the catalogue">
+                                <option value="">Add from service catalogue...</option>
+                                @foreach (var service in Model.Services)
+                                {
+                                    <option value="@service.Id"
+                                            data-name="@service.Name"
+                                            data-description="@service.Description">
+                                        @service.Name
+                                    </option>
+                                }
+                            </select>
+                            <button type="button" class="btn btn-outline btn-sm" id="sdAddItem">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span>Add line</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sd-items-head" aria-hidden="true">
+                        <span>Description</span>
+                        <span>Qty</span>
+                        <span>Unit price</span>
+                        <span>Amount</span>
+                        <span></span>
+                    </div>
+                    <div id="sdItems" class="sd-items"></div>
+                    <span class="field-error" data-field-error="Items"></span>
+
+                    <div class="sd-totals-row">
+                        <div class="sd-adjustments">
+                            <label class="field">
+                                <span>Discount amount</span>
+                                <input id="sdDiscountAmount" name="DiscountAmount" type="number" min="0" step="0.01" value="0" inputmode="decimal" />
+                                <span class="field-error" data-field-error="DiscountAmount"></span>
+                            </label>
+                            <label class="field">
+                                <span>Tax %</span>
+                                <input id="sdTaxPercent" name="TaxPercent" type="number" min="0" max="100" step="0.01" value="0" inputmode="decimal" />
+                                <span class="field-error" data-field-error="TaxPercent"></span>
+                            </label>
+                        </div>
+
+                        <div class="sd-totals" aria-live="polite">
+                            <div><span>Subtotal</span><strong id="sdSubtotal">0.00</strong></div>
+                            <div><span>Discount</span><strong id="sdDiscountDisplay">0.00</strong></div>
+                            <div><span id="sdTaxLabel">Tax (0%)</span><strong id="sdTaxDisplay">0.00</strong></div>
+                            <div class="is-total"><span>Total</span><strong id="sdTotalDisplay">0.00</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Notes &amp; terms</h3>
+                        <span class="muted">These appear on the branded PDF.</span>
+                    </div>
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Notes</span>
+                            <textarea id="sdNotes" name="Notes" maxlength="2000" placeholder="Scope summary, assumptions or next steps"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                        <label class="field">
+                            <span>Terms &amp; conditions</span>
+                            <textarea id="sdTerms" name="Terms" maxlength="4000" placeholder="Payment terms, validity, delivery expectations"></textarea>
+                            <span class="field-error" data-field-error="Terms"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="sdSaveDocument">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="sdSaveDocumentText">Save @Model.DocumentLabel.ToLowerInvariant()</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="sdSendModal" role="dialog" aria-modal="true" aria-labelledby="sdSendModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <div>
+                <h2 id="sdSendModalTitle">Send @Model.DocumentLabel.ToLowerInvariant()</h2>
+                <p class="sd-modal-sub" id="sdSendModalSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="sdSendForm" novalidate>
+            <input type="hidden" id="sdSendDocumentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="sdSendError" hidden></div>
+
+                <div class="sd-channel-grid" role="radiogroup" aria-label="Delivery channel">
+                    <label class="sd-channel-option">
+                        <input type="radio" name="sdSendChannel" value="Email" checked />
+                        <span class="sd-channel-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+                        <span>
+                            <strong>Email</strong>
+                            <small>Send the PDF as an attachment</small>
+                        </span>
+                    </label>
+                    <label class="sd-channel-option">
+                        <input type="radio" name="sdSendChannel" value="WhatsApp" />
+                        <span class="sd-channel-icon is-whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
+                        <span>
+                            <strong>WhatsApp</strong>
+                            <small>Deliver the document on WhatsApp</small>
+                        </span>
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span id="sdSendRecipientLabel">Recipient email</span>
+                    <input id="sdSendRecipient" type="text" maxlength="256" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Recipient"></span>
+                </label>
+
+                <label class="field">
+                    <span>Message <em>(optional)</em></span>
+                    <textarea id="sdSendMessage" maxlength="800" placeholder="Add a short note for the customer"></textarea>
+                </label>
+
+                <div class="sd-send-result" id="sdSendResult" hidden>
+                    <strong id="sdSendResultTitle">Ready to share</strong>
+                    <p id="sdSendResultMessage"></p>
+                    <div class="sd-send-result-actions">
+                        <a class="btn btn-primary" id="sdSendShareLink" target="_blank" rel="noopener" hidden>
+                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                            <span>Open WhatsApp</span>
+                        </a>
+                        <a class="btn btn-outline" id="sdSendDownloadLink" href="#" download>
+                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                            <span>Download PDF</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+                <button type="submit" class="btn btn-primary" id="sdSendSubmit">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    <span id="sdSendSubmitText">Send</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="sdDeleteModal" role="dialog" aria-modal="true" aria-labelledby="sdDeleteModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="sdDeleteModalTitle">Delete @Model.DocumentLabel.ToLowerInvariant()</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="sdDeleteName"></strong>?</p>
+            <p class="muted">The document and its line items will be removed from the workspace.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="sdConfirmDelete">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Sales/SalesDocuments.js" asp-append-version="true"></script>
+}

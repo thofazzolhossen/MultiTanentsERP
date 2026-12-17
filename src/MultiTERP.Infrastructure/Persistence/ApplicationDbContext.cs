@@ -33,6 +33,7 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<TenantModule> TenantModules => Set<TenantModule>();
     public DbSet<TenantPage> TenantPages => Set<TenantPage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<DocumentDeliverySettings> DocumentDeliverySettings => Set<DocumentDeliverySettings>();
 
     public DbSet<CustomerTypes> CustomerTypes => Set<CustomerTypes>();
     public DbSet<LeadSources> LeadSources => Set<LeadSources>();
@@ -42,6 +43,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CrmLeads> CrmLeads => Set<CrmLeads>();
     public DbSet<LeadStageHistories> LeadStageHistories => Set<LeadStageHistories>();
     public DbSet<MonthlyTargets> MonthlyTargets => Set<MonthlyTargets>();
+    public DbSet<CrmSalesDocuments> CrmSalesDocuments => Set<CrmSalesDocuments>();
+    public DbSet<CrmSalesDocumentItems> CrmSalesDocumentItems => Set<CrmSalesDocumentItems>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -90,6 +93,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
             .HasQueryFilter(p => (IsHostContext || p.TenantId == CurrentTenantId) && !p.IsDeleted);
         modelBuilder.Entity<UserPermission>()
             .HasQueryFilter(p => (IsHostContext || p.TenantId == CurrentTenantId) && !p.IsDeleted);
+        modelBuilder.Entity<DocumentDeliverySettings>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // CRM isolation.
         modelBuilder.Entity<CustomerTypes>()
@@ -110,6 +115,11 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         modelBuilder.Entity<MonthlyTargets>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        modelBuilder.Entity<CrmSalesDocuments>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<CrmSalesDocumentItems>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

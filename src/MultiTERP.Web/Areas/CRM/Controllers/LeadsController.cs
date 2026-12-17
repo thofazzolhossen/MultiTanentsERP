@@ -294,5 +294,7 @@ public sealed class LeadsController : BaseController
         ViewBag.CanViewDetails = snapshot.Can(PageKeys.CrmLeadDetails, CrudAction.Read);
         ViewBag.CanSendToDeals = snapshot.Can(PageKeys.CrmLeads, CrudAction.Update)
             && snapshot.Can(PageKeys.CrmDeals, CrudAction.Read);
+        ViewBag.CanCreateProposal = snapshot.Can(PageKeys.CrmProposals, CrudAction.Create);
+        ViewBag.CanCreateQuotation = snapshot.Can(PageKeys.SalesQuotations, CrudAction.Create);
     }
 }

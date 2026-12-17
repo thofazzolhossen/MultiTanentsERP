@@ -22,6 +22,8 @@
         const canDelete = config.canDelete === "true";
         const canViewDetails = config.canViewDetails === "true";
         const canSendToDeals = config.canSendToDeals === "true";
+        const canCreateProposal = config.canCreateProposal === "true";
+        const canCreateQuotation = config.canCreateQuotation === "true";
         const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
 
 /*        const icons = {
@@ -817,6 +819,26 @@
                             wrap.appendChild(dealButton);
                         }
 
+                        if (canCreateProposal) {
+                            const proposalLink = document.createElement("a");
+                            proposalLink.className = "icon-btn icon-btn-proposal";
+                            proposalLink.href = makeUrl(config.proposalUrl, params.data.id);
+                            proposalLink.title = "Create proposal for " + params.data.name;
+                            proposalLink.setAttribute("aria-label", proposalLink.title);
+                            proposalLink.innerHTML = icons.proposal;
+                            wrap.appendChild(proposalLink);
+                        }
+
+                        if (canCreateQuotation) {
+                            const quotationLink = document.createElement("a");
+                            quotationLink.className = "icon-btn icon-btn-quotation";
+                            quotationLink.href = makeUrl(config.quotationUrl, params.data.id);
+                            quotationLink.title = "Create quotation for " + params.data.name;
+                            quotationLink.setAttribute("aria-label", quotationLink.title);
+                            quotationLink.innerHTML = icons.quotation;
+                            wrap.appendChild(quotationLink);
+                        }
+
                         if (canUpdate) {
                             const editButton = document.createElement("button");
                             editButton.type = "button";
@@ -843,7 +865,8 @@
                             wrap.appendChild(deleteButton);
                         }
 
-                        if (!canViewDetails && !canSendToDeals && !canUpdate && !canDelete) {
+                        if (!canViewDetails && !canSendToDeals && !canCreateProposal &&
+                            !canCreateQuotation && !canUpdate && !canDelete) {
                             return '<span class="muted">-</span>';
                         }
 

@@ -1,5 +1,7 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Infrastructure.Persistence;
@@ -47,6 +49,10 @@ internal static class DatabaseSchemaUpgrader
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // Older branches shipped a differently named sales-document schema.
+        // Move it aside so the current model can create the expected tables.
+        await PrepareLegacySalesDocumentsAsync(db, cancellationToken);
+
         // Modules added after the database was first created are missing their
         // tables entirely (EnsureCreated does not add new tables to an existing
         // database), so create them before patching the audit columns.
@@ -69,6 +75,317 @@ internal static class DatabaseSchemaUpgrader
             await RenameLegacyColumnsAsync(db, table, cancellationToken);
             await AddMissingAuditColumnsAsync(db, table, cancellationToken);
         }
+
+        // Any other column added to the model after a table was first created is
+        // patched in so existing databases match the current EF model.
+        await AddMissingColumnsAsync(db, cancellationToken);
+
+        // Copy any preserved legacy sales-document rows into the new tables.
+        await MigrateLegacySalesDocumentsAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// Detects the earlier sales-document table shape (string-backed type/status
+    /// and columns such as <c>CurrencyCode</c> / <c>LastSentTime</c>). Rows are
+    /// copied to temporary tables, the old tables are dropped and the current
+    /// model recreates them; migration restores the rows afterwards.
+    /// </summary>
+    private static async Task PrepareLegacySalesDocumentsAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var isLegacy = await db.Database
+            .SqlQueryRaw<int>(
+                """
+                SELECT CASE
+                    WHEN OBJECT_ID(N'[dbo].[CrmSalesDocuments]', N'U') IS NOT NULL
+                     AND COL_LENGTH(N'dbo.CrmSalesDocuments', N'Currency') IS NULL
+                     AND COL_LENGTH(N'dbo.CrmSalesDocuments', N'CurrencyCode') IS NOT NULL
+                    THEN 1 ELSE 0
+                END AS [Value]
+                """)
+            .SingleAsync(cancellationToken);
+
+        if (isLegacy != 1)
+        {
+            return;
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            DROP TABLE IF EXISTS [dbo].[CrmSalesDocumentItems_Legacy];
+            DROP TABLE IF EXISTS [dbo].[CrmSalesDocuments_Legacy];
+
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocumentItems]', N'U') IS NOT NULL
+            BEGIN
+                SELECT * INTO [dbo].[CrmSalesDocumentItems_Legacy]
+                FROM [dbo].[CrmSalesDocumentItems];
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocuments]', N'U') IS NOT NULL
+            BEGIN
+                SELECT * INTO [dbo].[CrmSalesDocuments_Legacy]
+                FROM [dbo].[CrmSalesDocuments];
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocumentItems]', N'U') IS NOT NULL
+            BEGIN
+                DROP TABLE [dbo].[CrmSalesDocumentItems];
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocuments]', N'U') IS NOT NULL
+            BEGIN
+                DROP TABLE [dbo].[CrmSalesDocuments];
+            END
+            """,
+            cancellationToken);
+    }
+
+    private static async Task MigrateLegacySalesDocumentsAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocuments_Legacy]', N'U') IS NOT NULL
+            BEGIN
+                INSERT INTO [dbo].[CrmSalesDocuments]
+                    ([Id], [TenantId], [DocumentType], [DocumentNumber], [Title], [Status],
+                     [CustomerName], [CompanyName], [CustomerEmail], [CustomerPhone], [CustomerAddress],
+                     [LeadId], [IssueDate], [ValidUntil], [Currency], [Notes], [Terms],
+                     [Subtotal], [DiscountAmount], [TaxPercent], [TaxAmount], [Total],
+                     [SentAt], [SentChannel], [SentTo],
+                     [ConcurrencyStamp], [CreationTime], [CreatorId], [LastModificationTime],
+                     [LastModifierId], [IsDeleted], [DeleterId], [DeletionTime])
+                SELECT
+                    [legacy].[Id],
+                    [legacy].[TenantId],
+                    CASE
+                        WHEN LOWER(LTRIM(RTRIM(CAST([legacy].[DocumentType] AS nvarchar(100))))) IN (N'1', N'proposal') THEN 1
+                        ELSE 2
+                    END,
+                    [legacy].[DocumentNumber],
+                    [legacy].[Title],
+                    CASE LOWER(LTRIM(RTRIM(CAST([legacy].[Status] AS nvarchar(100)))))
+                        WHEN N'1' THEN 1
+                        WHEN N'sent' THEN 1
+                        WHEN N'2' THEN 2
+                        WHEN N'accepted' THEN 2
+                        WHEN N'3' THEN 3
+                        WHEN N'rejected' THEN 3
+                        ELSE 0
+                    END,
+                    [legacy].[CustomerName],
+                    [legacy].[CompanyName],
+                    [legacy].[Email],
+                    [legacy].[Phone],
+                    [legacy].[BillingAddress],
+                    [legacy].[LeadId],
+                    [legacy].[IssueDate],
+                    [legacy].[ValidUntil],
+                    ISNULL(NULLIF([legacy].[CurrencyCode], N''), N'USD'),
+                    [legacy].[Notes],
+                    [legacy].[Terms],
+                    [legacy].[Subtotal],
+                    [legacy].[DiscountAmount],
+                    [legacy].[TaxRatePercent],
+                    [legacy].[TaxAmount],
+                    [legacy].[TotalAmount],
+                    [legacy].[LastSentTime],
+                    CASE LOWER(LTRIM(RTRIM(CAST([legacy].[LastSentChannel] AS nvarchar(100)))))
+                        WHEN N'1' THEN 1
+                        WHEN N'email' THEN 1
+                        WHEN N'2' THEN 2
+                        WHEN N'whatsapp' THEN 2
+                        ELSE NULL
+                    END,
+                    [legacy].[LastSentTo],
+                    ISNULL(NULLIF([legacy].[ConcurrencyStamp], N''), REPLACE(CONVERT(nvarchar(36), NEWID()), N'-', N'')),
+                    ISNULL([legacy].[CreationTime], SYSUTCDATETIME()),
+                    [legacy].[CreatorId],
+                    [legacy].[LastModificationTime],
+                    [legacy].[LastModifierId],
+                    ISNULL([legacy].[IsDeleted], 0),
+                    [legacy].[DeleterId],
+                    [legacy].[DeletionTime]
+                FROM [dbo].[CrmSalesDocuments_Legacy] AS [legacy]
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM [dbo].[CrmSalesDocuments] AS [current]
+                    WHERE [current].[Id] = [legacy].[Id]);
+            END
+
+            IF OBJECT_ID(N'[dbo].[CrmSalesDocumentItems_Legacy]', N'U') IS NOT NULL
+            BEGIN
+                INSERT INTO [dbo].[CrmSalesDocumentItems]
+                    ([Id], [TenantId], [SalesDocumentId], [Position], [Description],
+                     [Quantity], [UnitPrice], [LineTotal],
+                     [ConcurrencyStamp], [CreationTime], [CreatorId], [LastModificationTime],
+                     [LastModifierId], [IsDeleted], [DeleterId], [DeletionTime])
+                SELECT
+                    [legacy].[Id],
+                    [legacy].[TenantId],
+                    [legacy].[DocumentId],
+                    [legacy].[SortOrder],
+                    [legacy].[Description],
+                    [legacy].[Quantity],
+                    [legacy].[UnitPrice],
+                    [legacy].[LineTotal],
+                    ISNULL(NULLIF([legacy].[ConcurrencyStamp], N''), REPLACE(CONVERT(nvarchar(36), NEWID()), N'-', N'')),
+                    ISNULL([legacy].[CreationTime], SYSUTCDATETIME()),
+                    [legacy].[CreatorId],
+                    [legacy].[LastModificationTime],
+                    [legacy].[LastModifierId],
+                    ISNULL([legacy].[IsDeleted], 0),
+                    [legacy].[DeleterId],
+                    [legacy].[DeletionTime]
+                FROM [dbo].[CrmSalesDocumentItems_Legacy] AS [legacy]
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM [dbo].[CrmSalesDocumentItems] AS [current]
+                    WHERE [current].[Id] = [legacy].[Id]);
+            END
+
+            DROP TABLE IF EXISTS [dbo].[CrmSalesDocumentItems_Legacy];
+            DROP TABLE IF EXISTS [dbo].[CrmSalesDocuments_Legacy];
+            """,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds columns that exist in the current model but not yet in the database.
+    /// This keeps early feature tables compatible when new properties are added
+    /// without a formal migration.
+    /// </summary>
+    private static async Task AddMissingColumnsAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var existingRows = await db.Database
+            .SqlQueryRaw<TableColumnRow>(
+                """
+                SELECT [t].[name] AS [TableName], [c].[name] AS [ColumnName]
+                FROM sys.tables AS [t]
+                INNER JOIN sys.columns AS [c] ON [c].[object_id] = [t].[object_id]
+                """)
+            .ToListAsync(cancellationToken);
+
+        var columnsByTable = existingRows
+            .GroupBy(row => row.TableName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(row => row.ColumnName).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entityType in db.Model.GetEntityTypes())
+        {
+            var table = entityType.GetTableName();
+            if (string.IsNullOrWhiteSpace(table) ||
+                !columnsByTable.TryGetValue(table, out var tableColumns))
+            {
+                continue;
+            }
+
+            foreach (var property in entityType.GetProperties())
+            {
+                var column = property.GetColumnName();
+                if (string.IsNullOrWhiteSpace(column) || tableColumns.Contains(column))
+                {
+                    continue;
+                }
+
+                // Primary keys already exist on tables created by this model; adding an
+                // identity/key column after the fact cannot be done safely.
+                if (property.IsPrimaryKey())
+                {
+                    continue;
+                }
+
+                var columnType = property.GetColumnType();
+                if (string.IsNullOrWhiteSpace(columnType))
+                {
+                    columnType = property.GetRelationalTypeMapping().StoreType;
+                }
+
+                var nullable = property.IsColumnNullable();
+                var definition = new StringBuilder()
+                    .Append('[').Append(column).Append("] ")
+                    .Append(columnType);
+
+                if (nullable)
+                {
+                    definition.Append(" NULL");
+                }
+                else
+                {
+                    definition.Append(" NOT NULL ");
+                    definition.Append(GetDefaultClause(column, property));
+                }
+
+                var sql = $"""
+                    IF OBJECT_ID(N'[dbo].[{table}]', N'U') IS NOT NULL
+                       AND COL_LENGTH(N'dbo.{table}', N'{column}') IS NULL
+                    BEGIN
+                        ALTER TABLE [dbo].[{table}] ADD {definition};
+                    END
+                    """;
+
+                await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+                tableColumns.Add(column);
+            }
+        }
+    }
+
+    private static string GetDefaultClause(string column, IReadOnlyProperty property)
+    {
+        if (string.Equals(column, "Currency", StringComparison.OrdinalIgnoreCase))
+        {
+            return "DEFAULT N'USD'";
+        }
+
+        var clrType = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+
+        if (clrType == typeof(string))
+        {
+            return "DEFAULT N''";
+        }
+
+        if (clrType == typeof(bool) || clrType.IsEnum ||
+            clrType == typeof(byte) || clrType == typeof(sbyte) ||
+            clrType == typeof(short) || clrType == typeof(ushort) ||
+            clrType == typeof(int) || clrType == typeof(uint) ||
+            clrType == typeof(long) || clrType == typeof(ulong) ||
+            clrType == typeof(decimal) || clrType == typeof(float) ||
+            clrType == typeof(double))
+        {
+            return "DEFAULT 0";
+        }
+
+        if (clrType == typeof(Guid))
+        {
+            return "DEFAULT NEWID()";
+        }
+
+        if (clrType == typeof(DateTime))
+        {
+            return "DEFAULT SYSUTCDATETIME()";
+        }
+
+        if (clrType == typeof(DateTimeOffset))
+        {
+            return "DEFAULT SYSDATETIMEOFFSET()";
+        }
+
+        if (clrType == typeof(TimeSpan) || clrType == typeof(TimeOnly))
+        {
+            return "DEFAULT '00:00:00'";
+        }
+
+        return "DEFAULT NULL";
+    }
+
+    private sealed class TableColumnRow
+    {
+        public string TableName { get; set; } = string.Empty;
+        public string ColumnName { get; set; } = string.Empty;
     }
 
     /// <summary>

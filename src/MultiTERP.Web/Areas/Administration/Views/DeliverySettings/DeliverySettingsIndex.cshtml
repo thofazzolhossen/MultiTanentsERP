@@ -1,0 +1,197 @@
+@{
+    ViewData["Title"] = "Delivery Settings";
+    ViewData["Subtitle"] = "Connect SMTP email and the WhatsApp Cloud API so proposals and quotations send straight from MultiTERP.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="deliverySettingsAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="DeliverySettingsPage"
+     data-settings-url="@Url.Action("Settings")"
+     data-save-url="@Url.Action("Save")"
+     data-can-update="@(canUpdate ? "true" : "false")">
+
+    <div class="alert alert-info ds-security-note">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span>
+            Saved passwords and access tokens stay on the server and are never sent back to this page.
+            Leave a secret field blank to keep the saved value.
+        </span>
+    </div>
+
+    <div class="ds-overview">
+        <section class="card ds-status-card">
+            <div class="card-head">
+                <div>
+                    <h2>Email delivery</h2>
+                    <p id="dsEmailSummary">Loading status&hellip;</p>
+                </div>
+                <span class="badge badge-muted" id="dsEmailBadge">Not configured</span>
+            </div>
+        </section>
+
+        <section class="card ds-status-card">
+            <div class="card-head">
+                <div>
+                    <h2>WhatsApp delivery</h2>
+                    <p id="dsWhatsAppSummary">Loading status&hellip;</p>
+                </div>
+                <span class="badge badge-muted" id="dsWhatsAppBadge">Not configured</span>
+            </div>
+        </section>
+    </div>
+
+    <form id="deliverySettingsForm" novalidate>
+        <div class="alert alert-error" id="dsFormError" hidden></div>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Email (SMTP)</h2>
+                    <p>Used when a proposal or quotation is sent by email. Without SMTP, documents fall back to the local outbox.</p>
+                </div>
+                <label class="ds-enable-toggle">
+                    <input id="dsEmailEnabled" name="EmailEnabled" type="checkbox" />
+                    <span>Enable email delivery</span>
+                </label>
+            </div>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>SMTP host</span>
+                    <input id="dsEmailHost" name="EmailHost" type="text" maxlength="255" autocomplete="off"
+                           placeholder="smtp.office365.com" />
+                    <span class="field-error" data-field-error="EmailHost"></span>
+                </label>
+
+                <label class="field">
+                    <span>Port</span>
+                    <input id="dsEmailPort" name="EmailPort" type="number" min="1" max="65535" step="1"
+                           inputmode="numeric" />
+                    <span class="hint">Usually 587 with STARTTLS or 465 with SSL.</span>
+                    <span class="field-error" data-field-error="EmailPort"></span>
+                </label>
+
+                <label class="field">
+                    <span>Username <em>(optional)</em></span>
+                    <input id="dsEmailUserName" name="EmailUserName" type="text" maxlength="256"
+                           autocomplete="off" placeholder="sales@yourcompany.com" />
+                    <span class="field-error" data-field-error="EmailUserName"></span>
+                </label>
+
+                <div class="field">
+                    <label class="ds-field-label" for="dsEmailPassword">
+                        SMTP password <em id="dsEmailPasswordState">Not saved</em>
+                    </label>
+                    <span class="ds-secret">
+                        <input id="dsEmailPassword" name="EmailPassword" type="password" maxlength="512"
+                               autocomplete="new-password" placeholder="Leave blank to keep saved password" />
+                        <button type="button" class="btn btn-outline btn-sm ds-secret-toggle"
+                                data-secret-toggle="dsEmailPassword" aria-label="Show or hide SMTP password">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </span>
+                    <span class="hint">Write-only. It is never displayed after saving.</span>
+                    <span class="field-error" data-field-error="EmailPassword"></span>
+                </div>
+
+                <label class="field">
+                    <span>From address</span>
+                    <input id="dsEmailFromAddress" name="EmailFromAddress" type="email" maxlength="256"
+                           autocomplete="off" placeholder="sales@yourcompany.com" />
+                    <span class="field-error" data-field-error="EmailFromAddress"></span>
+                </label>
+
+                <label class="field">
+                    <span>From name</span>
+                    <input id="dsEmailFromName" name="EmailFromName" type="text" maxlength="128"
+                           autocomplete="off" placeholder="MultiTERP Sales" />
+                    <span class="field-error" data-field-error="EmailFromName"></span>
+                </label>
+            </div>
+
+            <label class="checkline">
+                <input id="dsEmailUseSsl" name="EmailUseSsl" type="checkbox" />
+                <span>Use SSL/TLS when connecting to the SMTP server</span>
+            </label>
+
+            <label class="checkline" id="dsClearEmailPasswordRow" hidden>
+                <input id="dsClearEmailPassword" name="ClearEmailPassword" type="checkbox" />
+                <span>Remove the saved SMTP password when saving</span>
+            </label>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>WhatsApp Cloud API</h2>
+                    <p>Used when a proposal or quotation is sent by WhatsApp. Without credentials, a wa.me share link is provided instead.</p>
+                </div>
+                <label class="ds-enable-toggle">
+                    <input id="dsWhatsAppEnabled" name="WhatsAppEnabled" type="checkbox" />
+                    <span>Enable WhatsApp delivery</span>
+                </label>
+            </div>
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>Phone number ID</span>
+                    <input id="dsWhatsAppPhoneNumberId" name="WhatsAppPhoneNumberId" type="text" maxlength="64"
+                           autocomplete="off" placeholder="123456789012345" />
+                    <span class="hint">From Meta Business &rarr; WhatsApp &rarr; API Setup.</span>
+                    <span class="field-error" data-field-error="WhatsAppPhoneNumberId"></span>
+                </label>
+
+                <label class="field">
+                    <span>API version</span>
+                    <input id="dsWhatsAppApiVersion" name="WhatsAppApiVersion" type="text" maxlength="16"
+                           autocomplete="off" placeholder="v20.0" />
+                    <span class="hint">Graph API version, for example v20.0.</span>
+                    <span class="field-error" data-field-error="WhatsAppApiVersion"></span>
+                </label>
+
+                <div class="field full">
+                    <label class="ds-field-label" for="dsWhatsAppAccessToken">
+                        Access token <em id="dsWhatsAppTokenState">Not saved</em>
+                    </label>
+                    <span class="ds-secret">
+                        <input id="dsWhatsAppAccessToken" name="WhatsAppAccessToken" type="password" maxlength="2048"
+                               autocomplete="new-password" placeholder="Leave blank to keep saved access token" />
+                        <button type="button" class="btn btn-outline btn-sm ds-secret-toggle"
+                                data-secret-toggle="dsWhatsAppAccessToken" aria-label="Show or hide WhatsApp access token">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                        </button>
+                    </span>
+                    <span class="hint">Write-only. It is never displayed after saving.</span>
+                    <span class="field-error" data-field-error="WhatsAppAccessToken"></span>
+                </div>
+            </div>
+
+            <label class="checkline" id="dsClearWhatsAppTokenRow" hidden>
+                <input id="dsClearWhatsAppAccessToken" name="ClearWhatsAppAccessToken" type="checkbox" />
+                <span>Remove the saved WhatsApp access token when saving</span>
+            </label>
+        </section>
+
+        <div class="ds-actions">
+            @if (canUpdate)
+            {
+                <button type="submit" class="btn btn-primary" id="dsSaveButton">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span>Save settings</span>
+                </button>
+            }
+            <button type="button" class="btn btn-outline" id="dsReloadButton">
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                <span>Reload saved settings</span>
+            </button>
+            <span class="ds-last-saved" id="dsLastSaved"></span>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/Administration/DeliverySettings.js" asp-append-version="true"></script>
+}

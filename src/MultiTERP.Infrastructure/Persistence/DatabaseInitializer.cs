@@ -6,6 +6,7 @@ using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
 using MultiTERP.Infrastructure.Persistence;
 using MultiTERP.Shared.Constants;
+using MultiTERP.Shared.Enums;
 using MultiTERP.Shared.Modules;
 using MultiTERP.Shared.Utilities;
 
@@ -13,6 +14,17 @@ namespace MultiTERP.Infrastructure.Persistence;
 
 public static class DatabaseInitializer
 {
+    private static readonly string[] BaselineRoleReadPages =
+    [
+        PageKeys.CrmDashboard, PageKeys.CrmMonthlyTargets, PageKeys.CrmCustomerTypes,
+        PageKeys.CrmLeadSources, PageKeys.CrmLeadStages, PageKeys.CrmSalesPipelines,
+        PageKeys.CrmServices, PageKeys.CrmLeads, PageKeys.CrmProposals, PageKeys.CrmDeals,
+        PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
+        PageKeys.SalesQuotations,
+        PageKeys.HrmEmployees, PageKeys.HrmDepartments,
+        PageKeys.AutomationGoogleSheet
+    ];
+
     public static async Task InitializeAsync(
         IServiceProvider services,
         bool seedDemoData = true,
@@ -112,16 +124,8 @@ public static class DatabaseInitializer
             new UserRole { UserId = acmeUser.Id, RoleId = acmeUserRole.Id, TenantId = acme.Id },
             new UserRole { UserId = globexAdmin.Id, RoleId = globexAdminRole.Id, TenantId = globex.Id });
 
-        // Role-level baseline: every standard user can read CRM/HRM pages.
-        foreach (var pageKey in new[]
-                 {
-                     PageKeys.CrmDashboard, PageKeys.CrmMonthlyTargets, PageKeys.CrmCustomerTypes,
-                     PageKeys.CrmLeadSources, PageKeys.CrmLeadStages, PageKeys.CrmSalesPipelines,
-                     PageKeys.CrmServices, PageKeys.CrmLeads, PageKeys.CrmDeals, PageKeys.CrmFollowUps,
-                     PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
-                     PageKeys.HrmEmployees, PageKeys.HrmDepartments,
-                     PageKeys.AutomationGoogleSheet
-                 })
+        // Role-level baseline: every standard user can read CRM/HRM/Sales pages.
+        foreach (var pageKey in BaselineRoleReadPages)
         {
             db.RolePermissions.Add(new RolePermission
             {
@@ -318,6 +322,8 @@ public static class DatabaseInitializer
 
         db.CrmLeads.AddRange(acmeLead, globexLead);
 
+        SeedSampleSalesDocuments(db, acme, globex, acmeLead, globexLead, now);
+
         var previousMonth = now.AddMonths(-1);
 
         db.MonthlyTargets.AddRange(
@@ -459,6 +465,10 @@ public static class DatabaseInitializer
             .IgnoreQueryFilters()
             .ToListAsync(cancellationToken);
 
+        var rolePermissions = await db.RolePermissions
+            .IgnoreQueryFilters()
+            .ToListAsync(cancellationToken);
+
         var changed = false;
 
         foreach (var tenant in tenants)
@@ -506,10 +516,192 @@ public static class DatabaseInitializer
             }
         }
 
+        // Existing tenant-level role grants should inherit baseline pages added
+        // after the database was first seeded.
+        var tenantUserRoles = await db.Roles
+            .IgnoreQueryFilters()
+            .Where(r => !r.IsDeleted && r.Name == SystemRoleNames.TenantUser && r.TenantId != null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var role in tenantUserRoles)
+        {
+            foreach (var pageKey in BaselineRoleReadPages)
+            {
+                var exists = rolePermissions.Any(p =>
+                    p.RoleId == role.Id &&
+                    string.Equals(p.PageKey, pageKey, StringComparison.OrdinalIgnoreCase));
+
+                if (exists)
+                {
+                    continue;
+                }
+
+                var grant = new RolePermission
+                {
+                    TenantId = role.TenantId,
+                    RoleId = role.Id,
+                    PageKey = pageKey,
+                    CanRead = true,
+                    CreationTime = now
+                };
+                db.RolePermissions.Add(grant);
+                rolePermissions.Add(grant);
+                changed = true;
+            }
+        }
+
         if (changed)
         {
             await db.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private static void SeedSampleSalesDocuments(
+        ApplicationDbContext db,
+        Tenant acme,
+        Tenant globex,
+        CrmLeads acmeLead,
+        CrmLeads globexLead,
+        DateTime now)
+    {
+        var year = now.Year;
+
+        var acmeProposal = new CrmSalesDocuments
+        {
+            TenantId = acme.Id,
+            DocumentType = SalesDocumentType.Proposal,
+            DocumentNumber = $"PROP-{year}-0001",
+            Title = "Enterprise rollout proposal",
+            Status = SalesDocumentStatus.Draft,
+            CustomerName = acmeLead.Name,
+            CompanyName = acmeLead.CompanyName,
+            CustomerEmail = acmeLead.Email,
+            CustomerPhone = acmeLead.Phone,
+            LeadId = acmeLead.Id,
+            IssueDate = now.Date,
+            ValidUntil = now.Date.AddDays(14),
+            Currency = "USD",
+            Notes = "Phased enterprise rollout with onboarding and enablement.",
+            Terms = "Valid for 14 days. Payment due within 30 days of acceptance.",
+            Subtotal = 28000m,
+            DiscountAmount = 1000m,
+            TaxPercent = 10m,
+            TaxAmount = 2700m,
+            Total = 29700m,
+            CreationTime = now,
+            CreatorId = acmeLead.CreatorId
+        };
+        acmeProposal.Items.AddRange(
+        [
+            new CrmSalesDocumentItems
+            {
+                TenantId = acme.Id,
+                SalesDocumentId = acmeProposal.Id,
+                Position = 1,
+                Description = "Enterprise implementation",
+                Quantity = 1m,
+                UnitPrice = 25000m,
+                LineTotal = 25000m,
+                CreationTime = now,
+                CreatorId = acmeLead.CreatorId
+            },
+            new CrmSalesDocumentItems
+            {
+                TenantId = acme.Id,
+                SalesDocumentId = acmeProposal.Id,
+                Position = 2,
+                Description = "Team onboarding workshop",
+                Quantity = 2m,
+                UnitPrice = 1500m,
+                LineTotal = 3000m,
+                CreationTime = now,
+                CreatorId = acmeLead.CreatorId
+            }
+        ]);
+
+        var acmeQuotation = new CrmSalesDocuments
+        {
+            TenantId = acme.Id,
+            DocumentType = SalesDocumentType.Quotation,
+            DocumentNumber = $"QUOT-{year}-0001",
+            Title = "Implementation services quotation",
+            Status = SalesDocumentStatus.Sent,
+            CustomerName = acmeLead.Name,
+            CompanyName = acmeLead.CompanyName,
+            CustomerEmail = acmeLead.Email,
+            CustomerPhone = acmeLead.Phone,
+            LeadId = acmeLead.Id,
+            IssueDate = now.Date,
+            ValidUntil = now.Date.AddDays(30),
+            Currency = "USD",
+            Notes = "Implementation scope covering discovery, configuration and launch.",
+            Terms = "Valid for 30 days. Prices exclude travel unless stated.",
+            Subtotal = 25000m,
+            DiscountAmount = 0m,
+            TaxPercent = 5m,
+            TaxAmount = 1250m,
+            Total = 26250m,
+            SentAt = now,
+            SentChannel = SalesDocumentChannel.Email,
+            SentTo = acmeLead.Email,
+            CreationTime = now,
+            CreatorId = acmeLead.CreatorId
+        };
+        acmeQuotation.Items.Add(new CrmSalesDocumentItems
+        {
+            TenantId = acme.Id,
+            SalesDocumentId = acmeQuotation.Id,
+            Position = 1,
+            Description = "Enterprise implementation",
+            Quantity = 1m,
+            UnitPrice = 25000m,
+            LineTotal = 25000m,
+            CreationTime = now,
+            CreatorId = acmeLead.CreatorId
+        });
+
+        var globexQuotation = new CrmSalesDocuments
+        {
+            TenantId = globex.Id,
+            DocumentType = SalesDocumentType.Quotation,
+            DocumentNumber = $"QUOT-{year}-0001",
+            Title = "Annual support quotation",
+            Status = SalesDocumentStatus.Sent,
+            CustomerName = globexLead.Name,
+            CompanyName = globexLead.CompanyName,
+            CustomerEmail = globexLead.Email,
+            CustomerPhone = globexLead.Phone,
+            LeadId = globexLead.Id,
+            IssueDate = now.Date,
+            ValidUntil = now.Date.AddDays(30),
+            Currency = "USD",
+            Notes = "Twelve months of support coverage.",
+            Terms = "Valid for 30 days. Renews annually unless cancelled.",
+            Subtotal = 6000m,
+            DiscountAmount = 0m,
+            TaxPercent = 0m,
+            TaxAmount = 0m,
+            Total = 6000m,
+            SentAt = now,
+            SentChannel = SalesDocumentChannel.Email,
+            SentTo = globexLead.Email,
+            CreationTime = now,
+            CreatorId = globexLead.CreatorId
+        };
+        globexQuotation.Items.Add(new CrmSalesDocumentItems
+        {
+            TenantId = globex.Id,
+            SalesDocumentId = globexQuotation.Id,
+            Position = 1,
+            Description = "Ongoing support retainer",
+            Quantity = 12m,
+            UnitPrice = 500m,
+            LineTotal = 6000m,
+            CreationTime = now,
+            CreatorId = globexLead.CreatorId
+        });
+
+        db.CrmSalesDocuments.AddRange(acmeProposal, acmeQuotation, globexQuotation);
     }
 
     private static void SeedTenantModules(ApplicationDbContext db, Tenant tenant, DateTime now)

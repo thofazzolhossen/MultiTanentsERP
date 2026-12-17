@@ -24,6 +24,7 @@ public static class ModuleKeys
     public const string Host = "Host";
     public const string Administration = "Administration";
     public const string Crm = "CRM";
+    public const string Sales = "Sales";
     public const string Hrm = "HRM";
     public const string Automation = "Automation";
 }
@@ -35,6 +36,7 @@ public static class PageKeys
 
     public const string AdminUsers = "Administration.Users";
     public const string AdminPermissions = "Administration.Permissions";
+    public const string AdminDeliverySettings = "Administration.DeliverySettings";
 
     public const string CrmDashboard = "CRM.Dashboard";
     public const string CrmMonthlyTargets = "CRM.MonthlyTargets";
@@ -44,10 +46,13 @@ public static class PageKeys
     public const string CrmSalesPipelines = "CRM.SalesPipelines";
     public const string CrmServices = "CRM.Services";
     public const string CrmLeads = "CRM.Leads";
+    public const string CrmProposals = "CRM.Proposals";
     public const string CrmDeals = "CRM.Deals";
     public const string CrmFollowUps = "CRM.FollowUps";
     public const string CrmLeadDetails = "CRM.LeadDetails";
     public const string CrmLeadStageHistories = "CRM.LeadStageHistories";
+
+    public const string SalesQuotations = "Sales.Quotations";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -86,7 +91,8 @@ public static class ModuleCatalog
             Pages:
             [
                 new PageDefinition(PageKeys.AdminUsers, "Users", "/Administration/Users", "Invite and manage tenant users."),
-                new PageDefinition(PageKeys.AdminPermissions, "Permissions", "/Administration/Users", "Set CRUD access per user and page.")
+                new PageDefinition(PageKeys.AdminPermissions, "Permissions", "/Administration/Users", "Set CRUD access per user and page."),
+                new PageDefinition(PageKeys.AdminDeliverySettings, "Delivery Settings", "/Administration/DeliverySettings", "Connect SMTP email and WhatsApp Cloud API for sending proposals and quotations.")
             ]),
 
         new ModuleDefinition(
@@ -106,10 +112,23 @@ public static class ModuleCatalog
                 new PageDefinition(PageKeys.CrmSalesPipelines, "Sales Pipelines", "/CRM/SalesPipelines", "Sales pipeline master data."),
                 new PageDefinition(PageKeys.CrmServices, "Services", "/CRM/Services", "Service catalogue master data."),
                 new PageDefinition(PageKeys.CrmLeads, "Leads", "/CRM/Leads", "Capture and manage sales leads."),
+                new PageDefinition(PageKeys.CrmProposals, "Proposals", "/CRM/Proposals", "Draft, price and send branded proposal PDFs."),
                 new PageDefinition(PageKeys.CrmDeals, "Deals", "/CRM/Deals", "Converted leads and the deals they became."),
                 new PageDefinition(PageKeys.CrmFollowUps, "Follow-ups", "/CRM/FollowUps", "Smart, priority-ranked queue of leads that need attention."),
                 new PageDefinition(PageKeys.CrmLeadDetails, "Lead Details", "/CRM/LeadDetails", "Lead profile, pipeline insight and stage transition history."),
                 new PageDefinition(PageKeys.CrmLeadStageHistories, "Lead Stage History", "/CRM/LeadStageHistories", "Stage change history for leads.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Sales,
+            "Sales",
+            "Customer-facing quotations, pricing and PDF delivery.",
+            "Sales",
+            "\uD83D\uDCBC",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.SalesQuotations, "Sales Quotation", "/Sales/Quotations", "Build, price and send formal quotation PDFs by email or WhatsApp.")
             ]),
 
         new ModuleDefinition(

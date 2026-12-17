@@ -40,12 +40,14 @@ public static class DependencyInjection
         services.AddScoped<ICrmFollowUpsService, CrmFollowUpsService>();
         services.AddScoped<ICrmDashboardService, CrmDashboardService>();
         services.AddScoped<IMonthlyTargetsService, MonthlyTargetsService>();
+        services.AddScoped<ISalesDocumentsService, SalesDocumentsService>();
         services.AddScoped<ICrmLeadsImportService, CrmLeadsImportService>();
         services.AddScoped<ILeadStageHistoriesService, LeadStageHistoriesService>();
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
 
+        services.AddScoped<IDeliverySettingsService, DeliverySettingsService>();
         services.AddScoped<IAutomationSheetService, AutomationSheetService>();
         services.AddScoped<IAutomationSheetIngestService, AutomationSheetIngestService>();
 

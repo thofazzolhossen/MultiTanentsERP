@@ -6,6 +6,8 @@
     var canDelete = ViewBag.CanDelete == true;
     var canViewDetails = ViewBag.CanViewDetails == true;
     var canSendToDeals = ViewBag.CanSendToDeals == true;
+    var canCreateProposal = ViewBag.CanCreateProposal == true;
+    var canCreateQuotation = ViewBag.CanCreateQuotation == true;
 }
 
 <form id="leadsAntiForgery" hidden>
@@ -23,11 +25,15 @@
      data-convert-url="@Url.Action("ConvertToDeal", new { id = "__id__" })"
      data-details-url="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = "__id__" })"
      data-deals-url="@Url.Action("Index", "Deals", new { area = "CRM", leadId = "__id__" })"
+     data-proposal-url="@Url.Action("Index", "Proposals", new { area = "CRM", leadId = "__id__" })"
+     data-quotation-url="@Url.Action("Index", "Quotations", new { area = "Sales", leadId = "__id__" })"
      data-can-create="@(canCreate ? "true" : "false")"
      data-can-update="@(canUpdate ? "true" : "false")"
      data-can-delete="@(canDelete ? "true" : "false")"
      data-can-view-details="@(canViewDetails ? "true" : "false")"
-     data-can-send-to-deals="@(canSendToDeals ? "true" : "false")"></div>
+     data-can-send-to-deals="@(canSendToDeals ? "true" : "false")"
+     data-can-create-proposal="@(canCreateProposal ? "true" : "false")"
+     data-can-create-quotation="@(canCreateQuotation ? "true" : "false")"></div>
 
 <div class="modal" id="leadModal" role="dialog" aria-modal="true" aria-labelledby="leadModalTitle" hidden>
     <div class="modal-dialog modal-lg">
