@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MultiTERP.Domain.Accounts.Entities;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.CRM.Entities;
@@ -44,6 +45,10 @@ public interface IApplicationDbContext
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }
+
+    DbSet<ChartOfAccount> ChartOfAccounts { get; }
+    DbSet<Voucher> Vouchers { get; }
+    DbSet<VoucherLine> VoucherLines { get; }
 
     DbSet<AutomationSheetConnection> AutomationSheetConnections { get; }
     DbSet<AutomationSheetEvent> AutomationSheetEvents { get; }

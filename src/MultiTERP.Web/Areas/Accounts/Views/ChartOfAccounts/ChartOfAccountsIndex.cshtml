@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Chart of Accounts";
+    ViewData["Subtitle"] = "Structure the ledger accounts used for vouchers, reports and financial statements.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/Accounts.css" asp-append-version="true" />
+}
+
+<form id="chartOfAccountsAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="ChartOfAccountsGrid"
+     data-list-url="@Url.Action("List")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="chartOfAccountModal" role="dialog" aria-modal="true" aria-labelledby="chartOfAccountModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="chartOfAccountModalTitle">New account</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="chartOfAccountForm" novalidate>
+            <input type="hidden" id="chartOfAccountId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="chartOfAccountFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Account code</span>
+                        <input id="chartOfAccountCode" name="Code" type="text" maxlength="32" autocomplete="off" placeholder="e.g. 1000 or 1100.01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Account name</span>
+                        <input id="chartOfAccountName" name="Name" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Cash and Cash Equivalents" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Account type</span>
+                        <select id="chartOfAccountType" name="AccountType" required>
+                            @foreach (var accountType in Enum.GetValues<AccountType>())
+                            {
+                                <option value="@((int)accountType)">@accountType.ToDisplayName()</option>
+                            }
+                        </select>
+                        <span class="hint" id="chartOfAccountTypeHint" hidden>Account type cannot be changed while child accounts exist.</span>
+                        <span class="field-error" data-field-error="AccountType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Parent account</span>
+                        <select id="chartOfAccountParent" name="ParentAccountId">
+                            <option value="">No parent (top-level account)</option>
+                        </select>
+                        <span class="hint">A parent account must use the same account type.</span>
+                        <span class="field-error" data-field-error="ParentAccountId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="chartOfAccountDescription" name="Description" maxlength="1000" placeholder="Optional note about how this account is used."></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <div class="full">
+                        <label class="checkline">
+                            <input id="chartOfAccountActive" name="IsActive" type="checkbox" checked />
+                            <span>Active account</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="chartOfAccountSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="chartOfAccountSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteChartOfAccountModal" role="dialog" aria-modal="true" aria-labelledby="deleteChartOfAccountTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteChartOfAccountTitle">Delete account</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="deleteChartOfAccountName"></strong>?</p>
+            <p class="muted">Accounts with subaccounts cannot be deleted. This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteChartOfAccount">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Accounts/ChartOfAccounts.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,256 @@
+@model VoucherEntriesPageDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Voucher Entry";
+    ViewData["Subtitle"] = "Record balanced double-entry vouchers against your chart of accounts.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var summary = Model.Summary;
+
+    string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    var defaultVoucherDate = Model.DefaultVoucherDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var heroTitle = summary.VoucherCount == 0
+        ? "Record your first balanced voucher"
+        : "Every voucher and its debit/credit lines";
+}
+
+<div id="VoucherEntriesPage"
+     data-list-url="@Url.Action("List")"
+     data-summary-url="@Url.Action("Summary")"
+     data-accounts-url="@Url.Action("Accounts")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-default-voucher-date="@defaultVoucherDate"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")">
+
+    <form id="voucherEntriesAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                <span>Double-entry bookkeeping</span>
+            </span>
+            <h2 id="voucherHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="voucherHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="voucherAddButton">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>New voucher</span>
+                    </button>
+                }
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    Every voucher must balance total debits against total credits.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total vouchers</span>
+                <strong id="voucherTotalCount">@summary.VoucherCount</strong>
+                <small>Double-entry records</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Posted</span>
+                <strong id="voucherPostedCount">@summary.PostedCount</strong>
+                <small>Locked against edits</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Total value</span>
+                <strong id="voucherTotalValue">@Money(summary.TotalValue)</strong>
+                <small>Balanced debit value</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
+                    <b id="voucherChipCount">@summary.VoucherCount</b> vouchers
+                </span>
+                <span class="sd-chip is-warning">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    Draft <b id="voucherDraftCount">@summary.DraftCount</b>
+                </span>
+                <span class="sd-chip is-success">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    Posted <b id="voucherPostedChipCount">@summary.PostedCount</b>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <div id="VoucherEntriesGrid"></div>
+</div>
+
+<div class="modal" id="voucherEntryModal" role="dialog" aria-modal="true" aria-labelledby="voucherEntryModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="voucherEntryModalTitle">New voucher</h2>
+                <p class="sd-modal-sub" id="voucherEntryModalSub">Enter voucher details and balanced debit/credit lines.</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="voucherEntryForm" novalidate>
+            <input type="hidden" id="voucherEntryId" />
+            <div class="modal-body sd-editor-body">
+                <div class="alert alert-error" id="voucherEntryFormError" hidden></div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Voucher details</h3>
+                        <span class="muted" id="voucherEntryNumberNote">Voucher number is generated automatically.</span>
+                    </div>
+
+                    <div class="form-grid so-invoice-meta">
+                        <label class="field">
+                            <span>Voucher date</span>
+                            <input id="voucherEntryDate" name="VoucherDate" type="date" required />
+                            <span class="field-error" data-field-error="VoucherDate"></span>
+                        </label>
+                        <label class="field">
+                            <span>Voucher type</span>
+                            <select id="voucherEntryType" name="VoucherType" required>
+                                @foreach (var voucherType in Enum.GetValues<VoucherType>())
+                                {
+                                    <option value="@((int)voucherType)">@voucherType.ToLabel()</option>
+                                }
+                            </select>
+                            <span class="field-error" data-field-error="VoucherType"></span>
+                        </label>
+                        <label class="field">
+                            <span>Status</span>
+                            <select id="voucherEntryStatus" name="Status" required>
+                                @foreach (var status in Enum.GetValues<VoucherStatus>())
+                                {
+                                    <option value="@((int)status)">@status.ToLabel()</option>
+                                }
+                            </select>
+                            <span class="hint">Posted vouchers are locked against future edits or deletion.</span>
+                            <span class="field-error" data-field-error="Status"></span>
+                        </label>
+                        <label class="field">
+                            <span>Reference <em>(optional)</em></span>
+                            <input id="voucherEntryReference" name="Reference" type="text" maxlength="100" autocomplete="off" placeholder="Cheque, transfer or source reference" />
+                            <span class="field-error" data-field-error="Reference"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Notes <em>(optional)</em></span>
+                            <textarea id="voucherEntryNotes" name="Notes" maxlength="2000" placeholder="Narration or supporting details for this voucher"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Debit and credit lines</h3>
+                        <div class="sd-items-tools">
+                            <button type="button" class="btn btn-outline btn-sm" id="voucherAddLine">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                <span>Add line</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="voucher-lines-head">
+                        <span>Ledger account</span>
+                        <span>Description</span>
+                        <span>Debit</span>
+                        <span>Credit</span>
+                        <span></span>
+                    </div>
+                    <div id="voucherLineRows" class="voucher-lines"></div>
+                    <span class="field-error" data-field-error="Lines"></span>
+
+                    <div class="voucher-totals-row">
+                        <div class="voucher-balance-state" id="voucherBalanceState">
+                            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                            <span>Enter at least two lines with equal total debits and credits.</span>
+                        </div>
+                        <div class="sd-totals">
+                            <div>
+                                <span>Total debit</span>
+                                <strong id="voucherTotalDebit">0.00</strong>
+                            </div>
+                            <div>
+                                <span>Total credit</span>
+                                <strong id="voucherTotalCredit">0.00</strong>
+                            </div>
+                            <div class="is-total">
+                                <span>Difference</span>
+                                <strong id="voucherBalanceDifference">0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="so-invoice-submit-row">
+                        <span class="muted" id="voucherLineSummary">Add at least two lines.</span>
+                        <button type="submit" class="btn btn-primary" id="voucherEntrySubmit">
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                            <span id="voucherEntrySubmitText">Save voucher</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="voucherViewModal" role="dialog" aria-modal="true" aria-labelledby="voucherViewModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <div>
+                <h2 id="voucherViewModalTitle">Voucher</h2>
+                <p class="sd-modal-sub" id="voucherViewModalSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="voucherViewBody"></div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="voucherDeleteModal" role="dialog" aria-modal="true" aria-labelledby="voucherDeleteModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="voucherDeleteModalTitle">Delete voucher</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="voucherDeleteName"></strong>?</p>
+            <p class="muted">The voucher and all of its debit/credit lines will be removed. This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="voucherConfirmDelete">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete voucher</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/Accounts.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/Accounts/VoucherEntries.js" asp-append-version="true"></script>
+}

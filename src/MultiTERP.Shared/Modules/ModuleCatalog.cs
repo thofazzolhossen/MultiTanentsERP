@@ -25,6 +25,7 @@ public static class ModuleKeys
     public const string Administration = "Administration";
     public const string Crm = "CRM";
     public const string Sales = "Sales";
+    public const string Accounts = "Accounts";
     public const string Hrm = "HRM";
     public const string Automation = "Automation";
 }
@@ -56,6 +57,9 @@ public static class PageKeys
     public const string SalesOrders = "Sales.SalesOrders";
     public const string SalesInvoices = "Sales.SalesInvoices";
     public const string SalesCustomerCollections = "Sales.CustomerCollections";
+
+    public const string AccountsChartOfAccounts = "Accounts.ChartOfAccounts";
+    public const string AccountsVoucherEntry = "Accounts.VoucherEntry";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -136,6 +140,19 @@ public static class ModuleCatalog
                 new PageDefinition(PageKeys.SalesOrders, "Sales Orders", "/Sales/SalesOrders", "Create one or more sales orders from quotations and invoice them partially or in full."),
                 new PageDefinition(PageKeys.SalesInvoices, "Sales Invoice", "/Sales/SalesInvoices", "Track partial and full invoices raised against sales orders."),
                 new PageDefinition(PageKeys.SalesCustomerCollections, "Customer Collection", "/Sales/CustomerCollections", "Record customer collections and allocate one payment across multiple sales invoices.")
+            ]),
+
+        new ModuleDefinition(
+            ModuleKeys.Accounts,
+            "Accounts",
+            "Chart of accounts, voucher entry and core accounting records.",
+            "Accounts",
+            "\uD83D\uDCD2",
+            IsHostOnly: false,
+            Pages:
+            [
+                new PageDefinition(PageKeys.AccountsChartOfAccounts, "Chart of Accounts", "/Accounts/ChartOfAccounts", "Define the ledger accounts used for transactions and financial reports."),
+                new PageDefinition(PageKeys.AccountsVoucherEntry, "Voucher Entry", "/Accounts/VoucherEntries", "Record balanced double-entry vouchers across ledger accounts.")
             ]),
 
         new ModuleDefinition(

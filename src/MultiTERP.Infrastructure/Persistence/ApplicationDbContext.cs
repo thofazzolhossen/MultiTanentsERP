@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Domain.Accounts.Entities;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.Automation.Entities;
 using MultiTERP.Domain.Common;
@@ -56,6 +57,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<VoucherLine> VoucherLines => Set<VoucherLine>();
 
     public DbSet<AutomationSheetConnection> AutomationSheetConnections => Set<AutomationSheetConnection>();
     public DbSet<AutomationSheetEvent> AutomationSheetEvents => Set<AutomationSheetEvent>();
@@ -151,6 +156,14 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<Department>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<Employee>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        // Accounts isolation.
+        modelBuilder.Entity<ChartOfAccount>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<Voucher>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<VoucherLine>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Automation isolation.

@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using MultiTERP.Application.Accounts;
 using MultiTERP.Application.Administration.Interfaces;
 using MultiTERP.Application.Administration.Services;
 using MultiTERP.Application.Automation;
@@ -48,6 +49,9 @@ public static class DependencyInjection
 
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
+
+        services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
+        services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();
 
         services.AddScoped<IDeliverySettingsService, DeliverySettingsService>();
         services.AddScoped<IAutomationSheetService, AutomationSheetService>();

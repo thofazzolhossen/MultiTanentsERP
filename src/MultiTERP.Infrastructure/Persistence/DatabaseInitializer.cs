@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Domain.Accounts.Entities;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Domain.HRM.Entities;
@@ -22,6 +23,8 @@ public static class DatabaseInitializer
         PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,
         PageKeys.SalesQuotations, PageKeys.SalesOrders, PageKeys.SalesInvoices,
         PageKeys.SalesCustomerCollections,
+        PageKeys.AccountsChartOfAccounts,
+        PageKeys.AccountsVoucherEntry,
         PageKeys.HrmEmployees, PageKeys.HrmDepartments,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
@@ -436,8 +439,127 @@ public static class DatabaseInitializer
                 MonthlySalary = 6100m
             });
 
+        var acmeAccounts = SeedDefaultChartOfAccounts(db, acme, acmeAdmin.Id, now);
+        var globexAccounts = SeedDefaultChartOfAccounts(db, globex, globexAdmin.Id, now);
+        SeedSampleVoucher(db, acme, acmeAdmin.Id, now, acmeAccounts);
+        SeedSampleVoucher(db, globex, globexAdmin.Id, now, globexAccounts);
+
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    private static Dictionary<string, ChartOfAccount> SeedDefaultChartOfAccounts(
+        ApplicationDbContext db,
+        Tenant tenant,
+        Guid creatorId,
+        DateTime now)
+    {
+        var assets = CreateAccount(tenant.Id, "1000", "Assets", AccountType.Asset, "Resources owned by the business.", creatorId, now);
+        var liabilities = CreateAccount(tenant.Id, "2000", "Liabilities", AccountType.Liability, "Amounts owed to creditors and tax authorities.", creatorId, now);
+        var equity = CreateAccount(tenant.Id, "3000", "Equity", AccountType.Equity, "Owner investment and retained earnings.", creatorId, now);
+        var revenue = CreateAccount(tenant.Id, "4000", "Revenue", AccountType.Revenue, "Income earned from sales and services.", creatorId, now);
+        var expenses = CreateAccount(tenant.Id, "5000", "Expenses", AccountType.Expense, "Costs incurred to operate the business.", creatorId, now);
+
+        var accounts = new List<ChartOfAccount>
+        {
+            assets,
+            liabilities,
+            equity,
+            revenue,
+            expenses,
+            CreateAccount(tenant.Id, "1100", "Cash and Cash Equivalents", AccountType.Asset, "Bank and cash balances.", creatorId, now, assets),
+            CreateAccount(tenant.Id, "1200", "Accounts Receivable", AccountType.Asset, "Amounts due from customers.", creatorId, now, assets),
+            CreateAccount(tenant.Id, "2100", "Accounts Payable", AccountType.Liability, "Amounts due to suppliers.", creatorId, now, liabilities),
+            CreateAccount(tenant.Id, "2200", "Sales Tax Payable", AccountType.Liability, "Sales tax collected and awaiting remittance.", creatorId, now, liabilities),
+            CreateAccount(tenant.Id, "3100", "Owner's Capital", AccountType.Equity, "Capital contributed by the owner.", creatorId, now, equity),
+            CreateAccount(tenant.Id, "4100", "Sales Revenue", AccountType.Revenue, "Revenue from product and service sales.", creatorId, now, revenue),
+            CreateAccount(tenant.Id, "5100", "Cost of Goods Sold", AccountType.Expense, "Direct cost of goods and services sold.", creatorId, now, expenses),
+            CreateAccount(tenant.Id, "5200", "Operating Expenses", AccountType.Expense, "General and administrative running costs.", creatorId, now, expenses)
+        };
+
+        db.ChartOfAccounts.AddRange(accounts);
+        return accounts.ToDictionary(account => account.Code, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static void SeedSampleVoucher(
+        ApplicationDbContext db,
+        Tenant tenant,
+        Guid creatorId,
+        DateTime now,
+        IReadOnlyDictionary<string, ChartOfAccount> accounts)
+    {
+        var voucherDate = now.Date;
+        var voucher = new Voucher
+        {
+            TenantId = tenant.Id,
+            VoucherNumber = $"VCH-{voucherDate.Year}-0001",
+            VoucherType = VoucherType.Journal,
+            Status = VoucherStatus.Posted,
+            VoucherDate = voucherDate,
+            Reference = "OPENING-001",
+            Notes = "Opening capital introduced to the business.",
+            TotalDebit = 2500m,
+            TotalCredit = 2500m,
+            CreationTime = now,
+            CreatorId = creatorId,
+            ConcurrencyStamp = Guid.NewGuid().ToString("N")
+        };
+
+        voucher.Lines.AddRange(
+        [
+            new VoucherLine
+            {
+                TenantId = tenant.Id,
+                VoucherId = voucher.Id,
+                Position = 1,
+                AccountId = accounts["1100"].Id,
+                Description = "Cash introduced as opening capital",
+                DebitAmount = 2500m,
+                CreditAmount = 0m,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            },
+            new VoucherLine
+            {
+                TenantId = tenant.Id,
+                VoucherId = voucher.Id,
+                Position = 2,
+                AccountId = accounts["3100"].Id,
+                Description = "Owner's capital contribution",
+                DebitAmount = 0m,
+                CreditAmount = 2500m,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            }
+        ]);
+
+        db.Vouchers.Add(voucher);
+    }
+
+    private static ChartOfAccount CreateAccount(
+        Guid tenantId,
+        string code,
+        string name,
+        AccountType accountType,
+        string description,
+        Guid creatorId,
+        DateTime now,
+        ChartOfAccount? parent = null) =>
+        new()
+        {
+            TenantId = tenantId,
+            Code = code,
+            Name = name,
+            AccountType = accountType,
+            ParentAccountId = parent?.Id,
+            ParentAccount = parent,
+            Description = description,
+            IsActive = true,
+            CreationTime = now,
+            CreatorId = creatorId,
+            ConcurrencyStamp = Guid.NewGuid().ToString("N")
+        };
 
     /// <summary>
     /// Adds catalog modules/pages that are missing from an already-seeded database.
