@@ -19,6 +19,7 @@
 
         const config = page.dataset;
         const canCreate = config.canCreate === "true";
+        const canSend = config.canSend === "true";
         const canDelete = config.canDelete === "true";
         const antiForgeryToken = $('#salesInvoicesAntiForgery input[name="__RequestVerificationToken"]').val() ||
             $('input[name="__RequestVerificationToken"]').first().val();
@@ -27,6 +28,8 @@
         let grid = null;
         let activeOrder = null;
         let activeInvoice = null;
+        let activeSend = null;
+        let sendContacts = { email: "", phone: "" };
         let pendingDeleteInvoice = null;
         let lastFocusedElement = null;
         let orderRequestToken = 0;
@@ -229,6 +232,28 @@
             });
             wrap.appendChild(view);
 
+            const download = document.createElement("a");
+            download.className = "icon-btn icon-btn-pdf";
+            download.href = makeUrl(config.downloadUrl, row.id);
+            download.title = "Download PDF for " + row.invoiceNumber;
+            download.setAttribute("aria-label", download.title);
+            download.setAttribute("download", "");
+            download.innerHTML = icons.pdf || '<i class="fa-solid fa-file-pdf" aria-hidden="true"></i>';
+            wrap.appendChild(download);
+
+            if (canSend) {
+                const send = document.createElement("button");
+                send.type = "button";
+                send.className = "icon-btn icon-btn-send";
+                send.title = "Send " + row.invoiceNumber + " by email or WhatsApp";
+                send.setAttribute("aria-label", send.title);
+                send.innerHTML = icons.send || '<i class="fa-solid fa-paper-plane" aria-hidden="true"></i>';
+                send.addEventListener("click", function () {
+                    openSendModal(row);
+                });
+                wrap.appendChild(send);
+            }
+
             if (canDelete) {
                 const remove = document.createElement("button");
                 remove.type = "button";
@@ -268,7 +293,7 @@
                     field: "invoiceNumber",
                     headerName: "Invoice",
                     flex: 1.15,
-                    minWidth: 170,
+                    minWidth: 120,
                     cellRenderer: function (params) {
                         if (!params.data) {
                             return "";
@@ -519,7 +544,9 @@
                 "</div>" +
                 '<div class="so-overview-stats">' +
                     "<div><span>Order total</span><strong>" + escapeHtml(money(order.total, currency)) + "</strong></div>" +
-                    "<div><span>Already invoiced</span><strong>" + escapeHtml(money(order.invoicedTotal, currency)) + "</strong></div>" +
+                    "<div><span>Already invoiced</span><strong>" + escapeHtml(money(order.invoicedTotal, currency)) + "</strong>" +
+                        '<small class="muted">' + (Number(order.dueInvoiceCount) || 0) + " due " +
+                            ((Number(order.dueInvoiceCount) || 0) === 1 ? "invoice" : "invoices") + "</small></div>" +
                     "<div><span>Remaining to bill</span><strong>" + escapeHtml(money(order.remainingAmount, currency)) + "</strong></div>" +
                 "</div>"
             ).prop("hidden", false);
@@ -706,6 +733,33 @@
                 "</div>";
             }).join("");
 
+            const dueServices = invoice.dueServices || [];
+            const dueAmount = Number(invoice.dueAmount) || 0;
+            const dueLines = dueServices.map(function (item) {
+                return '<div class="si-view-line">' +
+                    "<span class=\"si-view-line-desc\">" + escapeHtml(item.description) + "</span>" +
+                    "<span>" + formatQty(item.remainingQuantity) + "</span>" +
+                    "<span>" + escapeHtml(money(item.unitPrice, currency)) + "</span>" +
+                    "<strong>" + escapeHtml(money(item.amount, currency)) + "</strong>" +
+                "</div>";
+            }).join("");
+            const dueBlock = !invoice.isFullInvoice && (dueServices.length || dueAmount > 0)
+                ? '<div class="si-view-due">' +
+                    '<div class="si-view-due-head">' +
+                        "<span>Due services</span>" +
+                        "<strong>Due invoice amount " + escapeHtml(money(dueAmount, currency)) + "</strong>" +
+                    "</div>" +
+                    (dueServices.length
+                        ? '<div class="si-view-lines">' +
+                            '<div class="si-view-line si-view-line-head">' +
+                                "<span>Service</span><span>Qty due</span><span>Unit price</span><span>Amount due</span>" +
+                            "</div>" +
+                            dueLines +
+                          "</div>"
+                        : "") +
+                  "</div>"
+                : "";
+
             const customerDetails = [
                 invoice.companyName ? '<small class="muted">' + escapeHtml(invoice.companyName) + "</small>" : "",
                 invoice.customerEmail ? '<small class="muted">' + escapeHtml(invoice.customerEmail) + "</small>" : "",
@@ -756,6 +810,7 @@
                     "<div><span>Tax (" + pct(invoice.taxPercent) + ")</span><strong>" + escapeHtml(money(invoice.taxAmount, currency)) + "</strong></div>" +
                     '<div class="is-total"><span>Invoice total</span><strong>' + escapeHtml(money(invoice.total, currency)) + "</strong></div>" +
                 "</div>" +
+                dueBlock +
                 notes
             );
         }
@@ -794,6 +849,72 @@
             pendingDeleteInvoice = row;
             $("#siDeleteInvoiceName").text(row.invoiceNumber + " (" + String(row.typeLabel || "invoice").toLowerCase() + ")");
             openModal($("#siDeleteInvoiceModal"));
+        }
+
+        /* -----------------------------------------------------
+         * Send by Email or WhatsApp
+         * --------------------------------------------------- */
+        function selectedSendChannel() {
+            return $('input[name="siSendChannel"]:checked').val() || "Email";
+        }
+
+        function updateSendChannel() {
+            const channel = selectedSendChannel();
+            const isEmail = channel === "Email";
+
+            $("#siSendRecipientLabel").text(isEmail ? "Recipient email" : "WhatsApp number");
+            $("#siSendRecipient")
+                .attr("type", isEmail ? "email" : "text")
+                .attr("placeholder", isEmail ? "customer@company.com" : "+1 555 0100")
+                .val(isEmail ? sendContacts.email : sendContacts.phone);
+            $("#siSendSubmitText").text(isEmail ? "Send email" : "Send on WhatsApp");
+            $("#siSendError").prop("hidden", true).text("");
+            $("#siSendForm [data-field-error]").text("");
+        }
+
+        function openSendModal(row) {
+            if (!row || !row.id) {
+                return;
+            }
+
+            activeSend = row;
+            sendContacts = {
+                email: row.customerEmail || "",
+                phone: row.customerPhone || ""
+            };
+
+            $("#siSendInvoiceId").val(row.id);
+            $("#siSendModalTitle").text("Send invoice");
+            $("#siSendModalSub").text((row.invoiceNumber || "") + " - " + (row.customerName || ""));
+            $("#siSendMessage").val("");
+            $("#siSendError").prop("hidden", true).text("");
+            $("#siSendForm [data-field-error]").text("");
+            $("#siSendResult").prop("hidden", true);
+            $("#siSendShareLink").prop("hidden", true).attr("href", "#");
+            $("#siSendDownloadLink").attr("href", makeUrl(config.downloadUrl, row.id));
+
+            const defaultChannel = row.customerEmail || !row.customerPhone ? "Email" : "WhatsApp";
+            $('input[name="siSendChannel"][value="' + defaultChannel + '"]').prop("checked", true);
+            updateSendChannel();
+            openModal($("#siSendModal"));
+        }
+
+        function showSendError(response) {
+            $("#siSendResult").prop("hidden", true);
+            const message = response && response.message ? response.message : "Unable to send the invoice.";
+            $("#siSendError").text(message).prop("hidden", false);
+
+            if (response && response.errors) {
+                Object.keys(response.errors).forEach(function (field) {
+                    const messages = response.errors[field];
+                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
+                    const key = field === "Recipient" || field === "Channel" ? "Recipient" : field;
+                    const $target = $('#siSendForm [data-field-error="' + key + '"]');
+                    if ($target.length) {
+                        $target.text($target.text() ? $target.text() + " " + text : text);
+                    }
+                });
+            }
         }
 
         /* -----------------------------------------------------
@@ -942,6 +1063,94 @@
                         refreshAll();
                     } else {
                         toast("error", "Unable to delete the invoice.");
+                    }
+                })
+                .always(function () {
+                    $button.prop("disabled", false);
+                });
+        });
+
+        $('input[name="siSendChannel"]').on("change", function () {
+            updateSendChannel();
+        });
+
+        $("#siSendRecipient").on("input", function () {
+            const channel = selectedSendChannel();
+            if (channel === "Email") {
+                sendContacts.email = $(this).val();
+            } else {
+                sendContacts.phone = $(this).val();
+            }
+        });
+
+        $("#siSendForm").on("submit", function (event) {
+            event.preventDefault();
+
+            if (!activeSend) {
+                return;
+            }
+
+            $("#siSendError").prop("hidden", true).text("");
+            $("#siSendForm [data-field-error]").text("");
+            $("#siSendResult").prop("hidden", true);
+
+            const channel = selectedSendChannel();
+            const recipient = $.trim($("#siSendRecipient").val() || "");
+
+            if (!recipient) {
+                $("#siSendError").text("Enter a recipient for this delivery.").prop("hidden", false);
+                $('#siSendForm [data-field-error="Recipient"]').text("Recipient is required.");
+                $("#siSendRecipient").trigger("focus");
+                return;
+            }
+
+            const $button = $("#siSendSubmit").prop("disabled", true);
+
+            ajax({
+                url: makeUrl(config.sendUrl, activeSend.id),
+                method: "POST",
+                data: {
+                    Channel: channel,
+                    Recipient: recipient,
+                    Message: $.trim($("#siSendMessage").val() || ""),
+                    __RequestVerificationToken: antiForgeryToken
+                }
+            })
+                .done(function (response) {
+                    const result = response.data || {};
+
+                    if (response.delivered) {
+                        closeModal($("#siSendModal"));
+                        toast("success", response.message || "Invoice sent.");
+                        refreshAll();
+                        return;
+                    }
+
+                    const $result = $("#siSendResult");
+                    $("#siSendResultTitle").text("PDF ready to share");
+                    $("#siSendResultMessage").text(response.message || result.message || "");
+
+                    if (result.shareUrl) {
+                        $("#siSendShareLink").attr("href", result.shareUrl).prop("hidden", false);
+                    } else {
+                        $("#siSendShareLink").prop("hidden", true).attr("href", "#");
+                    }
+
+                    $("#siSendDownloadLink").attr("href", makeUrl(config.downloadUrl, activeSend.id));
+                    $result.prop("hidden", false);
+                    toast("info", response.message || "Download the PDF and send it manually.");
+                })
+                .fail(function (xhr) {
+                    if (xhr.status === 400 && xhr.responseJSON) {
+                        showSendError(xhr.responseJSON);
+                    } else if (xhr.status === 403 || xhr.status === 401) {
+                        toast("error", "You do not have permission to send this invoice.");
+                    } else if (xhr.status === 404) {
+                        closeModal($("#siSendModal"));
+                        toast("warning", "That invoice no longer exists.");
+                        refreshAll();
+                    } else {
+                        toast("error", "Unable to send the invoice.");
                     }
                 })
                 .always(function () {

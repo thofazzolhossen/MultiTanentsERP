@@ -33,12 +33,16 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("SalesInvoices.js", pageHtml);
         Assert.Contains("siOrderSelect", pageHtml);
         Assert.Contains("data-can-create=\"true\"", pageHtml);
+        Assert.Contains("data-can-send=\"true\"", pageHtml);
         Assert.Contains("data-can-delete=\"true\"", pageHtml);
         Assert.Contains("href=\"/Sales/SalesInvoices\"", pageHtml);
         Assert.Contains("Sales Invoice", pageHtml);
         Assert.Contains("data-list-url=\"/Sales/SalesInvoices/List\"", pageHtml);
         Assert.Contains("data-create-url=\"/Sales/SalesInvoices/Create/__id__\"", pageHtml);
         Assert.Contains("data-delete-url=\"/Sales/SalesInvoices/Delete/__id__\"", pageHtml);
+        Assert.Contains("data-download-url=\"/Sales/SalesInvoices/DownloadPdf/__id__\"", pageHtml);
+        Assert.Contains("data-send-url=\"/Sales/SalesInvoices/Send/__id__\"", pageHtml);
+        Assert.Contains("siSendModal", pageHtml);
         Assert.Contains("data-eligible-orders-url=\"/Sales/SalesInvoices/EligibleOrders\"", pageHtml);
         Assert.Contains("data-get-url=\"/Sales/SalesInvoices/Get/__id__\"", pageHtml);
         Assert.Contains("data-get-order-url=\"/Sales/SalesInvoices/GetOrder/__id__\"", pageHtml);
@@ -59,6 +63,7 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
                 ["CustomerName"] = "Invoice Buyer",
                 ["CompanyName"] = "Contoso",
                 ["CustomerEmail"] = "buyer@contoso.example",
+                ["CustomerPhone"] = "+1 555 0199",
                 ["CustomerAddress"] = "100 Market Street",
                 ["IssueDate"] = "2026-12-17",
                 ["Currency"] = "USD",
@@ -129,6 +134,16 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal("Integration invoice page order", partial.GetProperty("salesOrderTitle").GetString());
         Assert.Equal("Invoice Buyer", partial.GetProperty("customerName").GetString());
         Assert.Equal("buyer@contoso.example", partial.GetProperty("customerEmail").GetString());
+        Assert.Equal("+1 555 0199", partial.GetProperty("customerPhone").GetString());
+        Assert.Equal(346.5m, partial.GetProperty("dueAmount").GetDecimal());
+        var partialDueServices = partial.GetProperty("dueServices");
+        Assert.Equal(2, partialDueServices.GetArrayLength());
+        Assert.Equal("Implementation", partialDueServices[0].GetProperty("description").GetString());
+        Assert.Equal(3m, partialDueServices[0].GetProperty("remainingQuantity").GetDecimal());
+        Assert.Equal(300m, partialDueServices[0].GetProperty("amount").GetDecimal());
+        Assert.Equal("Training", partialDueServices[1].GetProperty("description").GetString());
+        Assert.Equal(1m, partialDueServices[1].GetProperty("remainingQuantity").GetDecimal());
+        Assert.Equal(50m, partialDueServices[1].GetProperty("amount").GetDecimal());
 
         var invoiceList = await client.GetStringAsync("/Sales/SalesInvoices/List");
         Assert.Contains(partialNumber, invoiceList);
@@ -146,7 +161,63 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal("100 Market Street", loadedPartial.RootElement.GetProperty("customerAddress").GetString());
         Assert.Equal("Milestone 1", loadedPartial.RootElement.GetProperty("notes").GetString());
         Assert.Equal("2026-12-31", loadedPartial.RootElement.GetProperty("dueDate").GetString()![..10]);
+        Assert.Equal("+1 555 0199", loadedPartial.RootElement.GetProperty("customerPhone").GetString());
+        Assert.Equal(346.5m, loadedPartial.RootElement.GetProperty("dueAmount").GetDecimal());
+        Assert.Equal(2, loadedPartial.RootElement.GetProperty("dueServices").GetArrayLength());
         Assert.Equal(2, loadedPartial.RootElement.GetProperty("items").GetArrayLength());
+
+        var download = await client.GetAsync($"/Sales/SalesInvoices/DownloadPdf/{partialId}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal("application/pdf", download.Content.Headers.ContentType?.MediaType);
+        Assert.Contains(
+            partialNumber,
+            download.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
+        var pdf = await download.Content.ReadAsByteArrayAsync();
+        Assert.True(pdf.Length > 1000);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+
+        var sendEmail = await client.PostAsync(
+            $"/Sales/SalesInvoices/Send/{partialId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Channel"] = "Email",
+                ["Recipient"] = "buyer@contoso.example",
+                ["Message"] = "Please pay the attached invoice.",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, sendEmail.StatusCode);
+
+        using var emailJson = JsonDocument.Parse(await sendEmail.Content.ReadAsStringAsync());
+        Assert.True(emailJson.RootElement.GetProperty("success").GetBoolean());
+        Assert.True(emailJson.RootElement.GetProperty("delivered").GetBoolean());
+        Assert.Equal("Email", emailJson.RootElement.GetProperty("data").GetProperty("channelLabel").GetString());
+
+        var sendWhatsApp = await client.PostAsync(
+            $"/Sales/SalesInvoices/Send/{partialId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Channel"] = "WhatsApp",
+                ["Recipient"] = "+1 555 0199",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, sendWhatsApp.StatusCode);
+
+        using var whatsappJson = JsonDocument.Parse(await sendWhatsApp.Content.ReadAsStringAsync());
+        Assert.True(whatsappJson.RootElement.GetProperty("success").GetBoolean());
+        Assert.True(whatsappJson.RootElement.GetProperty("manualAction").GetBoolean());
+        Assert.StartsWith(
+            "https://wa.me/15550199?text=",
+            whatsappJson.RootElement.GetProperty("data").GetProperty("shareUrl").GetString());
+
+        var invalidRecipient = await client.PostAsync(
+            $"/Sales/SalesInvoices/Send/{partialId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Channel"] = "Email",
+                ["Recipient"] = "not-an-email",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidRecipient.StatusCode);
 
         using var partialSummary = JsonDocument.Parse(await client.GetStringAsync("/Sales/SalesInvoices/Summary"));
         Assert.Equal(beforeCount + 1, partialSummary.RootElement.GetProperty("invoiceCount").GetInt32());
@@ -207,6 +278,8 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         Assert.NotEqual(partialNumber, fullNumber);
         Assert.True(full.GetProperty("isFullInvoice").GetBoolean());
         Assert.Equal("Full invoice", full.GetProperty("typeLabel").GetString());
+        Assert.Equal(0m, full.GetProperty("dueAmount").GetDecimal());
+        Assert.Equal(0, full.GetProperty("dueServices").GetArrayLength());
         Assert.Equal(350m, full.GetProperty("subtotal").GetDecimal());
         Assert.Equal(35m, full.GetProperty("discountAmount").GetDecimal());
         Assert.Equal(31.5m, full.GetProperty("taxAmount").GetDecimal());

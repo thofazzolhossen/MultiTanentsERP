@@ -111,3 +111,49 @@ public sealed class SalesInvoiceItemsConfiguration : IEntityTypeConfiguration<Sa
         builder.HasIndex(x => x.SalesOrderItemId);
     }
 }
+
+public sealed class CustomerCollectionsConfiguration : IEntityTypeConfiguration<CustomerCollections>
+{
+    public void Configure(EntityTypeBuilder<CustomerCollections> builder)
+    {
+        builder.ToTable("CustomerCollections");
+
+        builder.Property(x => x.CollectionNumber).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.CustomerName).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.CompanyName).HasMaxLength(200);
+        builder.Property(x => x.CustomerEmail).HasMaxLength(256);
+        builder.Property(x => x.CustomerPhone).HasMaxLength(40);
+        builder.Property(x => x.CustomerAddress).HasMaxLength(500);
+        builder.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+        builder.Property(x => x.PaymentMethod).HasMaxLength(60);
+        builder.Property(x => x.Reference).HasMaxLength(100);
+        builder.Property(x => x.Amount).HasPrecision(18, 2);
+        builder.Property(x => x.Notes).HasMaxLength(2000);
+
+        builder.HasIndex(x => new { x.TenantId, x.CollectionNumber })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.CollectionDate });
+
+        builder.HasMany(x => x.Allocations)
+            .WithOne()
+            .HasForeignKey(x => x.CustomerCollectionId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class CustomerCollectionAllocationsConfiguration : IEntityTypeConfiguration<CustomerCollectionAllocations>
+{
+    public void Configure(EntityTypeBuilder<CustomerCollectionAllocations> builder)
+    {
+        builder.ToTable("CustomerCollectionAllocations");
+
+        builder.Property(x => x.InvoiceNumber).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.AllocatedAmount).HasPrecision(18, 2);
+
+        builder.HasIndex(x => x.CustomerCollectionId);
+        builder.HasIndex(x => x.SalesInvoiceId);
+        builder.HasIndex(x => x.SalesOrderId);
+        builder.HasIndex(x => new { x.TenantId, x.SalesInvoiceId });
+    }
+}

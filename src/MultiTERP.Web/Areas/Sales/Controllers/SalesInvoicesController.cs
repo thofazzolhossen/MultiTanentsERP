@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.CRM;
 using MultiTERP.Application.Sales;
 using MultiTERP.Shared.Enums;
 using MultiTERP.Shared.Modules;
@@ -37,6 +38,7 @@ public sealed class SalesInvoicesController : BaseController
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
 
         ViewBag.CanCreate = snapshot.Can(PageKeys.SalesInvoices, CrudAction.Create);
+        ViewBag.CanSend = snapshot.Can(PageKeys.SalesInvoices, CrudAction.Update);
         ViewBag.CanDelete = snapshot.Can(PageKeys.SalesInvoices, CrudAction.Delete);
 
         var page = await _orders.GetInvoicesPageAsync(cancellationToken);
@@ -127,6 +129,42 @@ public sealed class SalesInvoicesController : BaseController
         }
 
         return Json(new { success = true, message = "Invoice deleted." });
+    }
+
+    [HttpGet]
+    [RequirePermission(PageKeys.SalesInvoices, CrudAction.Read)]
+    public async Task<IActionResult> DownloadPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var file = await _orders.DownloadInvoicePdfAsync(id, cancellationToken);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpPost]
+    [RequirePermission(PageKeys.SalesInvoices, CrudAction.Update)]
+    public async Task<IActionResult> Send(
+        Guid id,
+        SendSalesDocumentRequest request,
+        CancellationToken cancellationToken)
+    {
+        SalesDocumentSendResultDto result;
+        try
+        {
+            result = await _orders.SendInvoiceAsync(id, request, cancellationToken);
+        }
+        catch (ValidationAppException exception)
+        {
+            ModelState.AddModelError("Recipient", string.Join(" ", exception.Errors));
+            return ValidationError();
+        }
+
+        return Json(new
+        {
+            success = true,
+            delivered = result.Delivered,
+            manualAction = result.ManualAction,
+            message = result.Message,
+            data = result
+        });
     }
 
     private IActionResult ActionError(string message) =>

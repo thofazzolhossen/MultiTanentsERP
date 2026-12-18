@@ -1,3 +1,5 @@
+using MultiTERP.Application.CRM;
+
 namespace MultiTERP.Application.Sales;
 
 public interface ISalesOrdersService
@@ -21,4 +23,35 @@ public interface ISalesOrdersService
         CreateSalesInvoiceRequest request,
         CancellationToken cancellationToken = default);
     Task DeleteInvoiceAsync(Guid invoiceId, CancellationToken cancellationToken = default);
+    Task<SalesDocumentFileDto> DownloadInvoicePdfAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+    Task<SalesDocumentSendResultDto> SendInvoiceAsync(
+        Guid invoiceId,
+        SendSalesDocumentRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerCollectionDto?> GetCustomerCollectionAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CustomerCollectionListDto>> GetAllCustomerCollectionsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerCollectionSummaryDto> GetCustomerCollectionSummaryAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CustomerCollectionInvoiceOptionDto>> GetEligibleCollectionInvoicesAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerCollectionsPageDto> GetCustomerCollectionsPageAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<CustomerCollectionDto> CreateCustomerCollectionAsync(
+        CreateCustomerCollectionRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task DeleteCustomerCollectionAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

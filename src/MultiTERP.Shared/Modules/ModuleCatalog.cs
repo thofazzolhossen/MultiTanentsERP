@@ -55,6 +55,7 @@ public static class PageKeys
     public const string SalesQuotations = "Sales.Quotations";
     public const string SalesOrders = "Sales.SalesOrders";
     public const string SalesInvoices = "Sales.SalesInvoices";
+    public const string SalesCustomerCollections = "Sales.CustomerCollections";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -133,7 +134,8 @@ public static class ModuleCatalog
             [
                 new PageDefinition(PageKeys.SalesQuotations, "Sales Quotation", "/Sales/Quotations", "Build, price and send formal quotation PDFs by email or WhatsApp."),
                 new PageDefinition(PageKeys.SalesOrders, "Sales Orders", "/Sales/SalesOrders", "Create one or more sales orders from quotations and invoice them partially or in full."),
-                new PageDefinition(PageKeys.SalesInvoices, "Sales Invoice", "/Sales/SalesInvoices", "Track partial and full invoices raised against sales orders.")
+                new PageDefinition(PageKeys.SalesInvoices, "Sales Invoice", "/Sales/SalesInvoices", "Track partial and full invoices raised against sales orders."),
+                new PageDefinition(PageKeys.SalesCustomerCollections, "Customer Collection", "/Sales/CustomerCollections", "Record customer collections and allocate one payment across multiple sales invoices.")
             ]),
 
         new ModuleDefinition(

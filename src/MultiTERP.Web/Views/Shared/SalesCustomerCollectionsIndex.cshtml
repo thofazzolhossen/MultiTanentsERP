@@ -1,0 +1,251 @@
+@model CustomerCollectionsPageDto
+@using System.Globalization
+@using MultiTERP.Application.Sales
+@{
+    ViewData["Title"] = "Customer Collection";
+    ViewData["Subtitle"] = "Record customer payments and allocate one collection across multiple outstanding sales invoices.";
+
+    var canCreate = ViewBag.CanCreate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var summary = Model.Summary;
+
+    string Money(decimal value) => "$" + value.ToString("N0", CultureInfo.InvariantCulture);
+    string Amount(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    var heroTitle = summary.CollectionCount == 0
+        ? "Allocate customer collections across outstanding invoices"
+        : "Every customer collection and how it was applied";
+
+    var totalMoney = Money(summary.TotalCollected);
+    var allocatedMoney = Money(summary.TotalAllocated);
+    var unallocatedMoney = Money(summary.UnallocatedAmount);
+    var outstandingMoney = Money(summary.OutstandingInvoiceBalance);
+
+    var defaultCollectionDate = Model.DefaultCollectionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<div id="CustomerCollectionsPage"
+     data-list-url="@Url.Action("List")"
+     data-summary-url="@Url.Action("Summary")"
+     data-eligible-invoices-url="@Url.Action("EligibleInvoices")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-create-url="@Url.Action("Create")"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-default-collection-date="@defaultCollectionDate"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")">
+
+    <form id="ccAntiForgery" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i>
+                <span>Customer collection management</span>
+            </span>
+            <h2 id="ccHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="ccHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                @if (canCreate)
+                {
+                    <button type="button" class="btn btn-primary" id="ccAddCollection">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>New customer collection</span>
+                    </button>
+                }
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    Allocate one payment across several invoices. Allocated amounts reduce invoice balances.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total collected</span>
+                <strong id="ccTotalCollected">@totalMoney</strong>
+                <small><span id="ccCollectionCount">@summary.CollectionCount</span> collection(s) on record</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Allocated to invoices</span>
+                <strong id="ccTotalAllocated">@allocatedMoney</strong>
+                <small><span id="ccUnallocatedAmount">@unallocatedMoney</span> unallocated</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Outstanding invoices</span>
+                <strong id="ccOutstandingBalance">@outstandingMoney</strong>
+                <small><span id="ccOutstandingInvoiceCount">@summary.OutstandingInvoiceCount</span> invoice(s) still due</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                    <b id="ccTotalChipCount">@summary.CollectionCount</b> collections
+                </span>
+                <span class="sd-chip is-success">
+                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                    Allocated <b id="ccAllocatedChip">@allocatedMoney</b>
+                </span>
+                <span class="sd-chip is-warning">
+                    <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+                    <b id="ccOutstandingChipCount">@summary.OutstandingInvoiceCount</b> due
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <div id="CustomerCollectionsGrid"></div>
+</div>
+
+<div class="modal" id="ccCollectionModal" role="dialog" aria-modal="true" aria-labelledby="ccCollectionModalTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <div>
+                <h2 id="ccCollectionModalTitle">New customer collection</h2>
+                <p class="sd-modal-sub" id="ccCollectionModalSub">Choose one or more outstanding invoices and allocate the payment between them.</p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="ccCollectionForm" novalidate>
+            <div class="modal-body sd-editor-body">
+                <div class="alert alert-error" id="ccCollectionFormError" hidden></div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Collection details</h3>
+                        <span class="muted">The customer and currency are taken from the allocated invoices.</span>
+                    </div>
+
+                    <div class="form-grid so-invoice-meta">
+                        <label class="field">
+                            <span>Collection date</span>
+                            <input id="ccCollectionDate" name="CollectionDate" type="date" required />
+                            <span class="field-error" data-field-error="CollectionDate"></span>
+                        </label>
+                        <label class="field">
+                            <span>Payment method <em>(optional)</em></span>
+                            <select id="ccPaymentMethod" name="PaymentMethod">
+                                <option value="">Choose a method...</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                                <option value="Cheque">Cheque</option>
+                                <option value="Mobile Money">Mobile Money</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <span class="field-error" data-field-error="PaymentMethod"></span>
+                        </label>
+                        <label class="field">
+                            <span>Reference <em>(optional)</em></span>
+                            <input id="ccReference" name="Reference" type="text" maxlength="100" placeholder="Payment reference or transaction ID" />
+                            <span class="field-error" data-field-error="Reference"></span>
+                        </label>
+                        <label class="field">
+                            <span>Collection amount</span>
+                            <input id="ccCollectionAmount" name="Amount" type="text" readonly value="0.00" />
+                            <span class="field-error" data-field-error="Amount"></span>
+                        </label>
+                        <label class="field full">
+                            <span>Collection notes <em>(optional)</em></span>
+                            <textarea id="ccNotes" name="Notes" maxlength="2000" placeholder="Any payment notes for your team"></textarea>
+                            <span class="field-error" data-field-error="Notes"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sd-form-section">
+                    <div class="sd-section-head">
+                        <h3>Allocate to sales invoices</h3>
+                        <span class="muted">Tick invoices and enter how much of this collection applies to each one.</span>
+                    </div>
+
+                    <p class="muted so-empty" id="ccNoInvoices" hidden="@(Model.EligibleInvoices.Count > 0)">
+                        There are no outstanding sales invoices to allocate right now.
+                    </p>
+
+                    <div id="ccEligibleInvoices" class="cc-invoice-list">
+                        @foreach (var invoice in Model.EligibleInvoices)
+                        {
+                            var outstandingText = Amount(invoice.OutstandingAmount);
+                            <label class="cc-invoice-row" data-invoice-id="@invoice.InvoiceId" data-outstanding="@outstandingText" data-currency="@invoice.Currency">
+                                <input type="checkbox" class="cc-invoice-check" />
+                                <span class="cc-invoice-info">
+                                    <strong>@invoice.InvoiceNumber</strong>
+                                    <small>@invoice.CustomerName @(!string.IsNullOrWhiteSpace(invoice.CompanyName) ? "· " + invoice.CompanyName : "")</small>
+                                    <small>@invoice.TypeLabel · @invoice.SalesOrderNumber · @invoice.SalesOrderTitle</small>
+                                </span>
+                                <span class="cc-invoice-due">
+                                    <small>Outstanding</small>
+                                    <strong>@Amount(invoice.OutstandingAmount) @invoice.Currency</strong>
+                                    @if (invoice.DueDate.HasValue)
+                                    {
+                                        <small>Due @invoice.DueDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</small>
+                                    }
+                                </span>
+                                <span class="cc-invoice-allocation">
+                                    <small>Allocate</small>
+                                    <input type="number" class="cc-allocation-input" min="0" max="@outstandingText" step="0.01" inputmode="decimal" placeholder="0.00" disabled />
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <span class="field-error" data-field-error="Allocations"></span>
+
+                    <div class="so-invoice-submit-row">
+                        <span class="muted" id="ccAllocationSummary">Select invoices to allocate this collection.</span>
+                        <button type="submit" class="btn btn-primary" id="ccCollectionSubmit">
+                            <i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i>
+                            <span id="ccCollectionSubmitText">Record collection</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="ccViewCollectionModal" role="dialog" aria-modal="true" aria-labelledby="ccViewCollectionTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <div>
+                <h2 id="ccViewCollectionTitle">Customer collection</h2>
+                <p class="sd-modal-sub" id="ccViewCollectionSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="ccViewCollectionBody"></div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="ccDeleteCollectionModal" role="dialog" aria-modal="true" aria-labelledby="ccDeleteCollectionModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="ccDeleteCollectionModalTitle">Delete collection</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="ccDeleteCollectionName"></strong>?</p>
+            <p class="muted">Allocations will be reversed and invoice outstanding balances restored.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="ccConfirmDeleteCollection">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete collection</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Sales/CustomerCollections.js" asp-append-version="true"></script>
+}

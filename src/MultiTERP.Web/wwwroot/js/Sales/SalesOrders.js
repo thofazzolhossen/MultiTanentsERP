@@ -371,9 +371,11 @@
                         }
 
                         const count = Number(params.data.invoiceCount) || 0;
+                        const dueCount = Number(params.data.dueInvoiceCount) || 0;
                         return '<span class="sd-doc-cell so-grid-money">' +
                             "<strong>" + escapeHtml(money(params.data.invoicedTotal, params.data.currency)) + "</strong>" +
-                            "<small>" + count + " " + (count === 1 ? "invoice" : "invoices") + "</small>" +
+                            "<small>" + count + " " + (count === 1 ? "invoice" : "invoices") + " · " +
+                                dueCount + " due " + (dueCount === 1 ? "invoice" : "invoices") + "</small>" +
                             "</span>";
                     }
                 },
@@ -782,7 +784,9 @@
                 "</div>" +
                 '<div class="so-overview-stats">' +
                     "<div><span>Order total</span><strong>" + money(order.total, currency) + "</strong></div>" +
-                    "<div><span>Invoiced</span><strong>" + money(order.invoicedTotal, currency) + "</strong></div>" +
+                    "<div><span>Invoiced</span><strong>" + money(order.invoicedTotal, currency) + "</strong>" +
+                        '<small class="muted">' + (Number(order.dueInvoiceCount) || 0) + " due " +
+                            ((Number(order.dueInvoiceCount) || 0) === 1 ? "invoice" : "invoices") + "</small></div>" +
                     "<div><span>Remaining to bill</span><strong>" + money(order.remainingAmount, currency) + "</strong></div>" +
                 "</div>"
             );

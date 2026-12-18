@@ -6,6 +6,7 @@
     ViewData["Subtitle"] = "Review every partial and full invoice raised against sales orders, and bill eligible orders in a few clicks.";
 
     var canCreate = ViewBag.CanCreate == true;
+    var canSend = ViewBag.CanSend == true;
     var canDelete = ViewBag.CanDelete == true;
     var summary = Model.Summary;
 
@@ -35,10 +36,13 @@
      data-get-order-url="@Url.Action("GetOrder", new { id = "__id__" })"
      data-create-url="@Url.Action("Create", new { id = "__id__" })"
      data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-download-url="@Url.Action("DownloadPdf", new { id = "__id__" })"
+     data-send-url="@Url.Action("Send", new { id = "__id__" })"
      data-default-issue-date="@defaultIssueDate"
      data-default-due-date="@defaultDueDate"
      data-focus-order-id="@focusOrderId"
      data-can-create="@(canCreate ? "true" : "false")"
+     data-can-send="@(canSend ? "true" : "false")"
      data-can-delete="@(canDelete ? "true" : "false")">
 
     <form id="salesInvoicesAntiForgery" hidden>
@@ -271,6 +275,76 @@
                 <span>Delete invoice</span>
             </button>
         </div>
+    </div>
+</div>
+
+<div class="modal" id="siSendModal" role="dialog" aria-modal="true" aria-labelledby="siSendModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <div>
+                <h2 id="siSendModalTitle">Send invoice</h2>
+                <p class="sd-modal-sub" id="siSendModalSub"></p>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="siSendForm" novalidate>
+            <input type="hidden" id="siSendInvoiceId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="siSendError" hidden></div>
+
+                <div class="sd-channel-grid" role="radiogroup" aria-label="Delivery channel">
+                    <label class="sd-channel-option">
+                        <input type="radio" name="siSendChannel" value="Email" checked />
+                        <span class="sd-channel-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+                        <span>
+                            <strong>Email</strong>
+                            <small>Send the PDF as an attachment</small>
+                        </span>
+                    </label>
+                    <label class="sd-channel-option">
+                        <input type="radio" name="siSendChannel" value="WhatsApp" />
+                        <span class="sd-channel-icon is-whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
+                        <span>
+                            <strong>WhatsApp</strong>
+                            <small>Deliver the invoice on WhatsApp</small>
+                        </span>
+                    </label>
+                </div>
+
+                <label class="field">
+                    <span id="siSendRecipientLabel">Recipient email</span>
+                    <input id="siSendRecipient" type="text" maxlength="256" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Recipient"></span>
+                </label>
+
+                <label class="field">
+                    <span>Message <em>(optional)</em></span>
+                    <textarea id="siSendMessage" maxlength="800" placeholder="Add a short note for the customer"></textarea>
+                </label>
+
+                <div class="sd-send-result" id="siSendResult" hidden>
+                    <strong id="siSendResultTitle">Ready to share</strong>
+                    <p id="siSendResultMessage"></p>
+                    <div class="sd-send-result-actions">
+                        <a class="btn btn-primary" id="siSendShareLink" target="_blank" rel="noopener" hidden>
+                            <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+                            <span>Open WhatsApp</span>
+                        </a>
+                        <a class="btn btn-outline" id="siSendDownloadLink" href="#" download>
+                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                            <span>Download PDF</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+                <button type="submit" class="btn btn-primary" id="siSendSubmit">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                    <span id="siSendSubmitText">Send</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 

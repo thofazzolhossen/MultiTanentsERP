@@ -51,6 +51,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<SalesOrderItems> SalesOrderItems => Set<SalesOrderItems>();
     public DbSet<SalesInvoices> SalesInvoices => Set<SalesInvoices>();
     public DbSet<SalesInvoiceItems> SalesInvoiceItems => Set<SalesInvoiceItems>();
+    public DbSet<CustomerCollections> CustomerCollections => Set<CustomerCollections>();
+    public DbSet<CustomerCollectionAllocations> CustomerCollectionAllocations => Set<CustomerCollectionAllocations>();
 
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -139,6 +141,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<SalesInvoices>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<SalesInvoiceItems>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<CustomerCollections>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<CustomerCollectionAllocations>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // HRM isolation.

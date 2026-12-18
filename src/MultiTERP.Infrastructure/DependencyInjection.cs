@@ -5,6 +5,7 @@ using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.Automation;
 using MultiTERP.Application.Common.Security;
 using MultiTERP.Application.CRM;
+using MultiTERP.Application.Sales;
 using MultiTERP.Infrastructure.Automation;
 using MultiTERP.Infrastructure.Documents;
 using MultiTERP.Infrastructure.Identity;
@@ -24,6 +25,15 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
                                ?? "Server=(localdb)\\MSSQLLocalDB;Database=MultiTERP_App;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;ConnectRetryCount=3;ConnectRetryInterval=5";
 
+        var commandTimeoutSeconds = 120;
+        if (int.TryParse(
+                configuration["Database:CommandTimeoutSeconds"],
+                out var configuredCommandTimeout) &&
+            configuredCommandTimeout > 0)
+        {
+            commandTimeoutSeconds = configuredCommandTimeout;
+        }
+
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
@@ -42,6 +52,10 @@ public static class DependencyInjection
                     maxRetryCount: 5,
                     maxRetryDelay: TimeSpan.FromSeconds(10),
                     errorNumbersToAdd: new[] { 19 });
+                // Large tenant registers can take longer than the 30s default
+                // on LocalDB or shared SQL instances; avoid surfacing a raw
+                // "Execution Timeout Expired" error to the user.
+                sqlServer.CommandTimeout(commandTimeoutSeconds);
             });
             options.AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
         });
@@ -53,7 +67,10 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
         services.AddSingleton<ISalesDocumentPdfRenderer, SalesDocumentPdfRenderer>();
-        services.AddScoped<ISalesDocumentDeliveryService, SalesDocumentDeliveryService>();
+        services.AddSingleton<ISalesInvoicePdfRenderer, SalesInvoicePdfRenderer>();
+        services.AddScoped<SalesDocumentDeliveryService>();
+        services.AddScoped<ISalesDocumentDeliveryService>(sp => sp.GetRequiredService<SalesDocumentDeliveryService>());
+        services.AddScoped<ISalesInvoiceDeliveryService>(sp => sp.GetRequiredService<SalesDocumentDeliveryService>());
 
         services.AddSingleton<IFacebookGraphClient, FacebookGraphClient>();
         services.AddSingleton<IFacebookAttachmentStorage, LocalFacebookAttachmentStorage>();

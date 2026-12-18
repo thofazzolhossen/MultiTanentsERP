@@ -23,6 +23,15 @@ public sealed record SalesInvoiceItemDto(
     decimal UnitPrice,
     decimal LineTotal);
 
+/// <summary>An unbilled service line that remains due on a partial invoice.</summary>
+public sealed record SalesInvoiceDueServiceDto(
+    Guid SalesOrderItemId,
+    int Position,
+    string Description,
+    decimal RemainingQuantity,
+    decimal UnitPrice,
+    decimal Amount);
+
 /// <summary>An invoice raised against a sales order, either partial or full.</summary>
 public sealed record SalesInvoiceDto(
     Guid Id,
@@ -33,6 +42,7 @@ public sealed record SalesInvoiceDto(
     string CustomerName,
     string? CompanyName,
     string? CustomerEmail,
+    string? CustomerPhone,
     string? CustomerAddress,
     DateTime IssueDate,
     DateTime? DueDate,
@@ -45,7 +55,11 @@ public sealed record SalesInvoiceDto(
     decimal TaxPercent,
     decimal TaxAmount,
     decimal Total,
+    decimal AllocatedAmount,
+    decimal DueAmount,
+    string PreparedBy,
     DateTime CreationTime,
+    IReadOnlyList<SalesInvoiceDueServiceDto> DueServices,
     IReadOnlyList<SalesInvoiceItemDto> Items);
 
 /// <summary>Grid row for a sales invoice.</summary>
@@ -57,6 +71,8 @@ public sealed record SalesInvoiceListDto(
     string SalesOrderTitle,
     string CustomerName,
     string? CompanyName,
+    string? CustomerEmail,
+    string? CustomerPhone,
     DateTime IssueDate,
     DateTime? DueDate,
     string Currency,
@@ -67,6 +83,8 @@ public sealed record SalesInvoiceListDto(
     decimal TaxPercent,
     decimal TaxAmount,
     decimal Total,
+    decimal AllocatedAmount,
+    decimal DueAmount,
     int ItemCount,
     DateTime CreationTime);
 
@@ -135,6 +153,7 @@ public sealed record SalesOrderDto(
     decimal InvoicedDiscountAmount,
     decimal InvoicedTaxAmount,
     decimal InvoicedTotal,
+    int DueInvoiceCount,
     decimal RemainingAmount,
     string PreparedBy,
     DateTime CreationTime,
@@ -161,6 +180,7 @@ public sealed record SalesOrderListDto(
     decimal InvoicedTotal,
     decimal RemainingAmount,
     int InvoiceCount,
+    int DueInvoiceCount,
     DateTime CreationTime);
 
 /// <summary>Hero metrics for the sales order workspace.</summary>
@@ -220,3 +240,87 @@ public sealed record SalesOrdersPageDto(
     DateTime DefaultIssueDate,
     DateTime DefaultDeliveryDate,
     DateTime DefaultDueDate);
+
+/// <summary>One invoice line allocation inside a customer collection.</summary>
+public sealed record CustomerCollectionAllocationDto(
+    Guid Id,
+    Guid SalesInvoiceId,
+    string InvoiceNumber,
+    Guid SalesOrderId,
+    string SalesOrderNumber,
+    string SalesOrderTitle,
+    DateTime? DueDate,
+    decimal InvoiceTotal,
+    decimal AllocatedAmount,
+    decimal InvoiceDueAmount);
+
+/// <summary>A customer payment/collection allocated across one or more invoices.</summary>
+public sealed record CustomerCollectionDto(
+    Guid Id,
+    string CollectionNumber,
+    string CustomerName,
+    string? CompanyName,
+    string? CustomerEmail,
+    string? CustomerPhone,
+    string? CustomerAddress,
+    DateTime CollectionDate,
+    string Currency,
+    string? PaymentMethod,
+    string? Reference,
+    decimal Amount,
+    string? Notes,
+    string PreparedBy,
+    DateTime CreationTime,
+    IReadOnlyList<CustomerCollectionAllocationDto> Allocations);
+
+/// <summary>Grid row for a customer collection.</summary>
+public sealed record CustomerCollectionListDto(
+    Guid Id,
+    string CollectionNumber,
+    string CustomerName,
+    string? CompanyName,
+    DateTime CollectionDate,
+    string Currency,
+    string? PaymentMethod,
+    string? Reference,
+    decimal Amount,
+    int InvoiceCount,
+    string? Notes,
+    DateTime CreationTime);
+
+/// <summary>Hero metrics for the customer collection workspace.</summary>
+public sealed record CustomerCollectionSummaryDto(
+    int CollectionCount,
+    int OutstandingInvoiceCount,
+    decimal TotalCollected,
+    decimal TotalAllocated,
+    decimal UnallocatedAmount,
+    decimal OutstandingInvoiceBalance,
+    string Insight);
+
+/// <summary>An outstanding sales invoice available for collection allocation.</summary>
+public sealed record CustomerCollectionInvoiceOptionDto(
+    Guid InvoiceId,
+    string InvoiceNumber,
+    Guid SalesOrderId,
+    string SalesOrderNumber,
+    string SalesOrderTitle,
+    string CustomerName,
+    string? CompanyName,
+    string? CustomerEmail,
+    string? CustomerPhone,
+    string? CustomerAddress,
+    DateTime IssueDate,
+    DateTime? DueDate,
+    string Currency,
+    string TypeLabel,
+    bool IsFullInvoice,
+    decimal InvoiceTotal,
+    decimal AllocatedAmount,
+    decimal OutstandingAmount);
+
+/// <summary>Everything the customer collection page needs on first render.</summary>
+public sealed record CustomerCollectionsPageDto(
+    CustomerCollectionSummaryDto Summary,
+    IReadOnlyList<CustomerCollectionInvoiceOptionDto> EligibleInvoices,
+    DateTime DefaultCollectionDate);

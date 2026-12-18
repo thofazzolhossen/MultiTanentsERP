@@ -39,6 +39,8 @@ public interface IApplicationDbContext
     DbSet<SalesOrderItems> SalesOrderItems { get; }
     DbSet<SalesInvoices> SalesInvoices { get; }
     DbSet<SalesInvoiceItems> SalesInvoiceItems { get; }
+    DbSet<CustomerCollections> CustomerCollections { get; }
+    DbSet<CustomerCollectionAllocations> CustomerCollectionAllocations { get; }
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }

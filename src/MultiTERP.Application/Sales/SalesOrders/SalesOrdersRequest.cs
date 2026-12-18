@@ -45,3 +45,19 @@ public sealed class CreateSalesInvoiceRequest
     public string? Notes { get; set; }
     public List<SalesInvoiceLineRequest> Items { get; set; } = [];
 }
+
+public sealed class CustomerCollectionAllocationRequest
+{
+    public Guid SalesInvoiceId { get; set; }
+    public decimal Amount { get; set; }
+}
+
+public sealed class CreateCustomerCollectionRequest
+{
+    public DateTime CollectionDate { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? Reference { get; set; }
+    public decimal Amount { get; set; }
+    public string? Notes { get; set; }
+    public List<CustomerCollectionAllocationRequest> Allocations { get; set; } = [];
+}

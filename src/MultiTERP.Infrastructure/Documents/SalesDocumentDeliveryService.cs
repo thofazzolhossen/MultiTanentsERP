@@ -8,19 +8,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.CRM;
+using MultiTERP.Application.Sales;
 using MultiTERP.Shared.Enums;
 
 namespace MultiTERP.Infrastructure.Documents;
 
 /// <summary>
-/// Sends generated sales documents by email or WhatsApp. Tenant-configured
+/// Sends generated sales documents and invoices by email or WhatsApp. Tenant-configured
 /// credentials from Delivery Settings are preferred and fall back to
 /// <c>DocumentDelivery</c> configuration. When outbound providers are not
 /// configured the service degrades gracefully: email is written to a local
 /// outbox (.eml + PDF) and WhatsApp returns a wa.me share link so the user can
 /// attach the downloaded PDF manually.
 /// </summary>
-public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
+public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService, ISalesInvoiceDeliveryService
 {
     private readonly SalesDocumentDeliveryOptions _options;
     private readonly IApplicationDbContext? _db;
@@ -41,13 +42,43 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
         _currentUser = currentUser;
     }
 
-    public async Task<SalesDocumentSendResultDto> SendAsync(
+    public Task<SalesDocumentSendResultDto> SendAsync(
         SalesDocumentDto document,
         SalesDocumentChannel channel,
         string recipient,
         string? message,
         byte[] pdf,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SendCoreAsync(
+            DeliveryDocument.From(document),
+            channel,
+            recipient,
+            message,
+            pdf,
+            cancellationToken);
+
+    public Task<SalesDocumentSendResultDto> SendAsync(
+        SalesInvoiceDto invoice,
+        SalesDocumentChannel channel,
+        string recipient,
+        string? message,
+        byte[] pdf,
+        CancellationToken cancellationToken = default) =>
+        SendCoreAsync(
+            DeliveryDocument.From(invoice),
+            channel,
+            recipient,
+            message,
+            pdf,
+            cancellationToken);
+
+    private async Task<SalesDocumentSendResultDto> SendCoreAsync(
+        DeliveryDocument document,
+        SalesDocumentChannel channel,
+        string recipient,
+        string? message,
+        byte[] pdf,
+        CancellationToken cancellationToken)
     {
         var options = await ResolveOptionsAsync(cancellationToken);
 
@@ -108,7 +139,7 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
             : fallback ?? string.Empty;
 
     private async Task<SalesDocumentSendResultDto> SendEmailAsync(
-        SalesDocumentDto document,
+        DeliveryDocument document,
         string recipient,
         string? message,
         byte[] pdf,
@@ -180,7 +211,7 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
     }
 
     private async Task<SalesDocumentSendResultDto> SendWhatsAppAsync(
-        SalesDocumentDto document,
+        DeliveryDocument document,
         string recipient,
         string? message,
         byte[] pdf,
@@ -268,7 +299,7 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
 
     private async Task<string> UploadWhatsAppMediaAsync(
         HttpClient http,
-        SalesDocumentDto document,
+        DeliveryDocument document,
         byte[] pdf,
         SalesDocumentDeliveryOptions options,
         CancellationToken cancellationToken)
@@ -315,16 +346,16 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
             : Path.Combine(AppContext.BaseDirectory, configured);
     }
 
-    private string BuildBody(SalesDocumentDto document, string? message)
+    private string BuildBody(DeliveryDocument document, string? message)
     {
         var builder = new StringBuilder();
         builder.AppendLine($"Hello {document.CustomerName},");
         builder.AppendLine();
         builder.AppendLine($"Please find attached {document.TypeLabel.ToLowerInvariant()} {document.DocumentNumber} - {document.Title}.");
         builder.AppendLine($"Total: {document.Currency} {document.Total.ToString("N2", CultureInfo.InvariantCulture)}");
-        if (document.ValidUntil.HasValue)
+        if (document.DueDate.HasValue && !string.IsNullOrWhiteSpace(document.DueLabel))
         {
-            builder.AppendLine($"Valid until: {document.ValidUntil.Value:dd MMM yyyy}");
+            builder.AppendLine($"{document.DueLabel}: {document.DueDate.Value:dd MMM yyyy}");
         }
 
         if (!string.IsNullOrWhiteSpace(message))
@@ -378,13 +409,14 @@ public sealed class SalesDocumentDeliveryService : ISalesDocumentDeliveryService
         return builder.ToString();
     }
 
-    private static string BuildWhatsAppCaption(SalesDocumentDto document, string? message)
+    private static string BuildWhatsAppCaption(DeliveryDocument document, string? message)
     {
+        var due = document.DueDate.HasValue && !string.IsNullOrWhiteSpace(document.DueLabel)
+            ? $" {document.DueLabel} {document.DueDate.Value:dd MMM yyyy}."
+            : string.Empty;
         var summary = $"{document.TypeLabel} {document.DocumentNumber} - {document.Title}. " +
                       $"Total: {document.Currency} {document.Total.ToString("N2", CultureInfo.InvariantCulture)}." +
-                      (document.ValidUntil.HasValue
-                          ? $" Valid until {document.ValidUntil.Value:dd MMM yyyy}."
-                          : string.Empty);
+                      due;
 
         return string.IsNullOrWhiteSpace(message) ? summary : $"{message}\n\n{summary}";
     }
@@ -474,4 +506,47 @@ public sealed class SalesDocumentDeliveryOptions
                 : whatsApp["ApiVersion"]!
         };
     }
+}
+
+/// <summary>
+/// Channel-neutral view of a payable document shared by quotations, proposals
+/// and invoices so email and WhatsApp delivery only have one code path.
+/// </summary>
+internal sealed record DeliveryDocument(
+    string TypeLabel,
+    string DocumentNumber,
+    string Title,
+    string CustomerName,
+    string Currency,
+    decimal Total,
+    string? DueLabel,
+    DateTime? DueDate,
+    string? Notes,
+    string PreparedBy)
+{
+    public static DeliveryDocument From(SalesDocumentDto document) => new(
+        TypeLabel: document.TypeLabel,
+        DocumentNumber: document.DocumentNumber,
+        Title: document.Title,
+        CustomerName: document.CustomerName,
+        Currency: document.Currency,
+        Total: document.Total,
+        DueLabel: document.ValidUntil.HasValue ? "Valid until" : null,
+        DueDate: document.ValidUntil,
+        Notes: document.Notes,
+        PreparedBy: document.PreparedBy);
+
+    public static DeliveryDocument From(SalesInvoiceDto invoice) => new(
+        TypeLabel: invoice.TypeLabel,
+        DocumentNumber: invoice.InvoiceNumber,
+        Title: string.IsNullOrWhiteSpace(invoice.SalesOrderTitle)
+            ? $"Sales order {invoice.SalesOrderNumber}"
+            : invoice.SalesOrderTitle,
+        CustomerName: invoice.CustomerName,
+        Currency: invoice.Currency,
+        Total: invoice.Total,
+        DueLabel: invoice.DueDate.HasValue ? "Due date" : null,
+        DueDate: invoice.DueDate,
+        Notes: invoice.Notes,
+        PreparedBy: invoice.PreparedBy);
 }

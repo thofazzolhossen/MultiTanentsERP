@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.CRM;
 using MultiTERP.Application.Sales;
 using MultiTERP.Domain.CRM.Entities;
 using MultiTERP.Shared.Enums;
@@ -29,7 +30,9 @@ public sealed class SalesOrdersServiceTests
         var service = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userId, tenantId),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
 
         var quotation = await AddQuotationAsync(harness, tenantId, userId, "QUOT-2026-0001");
 
@@ -152,7 +155,9 @@ public sealed class SalesOrdersServiceTests
         var service = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userId, tenantId),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
 
         var order = await service.CreateAsync(new SalesOrderRequest
         {
@@ -364,7 +369,9 @@ public sealed class SalesOrdersServiceTests
         var service = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userId, tenantId),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
 
         var order = await service.CreateAsync(Request("Invoice guarded", 0m, 0m));
         var lineId = order.Items[0].Id;
@@ -448,7 +455,9 @@ public sealed class SalesOrdersServiceTests
         var serviceA = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userA, tenantA),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
         var orderA = await serviceA.CreateAsync(Request("Alpha order", 0m, 0m, quotationId: quotationA.Id));
         var invoiceA = await serviceA.CreateInvoiceAsync(orderA.Id, new CreateSalesInvoiceRequest
         {
@@ -464,7 +473,9 @@ public sealed class SalesOrdersServiceTests
         var serviceB = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userB, tenantB),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
         var orderB = await serviceB.CreateAsync(Request("Beta order", 0m, 0m, quotationId: quotationB.Id));
 
         Assert.Equal("SO-2026-0001", orderA.OrderNumber);
@@ -534,7 +545,9 @@ public sealed class SalesOrdersServiceTests
         var service = new SalesOrdersService(
             harness.Db,
             new FakeCurrentUser(userId, tenantId),
-            new FixedClock(Now));
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
 
         var order = await service.CreateAsync(Request(
             "Invoice register order",
@@ -672,6 +685,142 @@ public sealed class SalesOrdersServiceTests
         Assert.Empty(await service.GetAllInvoicesAsync());
     }
 
+    [Fact]
+    public async Task Creates_customer_collections_allocated_across_multiple_invoices()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        harness.AddTenant(tenantId, "acme");
+        harness.AddUser(userId, tenantId, isHost: false);
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var service = new SalesOrdersService(
+            harness.Db,
+            new FakeCurrentUser(userId, tenantId),
+            new FixedClock(Now),
+            new FakeInvoiceRenderer(),
+            new FakeInvoiceDeliveryService());
+
+        var order = await service.CreateAsync(Request(
+            title: "Collection order",
+            discount: 0m,
+            taxPercent: 0m,
+            status: SalesOrderStatus.Confirmed));
+
+        var implementation = order.Items[0];
+        var training = order.Items[1];
+
+        var firstInvoice = await service.CreateInvoiceAsync(order.Id, new CreateSalesInvoiceRequest
+        {
+            Mode = "Partial",
+            IssueDate = Now.Date,
+            Items = [new SalesInvoiceLineRequest { SalesOrderItemId = implementation.Id, Quantity = 1m }]
+        });
+        var secondInvoice = await service.CreateInvoiceAsync(order.Id, new CreateSalesInvoiceRequest
+        {
+            Mode = "Partial",
+            IssueDate = Now.Date,
+            Items = [new SalesInvoiceLineRequest { SalesOrderItemId = training.Id, Quantity = 1m }]
+        });
+
+        Assert.Equal(1000m, firstInvoice.Total);
+        Assert.Equal(500m, secondInvoice.Total);
+
+        var orderRow = Assert.Single(await service.GetAllAsync());
+        Assert.Equal(2, orderRow.InvoiceCount);
+        Assert.Equal(2, orderRow.DueInvoiceCount);
+
+        var collection = await service.CreateCustomerCollectionAsync(new CreateCustomerCollectionRequest
+        {
+            CollectionDate = Now.Date,
+            PaymentMethod = "Bank Transfer",
+            Reference = "REF-0001",
+            Notes = "First payment",
+            Amount = 600m,
+            Allocations =
+            [
+                new CustomerCollectionAllocationRequest { SalesInvoiceId = firstInvoice.Id, Amount = 400m },
+                new CustomerCollectionAllocationRequest { SalesInvoiceId = secondInvoice.Id, Amount = 200m }
+            ]
+        });
+
+        Assert.StartsWith("COL-2026-", collection.CollectionNumber);
+        Assert.Equal("Acme Buyer", collection.CustomerName);
+        Assert.Equal("Contoso", collection.CompanyName);
+        Assert.Equal("buyer@contoso.example", collection.CustomerEmail);
+        Assert.Equal("USD", collection.Currency);
+        Assert.Equal(600m, collection.Amount);
+        Assert.Equal(2, collection.Allocations.Count);
+
+        var firstAllocation = collection.Allocations.Single(x => x.SalesInvoiceId == firstInvoice.Id);
+        Assert.Equal(400m, firstAllocation.AllocatedAmount);
+        Assert.Equal(600m, firstAllocation.InvoiceDueAmount);
+
+        var secondAllocation = collection.Allocations.Single(x => x.SalesInvoiceId == secondInvoice.Id);
+        Assert.Equal(200m, secondAllocation.AllocatedAmount);
+        Assert.Equal(300m, secondAllocation.InvoiceDueAmount);
+
+        var summary = await service.GetCustomerCollectionSummaryAsync();
+        Assert.Equal(1, summary.CollectionCount);
+        Assert.Equal(600m, summary.TotalCollected);
+        Assert.Equal(600m, summary.TotalAllocated);
+        Assert.Equal(0m, summary.UnallocatedAmount);
+        Assert.Equal(2, summary.OutstandingInvoiceCount);
+        Assert.Equal(900m, summary.OutstandingInvoiceBalance);
+
+        var eligible = await service.GetEligibleCollectionInvoicesAsync();
+        Assert.Equal(2, eligible.Count);
+        Assert.Equal(600m, eligible.Single(x => x.InvoiceId == firstInvoice.Id).OutstandingAmount);
+        Assert.Equal(300m, eligible.Single(x => x.InvoiceId == secondInvoice.Id).OutstandingAmount);
+
+        var secondCollection = await service.CreateCustomerCollectionAsync(new CreateCustomerCollectionRequest
+        {
+            CollectionDate = Now.Date,
+            PaymentMethod = "Cash",
+            Amount = 900m,
+            Allocations =
+            [
+                new CustomerCollectionAllocationRequest { SalesInvoiceId = firstInvoice.Id, Amount = 600m },
+                new CustomerCollectionAllocationRequest { SalesInvoiceId = secondInvoice.Id, Amount = 300m }
+            ]
+        });
+
+        Assert.Equal(2, (await service.GetAllCustomerCollectionsAsync()).Count);
+        Assert.Equal(0, (await service.GetAllAsync()).Single().DueInvoiceCount);
+        Assert.Empty(await service.GetEligibleCollectionInvoicesAsync());
+
+        summary = await service.GetCustomerCollectionSummaryAsync();
+        Assert.Equal(2, summary.CollectionCount);
+        Assert.Equal(1500m, summary.TotalCollected);
+        Assert.Equal(1500m, summary.TotalAllocated);
+        Assert.Equal(0m, summary.UnallocatedAmount);
+        Assert.Equal(0, summary.OutstandingInvoiceCount);
+        Assert.Equal(0m, summary.OutstandingInvoiceBalance);
+
+        var overAllocation = await Assert.ThrowsAsync<ValidationAppException>(() =>
+            service.CreateCustomerCollectionAsync(new CreateCustomerCollectionRequest
+            {
+                CollectionDate = Now.Date,
+                Amount = 1m,
+                Allocations =
+                [
+                    new CustomerCollectionAllocationRequest { SalesInvoiceId = firstInvoice.Id, Amount = 1m }
+                ]
+            }));
+        Assert.Contains("cannot exceed its outstanding balance", string.Join(" ", overAllocation.Errors));
+
+        await service.DeleteCustomerCollectionAsync(secondCollection.Id);
+        Assert.Equal(2, (await service.GetAllAsync()).Single().DueInvoiceCount);
+        Assert.Equal(2, (await service.GetEligibleCollectionInvoicesAsync()).Count);
+
+        await service.DeleteCustomerCollectionAsync(collection.Id);
+        Assert.Empty(await service.GetAllCustomerCollectionsAsync());
+        Assert.Equal(2, (await service.GetEligibleCollectionInvoicesAsync()).Count);
+        Assert.Equal(2, (await service.GetAllAsync()).Single().DueInvoiceCount);
+    }
+
     private static async Task<CrmSalesDocuments> AddQuotationAsync(
         TestHarness harness,
         Guid tenantId,
@@ -782,6 +931,32 @@ public sealed class SalesOrdersServiceTests
             Status = status,
             Items = items
         };
+    }
+
+    private sealed class FakeInvoiceRenderer : ISalesInvoicePdfRenderer
+    {
+        public byte[] Render(SalesInvoiceDto invoice) =>
+            System.Text.Encoding.ASCII.GetBytes($"%PDF-1.4 {invoice.InvoiceNumber}");
+    }
+
+    private sealed class FakeInvoiceDeliveryService : ISalesInvoiceDeliveryService
+    {
+        public Task<SalesDocumentSendResultDto> SendAsync(
+            SalesInvoiceDto invoice,
+            SalesDocumentChannel channel,
+            string recipient,
+            string? message,
+            byte[] pdf,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new SalesDocumentSendResultDto(
+                Delivered: false,
+                ManualAction: true,
+                Channel: channel.ToString(),
+                ChannelLabel: channel == SalesDocumentChannel.WhatsApp ? "WhatsApp" : "Email",
+                Recipient: recipient,
+                Message: "Ready to share.",
+                ShareUrl: $"https://wa.me/{recipient}",
+                OutboxFile: null));
     }
 
     private sealed class FixedClock(DateTime utcNow) : IDateTimeProvider

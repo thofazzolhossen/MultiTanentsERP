@@ -109,3 +109,49 @@ public sealed class CreateSalesInvoiceRequestValidator : AbstractValidator<Creat
         });
     }
 }
+
+public sealed class CreateCustomerCollectionRequestValidator : AbstractValidator<CreateCustomerCollectionRequest>
+{
+    public CreateCustomerCollectionRequestValidator()
+    {
+        RuleFor(x => x.CollectionDate)
+            .NotEmpty().WithMessage("Choose a collection date.");
+
+        RuleFor(x => x.PaymentMethod).MaximumLength(60);
+        RuleFor(x => x.Reference).MaximumLength(100);
+        RuleFor(x => x.Notes).MaximumLength(2000);
+
+        RuleFor(x => x.Amount)
+            .GreaterThan(0m).WithMessage("Collection amount must be greater than zero.")
+            .LessThanOrEqualTo(1_000_000_000m);
+
+        RuleFor(x => x.Allocations)
+            .NotEmpty().WithMessage("Allocate the collection to at least one sales invoice.")
+            .Must(allocations => allocations.Count <= 100)
+            .WithMessage("A collection can be allocated across at most 100 invoices.");
+
+        RuleFor(x => x.Allocations)
+            .Must(allocations => allocations
+                .Where(allocation => allocation.SalesInvoiceId != Guid.Empty)
+                .GroupBy(allocation => allocation.SalesInvoiceId)
+                .All(group => group.Count() == 1))
+            .WithMessage("Each sales invoice can only be allocated once in a collection.")
+            .When(x => x.Allocations.Count > 0);
+
+        RuleForEach(x => x.Allocations).ChildRules(allocation =>
+        {
+            allocation.RuleFor(a => a.SalesInvoiceId)
+                .NotEmpty().WithMessage("Choose a sales invoice to allocate this collection to.");
+            allocation.RuleFor(a => a.Amount)
+                .GreaterThan(0m).WithMessage("Allocation amount must be greater than zero.")
+                .LessThanOrEqualTo(1_000_000_000m);
+        });
+
+        RuleFor(x => x.Amount)
+            .Must((request, amount) =>
+                decimal.Round(request.Allocations.Sum(a => a.Amount), 2, MidpointRounding.AwayFromZero) ==
+                decimal.Round(amount, 2, MidpointRounding.AwayFromZero))
+            .WithMessage("Allocation total must equal the collection amount.")
+            .When(x => x.Allocations.Count > 0);
+    }
+}
