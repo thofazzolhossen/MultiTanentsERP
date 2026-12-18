@@ -1,0 +1,169 @@
+@model GeneralLedgerPageDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "General Ledger";
+    ViewData["Subtitle"] = "Review posted voucher movements, account balances and ledger activity.";
+    var summary = Model.Summary;
+    var selectedAccountId = Model.AccountId ?? summary.SelectedAccountId;
+    var fromDate = Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    var toDate = Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    var hasSelectedAccount = summary.SelectedAccountId.HasValue;
+
+    string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    var focusLabel = hasSelectedAccount ? "Closing balance" : "Accounts with activity";
+    var focusValue = hasSelectedAccount
+        ? Money(summary.ClosingBalance ?? 0m)
+        : summary.AccountCount.ToString(CultureInfo.InvariantCulture);
+    var focusHint = hasSelectedAccount
+        ? "Normal balance: " + (summary.NormalBalance ?? "-")
+        : "Accounts with posted entries";
+    var balanceChipText = hasSelectedAccount
+        ? "Normal balance: " + (summary.NormalBalance ?? "-")
+        : summary.IsBalanced ? "Debits = Credits" : "Out of balance";
+    var balanceChipClass = hasSelectedAccount
+        ? string.Empty
+        : summary.IsBalanced ? "is-success" : "is-warning";
+    var heroTitle = summary.EntryCount == 0
+        ? "General ledger activity from posted vouchers"
+        : "Posted voucher movements across your ledger";
+    var filterError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/Accounts.css" asp-append-version="true" />
+}
+
+<div id="GeneralLedgerPage"
+     data-entries-url="@Url.Action("Entries")"
+     data-summary-url="@Url.Action("Summary")"
+     data-page-url="@Url.Action("Index")">
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-book" aria-hidden="true"></i>
+                <span>General ledger report</span>
+            </span>
+            <h2 id="ledgerHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="ledgerHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                <a class="btn btn-outline" href="@Url.Action("Index", "VoucherEntries")">
+                    <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
+                    <span>Voucher Entry</span>
+                </a>
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    Only posted vouchers are included. Drafts stay out of the ledger.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total debit</span>
+                <strong id="ledgerTotalDebit">@Money(summary.TotalDebit)</strong>
+                <small><span id="ledgerEntryCount">@summary.EntryCount</span> posted entries</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Total credit</span>
+                <strong id="ledgerTotalCredit">@Money(summary.TotalCredit)</strong>
+                <small><span id="ledgerVoucherCount">@summary.VoucherCount</span> posted vouchers</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span id="ledgerFocusLabel">@focusLabel</span>
+                <strong id="ledgerFocusValue">@focusValue</strong>
+                <small id="ledgerFocusHint">@focusHint</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                    <b id="ledgerEntryChipCount">@summary.EntryCount</b> entries
+                </span>
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                    <b id="ledgerAccountChipCount">@summary.AccountCount</b> accounts
+                </span>
+                <span class="sd-chip @balanceChipClass" id="ledgerBalanceChip">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    <b id="ledgerBalanceChipText">@balanceChipText</b>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(filterError))
+    {
+        <div class="alert alert-error ledger-alert" role="alert">@filterError</div>
+    }
+
+    <section class="card ledger-filter-card">
+        <form id="ledgerFilterForm" class="ledger-filter-grid" novalidate>
+            <label class="field">
+                <span>Ledger account</span>
+                <select id="ledgerAccountFilter">
+                    <option value="">All accounts</option>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.Id" selected="@(selectedAccountId == account.Id ? "selected" : null)">
+                            @account.Code - @account.Name (@account.AccountTypeLabel)
+                        </option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="ledgerFromDate" type="date" value="@fromDate" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="ledgerToDate" type="date" value="@toDate" />
+            </label>
+            <div class="ledger-filter-actions">
+                <button type="submit" class="btn btn-primary" id="ledgerApplyFilter">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="ledgerResetFilter">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="ledger-account-strip" id="ledgerAccountStrip" hidden="@(hasSelectedAccount ? null : "hidden")">
+            <div>
+                <span>Account</span>
+                <strong id="ledgerSelectedAccount">
+                    @(hasSelectedAccount
+                        ? $"{summary.SelectedAccountCode} - {summary.SelectedAccountName}"
+                        : string.Empty)
+                </strong>
+            </div>
+            <div>
+                <span>Opening balance</span>
+                <strong id="ledgerOpeningBalance">@Money(summary.OpeningBalance ?? 0m)</strong>
+            </div>
+            <div>
+                <span>Period debit</span>
+                <strong id="ledgerPeriodDebit">@Money(summary.TotalDebit)</strong>
+            </div>
+            <div>
+                <span>Period credit</span>
+                <strong id="ledgerPeriodCredit">@Money(summary.TotalCredit)</strong>
+            </div>
+            <div>
+                <span>Closing balance</span>
+                <strong id="ledgerClosingBalance">@Money(summary.ClosingBalance ?? 0m)</strong>
+            </div>
+        </div>
+    </section>
+
+    <div id="GeneralLedgerGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Accounts/GeneralLedger.js" asp-append-version="true"></script>
+}

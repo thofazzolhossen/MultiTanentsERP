@@ -253,3 +253,150 @@
     .voucher-totals-row { grid-template-columns: 1fr; }
     .voucher-view-meta { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+ * Accounts - General Ledger
+ * ========================================================= */
+
+.ledger-alert {
+    margin-bottom: 16px;
+}
+
+.ledger-filter-card {
+    padding: 18px 20px;
+    margin-bottom: 18px;
+}
+
+.ledger-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.6fr) minmax(150px, .85fr) minmax(150px, .85fr) auto;
+    gap: 14px;
+    align-items: end;
+}
+
+.ledger-filter-grid .field {
+    margin: 0;
+}
+
+.ledger-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 1px;
+}
+
+.ledger-filter-actions .btn {
+    white-space: nowrap;
+}
+
+.ledger-account-strip {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.8fr) repeat(4, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.ledger-account-strip[hidden] {
+    display: none;
+}
+
+.ledger-account-strip > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #F8FAFC;
+}
+
+.ledger-account-strip span {
+    color: var(--muted);
+    font-size: .65rem;
+    font-weight: 750;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.ledger-account-strip strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger-account-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ledger-account-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ledger-account-line strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ledger-account-cell small {
+    color: var(--muted);
+    font-size: .72rem;
+}
+
+.ledger-voucher-number {
+    font-family: Consolas, monospace;
+    font-weight: 700;
+    color: var(--primary-ink);
+    white-space: nowrap;
+}
+
+.ledger-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger-running-balance {
+    font-weight: 700;
+    color: var(--primary-ink);
+}
+
+@media (max-width: 980px) {
+    .ledger-filter-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .ledger-filter-grid .field:first-child {
+        grid-column: 1 / -1;
+    }
+    .ledger-filter-actions {
+        grid-column: 1 / -1;
+    }
+    .ledger-account-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ledger-account-strip > div:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .ledger-filter-card {
+        padding: 14px;
+    }
+    .ledger-filter-grid,
+    .ledger-account-strip {
+        grid-template-columns: 1fr;
+    }
+    .ledger-filter-actions {
+        flex-wrap: wrap;
+    }
+}
