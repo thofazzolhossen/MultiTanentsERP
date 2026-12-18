@@ -27,6 +27,7 @@ public static class DatabaseInitializer
         PageKeys.AccountsVoucherEntry,
         PageKeys.AccountsGeneralLedger,
         PageKeys.AccountsTrialBalance,
+        PageKeys.AccountsFinancialStatements,
         PageKeys.HrmEmployees, PageKeys.HrmDepartments,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];

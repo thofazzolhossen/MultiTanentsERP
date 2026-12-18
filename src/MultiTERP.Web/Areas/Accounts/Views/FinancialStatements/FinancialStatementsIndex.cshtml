@@ -1,0 +1,159 @@
+@model FinancialStatementsPageDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Financial Statements";
+    ViewData["Subtitle"] = "Review the income statement and balance sheet built from posted vouchers.";
+    var summary = Model.Summary;
+    var fromDate = Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    var toDate = Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    var periodLabel = Model.FromDate.HasValue && Model.ToDate.HasValue
+        ? $"{Model.FromDate.Value:yyyy-MM-dd} to {Model.ToDate.Value:yyyy-MM-dd}"
+        : Model.FromDate.HasValue
+            ? $"From {Model.FromDate.Value:yyyy-MM-dd}"
+            : Model.ToDate.HasValue
+                ? $"Through {Model.ToDate.Value:yyyy-MM-dd}"
+                : "All posted vouchers";
+    var asOfLabel = Model.ToDate.HasValue
+        ? $"As of {Model.ToDate.Value:yyyy-MM-dd}"
+        : "All posted vouchers";
+    var hasActivity = summary.PostedVoucherCount > 0;
+    var heroTitle = hasActivity
+        ? "Income statement and balance sheet from your ledger"
+        : "Financial statements from posted vouchers";
+    var netIncomeHint = summary.IsProfit ? "Revenue less expenses" : "Expenses exceed revenue";
+    var balanceChipText = !hasActivity
+        ? "No posted activity"
+        : summary.IsBalanced ? "Balance sheet balanced" : "Out of balance";
+    var balanceChipClass = !hasActivity
+        ? "is-muted"
+        : summary.IsBalanced ? "is-success" : "is-warning";
+    var balanceStatusLabel = !hasActivity
+        ? "No posted activity"
+        : summary.IsBalanced ? "Balanced" : "Out of balance";
+    var filterError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/Accounts.css" asp-append-version="true" />
+}
+
+<div id="FinancialStatementsPage"
+     data-income-statement-url="@Url.Action("IncomeStatement")"
+     data-balance-sheet-url="@Url.Action("BalanceSheet")"
+     data-summary-url="@Url.Action("Summary")">
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
+                <span>Financial statements report</span>
+            </span>
+            <h2 id="fsHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="fsHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                <a class="btn btn-outline" href="@Url.Action("Index", "TrialBalance")">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    <span>Trial Balance</span>
+                </a>
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    Only posted vouchers are included. Current earnings roll into balance sheet equity.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total revenue</span>
+                <strong id="fsTotalRevenue">@Money(summary.TotalRevenue)</strong>
+                <small><span id="fsRevenueAccountCount">@summary.RevenueAccountCount</span> revenue accounts</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Total expenses</span>
+                <strong id="fsTotalExpenses">@Money(summary.TotalExpenses)</strong>
+                <small><span id="fsExpenseAccountCount">@summary.ExpenseAccountCount</span> expense accounts</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span id="fsNetIncomeLabel">@summary.NetIncomeLabel</span>
+                <strong id="fsNetIncome">@Money(summary.NetIncome)</strong>
+                <small id="fsNetIncomeHint">@netIncomeHint</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                    Assets <b id="fsAssetChipTotal">@Money(summary.TotalAssets)</b>
+                </span>
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-scale-unbalanced" aria-hidden="true"></i>
+                    Liabilities + equity <b id="fsLiabilitiesEquityChipTotal">@Money(summary.TotalLiabilitiesAndEquity)</b>
+                </span>
+                <span class="sd-chip @balanceChipClass" id="fsBalanceSheetChip">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    <b id="fsBalanceSheetChipText">@balanceChipText</b>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(filterError))
+    {
+        <div class="alert alert-error fs-alert" role="alert">@filterError</div>
+    }
+
+    <section class="card fs-filter-card">
+        <form id="financialStatementsFilterForm" class="fs-filter-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="fsFromDate" type="date" value="@fromDate" />
+                <span class="hint">Income statement period start. Leave blank to include all posted activity.</span>
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="fsToDate" type="date" value="@toDate" />
+                <span class="hint">Income statement period end and balance sheet as-of date.</span>
+            </label>
+            <div class="fs-filter-actions">
+                <button type="submit" class="btn btn-primary" id="fsApplyFilter">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="fsResetFilter">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="fs-meta-strip" id="fsMetaStrip">
+            <div>
+                <span>Income statement period</span>
+                <strong id="fsPeriodLabel">@periodLabel</strong>
+            </div>
+            <div>
+                <span>Balance sheet as of</span>
+                <strong id="fsAsOfLabel">@asOfLabel</strong>
+            </div>
+            <div>
+                <span>Posted vouchers</span>
+                <strong id="fsPostedVoucherCount">@summary.PostedVoucherCount</strong>
+            </div>
+            <div>
+                <span>Balance sheet status</span>
+                <strong id="fsBalanceStatusLabel">@balanceStatusLabel</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="fs-grids">
+        <div id="IncomeStatementGrid"></div>
+        <div id="BalanceSheetGrid"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Accounts/FinancialStatements.js" asp-append-version="true"></script>
+}
