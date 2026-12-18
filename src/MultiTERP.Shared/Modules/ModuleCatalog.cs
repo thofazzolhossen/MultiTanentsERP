@@ -61,6 +61,7 @@ public static class PageKeys
     public const string AccountsChartOfAccounts = "Accounts.ChartOfAccounts";
     public const string AccountsVoucherEntry = "Accounts.VoucherEntry";
     public const string AccountsGeneralLedger = "Accounts.GeneralLedger";
+    public const string AccountsTrialBalance = "Accounts.TrialBalance";
 
     public const string HrmEmployees = "HRM.Employees";
     public const string HrmDepartments = "HRM.Departments";
@@ -154,7 +155,8 @@ public static class ModuleCatalog
             [
                 new PageDefinition(PageKeys.AccountsChartOfAccounts, "Chart of Accounts", "/Accounts/ChartOfAccounts", "Define the ledger accounts used for transactions and financial reports."),
                 new PageDefinition(PageKeys.AccountsVoucherEntry, "Voucher Entry", "/Accounts/VoucherEntries", "Record balanced double-entry vouchers across ledger accounts."),
-                new PageDefinition(PageKeys.AccountsGeneralLedger, "General Ledger", "/Accounts/GeneralLedger", "Review posted voucher movements and account balances.")
+                new PageDefinition(PageKeys.AccountsGeneralLedger, "General Ledger", "/Accounts/GeneralLedger", "Review posted voucher movements and account balances."),
+                new PageDefinition(PageKeys.AccountsTrialBalance, "Trial Balance", "/Accounts/TrialBalance", "Check debit and credit account balances for a period.")
             ]),
 
         new ModuleDefinition(

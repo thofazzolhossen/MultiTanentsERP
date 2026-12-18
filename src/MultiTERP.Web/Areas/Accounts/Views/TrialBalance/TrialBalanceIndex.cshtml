@@ -1,0 +1,134 @@
+@model TrialBalancePageDto
+@using System.Globalization
+@{
+    ViewData["Title"] = "Trial Balance";
+    ViewData["Subtitle"] = "Verify that total debit balances equal total credit balances across posted vouchers.";
+    var summary = Model.Summary;
+    var asOfDate = Model.AsOfDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+    string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+    var heroTitle = summary.AccountCount == 0
+        ? "Trial balance from posted vouchers"
+        : "Debit and credit balances across your ledger";
+    var periodLabel = Model.AsOfDate.HasValue
+        ? "As of " + Model.AsOfDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        : "All posted vouchers";
+    var statusLabel = summary.AccountCount == 0
+        ? "No posted activity"
+        : summary.IsBalanced ? "Balanced" : "Out of balance";
+    var chipClass = summary.AccountCount == 0
+        ? "is-muted"
+        : summary.IsBalanced ? "is-success" : "is-warning";
+    var chipText = summary.AccountCount == 0
+        ? "No posted activity"
+        : summary.IsBalanced ? "Trial balance balanced" : "Out of balance";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/Accounts.css" asp-append-version="true" />
+}
+
+<div id="TrialBalancePage"
+     data-rows-url="@Url.Action("Rows")"
+     data-summary-url="@Url.Action("Summary")">
+
+    <section class="card sd-hero">
+        <div class="sd-hero-copy">
+            <span class="sd-eyebrow">
+                <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                <span>Trial balance report</span>
+            </span>
+            <h2 id="trialBalanceHeroTitle">@heroTitle</h2>
+            <p class="sd-hero-insight" id="trialBalanceHeroInsight">@summary.Insight</p>
+
+            <div class="sd-hero-actions">
+                <a class="btn btn-outline" href="@Url.Action("Index", "GeneralLedger")">
+                    <i class="fa-solid fa-book" aria-hidden="true"></i>
+                    <span>General Ledger</span>
+                </a>
+                <span class="sd-hero-note">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    Only posted vouchers are included. Total debit balances must equal total credit balances.
+                </span>
+            </div>
+        </div>
+
+        <div class="sd-hero-stats">
+            <div class="sd-stat">
+                <span>Total debit balances</span>
+                <strong id="trialBalanceTotalDebitBalances">@Money(summary.TotalDebitBalance)</strong>
+                <small><span id="trialBalanceAccountCount">@summary.AccountCount</span> accounts with balances</small>
+            </div>
+            <div class="sd-stat is-info">
+                <span>Total credit balances</span>
+                <strong id="trialBalanceTotalCreditBalances">@Money(summary.TotalCreditBalance)</strong>
+                <small><span id="trialBalanceVoucherCount">@summary.VoucherCount</span> posted vouchers</small>
+            </div>
+            <div class="sd-stat is-accent">
+                <span>Difference</span>
+                <strong id="trialBalanceDifference">@Money(summary.Difference)</strong>
+                <small id="trialBalanceDifferenceHint">@(summary.IsBalanced ? "Debits equal credits" : "Out of balance")</small>
+            </div>
+
+            <div class="sd-status-strip">
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                    <b id="trialBalanceChipAccountCount">@summary.AccountCount</b> accounts
+                </span>
+                <span class="sd-chip is-muted">
+                    <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
+                    <b id="trialBalanceChipVoucherCount">@summary.VoucherCount</b> vouchers
+                </span>
+                <span class="sd-chip @chipClass" id="trialBalanceBalanceChip">
+                    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                    <b id="trialBalanceBalanceChipText">@chipText</b>
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card tb-filter-card">
+        <form id="trialBalanceFilterForm" class="tb-filter-grid" novalidate>
+            <label class="field">
+                <span>As of date</span>
+                <input id="trialBalanceAsOf" type="date" value="@asOfDate" />
+                <span class="hint">Leave blank to include every posted voucher.</span>
+            </label>
+            <div class="tb-filter-actions">
+                <button type="submit" class="btn btn-primary" id="trialBalanceApplyFilter">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="trialBalanceResetFilter">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="tb-meta-strip" id="trialBalanceMetaStrip">
+            <div>
+                <span>Period</span>
+                <strong id="trialBalancePeriodLabel">@periodLabel</strong>
+            </div>
+            <div>
+                <span>Total debits</span>
+                <strong id="trialBalanceTotalDebit">@Money(summary.TotalDebit)</strong>
+            </div>
+            <div>
+                <span>Total credits</span>
+                <strong id="trialBalanceTotalCredit">@Money(summary.TotalCredit)</strong>
+            </div>
+            <div>
+                <span>Balance status</span>
+                <strong id="trialBalanceStatusLabel">@statusLabel</strong>
+            </div>
+        </div>
+    </section>
+
+    <div id="TrialBalanceGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/Accounts/TrialBalance.js" asp-append-version="true"></script>
+}

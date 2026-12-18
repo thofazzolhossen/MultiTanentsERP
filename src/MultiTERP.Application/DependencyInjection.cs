@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();
         services.AddScoped<IGeneralLedgerService, GeneralLedgerService>();
+        services.AddScoped<ITrialBalanceService, TrialBalanceService>();
 
         services.AddScoped<IDeliverySettingsService, DeliverySettingsService>();
         services.AddScoped<IAutomationSheetService, AutomationSheetService>();
