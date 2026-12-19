@@ -9,7 +9,8 @@ public sealed record UserDto(
     bool IsActive,
     bool IsHost,
     IReadOnlyList<string> Roles,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    string? ProfileImagePath);
 
 public sealed class CreateTenantUserRequest
 {
@@ -17,6 +18,17 @@ public sealed class CreateTenantUserRequest
     public string DisplayName { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public bool IsTenantAdmin { get; set; }
+    public string? ProfileImagePath { get; set; }
+}
+
+public sealed class UpdateTenantUserRequest
+{
+    public Guid Id { get; set; }
+    public string Email { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string? Password { get; set; }
+    public bool IsTenantAdmin { get; set; }
+    public string? ProfileImagePath { get; set; }
 }
 
 public sealed class PagePermissionInput
@@ -58,7 +70,8 @@ public sealed record AuthenticatedUser(
     Guid? TenantId,
     string? TenantSlug,
     string? TenantName,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    string? ProfileImagePath);
 
 public sealed class LoginRequest
 {

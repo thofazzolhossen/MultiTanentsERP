@@ -7,7 +7,8 @@ public sealed record TenantDto(
     bool IsActive,
     string? Plan,
     DateTime CreatedAtUtc,
-    int UserCount);
+    int UserCount,
+    string? LogoPath);
 
 public sealed class CreateTenantRequest
 {
@@ -18,6 +19,17 @@ public sealed class CreateTenantRequest
     public string AdminEmail { get; set; } = string.Empty;
     public string AdminPassword { get; set; } = string.Empty;
     public List<string> EnabledModules { get; set; } = [];
+    public string? LogoPath { get; set; }
+    public string? AdminProfileImagePath { get; set; }
+}
+
+public sealed class UpdateTenantRequest
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public string? Plan { get; set; }
+    public string? LogoPath { get; set; }
 }
 
 public sealed record PageAccessDto(

@@ -12,6 +12,7 @@ public sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.Slug).HasMaxLength(60).IsRequired();
         builder.Property(t => t.Plan).HasMaxLength(60);
         builder.Property(t => t.ConnectionString).HasMaxLength(1000);
+        builder.Property(t => t.LogoPath).HasMaxLength(500);
 
         builder.HasIndex(t => t.Slug).IsUnique();
     }

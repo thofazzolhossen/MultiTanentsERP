@@ -7,6 +7,7 @@ public static class AppClaimTypes
     public const string TenantName = "tenant_name";
     public const string IsHost = "is_host";
     public const string DisplayName = "display_name";
+    public const string ProfileImagePath = "profile_image_path";
 }
 
 public static class AppPolicies

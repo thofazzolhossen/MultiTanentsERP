@@ -524,3 +524,32 @@ document.addEventListener('submit', function (event) {
     handleViewportChange();
 })();
 
+// Day / night theme toggle. The applied theme is initialised in <head>
+// so the page does not flash before styles finish loading.
+(function () {
+    const root = document.documentElement;
+    const button = document.getElementById('themeToggle');
+    if (!button) return;
+
+    function syncButton() {
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        const label = isDark ? 'Switch to day mode' : 'Switch to night mode';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+
+    button.addEventListener('click', function () {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try {
+            window.localStorage.setItem('mt.theme', next);
+        } catch (error) {
+            // Theme still applies for this page even when storage is blocked.
+        }
+        syncButton();
+    });
+
+    syncButton();
+})();
+

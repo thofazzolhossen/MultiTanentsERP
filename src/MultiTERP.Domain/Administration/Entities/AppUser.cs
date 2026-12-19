@@ -17,6 +17,7 @@ public sealed class AppUser : AuditableEntity
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public bool IsHost { get; set; }
+    public string? ProfileImagePath { get; set; }
     public DateTime? LastLoginAtUtc { get; set; }
 
     public ICollection<UserRole> Roles { get; set; } = new List<UserRole>();

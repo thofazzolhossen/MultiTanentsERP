@@ -29,8 +29,20 @@
             {
                 <tr>
                     <td>
-                        <strong>@user.DisplayName</strong><br />
-                        <span class="muted">@user.Email</span>
+                        <div class="entity-cell">
+                            @if (!string.IsNullOrWhiteSpace(user.ProfileImagePath))
+                            {
+                                <img class="entity-avatar" src="@user.ProfileImagePath" alt="" />
+                            }
+                            else
+                            {
+                                <span class="entity-avatar entity-avatar-fallback">@(string.IsNullOrWhiteSpace(user.DisplayName) ? "?" : user.DisplayName[..1].ToUpperInvariant())</span>
+                            }
+                            <div>
+                                <strong>@user.DisplayName</strong><br />
+                                <span class="muted">@user.Email</span>
+                            </div>
+                        </div>
                     </td>
                     <td>
                         @foreach (var role in user.Roles)
@@ -46,6 +58,7 @@
                     <td class="nowrap">@user.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
                     <td>
                         <div class="actions">
+                            <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@user.Id">Edit</a>
                             <a class="btn btn-sm btn-outline" asp-controller="Permissions" asp-action="Edit"
                                asp-route-userId="@user.Id">Permissions</a>
                             <form method="post" asp-action="SetActive" asp-route-id="@user.Id">

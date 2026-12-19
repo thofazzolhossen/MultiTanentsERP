@@ -6,7 +6,7 @@
 }
 
 <div class="card">
-    <form method="post" asp-action="Create">
+    <form method="post" asp-action="Create" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
 
         <h2>Tenant</h2>
@@ -24,6 +24,12 @@
             <label class="field">
                 <span>Plan</span>
                 <input asp-for="Plan" placeholder="Standard" />
+            </label>
+            <label class="field">
+                <span>Tenant logo <em>(optional)</em></span>
+                <input type="file" name="logoFile" accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="hint">PNG, JPG, GIF or WEBP up to 5 MB. Saved in <span class="mono">/image/tenant</span>.</span>
+                <span asp-validation-for="LogoPath" class="field-error"></span>
             </label>
         </div>
 
@@ -46,6 +52,12 @@
                 <span>Initial password</span>
                 <input asp-for="AdminPassword" type="password" minlength="8" required />
                 <span asp-validation-for="AdminPassword" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Admin profile image <em>(optional)</em></span>
+                <input type="file" name="adminProfileImageFile" accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="hint">PNG, JPG, GIF or WEBP up to 5 MB. Saved in <span class="mono">/image/user</span>.</span>
+                <span asp-validation-for="AdminProfileImagePath" class="field-error"></span>
             </label>
         </div>
 

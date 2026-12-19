@@ -1,0 +1,51 @@
+@model UpdateTenantRequest
+@{
+    ViewData["Title"] = "Edit tenant";
+    ViewData["Subtitle"] = "Update the workspace details or replace its logo.";
+    var currentLogoPath = ViewBag.CurrentLogoPath as string;
+}
+
+<div class="card">
+    <form method="post" asp-action="Edit" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <h2>Tenant</h2>
+        <div class="form-grid">
+            <label class="field">
+                <span>Name</span>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Tenant code (used at sign-in)</span>
+                <input asp-for="Slug" required />
+                <span asp-validation-for="Slug" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Plan</span>
+                <input asp-for="Plan" />
+                <span asp-validation-for="Plan" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Tenant logo <em>(optional)</em></span>
+                @if (!string.IsNullOrWhiteSpace(currentLogoPath))
+                {
+                    <span class="image-preview">
+                        <img src="@currentLogoPath" alt="Current tenant logo" />
+                        <span class="hint">Current logo</span>
+                    </span>
+                }
+                <input type="file" name="logoFile" accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="hint">Leave empty to keep the current logo. PNG, JPG, GIF or WEBP up to 5 MB.</span>
+                <span asp-validation-for="LogoPath" class="field-error"></span>
+            </label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

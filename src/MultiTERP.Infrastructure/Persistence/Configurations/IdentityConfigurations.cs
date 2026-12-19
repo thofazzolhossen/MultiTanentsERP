@@ -12,6 +12,7 @@ public sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.NormalizedEmail).HasMaxLength(200).IsRequired();
         builder.Property(u => u.DisplayName).HasMaxLength(160).IsRequired();
         builder.Property(u => u.PasswordHash).HasMaxLength(500).IsRequired();
+        builder.Property(u => u.ProfileImagePath).HasMaxLength(500);
 
         builder.HasIndex(u => new { u.TenantId, u.NormalizedEmail }).IsUnique();
 

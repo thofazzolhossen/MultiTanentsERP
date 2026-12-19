@@ -1,17 +1,57 @@
+@using MultiTERP.Application.Common.Interfaces
+@using MultiTERP.Application.Administration.Interfaces
 @inject NavigationService Navigation
 @inject ICurrentUserService CurrentUser
 @inject IPermissionService Permissions
-@using MultiTERP.Application.Common.Interfaces
+@inject IUserManagementService UserManagement
+@inject ITenantManagementService Tenants
 @{
     var sections = User.Identity?.IsAuthenticated == true
         ? await Navigation.BuildAsync(Context.RequestAborted)
         : Array.Empty<NavSection>();
 
+    UserAccessSnapshot? accessSnapshot = null;
+    if (User.Identity?.IsAuthenticated == true && CurrentUser.UserId is Guid accessUserId)
+    {
+        accessSnapshot = await Permissions.GetSnapshotAsync(accessUserId, Context.RequestAborted);
+    }
+
     var displayName = User.FindFirst(AppClaimTypes.DisplayName)?.Value ?? User.Identity?.Name ?? "Guest";
+    var profileImagePath = CurrentUser.UserId is Guid profileUserId
+        ? await UserManagement.GetUserProfileImagePathAsync(profileUserId, Context.RequestAborted)
+        : null;
     var tenantName = User.FindFirst(AppClaimTypes.TenantName)?.Value;
     var tenantSlug = User.FindFirst(AppClaimTypes.TenantSlug)?.Value;
     var isHost = string.Equals(User.FindFirst(AppClaimTypes.IsHost)?.Value, "true", StringComparison.OrdinalIgnoreCase);
     var currentPath = Context.Request.Path.Value ?? "/";
+    var hostLogoPath = Url.Content("~/image/CompanyLogo/Synchro Technology Solutions Logo.png")
+        .Replace(" ", "%20");
+
+    string? tenantLogoPath = null;
+    if (!isHost && CurrentUser.TenantId is Guid currentTenantId)
+    {
+        tenantLogoPath = await Tenants.GetTenantLogoPathAsync(currentTenantId, Context.RequestAborted);
+    }
+
+    var sidebarLogoPath = isHost ? hostLogoPath : tenantLogoPath;
+    var sidebarLogoAlt = isHost ? "Synchro Tech Solutions" : $"{tenantName ?? "Tenant"} logo";
+    var sidebarMonogram = isHost
+        ? "S"
+        : (string.IsNullOrWhiteSpace(tenantName) ? "T" : tenantName.Trim()[..1].ToUpperInvariant());
+
+    string? settingsUrl = null;
+    if (isHost)
+    {
+        settingsUrl = Url.Action("Index", "Tenants", new { area = "Administration" });
+    }
+    else if (accessSnapshot?.Can(PageKeys.AdminDeliverySettings, CrudAction.Read) == true)
+    {
+        settingsUrl = Url.Action("Index", "DeliverySettings", new { area = "Administration" });
+    }
+    else if (accessSnapshot?.Can(PageKeys.AdminUsers, CrudAction.Read) == true)
+    {
+        settingsUrl = Url.Action("Index", "Users", new { area = "Administration" });
+    }
 
     var areaName = ViewContext.RouteData.Values["area"] as string;
     var pageTitle = ViewData["Title"] as string ?? "Dashboard";
@@ -35,13 +75,12 @@
     // Global Messenger widget: tenant users with Automation module + page read access.
     var showMessenger = false;
     var canReplyMessenger = false;
-    if (User.Identity?.IsAuthenticated == true && !isHost && CurrentUser.UserId is Guid messengerUserId)
+    if (!isHost && accessSnapshot is not null && CurrentUser.UserId is Guid)
     {
-        var messengerAccess = await Permissions.GetSnapshotAsync(messengerUserId, Context.RequestAborted);
-        showMessenger = messengerAccess.IsModuleEnabled(ModuleKeys.Automation) &&
-                        messengerAccess.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Read);
+        showMessenger = accessSnapshot.IsModuleEnabled(ModuleKeys.Automation) &&
+                        accessSnapshot.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Read);
         canReplyMessenger = showMessenger &&
-                            messengerAccess.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Update);
+                            accessSnapshot.Can(PageKeys.AutomationFacebookMessenger, CrudAction.Update);
     }
 }
 <!DOCTYPE html>
@@ -50,52 +89,53 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MultiTERP</title>
+    <script>
+        (function () {
+            try {
+                var theme = window.localStorage.getItem("mt.theme");
+                if (theme !== "dark" && theme !== "light") theme = "light";
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <link rel="icon" type="image/png" href="@hostLogoPath" />
     <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/select2/select2.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/ag-grid/ag-grid.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/ag-grid/ag-theme-quartz.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/common-grid.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     <div class="app-shell" id="appShell">
         <aside class="sidebar" id="appSidebar" aria-label="Main navigation">
             <div class="sidebar-head">
-                <a class="brand" asp-controller="Home" asp-action="Index" asp-area="">
-                    @* <span class="brand-mark">M</span>
-                    <span class="brand-text">
-                        <strong>MultiTERP</strong>
-                        <small>Modular ERP cloud</small>
-                    </span> *@
-                    <img src="~/image/companylogo/synchro technology solutions logo.png"
-                         alt="Synchro Technology Solutions"
-                         style="width: 240px;
-                    height: 55px;
-                    background-color: #ffffff;
-                    object-fit: cover;
-                    object-position: center;
-                    border-radius: 6px;" />
+                <a class="brand"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-area=""
+                   aria-label="@(isHost ? "Synchro Tech Solutions" : $"{tenantName ?? "Tenant"} home")">
+                    @if (!string.IsNullOrWhiteSpace(sidebarLogoPath))
+                    {
+                        <img class="brand-logo @(isHost ? "brand-logo-host" : "brand-logo-tenant")"
+                             src="@sidebarLogoPath"
+                             alt="@sidebarLogoAlt" />
+                        <span class="brand-monogram" aria-hidden="true">@sidebarMonogram</span>
+                    }
+                    else
+                    {
+                        <span class="brand-monogram brand-monogram-static" aria-hidden="true">@sidebarMonogram</span>
+                    }
                 </a>
                 <button type="button" class="sidebar-dismiss" data-drawer-close aria-label="Close menu">
                     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
                         <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
                     </svg>
                 </button>
-            </div>
-
-            <div class="console-chip @(isHost ? "console-host" : "console-tenant")">
-                <span class="dot"></span>
-                <span class="console-text">
-                    @if (isHost)
-                    {
-                        <span>Host console</span>
-                    }
-                    else
-                    {
-                        <span>@(tenantName ?? "Tenant")</span>
-                    }
-                </span>
             </div>
 
             <nav class="nav">
@@ -137,7 +177,16 @@
 
             <div class="sidebar-footer">
                 <div class="user-block">
-                    <span class="avatar">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
+                    <span class="avatar @(!string.IsNullOrWhiteSpace(profileImagePath) ? "has-image" : "")">
+                        @if (!string.IsNullOrWhiteSpace(profileImagePath))
+                        {
+                            <img class="avatar-image" src="@profileImagePath" alt="" />
+                        }
+                        else
+                        {
+                            @(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())
+                        }
+                    </span>
                     <span class="user-meta">
                         <strong>@displayName</strong>
                         <small>@(isHost ? "Platform owner" : $"Tenant: {tenantSlug}")</small>
@@ -189,14 +238,35 @@
                     </div>
                 </div>
                 <div class="topbar-meta">
-                    @if (isHost)
+                   @*  @if (isHost)
                     {
                         <span class="badge badge-host">HOST</span>
                     }
                     else
                     {
                         <span class="badge badge-tenant">@tenantSlug</span>
+                    } *@
+                    @if (!string.IsNullOrWhiteSpace(settingsUrl))
+                    {
+                        <a class="topbar-icon-btn" href="@settingsUrl" title="Settings" aria-label="Settings">
+                            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="10" cy="10" r="2.6" />
+                                <path d="M16.2 11.7a1 1 0 0 0 .2 1.1l.1.1-1.6 1.6-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9v.2H9.3v-.2a1 1 0 0 0-.6-.9 1 1 0 0 0-1.1.2l-.1.1-1.6-1.6.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H5v-3h.3a1 1 0 0 0 .9-.6 1 1 0 0 0-.2-1.1l-.1-.1 1.6-1.6.1.1a1 1 0 0 0 1.1.2 1 1 0 0 0 .6-.9V3h3.8v.3a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1 1.6 1.6-.1.1a1 1 0 0 0-.2 1.1 1 1 0 0 0 .9.6h.3v3h-.3a1 1 0 0 0-.9.6Z" />
+                            </svg>
+                        </a>
                     }
+                    <button type="button" class="topbar-icon-btn theme-toggle" id="themeToggle" title="Switch to night mode" aria-label="Switch to night mode" aria-pressed="false">
+                        <svg class="icon-moon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16.5 12.2A6.8 6.8 0 0 1 7.8 3.5 6.8 6.8 0 1 0 16.5 12.2Z" />
+                        </svg>
+                        <svg class="icon-sun" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="10" cy="10" r="3.2" />
+                            <path d="M10 2.2v1.6M10 16.2v1.6M17.8 10h-1.6M3.8 10H2.2M15.5 4.5l-1.1 1.1M5.6 14.4l-1.1 1.1M15.5 15.5l-1.1-1.1M5.6 5.6 4.5 4.5" />
+                        </svg>
+                    </button>
+                    <a class="topbar-host-logo" asp-controller="Home" asp-action="Index" asp-area="" aria-label="Synchro Tech Solutions">
+                        <img src="@hostLogoPath" alt="Synchro Tech Solutions" />
+                    </a>
                 </div>
 
                 <div id="top-loader" class="top-loader" aria-hidden="true">

@@ -71,6 +71,16 @@ public sealed class TenantManagementService : ITenantManagementService
         return tenant.ToDto(userCount);
     }
 
+    public async Task<string?> GetTenantLogoPathAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        return await _db.Tenants
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(t => t.Id == tenantId && !t.IsDeleted)
+            .Select(t => t.LogoPath)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<TenantDto> CreateAsync(
         CreateTenantRequest request,
         Guid actorId,
@@ -107,7 +117,8 @@ public sealed class TenantManagementService : ITenantManagementService
             Name = request.Name.Trim(),
             Slug = slug,
             Plan = request.Plan,
-            IsActive = true
+            IsActive = true,
+            LogoPath = request.LogoPath
         };
 
         var selectedModules = new HashSet<string>(
@@ -165,7 +176,8 @@ public sealed class TenantManagementService : ITenantManagementService
             DisplayName = request.AdminDisplayName.Trim(),
             PasswordHash = _passwordHasher.Hash(request.AdminPassword),
             IsHost = false,
-            IsActive = true
+            IsActive = true,
+            ProfileImagePath = request.AdminProfileImagePath
         };
 
         _db.Tenants.Add(tenant);
@@ -184,6 +196,51 @@ public sealed class TenantManagementService : ITenantManagementService
         await _db.SaveChangesAsync(cancellationToken);
 
         return tenant.ToDto(1);
+    }
+
+    public async Task<TenantDto> UpdateAsync(
+        UpdateTenantRequest request,
+        Guid actorId,
+        CancellationToken cancellationToken = default)
+    {
+        var tenant = await _db.Tenants
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(t => t.Id == request.Id && !t.IsDeleted, cancellationToken)
+            ?? throw new NotFoundException(nameof(Tenant), request.Id);
+
+        var slug = request.Slug.ToSlug();
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            throw new ValidationAppException("Tenant code is required.");
+        }
+
+        var slugExists = await _db.Tenants
+            .IgnoreQueryFilters()
+            .AnyAsync(t => t.Id != tenant.Id && t.Slug == slug && !t.IsDeleted, cancellationToken);
+
+        if (slugExists)
+        {
+            throw new ValidationAppException($"Tenant code '{slug}' is already in use.");
+        }
+
+        tenant.Name = request.Name.Trim();
+        tenant.Slug = slug;
+        tenant.Plan = request.Plan;
+        if (!string.IsNullOrWhiteSpace(request.LogoPath))
+        {
+            tenant.LogoPath = request.LogoPath;
+        }
+
+        await _audit.LogAsync(actorId, tenant.Id, "TenantUpdated", nameof(Tenant), tenant.Id.ToString(),
+            $"Tenant '{tenant.Name}' updated.", cancellationToken);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var userCount = await _db.Users
+            .IgnoreQueryFilters()
+            .CountAsync(u => u.TenantId == tenant.Id && !u.IsDeleted, cancellationToken);
+
+        return tenant.ToDto(userCount);
     }
 
     public async Task SetActiveAsync(

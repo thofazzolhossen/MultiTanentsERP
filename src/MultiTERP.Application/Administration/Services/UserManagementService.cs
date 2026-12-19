@@ -73,6 +73,50 @@ public sealed class UserManagementService : IUserManagementService
             .ToList();
     }
 
+    public async Task<UserDto?> GetUserAsync(
+        Guid tenantId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _db.Users
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == tenantId && !u.IsDeleted, cancellationToken);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        var roleIds = await _db.UserRoles
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(ur => ur.UserId == user.Id)
+            .Select(ur => ur.RoleId)
+            .ToListAsync(cancellationToken);
+
+        var roles = await _db.Roles
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(r => roleIds.Contains(r.Id) && !r.IsDeleted)
+            .Select(r => r.Name)
+            .ToListAsync(cancellationToken);
+
+        return user.ToDto(roles);
+    }
+
+    public async Task<string?> GetUserProfileImagePathAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _db.Users
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(u => u.Id == userId && !u.IsDeleted)
+            .Select(u => u.ProfileImagePath)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<UserDto> CreateUserAsync(
         Guid tenantId,
         CreateTenantUserRequest request,
@@ -124,7 +168,8 @@ public sealed class UserManagementService : IUserManagementService
             DisplayName = request.DisplayName.Trim(),
             PasswordHash = _passwordHasher.Hash(request.Password),
             IsHost = false,
-            IsActive = true
+            IsActive = true,
+            ProfileImagePath = request.ProfileImagePath
         };
 
         _db.Users.Add(user);
@@ -136,6 +181,107 @@ public sealed class UserManagementService : IUserManagementService
         });
 
         await _audit.LogAsync(actorId, tenantId, "UserCreated", nameof(AppUser), user.Id.ToString(),
+            $"Role: {roleName}", cancellationToken);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return user.ToDto([roleName]);
+    }
+
+    public async Task<UserDto> UpdateUserAsync(
+        Guid tenantId,
+        UpdateTenantUserRequest request,
+        Guid actorId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _db.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Id == request.Id && u.TenantId == tenantId && !u.IsDeleted, cancellationToken)
+            ?? throw new NotFoundException(nameof(AppUser), request.Id);
+
+        var email = request.Email.NormalizeEmail();
+        var duplicate = await _db.Users
+            .IgnoreQueryFilters()
+            .AnyAsync(u => u.Id != user.Id &&
+                           u.TenantId == tenantId &&
+                           u.NormalizedEmail == email &&
+                           !u.IsDeleted, cancellationToken);
+
+        if (duplicate)
+        {
+            throw new ValidationAppException("A user with that e-mail already exists in this tenant.");
+        }
+
+        var roleName = request.IsTenantAdmin ? SystemRoleNames.TenantAdmin : SystemRoleNames.TenantUser;
+        var role = await _db.Roles
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(r => r.TenantId == tenantId &&
+                                      r.Name == roleName &&
+                                      !r.IsDeleted, cancellationToken);
+
+        if (role is null)
+        {
+            role = new AppRole
+            {
+                TenantId = tenantId,
+                Name = roleName,
+                NormalizedName = roleName.ToUpperInvariant(),
+                Description = request.IsTenantAdmin
+                    ? "Full access to every page the host has enabled for this tenant."
+                    : "Standard tenant user. Permissions are granted per user.",
+                IsSystem = true
+            };
+            _db.Roles.Add(role);
+        }
+
+        user.Email = request.Email.Trim();
+        user.NormalizedEmail = email;
+        user.DisplayName = request.DisplayName.Trim();
+        if (!string.IsNullOrWhiteSpace(request.Password))
+        {
+            user.PasswordHash = _passwordHasher.Hash(request.Password);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.ProfileImagePath))
+        {
+            user.ProfileImagePath = request.ProfileImagePath;
+        }
+
+        // Reuse/restore the role link when possible so soft-deleted rows do not
+        // conflict with the unique (UserId, RoleId) index.
+        var links = await _db.UserRoles
+            .IgnoreQueryFilters()
+            .Where(ur => ur.UserId == user.Id)
+            .ToListAsync(cancellationToken);
+
+        var targetLink = links.FirstOrDefault(l => l.RoleId == role.Id);
+        if (targetLink is not null)
+        {
+            if (targetLink.IsDeleted)
+            {
+                targetLink.IsDeleted = false;
+                targetLink.DeletionTime = null;
+                targetLink.DeleterId = null;
+            }
+
+            targetLink.TenantId = tenantId;
+        }
+        else
+        {
+            _db.UserRoles.Add(new UserRole
+            {
+                UserId = user.Id,
+                RoleId = role.Id,
+                TenantId = tenantId
+            });
+        }
+
+        foreach (var link in links.Where(l => l.RoleId != role.Id && !l.IsDeleted))
+        {
+            _db.UserRoles.Remove(link);
+        }
+
+        await _audit.LogAsync(actorId, tenantId, "UserUpdated", nameof(AppUser), user.Id.ToString(),
             $"Role: {roleName}", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);

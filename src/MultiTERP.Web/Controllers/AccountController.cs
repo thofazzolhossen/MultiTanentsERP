@@ -87,6 +87,11 @@ public sealed class AccountController : BaseController
             claims.Add(new Claim(AppClaimTypes.TenantName, user.TenantName));
         }
 
+        if (!string.IsNullOrWhiteSpace(user.ProfileImagePath))
+        {
+            claims.Add(new Claim(AppClaimTypes.ProfileImagePath, user.ProfileImagePath));
+        }
+
         claims.AddRange(user.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

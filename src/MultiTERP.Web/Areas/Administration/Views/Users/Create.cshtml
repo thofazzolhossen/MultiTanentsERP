@@ -5,7 +5,7 @@
 }
 
 <div class="card">
-    <form method="post" asp-action="Create">
+    <form method="post" asp-action="Create" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
 
         <div class="form-grid">
@@ -23,6 +23,12 @@
                 <span>Initial password</span>
                 <input asp-for="Password" type="password" minlength="8" required />
                 <span asp-validation-for="Password" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Profile image <em>(optional)</em></span>
+                <input type="file" name="profileImageFile" accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="hint">PNG, JPG, GIF or WEBP up to 5 MB. Saved in <span class="mono">/image/user</span>.</span>
+                <span asp-validation-for="ProfileImagePath" class="field-error"></span>
             </label>
         </div>
 

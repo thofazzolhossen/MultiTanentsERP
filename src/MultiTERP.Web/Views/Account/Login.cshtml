@@ -9,17 +9,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sign in - MultiTERP</title>
+    <script>
+        (function () {
+            try {
+                var theme = window.localStorage.getItem("mt.theme");
+                if (theme !== "dark" && theme !== "light") theme = "light";
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="~/image/CompanyLogo/synchro-tech-solutions-mark.svg" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body class="auth-body">
     <div class="auth-card">
         <div class="auth-brand">
-            <span class="brand-mark">M</span>
-            <div>
-                <h1>MultiTERP</h1>
-                <p>Multi-tenant modular ERP</p>
-            </div>
+            <img class="auth-logo" src="~/image/CompanyLogo/synchro-tech-solutions-logo-light.svg" alt="Synchro Tech Solutions" />
         </div>
+        <p class="auth-brand-sub">MultiTERP &middot; Multi-tenant modular ERP</p>
 
         <p class="muted">Sign in as a host administrator (leave tenant code empty) or as a tenant user.</p>
 

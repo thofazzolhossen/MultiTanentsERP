@@ -14,6 +14,7 @@ public sealed class Tenant : AuditableEntity
     public string? Plan { get; set; }
     public string? ConnectionString { get; set; }
     public DateTime? TrialEndsAtUtc { get; set; }
+    public string? LogoPath { get; set; }
 
     public ICollection<TenantModule> Modules { get; set; } = new List<TenantModule>();
     public ICollection<TenantPage> Pages { get; set; } = new List<TenantPage>();

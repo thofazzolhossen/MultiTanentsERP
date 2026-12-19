@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<NavigationService>();
+builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
 
 builder.Services.Configure<MultiTERP.Application.Automation.FacebookMessengerOptions>(
     builder.Configuration.GetSection(MultiTERP.Application.Automation.FacebookMessengerOptions.SectionName));

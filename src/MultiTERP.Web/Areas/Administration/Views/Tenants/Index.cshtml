@@ -40,7 +40,19 @@
                 @foreach (var tenant in Model)
                 {
                     <tr>
-                        <td><strong>@tenant.Name</strong></td>
+                        <td>
+                            <div class="entity-cell">
+                                @if (!string.IsNullOrWhiteSpace(tenant.LogoPath))
+                                {
+                                    <img class="entity-thumb" src="@tenant.LogoPath" alt="" />
+                                }
+                                else
+                                {
+                                    <span class="entity-thumb entity-thumb-fallback">@(string.IsNullOrWhiteSpace(tenant.Name) ? "?" : tenant.Name[..1].ToUpperInvariant())</span>
+                                }
+                                <strong>@tenant.Name</strong>
+                            </div>
+                        </td>
                         <td><span class="mono">@tenant.Slug</span></td>
                         <td>@tenant.Plan</td>
                         <td>@tenant.UserCount</td>
@@ -52,6 +64,7 @@
                         <td class="nowrap">@tenant.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</td>
                         <td>
                             <div class="actions">
+                                <a class="btn btn-sm btn-outline" asp-action="Edit" asp-route-id="@tenant.Id">Edit</a>
                                 <a class="btn btn-sm btn-outline" asp-action="Access" asp-route-id="@tenant.Id">Modules &amp; pages</a>
                                 <form method="post" asp-action="SetActive" asp-route-id="@tenant.Id">
                                     <input type="hidden" name="active" value="@(tenant.IsActive ? "false" : "true")" />

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 96" width="460" height="96" role="img" aria-label="Synchro Tech Solutions">
+  <defs>
+    <linearGradient id="st-logo-bg" x1="16" y1="10" x2="68" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14B8A6"/>
+      <stop offset="0.55" stop-color="#0D9488"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="st-logo-s" x1="34" y1="26" x2="54" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#CCFBF1"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(4 12) scale(1.12)">
+    <rect width="64" height="64" rx="15" fill="url(#st-logo-bg)"/>
+    <path d="M18 21c8-8 25-9 31 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3" stroke-linecap="round"/>
+    <path d="M43 21.2c-2.1-5.1-8.7-7.1-14.1-5.4-6 1.8-9 6.3-7.7 10.6 1.2 4.2 6.7 5.2 11.7 6 5.5.9 10 2.5 10.7 6.7.8 4.7-3.7 8.5-9.9 9.1-6.3.6-10.9-1.8-12.8-5.8"
+          fill="none" stroke="url(#st-logo-s)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="48.5" cy="16.5" r="3.4" fill="#99F6E4"/>
+    <circle cx="15.5" cy="47.5" r="2.6" fill="#5EEAD4"/>
+  </g>
+
+  <text x="100" y="49" fill="#F0FDFA"
+        font-family="'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif"
+        font-size="40" font-weight="700" letter-spacing="-0.6">Synchro</text>
+  <text x="102" y="74" fill="#99F6E4"
+        font-family="'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif"
+        font-size="14.5" font-weight="600" letter-spacing="4.2">TECH SOLUTIONS</text>
+</svg>

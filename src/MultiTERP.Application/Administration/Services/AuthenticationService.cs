@@ -103,6 +103,7 @@ public sealed class AuthenticationService : IAuthenticationService
             user.TenantId,
             tenant?.Slug,
             tenant?.Name,
-            roles);
+            roles,
+            user.ProfileImagePath);
     }
 }

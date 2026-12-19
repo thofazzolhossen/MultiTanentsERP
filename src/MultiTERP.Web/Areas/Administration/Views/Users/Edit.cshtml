@@ -1,0 +1,56 @@
+@model UpdateTenantUserRequest
+@{
+    ViewData["Title"] = "Edit user";
+    ViewData["Subtitle"] = "Update user details, role, password, or profile image.";
+    var currentImagePath = ViewBag.CurrentProfileImagePath as string;
+}
+
+<div class="card">
+    <form method="post" asp-action="Edit" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="form-grid">
+            <label class="field">
+                <span>Display name</span>
+                <input asp-for="DisplayName" required />
+                <span asp-validation-for="DisplayName" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input asp-for="Email" type="email" required />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>New password <em>(leave blank to keep current)</em></span>
+                <input asp-for="Password" type="password" minlength="8" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </label>
+            <label class="field">
+                <span>Profile image <em>(optional)</em></span>
+                @if (!string.IsNullOrWhiteSpace(currentImagePath))
+                {
+                    <span class="image-preview">
+                        <img class="image-preview-avatar" src="@currentImagePath" alt="Current profile image" />
+                        <span class="hint">Current profile image</span>
+                    </span>
+                }
+                <input type="file" name="profileImageFile" accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="hint">Leave empty to keep the current image. PNG, JPG, GIF or WEBP up to 5 MB.</span>
+                <span asp-validation-for="ProfileImagePath" class="field-error"></span>
+            </label>
+        </div>
+
+        <label class="checkline">
+            <input asp-for="IsTenantAdmin" />
+            <span>Grant Tenant Admin (full access to every host-enabled page)</span>
+        </label>
+        <p class="hint">Unchecked users receive the standard Tenant User role and rely on individual page permissions.</p>
+
+        <div class="divider"></div>
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a class="btn btn-outline" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>
