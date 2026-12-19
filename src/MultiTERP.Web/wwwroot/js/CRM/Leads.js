@@ -642,7 +642,7 @@
                     field: "name",
                     headerName: "Lead",
                     flex: 1.6,
-                    minWidth: 180,
+                    minWidth: 130,
                     filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         if (!params.data) {
@@ -675,7 +675,7 @@
                     field: "leadStageName",
                     headerName: "Stage",
                     flex: 1,
-                    minWidth: 120,
+                    minWidth: 80,
                     filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.colorBadge(params.value) : "";
@@ -685,7 +685,7 @@
                     field: "leadSourceName",
                     headerName: "Source",
                     flex: 1,
-                    minWidth: 120,
+                    minWidth: 80,
                     filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.colorBadge(params.value) : "";
@@ -695,7 +695,7 @@
                     field: "estimatedBudget",
                     headerName: "Budget",
                     flex: 1,
-                    minWidth: 120,
+                    minWidth: 80,
                     filter: "agNumberColumnFilter",
                     cellRenderer: function (params) {
                         return params.data ? CommonGrid.number(params.value) : "";
@@ -705,7 +705,7 @@
                     field: "nextFollowUpDate",
                     headerName: "Next follow-up",
                     flex: 1.4,
-                    minWidth: 190,
+                    minWidth: 140,
                     filter: "agDateColumnFilter",
                     cellRenderer: function (params) {
                         if (!params.data) {
@@ -736,7 +736,7 @@
                     field: "isConvertedToDeal",
                     headerName: "Status",
                     flex: 1,
-                    minWidth: 120,
+                    minWidth: 80,
                     filter: false,
                     sortable: false,
                     valueGetter: function (params) {
@@ -774,7 +774,7 @@
                 {
                     headerName: "Actions",
                     flex: 1.1,
-                    minWidth: 180,
+                    minWidth: 280,
                     filter: false,
                     sortable: false,
                     resizable: false,
