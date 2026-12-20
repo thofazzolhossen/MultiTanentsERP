@@ -1,0 +1,59 @@
+@model CrmDashboardDto
+@using System.Text.Json
+@{
+    var chartData = new
+    {
+        trend = Model.Trend.Select(point => new
+        {
+            label = point.Label,
+            month = point.MonthLabel,
+            newLeads = point.NewLeads,
+            wonDeals = point.WonDeals,
+            wonValue = point.WonValue
+        }),
+        funnel = Model.Funnel.Select(stage => new
+        {
+            name = stage.Name,
+            leadCount = stage.LeadCount,
+            value = stage.Value,
+            stageWeight = stage.StageWeight
+        }),
+        followUps = new
+        {
+            active = Model.Kpis.ActiveLeads,
+            overdue = Model.Kpis.OverdueFollowUps,
+            dueToday = Model.Kpis.DueTodayFollowUps,
+            upcoming = Model.Kpis.UpcomingFollowUps,
+            unscheduled = Model.Kpis.UnscheduledFollowUps
+        },
+        target = new
+        {
+            monthLabel = Model.Target.MonthLabel,
+            target = Model.Target.TargetAmount,
+            achieved = Model.Target.AchievedAmount,
+            remaining = Model.Target.RemainingAmount,
+            attainment = Model.Target.AttainmentPercent,
+            status = Model.Target.Status
+        },
+        sources = Model.Sources.Select(source => new
+        {
+            name = source.Name,
+            leads = source.Leads,
+            wonDeals = source.WonDeals,
+            conversionRate = source.ConversionRate,
+            pipelineValue = source.PipelineValue,
+            wonValue = source.WonValue
+        }),
+        owners = Model.Owners.Select(owner => new
+        {
+            name = owner.Name,
+            activeLeads = owner.ActiveLeads,
+            pipelineValue = owner.PipelineValue,
+            wonDeals = owner.WonDeals,
+            wonValue = owner.WonValue,
+            overdueFollowUps = owner.OverdueFollowUps,
+            conversionRate = owner.ConversionRate
+        })
+    };
+}
+<script id="crmDashboardData" type="application/json">@Html.Raw(JsonSerializer.Serialize(chartData))</script>

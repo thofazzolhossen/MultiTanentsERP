@@ -34,21 +34,11 @@
             empty: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4.75a.75.75 0 0 1 .75.75v2.69l1.72 1.72a.75.75 0 1 1-1.06 1.06l-2-2a.75.75 0 0 1-.22-.53V5.5A.75.75 0 0 1 8 4.75Z"/></svg>'
         };
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function escapeHtml(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.escapeHtml(value)
-                : $("<div>").text(value == null ? "" : value).html();
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
         function badgeClass(text) {
             if (window.CommonGrid && typeof window.CommonGrid.colorBadgeClass === "function") {
@@ -66,46 +56,17 @@
             return '<span class="badge ' + badgeClass(name) + '">' + escapeHtml(name) + "</span>";
         }
 
-        function formatNumber(value) {
-            if (window.CommonGrid) {
-                return window.CommonGrid.number(value);
-            }
+        const formatNumber = App.number;
 
-            return value == null ? "-" : String(value);
-        }
+        const formatDate = App.date;
 
-        function formatDate(value) {
-            if (window.CommonGrid) {
-                return window.CommonGrid.date(value);
-            }
+        const formatDateTime = App.dateTime;
 
-            return value ? String(value).slice(0, 10) : "-";
-        }
+        const initials = function (name) {
+            return App.initials(name, "--");
+        };
 
-        function formatDateTime(value) {
-            if (window.CommonGrid) {
-                return window.CommonGrid.dateTime(value);
-            }
-
-            return value ? String(value) : "-";
-        }
-
-        function initials(name) {
-            const parts = String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2);
-            if (parts.length === 0) {
-                return "--";
-            }
-
-            return parts.map(function (part) {
-                return part.charAt(0).toUpperCase();
-            }).join("");
-        }
-
-        function dayDiff(value) {
-            return window.CommonGrid && value
-                ? window.CommonGrid.dayDiffFromToday(value)
-                : null;
-        }
+        const dayDiff = App.dayDiffFromToday;
 
         function relativeHint(value, converted) {
             if (converted) {

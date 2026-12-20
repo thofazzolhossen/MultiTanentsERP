@@ -156,6 +156,12 @@ public sealed class PermissionService : IPermissionService
                 continue;
             }
 
+            if (page.AdminOnly)
+            {
+                pageFlags[page.Key] = CrudAction.None;
+                continue;
+            }
+
             var flags = CrudAction.None;
             if (roleFlags.TryGetValue(page.Key, out var roleFlag)) flags |= roleFlag;
             if (directFlags.TryGetValue(page.Key, out var directFlag)) flags |= directFlag;
@@ -168,7 +174,8 @@ public sealed class PermissionService : IPermissionService
             tenantId: tenantId,
             tenantSlug: tenant.Slug,
             modules: enabledModules,
-            pages: pageFlags);
+            pages: pageFlags,
+            isTenantAdmin: isTenantAdmin);
     }
 
     public async Task<bool> HasPermissionAsync(

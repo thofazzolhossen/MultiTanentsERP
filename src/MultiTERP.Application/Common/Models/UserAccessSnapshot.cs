@@ -16,18 +16,21 @@ public sealed class UserAccessSnapshot
         Guid? tenantId,
         string? tenantSlug,
         IReadOnlyDictionary<string, bool>? modules = null,
-        IReadOnlyDictionary<string, CrudAction>? pages = null)
+        IReadOnlyDictionary<string, CrudAction>? pages = null,
+        bool isTenantAdmin = false)
     {
         IsAuthenticated = isAuthenticated;
         IsHost = isHost;
         TenantId = tenantId;
         TenantSlug = tenantSlug;
+        IsTenantAdmin = isTenantAdmin;
         _modules = modules ?? new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         _pages = pages ?? new Dictionary<string, CrudAction>(StringComparer.OrdinalIgnoreCase);
     }
 
     public bool IsAuthenticated { get; }
     public bool IsHost { get; }
+    public bool IsTenantAdmin { get; }
     public Guid? TenantId { get; }
     public string? TenantSlug { get; }
 

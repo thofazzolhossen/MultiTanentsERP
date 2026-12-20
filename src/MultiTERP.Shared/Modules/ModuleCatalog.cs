@@ -5,7 +5,8 @@ public sealed record PageDefinition(
     string Key,
     string Name,
     string Route,
-    string Description = "");
+    string Description = "",
+    bool AdminOnly = false);
 
 /// <summary>
 /// A module is a self-contained vertical slice (Area) that can be enabled per tenant by the host.
@@ -40,6 +41,7 @@ public static class PageKeys
     public const string AdminDeliverySettings = "Administration.DeliverySettings";
 
     public const string CrmDashboard = "CRM.Dashboard";
+    public const string CrmSalesExecutiveDashboard = "CRM.SalesExecutiveDashboard";
     public const string CrmMonthlyTargets = "CRM.MonthlyTargets";
     public const string CrmCustomerTypes = "CRM.CustomerTypes";
     public const string CrmLeadSources = "CRM.LeadSources";
@@ -115,7 +117,8 @@ public static class ModuleCatalog
             IsHostOnly: false,
             Pages:
             [
-                new PageDefinition(PageKeys.CrmDashboard, "CRM Dashboard", "/CRM/Dashboard", "Live pipeline, follow-up pressure and revenue momentum."),
+                new PageDefinition(PageKeys.CrmDashboard, "Admin Dashboard", "/CRM/Dashboard", "Company-wide pipeline, team performance, follow-ups and revenue momentum.", AdminOnly: true),
+                new PageDefinition(PageKeys.CrmSalesExecutiveDashboard, "Sales Executive Dashboard", "/CRM/Dashboard/SalesExecutive", "Your pipeline, follow-ups, target progress and won deals.", AdminOnly: false),
                 new PageDefinition(PageKeys.CrmMonthlyTargets, "Monthly Target", "/CRM/MonthlyTargets", "Revenue goal for each month, tracked against won deals."),
                 new PageDefinition(PageKeys.CrmCustomerTypes, "Customer Types", "/CRM/CustomerTypes", "Customer type master data."),
                 new PageDefinition(PageKeys.CrmLeadSources, "Lead Sources", "/CRM/LeadSources", "Lead source master data."),

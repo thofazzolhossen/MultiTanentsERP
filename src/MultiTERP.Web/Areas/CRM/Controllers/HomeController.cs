@@ -28,6 +28,11 @@ public sealed class HomeController : BaseController
             return RedirectToAction("Index", "Dashboard");
         }
 
+        if (snapshot.Can(PageKeys.CrmSalesExecutiveDashboard, CrudAction.Read))
+        {
+            return RedirectToAction("SalesExecutive", "Dashboard");
+        }
+
         if (snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Read))
         {
             return RedirectToAction("Index", "CustomerTypes");

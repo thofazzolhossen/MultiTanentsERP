@@ -21,73 +21,30 @@
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
-        const antiForgeryToken = $('#voucherEntriesAntiForgery input[name="__RequestVerificationToken"]').val() ||
-            $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token("#voucherEntriesAntiForgery");
         const icons = window.AppIcons || {};
-        const escapeHtml = CommonGrid.escapeHtml;
+        const escapeHtml = App.escapeHtml;
 
         let grid = null;
         let accounts = [];
         let accountsLoaded = false;
         let accountsRequest = null;
         let pendingDelete = null;
-        let lastFocusedElement = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function round2(value) {
-            return Math.round((Number(value) || 0) * 100) / 100;
-        }
+        const round2 = App.round2;
 
-        function parseAmount(value) {
-            const parsed = Number(String(value === null || value === undefined ? "" : value).replace(/,/g, ""));
-            return Number.isFinite(parsed) ? round2(Math.max(parsed, 0)) : 0;
-        }
+        const parseAmount = App.parseAmount;
 
-        function formatAmount(value) {
-            return (Number(value) || 0).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
+        const formatAmount = App.formatAmount;
 
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
-
-            window.setTimeout(function () {
-                const $field = $modal.find("input:not([type=hidden]), select, textarea").first();
-                ($field.length ? $field : $modal.find("button").first()).trigger("focus");
-            }, 30);
-        }
-
-        function closeModal($modal) {
-            $modal.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
-
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
         /* -----------------------------------------------------
          * Load data and summary
@@ -280,12 +237,11 @@
             $("#voucherLineSummary").text(summaryText);
         }
 
-        function clearFormErrors() {
-            $("#voucherEntryFormError").prop("hidden", true).text("");
-            $("#voucherEntryForm [data-field-error]").text("");
-        }
+        const clearFormErrors = function () {
+            App.clearFormErrors("#voucherEntryForm");
+        };
 
-        function showFormErrors(response) {
+        const showFormErrors = function (response) {
             clearFormErrors();
 
             if (response && response.message) {
@@ -327,7 +283,7 @@
             if (firstInvalid && firstInvalid.length && !firstInvalid.prop("disabled")) {
                 firstInvalid.trigger("focus");
             }
-        }
+        };
 
         function resetForm() {
             const form = document.getElementById("voucherEntryForm");
@@ -578,25 +534,6 @@
                 .always(function () {
                     $button.prop("disabled", false);
                 });
-        });
-
-        $("[data-modal-close]").on("click", function () {
-            closeModal($(this).closest(".modal"));
-        });
-
-        $(".modal").on("mousedown", function (event) {
-            if (event.target === this) {
-                closeModal($(this));
-            }
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape") {
-                const $open = $(".modal.is-open").last();
-                if ($open.length) {
-                    closeModal($open);
-                }
-            }
         });
 
         /* -----------------------------------------------------

@@ -18,14 +18,13 @@
 
         const config = page.dataset;
         const canUpdate = config.canUpdate === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
         const pollIntervalMs = 10000;
 
         let grid = null;
         let endpoint = "";
         let siteEndpoint = "";
         let polling = false;
-        let lastFocusedElement = null;
 
         const localHosts = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
@@ -51,102 +50,24 @@
             $("#sheetLocalhostWarning").prop("hidden", !isLocal);
         }
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function dateTime(value) {
-            return window.CommonGrid ? window.CommonGrid.dateTime(value) : (value || "-");
-        }
+        const dateTime = App.dateTime;
 
-        function escapeHtml(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.escapeHtml(value == null ? "" : value)
-                : $("<div>").text(value == null ? "" : value).html();
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
-            window.setTimeout(function () {
-                $modal.find("button, input").first().trigger("focus");
-            }, 30);
-        }
+        const clearFormErrors = function () {
+            App.clearFormErrors("#automationSheetForm", "#sheetFormError");
+        };
 
-        function closeModal($modal) {
-            $modal.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
+        const showValidationErrors = function (response) {
+            App.showFormErrors(response, "#automationSheetForm", "#sheetFormError");
+        };
 
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
-
-        function showFormError(message) {
-            $("#sheetFormError").text(message).prop("hidden", false);
-        }
-
-        function clearFormErrors() {
-            $("#sheetFormError").prop("hidden", true).text("");
-            $("#automationSheetForm [data-field-error]").text("");
-        }
-
-        function showValidationErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                showFormError(response.message);
-            }
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    $('#automationSheetForm [data-field-error="' + field + '"]').text(text);
-                });
-            }
-        }
-
-        function copyText(value, successMessage) {
-            const text = String(value || "");
-
-            function fallback() {
-                const input = document.createElement("textarea");
-                input.value = text;
-                input.setAttribute("readonly", "");
-                input.style.position = "fixed";
-                input.style.opacity = "0";
-                document.body.appendChild(input);
-                input.select();
-
-                try {
-                    document.execCommand("copy");
-                    toast("success", successMessage);
-                } catch (error) {
-                    toast("error", "Copy failed. Select the text and copy it manually.");
-                } finally {
-                    document.body.removeChild(input);
-                }
-            }
-
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text)
-                    .then(function () {
-                        toast("success", successMessage);
-                    })
-                    .catch(fallback);
-                return;
-            }
-
-            fallback();
-        }
+        const copyText = App.copyText;
 
         function renderSettings(data) {
             const settings = data.settings || {};
@@ -507,16 +428,6 @@
 
         $("#copySheetKey").on("click", function () {
             copyText($("#sheetKeyValue").val(), "API key copied.");
-        });
-
-        $("#sheetKeyModal [data-modal-close]").on("click", function () {
-            closeModal($("#sheetKeyModal"));
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape" && $("#sheetKeyModal").hasClass("is-open")) {
-                closeModal($("#sheetKeyModal"));
-            }
         });
 
         $("#sheetTabName").on("input", function () {

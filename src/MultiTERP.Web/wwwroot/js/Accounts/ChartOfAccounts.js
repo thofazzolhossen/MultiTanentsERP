@@ -20,8 +20,7 @@
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
-        const antiForgeryToken = $('#chartOfAccountsAntiForgery input[name="__RequestVerificationToken"]').val() ||
-            $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token("#chartOfAccountsAntiForgery");
 
         const icons = window.AppIcons || {};
         const escapeHtml = CommonGrid.escapeHtml;
@@ -29,24 +28,12 @@
         let grid = null;
         let accounts = [];
         let pendingDelete = null;
-        let lastFocusedElement = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
         function loadData() {
             return ajax({ url: config.listUrl, method: "GET" })
@@ -58,62 +45,16 @@
                 });
         }
 
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
-            window.setTimeout(function () {
-                const $field = $modal.find("input:not([type=hidden]), select, textarea").first();
-                ($field.length ? $field : $modal.find("button").first()).trigger("focus");
-            }, 30);
-        }
+        const clearFormErrors = function () {
+            App.clearFormErrors("#chartOfAccountForm");
+        };
 
-        function closeModal($modal) {
-            $modal.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
-
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
-
-        function clearFormErrors() {
-            $("#chartOfAccountFormError").prop("hidden", true).text("");
-            $("#chartOfAccountForm [data-field-error]").text("");
-        }
-
-        function showFormErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                $("#chartOfAccountFormError").text(response.message).prop("hidden", false);
-            }
-
-            let firstInvalid = null;
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    const $target = $('#chartOfAccountForm [data-field-error="' + field + '"]');
-
-                    if ($target.length && text) {
-                        $target.text(text);
-                        if (!firstInvalid) {
-                            firstInvalid = $target.closest(".field").find("input, select, textarea").first();
-                        }
-                    }
-                });
-            }
-
-            if (firstInvalid && firstInvalid.length && !firstInvalid.prop("disabled")) {
-                firstInvalid.trigger("focus");
-            }
-        }
+        const showFormErrors = function (response) {
+            App.showFormErrors(response, "#chartOfAccountForm");
+        };
 
         function collectDescendantIds(rootId) {
             const ids = new Set([rootId]);
@@ -300,25 +241,6 @@
                 .always(function () {
                     $button.prop("disabled", false);
                 });
-        });
-
-        $("[data-modal-close]").on("click", function () {
-            closeModal($(this).closest(".modal"));
-        });
-
-        $(".modal").on("mousedown", function (event) {
-            if (event.target === this) {
-                closeModal($(this));
-            }
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape") {
-                const $open = $(".modal.is-open").last();
-                if ($open.length) {
-                    closeModal($open);
-                }
-            }
         });
 
         /* -----------------------------------------------------

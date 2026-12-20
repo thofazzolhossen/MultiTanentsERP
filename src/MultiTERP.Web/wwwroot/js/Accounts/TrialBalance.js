@@ -21,25 +21,11 @@
         const escapeHtml = CommonGrid.escapeHtml;
         let grid = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function formatAmount(value) {
-            return (Number(value) || 0).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
+        const formatAmount = App.formatAmount;
 
         function buildFilterParams() {
             const params = {};

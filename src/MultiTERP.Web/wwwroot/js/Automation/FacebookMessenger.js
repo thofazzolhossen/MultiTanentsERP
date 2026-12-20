@@ -27,20 +27,9 @@
 
     window.FacebookMessenger = { loaded: true };
 
-    function esc(value) {
-        return String(value == null ? "" : value)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
-    }
+    const esc = App.escapeHtml;
 
-    function toast(type, message) {
-        if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-            window.SmartToast[type](message);
-        }
-    }
+    const toast = App.toast;
 
     function parseDate(value) {
         if (!value) return null;
@@ -116,12 +105,9 @@
         return (size / (1024 * 1024)).toFixed(1) + " MB";
     }
 
-    function initials(name) {
-        const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
-        if (!parts.length) return "?";
-        if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-        return (parts[0].slice(0, 1) + parts[1].slice(0, 1)).toUpperCase();
-    }
+    const initials = function (name) {
+        return App.initials(name, "?");
+    };
 
     function avatarHtml(name, pictureUrl, extraClass) {
         const fallback = esc(initials(name));
@@ -263,35 +249,7 @@
         return "fm_" + value;
     }
 
-    function copyText(value, successMessage) {
-        const text = String(value || "");
-
-        function fallback() {
-            const input = document.createElement("textarea");
-            input.value = text;
-            input.setAttribute("readonly", "");
-            input.style.position = "fixed";
-            input.style.opacity = "0";
-            document.body.appendChild(input);
-            input.select();
-            try {
-                document.execCommand("copy");
-                toast("success", successMessage);
-            } catch (error) {
-                toast("error", "Copy failed. Select the text and copy it manually.");
-            } finally {
-                document.body.removeChild(input);
-            }
-        }
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text)
-                .then(function () { toast("success", successMessage); })
-                .catch(fallback);
-            return;
-        }
-        fallback();
-    }
+    const copyText = App.copyText;
 
     function initApp($root) {
         if ($root.data("fmInitialized")) {
@@ -317,8 +275,7 @@
         const $composer = $root.find("[data-fm-composer]");
         const $attachmentBtn = $root.find("[data-fm-attach]");
         const $emojiBtn = $root.find("[data-fm-emoji-toggle]");
-        const token = $root.find('input[name="__RequestVerificationToken"]').first().val() ||
-            $('input[name="__RequestVerificationToken"]').first().val() || "";
+        const token = App.token($root);
 
         const pollMs = isWidget ? 8000 : 5000;
 

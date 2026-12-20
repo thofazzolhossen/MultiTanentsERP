@@ -24,7 +24,7 @@
         const canSendToDeals = config.canSendToDeals === "true";
         const canCreateProposal = config.canCreateProposal === "true";
         const canCreateQuotation = config.canCreateQuotation === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
 
 /*        const icons = {
             add: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 2.25a.75.75 0 0 1 .75.75v4.25H13a.75.75 0 0 1 0 1.5H8.75V13a.75.75 0 0 1-1.5 0V8.75H3a.75.75 0 0 1 0-1.5h4.25V3A.75.75 0 0 1 8 2.25Z"/></svg>',
@@ -37,39 +37,16 @@
         let grid = null;
         let optionsPromise = null;
         let pendingDelete = null;
-        let lastFocusedElement = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function escapeHtml(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.escapeHtml(value)
-                : $("<div>").text(value == null ? "" : value).html();
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function fillSelect($select, items, placeholder) {
-            $select.empty();
-            $select.append($("<option>").val("").text(placeholder));
-
-            (items || []).forEach(function (item) {
-                $select.append($("<option>").val(item.id).text(item.name));
-            });
-        }
+        const fillSelect = App.fillSelect;
 
         function loadOptions() {
             if (!optionsPromise) {
@@ -245,66 +222,18 @@
             }
         }
 
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
-            window.setTimeout(function () {
-                const $field = $modal.find("input:not([type=hidden]), textarea, select").first();
-                ($field.length ? $field : $modal.find("button").first()).trigger("focus");
-            }, 30);
-        }
+        const clearFormErrors = function () {
+            App.clearFormErrors("#leadForm");
+        };
 
-        function closeModal($modal) {
-            $modal.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
+        const showFormErrors = function (response) {
+            App.showFormErrors(response, "#leadForm");
+        };
 
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
-
-        function clearFormErrors() {
-            $("#leadFormError").prop("hidden", true).text("");
-            $("#leadForm [data-field-error]").text("");
-        }
-
-        function showFormErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                $("#leadFormError").text(response.message).prop("hidden", false);
-            }
-
-            let firstInvalid = null;
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    const $target = $('#leadForm [data-field-error="' + field + '"]');
-
-                    if ($target.length) {
-                        $target.text(text);
-                        if (!firstInvalid) {
-                            firstInvalid = $target.closest(".field").find("input, textarea, select").first();
-                        }
-                    }
-                });
-            }
-
-            if (firstInvalid && firstInvalid.length) {
-                firstInvalid.trigger("focus");
-            }
-        }
-
-        function dateInput(value) {
-            return value ? String(value).slice(0, 10) : "";
-        }
+        const dateInput = App.isoDate;
 
         function resetForm() {
             const form = document.getElementById("leadForm");
@@ -585,25 +514,6 @@
                 .always(function () {
                     $button.prop("disabled", false);
                 });
-        });
-
-        $("[data-modal-close]").on("click", function () {
-            closeModal($(this).closest(".modal"));
-        });
-
-        $(".modal").on("mousedown", function (event) {
-            if (event.target === this) {
-                closeModal($(this));
-            }
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape") {
-                const $open = $(".modal.is-open").last();
-                if ($open.length) {
-                    closeModal($open);
-                }
-            }
         });
 
         const buttons = [];

@@ -17,7 +17,7 @@ public static class DatabaseInitializer
 {
     private static readonly string[] BaselineRoleReadPages =
     [
-        PageKeys.CrmDashboard, PageKeys.CrmMonthlyTargets, PageKeys.CrmCustomerTypes,
+        PageKeys.CrmSalesExecutiveDashboard, PageKeys.CrmMonthlyTargets, PageKeys.CrmCustomerTypes,
         PageKeys.CrmLeadSources, PageKeys.CrmLeadStages, PageKeys.CrmSalesPipelines,
         PageKeys.CrmServices, PageKeys.CrmLeads, PageKeys.CrmProposals, PageKeys.CrmDeals,
         PageKeys.CrmFollowUps, PageKeys.CrmLeadDetails, PageKeys.CrmLeadStageHistories,

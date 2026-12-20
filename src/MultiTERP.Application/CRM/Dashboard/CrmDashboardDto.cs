@@ -7,6 +7,7 @@ namespace MultiTERP.Application.CRM;
 public sealed record CrmDashboardDto(
     DateTime GeneratedAtUtc,
     CrmDashboardKpiDto Kpis,
+    CrmDashboardTargetDto Target,
     IReadOnlyList<CrmDashboardFunnelStageDto> Funnel,
     IReadOnlyList<CrmDashboardTrendPointDto> Trend,
     IReadOnlyList<CrmDashboardSourceDto> Sources,
@@ -43,6 +44,22 @@ public sealed record CrmDashboardKpiDto(
     int ExpectedCloseThisMonthCount,
     decimal ExpectedCloseThisMonthValue,
     int UnassignedActiveLeads);
+
+/// <summary>Current-month revenue goal progress for the team or one sales owner.</summary>
+public sealed record CrmDashboardTargetDto(
+    int Year,
+    int Month,
+    string MonthLabel,
+    decimal TargetAmount,
+    decimal AchievedAmount,
+    decimal AttainmentPercent,
+    decimal RemainingAmount,
+    decimal DailyPaceNeeded,
+    int TargetCount,
+    int DaysLeft,
+    string Status,
+    string StatusTone,
+    string Insight);
 
 /// <summary>One step of the stage funnel. <paramref name="StageWeight"/> is the
 /// progression weight used to build the stage-weighted forecast.</summary>

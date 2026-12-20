@@ -25,102 +25,37 @@
         const canDelete = config.canDelete === "true";
         const canSend = config.canSend === "true";
         const canOrder = config.canOrder === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
         const icons = window.AppIcons || {};
 
         let grid = null;
         let pendingDelete = null;
-        let lastFocusedElement = null;
         let activeSend = null;
         let sendContacts = { email: "", phone: "" };
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function escapeHtml(value) {
-            return String(value === null || value === undefined ? "" : value)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function setText(id, value) {
-            const element = document.getElementById(id);
-            if (element) {
-                element.textContent = value;
-            }
-        }
+        const setText = App.setText;
 
-        function parseNumber(value) {
-            const number = Number(value);
-            return Number.isFinite(number) ? number : 0;
-        }
+        const parseNumber = App.parseNumber;
 
-        function round2(value) {
-            return Math.round((parseNumber(value) + Number.EPSILON) * 100) / 100;
-        }
+        const round2 = App.round2;
 
         function currencyCode() {
             return ($("#sdCurrency").val() || "USD").toUpperCase();
         }
 
-        function money(value, currency, decimals) {
-            const amount = parseNumber(value);
-            const code = String(currency || "USD").toUpperCase();
-            const digits = typeof decimals === "number" ? decimals : 2;
+        const money = App.money;
 
-            try {
-                return new Intl.NumberFormat("en-US", {
-                    style: "currency",
-                    currency: code,
-                    minimumFractionDigits: digits,
-                    maximumFractionDigits: digits
-                }).format(amount);
-            } catch (error) {
-                return code + " " + amount.toFixed(digits);
-            }
-        }
+        const pct = App.pct;
 
-        function pct(value) {
-            const number = parseNumber(value);
-            const text = number.toFixed(2).replace(/\.?0+$/, "");
-            return (text || "0") + "%";
-        }
-
-        function formatDate(value) {
-            if (!value) {
-                return "-";
-            }
-
-            const parts = String(value).slice(0, 10).split("-");
-            if (parts.length !== 3) {
-                return escapeHtml(value);
-            }
-
-            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-            const month = Number(parts[1]);
-            if (!month || month < 1 || month > 12) {
-                return escapeHtml(value);
-            }
-
-            return parts[2] + " " + months[month - 1] + " " + parts[0];
-        }
+        const formatDate = App.formatDate;
 
         function isExpiringSoon(row) {
             if (!row || !row.validUntil) {
@@ -148,43 +83,13 @@
             return diff >= 0 && diff <= 7;
         }
 
-        function badge(label, tone) {
-            const safeTone = ["success", "info", "warning", "danger", "muted"].indexOf(String(tone || "")) >= 0
-                ? tone
-                : "muted";
-            return '<span class="sd-badge is-' + safeTone + '">' + escapeHtml(label) + "</span>";
-        }
+        const badge = App.toneBadge;
 
         /* -----------------------------------------------------
          * Modals
          * --------------------------------------------------- */
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
-
-            window.setTimeout(function () {
-                const $field = $modal.find("input:not([type=hidden]):not([type=radio]), select, textarea").first();
-                ($field.length ? $field : $modal.find("button").first()).trigger("focus");
-            }, 30);
-        }
-
-        function closeModal($modal) {
-            const current = $modal || $(".modal.is-open").last();
-            if (!current || !current.length) {
-                return;
-            }
-
-            current.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
-
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
         /* -----------------------------------------------------
          * Hero summary
@@ -455,10 +360,9 @@
         /* -----------------------------------------------------
          * Document editor
          * --------------------------------------------------- */
-        function clearFormErrors() {
-            $("#sdDocumentFormError").prop("hidden", true).text("");
-            $("#sdDocumentForm [data-field-error]").text("");
-        }
+        const clearFormErrors = function () {
+            App.clearFormErrors("#sdDocumentForm");
+        };
 
         function fieldKeyToTarget(key) {
             const value = String(key || "");
@@ -1010,25 +914,6 @@
                 .always(function () {
                     $button.prop("disabled", false);
                 });
-        });
-
-        $("[data-modal-close]").on("click", function () {
-            closeModal($(this).closest(".modal"));
-        });
-
-        $(".modal").on("mousedown", function (event) {
-            if (event.target === this) {
-                closeModal($(this));
-            }
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape") {
-                const $open = $(".modal.is-open").last();
-                if ($open.length) {
-                    closeModal($open);
-                }
-            }
         });
 
         /* -----------------------------------------------------

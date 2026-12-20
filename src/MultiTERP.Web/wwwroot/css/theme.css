@@ -384,7 +384,8 @@
     background: var(--surface-alt);
 }
 
-[data-theme="dark"] .fu-insight {
+[data-theme="dark"] .fu-insight,
+[data-theme="dark"] .crmd-hero-insight {
     color: var(--muted);
 }
 

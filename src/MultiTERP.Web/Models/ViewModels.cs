@@ -34,6 +34,7 @@ public sealed class PermissionRowViewModel
     public string ModuleName { get; set; } = string.Empty;
     public string PageKey { get; set; } = string.Empty;
     public string PageName { get; set; } = string.Empty;
+    public bool IsAdminOnly { get; set; }
     public bool CanCreate { get; set; }
     public bool CanRead { get; set; }
     public bool CanUpdate { get; set; }

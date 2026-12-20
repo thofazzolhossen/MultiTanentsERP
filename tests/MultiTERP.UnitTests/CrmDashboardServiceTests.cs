@@ -155,6 +155,178 @@ public sealed class CrmDashboardServiceTests
     }
 
     [Fact]
+    public async Task Sales_executive_dashboard_is_scoped_to_the_assigned_owner()
+    {
+        await using var harness = new TestHarness();
+        var now = new DateTime(2026, 12, 15, 9, 30, 0, DateTimeKind.Utc);
+        var today = now.Date;
+        var tenantId = Guid.NewGuid();
+        var aliceId = Guid.NewGuid();
+        var bobId = Guid.NewGuid();
+
+        harness.AddTenant(tenantId, "crm-sales-view");
+        harness.AddUser(aliceId, tenantId, isHost: false);
+        harness.AddUser(bobId, tenantId, isHost: false);
+        harness.TenantContext.SetTenant(tenantId, "crm-sales-view");
+
+        var alice = await harness.Db.Users.FindAsync(aliceId);
+        alice!.DisplayName = "Alice Seller";
+        var bob = await harness.Db.Users.FindAsync(bobId);
+        bob!.DisplayName = "Bob Seller";
+
+        var newStage = new LeadStages
+        {
+            TenantId = tenantId,
+            Name = "New",
+            CreationTime = now.AddMonths(-2),
+            CreatorId = aliceId
+        };
+        var wonStage = new LeadStages
+        {
+            TenantId = tenantId,
+            Name = "Won",
+            CreationTime = now.AddMonths(-1),
+            CreatorId = aliceId
+        };
+        var source = new LeadSources
+        {
+            TenantId = tenantId,
+            Name = "Website",
+            CreationTime = now.AddMonths(-2),
+            CreatorId = aliceId
+        };
+
+        harness.Db.LeadStages.AddRange(newStage, wonStage);
+        harness.Db.LeadSources.Add(source);
+
+        var aliceOpen = Lead(tenantId, aliceId, "Alice open", 4000m, newStage.Id, source.Id, now.AddDays(-5));
+        aliceOpen.NextFollowUpDate = today.AddDays(-2);
+        aliceOpen.ExpectedCloseDate = today.AddDays(20);
+
+        var aliceWon = Lead(tenantId, aliceId, "Alice won", 3000m, wonStage.Id, source.Id, now.AddDays(-20));
+        aliceWon.IsConvertedToDeal = true;
+        aliceWon.ConvertedToDealTime = now.AddDays(-1);
+
+        var bobOpen = Lead(tenantId, bobId, "Bob open", 9000m, newStage.Id, source.Id, now.AddDays(-4));
+        bobOpen.NextFollowUpDate = today.AddDays(-1);
+
+        var bobWon = Lead(tenantId, bobId, "Bob won", 2000m, wonStage.Id, source.Id, now.AddDays(-15));
+        bobWon.IsConvertedToDeal = true;
+        bobWon.ConvertedToDealTime = now.AddDays(-2);
+
+        var unassigned = Lead(tenantId, null, "Unassigned open", 7000m, newStage.Id, source.Id, now.AddDays(-3));
+        unassigned.NextFollowUpDate = today;
+
+        harness.Db.CrmLeads.AddRange(aliceOpen, aliceWon, bobOpen, bobWon, unassigned);
+        harness.Db.MonthlyTargets.AddRange(
+            new MonthlyTargets
+            {
+                TenantId = tenantId,
+                Year = now.Year,
+                Month = now.Month,
+                AssignedUserId = aliceId,
+                TargetAmount = 5000m
+            },
+            new MonthlyTargets
+            {
+                TenantId = tenantId,
+                Year = now.Year,
+                Month = now.Month,
+                AssignedUserId = bobId,
+                TargetAmount = 10000m
+            },
+            new MonthlyTargets
+            {
+                TenantId = tenantId,
+                Year = now.AddMonths(-1).Year,
+                Month = now.AddMonths(-1).Month,
+                AssignedUserId = aliceId,
+                TargetAmount = 2500m
+            });
+        harness.Db.LeadStageHistories.AddRange(
+            new LeadStageHistories
+            {
+                TenantId = tenantId,
+                LeadId = aliceOpen.Id,
+                NewStageId = newStage.Id,
+                Remarks = "Alice moved",
+                CreationTime = now.AddHours(-2)
+            },
+            new LeadStageHistories
+            {
+                TenantId = tenantId,
+                LeadId = bobOpen.Id,
+                NewStageId = newStage.Id,
+                Remarks = "Bob moved",
+                CreationTime = now.AddHours(-1)
+            },
+            new LeadStageHistories
+            {
+                TenantId = tenantId,
+                LeadId = unassigned.Id,
+                NewStageId = newStage.Id,
+                Remarks = "Unassigned moved",
+                CreationTime = now.AddMinutes(-30)
+            });
+
+        await harness.Db.SaveChangesAsync();
+
+        var service = new CrmDashboardService(harness.Db, new FixedClock(now));
+        var dashboard = await service.GetSalesExecutiveAsync(aliceId);
+
+        Assert.Equal(2, dashboard.Kpis.TotalLeads);
+        Assert.Equal(1, dashboard.Kpis.ActiveLeads);
+        Assert.Equal(1, dashboard.Kpis.ConvertedLeads);
+        Assert.Equal(4000m, dashboard.Kpis.PipelineValue);
+        Assert.Equal(3000m, dashboard.Kpis.WonValue);
+        Assert.Equal(3000m, dashboard.Kpis.WonValueThisMonth);
+        Assert.Equal(1, dashboard.Kpis.WonDealsThisMonth);
+        Assert.Equal(1, dashboard.Kpis.OverdueFollowUps);
+        Assert.Equal(0, dashboard.Kpis.UnassignedActiveLeads);
+        Assert.Empty(dashboard.Owners);
+
+        var opportunity = Assert.Single(dashboard.Opportunities);
+        Assert.Equal("Alice open", opportunity.Name);
+        Assert.Equal("Alice Seller", opportunity.OwnerName);
+        var attention = Assert.Single(dashboard.Attention);
+        Assert.Equal("Alice open", attention.Name);
+
+        var activity = Assert.Single(dashboard.Activity);
+        Assert.Equal("Alice moved", activity.Remarks);
+        Assert.Equal("Alice open", activity.LeadName);
+
+        var sourceRow = Assert.Single(dashboard.Sources);
+        Assert.Equal("Website", sourceRow.Name);
+        Assert.Equal(2, sourceRow.Leads);
+        Assert.Equal(1, sourceRow.WonDeals);
+        Assert.Equal(4000m, sourceRow.PipelineValue);
+        Assert.Equal(3000m, sourceRow.WonValue);
+        Assert.Equal(50m, sourceRow.ConversionRate);
+
+        var stage = Assert.Single(dashboard.Funnel, x => x.LeadCount > 0);
+        Assert.Equal(newStage.Id, stage.StageId);
+        Assert.Equal(1, stage.LeadCount);
+
+        Assert.Equal("December 2026", dashboard.Target.MonthLabel);
+        Assert.Equal(5000m, dashboard.Target.TargetAmount);
+        Assert.Equal(3000m, dashboard.Target.AchievedAmount);
+        Assert.Equal(60m, dashboard.Target.AttainmentPercent);
+        Assert.Equal(2000m, dashboard.Target.RemainingAmount);
+        Assert.Equal(1, dashboard.Target.TargetCount);
+        Assert.Equal(16, dashboard.Target.DaysLeft);
+        Assert.Equal("On track", dashboard.Target.Status);
+        Assert.Equal("info", dashboard.Target.StatusTone);
+
+        var admin = await service.GetAsync();
+        Assert.Equal(5, admin.Kpis.TotalLeads);
+        Assert.Equal(15000m, admin.Target.TargetAmount);
+        Assert.Equal(5000m, admin.Target.AchievedAmount);
+        Assert.Equal(2, admin.Target.TargetCount);
+        Assert.Equal(3, admin.Activity.Count);
+        Assert.NotEmpty(admin.Owners);
+    }
+
+    [Fact]
     public async Task Empty_tenant_gets_a_helpful_zero_state_dashboard()
     {
         await using var harness = new TestHarness();
@@ -170,6 +342,29 @@ public sealed class CrmDashboardServiceTests
         Assert.Empty(dashboard.Activity);
         Assert.Contains(dashboard.Insights, x => x.Title == "Start the notebook");
     }
+
+    private static CrmLeads Lead(
+        Guid tenantId,
+        Guid? assignedUserId,
+        string name,
+        decimal budget,
+        Guid stageId,
+        Guid sourceId,
+        DateTime creationTime) =>
+        new()
+        {
+            TenantId = tenantId,
+            Name = name,
+            CompanyName = name + " Co",
+            EstimatedBudget = budget,
+            CustomerTypeId = Guid.NewGuid(),
+            LeadSourceId = sourceId,
+            LeadStageId = stageId,
+            ServiceId = Guid.NewGuid(),
+            AssignedUserId = assignedUserId,
+            CreationTime = creationTime,
+            CreatorId = assignedUserId ?? tenantId
+        };
 
     private sealed class FixedClock(DateTime utcNow) : IDateTimeProvider
     {

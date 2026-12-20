@@ -41,6 +41,7 @@ public sealed class PermissionsController : BaseController
                 ModuleName = row.ModuleName,
                 PageKey = row.PageKey,
                 PageName = row.PageName,
+                IsAdminOnly = row.IsAdminOnly,
                 CanCreate = row.Direct.CanCreate,
                 CanRead = row.Direct.CanRead,
                 CanUpdate = row.Direct.CanUpdate,

@@ -1,8 +1,8 @@
 @model CrmDashboardDto
 @using System.Globalization
 @{
-    ViewData["Title"] = "CRM Dashboard";
-    ViewData["Subtitle"] = "Live pipeline, follow-up pressure and revenue momentum in one view.";
+    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Subtitle"] = "Company-wide pipeline, team performance, follow-up pressure and revenue momentum.";
 
     var canViewLeads = ViewBag.CanViewLeads == true;
     var canViewLeadDetails = ViewBag.CanViewLeadDetails == true;
@@ -10,10 +10,14 @@
     var canViewDeals = ViewBag.CanViewDeals == true;
     var canViewSources = ViewBag.CanViewSources == true;
     var canViewStages = ViewBag.CanViewStages == true;
+    var canViewSalesView = ViewBag.CanViewSalesExecutiveDashboard == true;
 
     var kpis = Model.Kpis;
     var pressure = kpis.OverdueFollowUps + kpis.DueTodayFollowUps;
     var heroInsight = Model.Insights.FirstOrDefault();
+    var laterCount = Math.Max(
+        0,
+        kpis.ActiveLeads - kpis.OverdueFollowUps - kpis.DueTodayFollowUps - kpis.UpcomingFollowUps - kpis.UnscheduledFollowUps);
 
     var heroTitle = kpis.TotalLeads == 0
         ? "Your CRM command centre is ready"
@@ -24,29 +28,6 @@
                 : kpis.ActiveLeads > 0
                     ? "Pipeline is moving — keep the momentum"
                     : "Ready for the next opportunity";
-
-    var sparkValues = Model.Trend.Select(point => (double)point.WonValue).ToList();
-    var sparkMax = sparkValues.Count == 0 ? 0 : sparkValues.Max();
-    var sparkPoints = string.Join(" ", sparkValues.Select((value, index) =>
-        SparkX(index, sparkValues.Count).ToString("0.##", CultureInfo.InvariantCulture) + "," +
-        SparkY(value, sparkMax).ToString("0.##", CultureInfo.InvariantCulture)));
-    var sparkArea = "0,60 " + sparkPoints + " 300,60";
-
-    var activeCount = kpis.ActiveLeads;
-    var pOverdue = PercentValue(kpis.OverdueFollowUps, activeCount);
-    var pToday = PercentValue(kpis.DueTodayFollowUps, activeCount);
-    var pUpcoming = PercentValue(kpis.UpcomingFollowUps, activeCount);
-    var pUnscheduled = PercentValue(kpis.UnscheduledFollowUps, activeCount);
-    var a1 = Deg(pOverdue);
-    var a2 = Deg(pOverdue + pToday);
-    var a3 = Deg(pOverdue + pToday + pUpcoming);
-    var a4 = Deg(pOverdue + pToday + pUpcoming + pUnscheduled);
-    var donutStyle = activeCount == 0
-        ? "background: conic-gradient(#E3EDEA 0 360deg);"
-        : $"background: conic-gradient(var(--danger) 0 {a1}, #F59E0B {a1} {a2}, #0EA5E9 {a2} {a3}, #CBDDD9 {a3} {a4}, var(--primary) {a4} 360deg);";
-
-    var trendMax = Math.Max(1, Model.Trend.Select(point => Math.Max(point.NewLeads, point.WonDeals)).DefaultIfEmpty(0).Max());
-    var funnelMax = Math.Max(1, Model.Funnel.Select(stage => stage.LeadCount).DefaultIfEmpty(0).Max());
 }
 
 @functions {
@@ -99,638 +80,583 @@
 
     private static string ShortDate(DateTime? value) =>
         value is DateTime date ? date.ToString("dd MMM", CultureInfo.InvariantCulture) : "—";
-
-    private static double SparkX(int index, int count) =>
-        count <= 1 ? 0 : index * 300d / (count - 1);
-
-    private static double SparkY(double value, double max) =>
-        max <= 0 ? 55 : 55 - (value / max) * 45;
-
-    private static decimal PercentValue(int part, int whole) =>
-        whole <= 0 ? 0m : part * 100m / whole;
-
-    private static string Deg(decimal percent) =>
-        (percent * 3.6m).ToString("0.##", CultureInfo.InvariantCulture) + "deg";
-
-    private static string BarWidth(decimal percent) =>
-        Math.Clamp(percent, 2m, 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
-
-    private static string BarHeight(int value, int max)
-    {
-        if (max <= 0)
-        {
-            return "3%";
-        }
-
-        var percent = Math.Max(4d, (double)value / max * 100d);
-        return percent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
-    }
 }
 
-<section class="card crmd-hero">
-    <div class="crmd-hero-copy">
-        <span class="crmd-eyebrow">
-            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
-            <span>CRM command centre</span>
-        </span>
-        <h2>@heroTitle</h2>
-        <p class="crmd-hero-insight">@(heroInsight?.Message ?? "Capture a lead to start building pipeline intelligence.")</p>
+<div id="CrmDashboardPage">
+    @await Html.PartialAsync("_CrmDashboardData", Model)
 
-        <div class="crmd-hero-actions">
-            @if (canViewLeads)
-            {
-                <a class="btn btn-primary" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
-                    <i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i>
-                    <span>Open leads</span>
-                </a>
-            }
-            @if (canViewFollowUps)
-            {
-                <a class="btn btn-outline" href="@Url.Action("Index", "FollowUps", new { area = "CRM" })">
-                    <i class="fa-solid fa-bell" aria-hidden="true"></i>
-                    <span>Follow-up queue</span>
-                </a>
-            }
-            @if (canViewDeals)
-            {
-                <a class="btn btn-outline" href="@Url.Action("Index", "Deals", new { area = "CRM" })">
-                    <i class="fa-solid fa-handshake" aria-hidden="true"></i>
-                    <span>Deals</span>
-                </a>
-            }
-            <span class="crmd-generated">
-                Snapshot @Model.GeneratedAtUtc.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC
+    <section class="card crmd-hero">
+        <div class="crmd-hero-copy">
+            <span class="crmd-eyebrow">
+                <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                <span>CRM command centre</span>
             </span>
-        </div>
-    </div>
+            <h2>@heroTitle</h2>
+            <p class="crmd-hero-insight">@(heroInsight?.Message ?? "Capture a lead to start building pipeline intelligence.")</p>
 
-    <div class="crmd-hero-metrics">
-        <div class="crmd-hero-metric">
-            <span>Open pipeline</span>
-            <strong>@CompactMoney(kpis.PipelineValue)</strong>
-            <small>@kpis.ActiveLeads active lead(s) · avg @CompactMoney(kpis.AverageOpenValue)</small>
-        </div>
-        <div class="crmd-hero-metric is-accent">
-            <span>Weighted forecast</span>
-            <strong>@CompactMoney(kpis.WeightedForecast)</strong>
-            <small>Weighted by progression through your stages</small>
-        </div>
-        <div class="crmd-hero-metric">
-            <span>Won this month</span>
-            <strong>@CompactMoney(kpis.WonValueThisMonth)</strong>
-            <small>
-                @kpis.WonDealsThisMonth deal(s)
-                <span class="crmd-delta @DeltaClass(kpis.RevenueGrowthPercent)">
-                    <i class="fa-solid @DeltaIcon(kpis.RevenueGrowthPercent)" aria-hidden="true"></i>
-                    @Pct(Math.Abs(kpis.RevenueGrowthPercent))
-                </span>
-            </small>
-        </div>
-
-        <div class="crmd-spark" title="Won value over the last six months">
-            <div class="crmd-spark-head">
-                <span>Won value · 6 months</span>
-                <strong>@CompactMoney(kpis.WonValue)</strong>
-            </div>
-            <svg viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Won value trend">
-                <defs>
-                    <linearGradient id="crmdSparkFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="rgba(13, 148, 136, .35)" />
-                        <stop offset="100%" stop-color="rgba(13, 148, 136, 0)" />
-                    </linearGradient>
-                </defs>
-                <polygon points="@sparkArea" fill="url(#crmdSparkFill)" />
-                <polyline points="@sparkPoints" fill="none" stroke="var(--primary)" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <div class="crmd-spark-labels">
-                @foreach (var point in Model.Trend)
+            <div class="crmd-hero-actions">
+                @if (canViewLeads)
                 {
-                    <span>@point.Label</span>
+                    <a class="btn btn-primary" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
+                        <i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i>
+                        <span>Open leads</span>
+                    </a>
                 }
+                @if (canViewFollowUps)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("Index", "FollowUps", new { area = "CRM" })">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        <span>Follow-up queue</span>
+                    </a>
+                }
+                @if (canViewDeals)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("Index", "Deals", new { area = "CRM" })">
+                        <i class="fa-solid fa-handshake" aria-hidden="true"></i>
+                        <span>Deals</span>
+                    </a>
+                }
+                @if (canViewSalesView)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("SalesExecutive", "Dashboard", new { area = "CRM" })">
+                        <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                        <span>Sales view</span>
+                    </a>
+                }
+                <span class="crmd-generated">
+                    Snapshot @Model.GeneratedAtUtc.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture) UTC
+                </span>
             </div>
         </div>
-    </div>
-</section>
 
-@if (kpis.TotalLeads == 0)
-{
-    <div class="card crmd-empty">
-        <span class="crmd-empty-icon" aria-hidden="true">
-            <i class="fa-solid fa-chart-simple"></i>
-        </span>
-        <h2>No CRM activity yet</h2>
-        <p>The dashboard fills itself the moment a lead is captured. Start with a manual lead or import your sheet.</p>
-        <div class="crmd-empty-actions">
-            @if (canViewLeads)
-            {
-                <a class="btn btn-primary" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    <span>Capture a lead</span>
-                </a>
-            }
-            @if (canViewSources)
-            {
-                <a class="btn btn-outline" href="@Url.Action("Index", "LeadSources", new { area = "CRM" })">
-                    <i class="fa-solid fa-tags" aria-hidden="true"></i>
-                    <span>Manage lead sources</span>
-                </a>
-            }
-        </div>
-    </div>
-}
-else
-{
-    <section class="crmd-kpis" aria-label="CRM headline metrics">
-        <article class="card crmd-kpi">
-            <span class="crmd-kpi-icon crmd-tone-primary" aria-hidden="true"><i class="fa-solid fa-sack-dollar"></i></span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Open pipeline</span>
-                <strong class="crmd-kpi-value">@CompactMoney(kpis.PipelineValue)</strong>
-                <span class="crmd-kpi-foot">@kpis.ActiveLeads open lead(s) · @CompactMoney(kpis.AverageOpenValue) average</span>
+        <div class="crmd-hero-metrics">
+            <div class="crmd-hero-metric">
+                <span>Open pipeline</span>
+                <strong>@CompactMoney(kpis.PipelineValue)</strong>
+                <small>@kpis.ActiveLeads active lead(s) · avg @CompactMoney(kpis.AverageOpenValue)</small>
             </div>
-        </article>
-
-        <article class="card crmd-kpi">
-            <span class="crmd-kpi-icon crmd-tone-info" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Weighted forecast</span>
-                <strong class="crmd-kpi-value">@CompactMoney(kpis.WeightedForecast)</strong>
-                <span class="crmd-kpi-foot">Stage-weighted expected conversion</span>
+            <div class="crmd-hero-metric is-accent">
+                <span>Weighted forecast</span>
+                <strong>@CompactMoney(kpis.WeightedForecast)</strong>
+                <small>Weighted by progression through your stages</small>
             </div>
-        </article>
-
-        <article class="card crmd-kpi">
-            <span class="crmd-kpi-icon crmd-tone-positive" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Win rate</span>
-                <strong class="crmd-kpi-value">@Pct(kpis.ConversionRate)</strong>
-                <span class="crmd-kpi-foot">@kpis.ConvertedLeads of @kpis.TotalLeads lead(s) converted</span>
-            </div>
-        </article>
-
-        <article class="card crmd-kpi">
-            <span class="crmd-kpi-icon crmd-tone-primary" aria-hidden="true"><i class="fa-solid fa-handshake"></i></span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Average deal size</span>
-                <strong class="crmd-kpi-value">@CompactMoney(kpis.AverageDealSize)</strong>
-                <span class="crmd-kpi-foot">@kpis.AverageConversionDays day(s) average to close</span>
-            </div>
-        </article>
-
-        <article class="card crmd-kpi">
-            <span class="crmd-kpi-icon crmd-tone-positive" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Won this month</span>
-                <strong class="crmd-kpi-value">@CompactMoney(kpis.WonValueThisMonth)</strong>
-                <span class="crmd-kpi-foot">
+            <div class="crmd-hero-metric">
+                <span>Won this month</span>
+                <strong>@CompactMoney(kpis.WonValueThisMonth)</strong>
+                <small>
                     @kpis.WonDealsThisMonth deal(s)
                     <span class="crmd-delta @DeltaClass(kpis.RevenueGrowthPercent)">
                         <i class="fa-solid @DeltaIcon(kpis.RevenueGrowthPercent)" aria-hidden="true"></i>
                         @Pct(Math.Abs(kpis.RevenueGrowthPercent))
                     </span>
-                </span>
+                </small>
             </div>
-        </article>
 
-        <article class="card crmd-kpi @(kpis.OverdueFollowUps > 0 ? "has-alert" : "")">
-            <span class="crmd-kpi-icon @(kpis.OverdueFollowUps > 0 ? "crmd-tone-danger" : "crmd-tone-warning")" aria-hidden="true">
-                <i class="fa-solid fa-bell"></i>
-            </span>
-            <div class="crmd-kpi-body">
-                <span class="crmd-kpi-label">Follow-up pressure</span>
-                <strong class="crmd-kpi-value">@pressure</strong>
-                <span class="crmd-kpi-foot">@kpis.OverdueFollowUps overdue · @kpis.DueTodayFollowUps due today</span>
+            <div class="crmd-spark" title="Won value over the last six months">
+                <div class="crmd-spark-head">
+                    <span>Won value · 6 months</span>
+                    <strong>@CompactMoney(kpis.WonValue)</strong>
+                </div>
+                <div class="crmd-chart crmd-spark-chart">
+                    <canvas id="crmHeroSpark" role="img" aria-label="Won value over the last six months"></canvas>
+                </div>
+                <div class="crmd-spark-labels">
+                    @foreach (var point in Model.Trend)
+                    {
+                        <span>@point.Label</span>
+                    }
+                </div>
             </div>
-        </article>
+        </div>
     </section>
 
-    <div class="crmd-layout">
-        <section class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Pipeline funnel</h2>
-                    <p>Where open value sits and how it progressively converts.</p>
-                </div>
-                <span class="crmd-pill">@kpis.ActiveLeads open · @CompactMoney(kpis.PipelineValue)</span>
-            </div>
-
-            @if (Model.Funnel.Count == 0)
-            {
-                <div class="crmd-inline-empty">
-                    <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
-                    <span>No lead stages configured yet.</span>
-                    @if (canViewStages)
-                    {
-                        <a href="@Url.Action("Index", "LeadStages", new { area = "CRM" })">Add stages</a>
-                    }
-                </div>
-            }
-            else
-            {
-                <div class="crmd-funnel">
-                    @foreach (var stage in Model.Funnel)
-                    {
-                        <div class="crmd-funnel-row">
-                            <div class="crmd-funnel-label">
-                                <span class="crmd-funnel-rank">@stage.StageWeight%</span>
-                                <span class="crmd-funnel-name" title="@stage.Name">@stage.Name</span>
-                            </div>
-                            <div class="crmd-funnel-track">
-                                <span class="crmd-funnel-bar" style="width: @BarWidth(PercentValue(stage.LeadCount, funnelMax));"></span>
-                            </div>
-                            <div class="crmd-funnel-value">
-                                <strong>@stage.LeadCount</strong>
-                                <small>@CompactMoney(stage.Value)</small>
-                            </div>
-                        </div>
-                    }
-                </div>
-                <div class="crmd-funnel-foot">
-                    <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Weight is the stage progression used for the forecast.</span>
-                    <span class="crmd-strong">@Pct(kpis.ConversionRate) win rate</span>
-                </div>
-            }
-        </section>
-
-        <aside class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Follow-up radar</h2>
-                    <p>Where attention is needed right now.</p>
-                </div>
-                @if (canViewFollowUps)
+    @if (kpis.TotalLeads == 0)
+    {
+        <div class="card crmd-empty">
+            <span class="crmd-empty-icon" aria-hidden="true">
+                <i class="fa-solid fa-chart-simple"></i>
+            </span>
+            <h2>No CRM activity yet</h2>
+            <p>The dashboard fills itself the moment a lead is captured. Start with a manual lead or import your sheet.</p>
+            <div class="crmd-empty-actions">
+                @if (canViewLeads)
                 {
-                    <a class="crmd-mini-link" href="@Url.Action("Index", "FollowUps", new { area = "CRM" })">
-                        Queue <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                    <a class="btn btn-primary" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Capture a lead</span>
+                    </a>
+                }
+                @if (canViewSources)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("Index", "LeadSources", new { area = "CRM" })">
+                        <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                        <span>Manage lead sources</span>
                     </a>
                 }
             </div>
+        </div>
+    }
+    else
+    {
+        <section class="crmd-kpis" aria-label="CRM headline metrics">
+            <article class="card crmd-kpi">
+                <span class="crmd-kpi-icon crmd-tone-primary" aria-hidden="true"><i class="fa-solid fa-sack-dollar"></i></span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Open pipeline</span>
+                    <strong class="crmd-kpi-value">@CompactMoney(kpis.PipelineValue)</strong>
+                    <span class="crmd-kpi-foot">@kpis.ActiveLeads open lead(s) · @CompactMoney(kpis.AverageOpenValue) average</span>
+                </div>
+            </article>
 
-            <div class="crmd-radar">
-                <div class="crmd-donut" style="@donutStyle" role="img" aria-label="Follow-up distribution">
-                    <span class="crmd-donut-center">
-                        <strong>@kpis.ActiveLeads</strong>
-                        <small>open leads</small>
+            <article class="card crmd-kpi">
+                <span class="crmd-kpi-icon crmd-tone-info" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Weighted forecast</span>
+                    <strong class="crmd-kpi-value">@CompactMoney(kpis.WeightedForecast)</strong>
+                    <span class="crmd-kpi-foot">Stage-weighted expected conversion</span>
+                </div>
+            </article>
+
+            <article class="card crmd-kpi">
+                <span class="crmd-kpi-icon crmd-tone-positive" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Win rate</span>
+                    <strong class="crmd-kpi-value">@Pct(kpis.ConversionRate)</strong>
+                    <span class="crmd-kpi-foot">@kpis.ConvertedLeads of @kpis.TotalLeads lead(s) converted</span>
+                </div>
+            </article>
+
+            <article class="card crmd-kpi">
+                <span class="crmd-kpi-icon crmd-tone-primary" aria-hidden="true"><i class="fa-solid fa-handshake"></i></span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Average deal size</span>
+                    <strong class="crmd-kpi-value">@CompactMoney(kpis.AverageDealSize)</strong>
+                    <span class="crmd-kpi-foot">@kpis.AverageConversionDays day(s) average to close</span>
+                </div>
+            </article>
+
+            <article class="card crmd-kpi">
+                <span class="crmd-kpi-icon crmd-tone-positive" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Won this month</span>
+                    <strong class="crmd-kpi-value">@CompactMoney(kpis.WonValueThisMonth)</strong>
+                    <span class="crmd-kpi-foot">
+                        @kpis.WonDealsThisMonth deal(s)
+                        <span class="crmd-delta @DeltaClass(kpis.RevenueGrowthPercent)">
+                            <i class="fa-solid @DeltaIcon(kpis.RevenueGrowthPercent)" aria-hidden="true"></i>
+                            @Pct(Math.Abs(kpis.RevenueGrowthPercent))
+                        </span>
                     </span>
                 </div>
+            </article>
 
-                <ul class="crmd-buckets">
-                    <li>
-                        <span class="crmd-bucket-dot crmd-tone-danger-bg"></span>
-                        <span>Overdue</span>
-                        <strong>@kpis.OverdueFollowUps</strong>
-                    </li>
-                    <li>
-                        <span class="crmd-bucket-dot crmd-tone-warning-bg"></span>
-                        <span>Due today</span>
-                        <strong>@kpis.DueTodayFollowUps</strong>
-                    </li>
-                    <li>
-                        <span class="crmd-bucket-dot crmd-tone-info-bg"></span>
-                        <span>Next 7 days</span>
-                        <strong>@kpis.UpcomingFollowUps</strong>
-                    </li>
-                    <li>
-                        <span class="crmd-bucket-dot crmd-tone-muted-bg"></span>
-                        <span>Not scheduled</span>
-                        <strong>@kpis.UnscheduledFollowUps</strong>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="crmd-riskline">
-                <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> At risk</span>
-                <strong>@CompactMoney(kpis.AtRiskValue)</strong>
-                <small>overdue follow-ups or passed close dates</small>
-            </div>
-
-            <div class="crmd-subhead">
-                <h3>Needs attention now</h3>
-                <span>@Model.Attention.Count row(s)</span>
-            </div>
-
-            @if (Model.Attention.Count == 0)
-            {
-                <div class="crmd-inline-empty is-positive">
-                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-                    <span>Nothing overdue or due today. The queue is clear.</span>
+            <article class="card crmd-kpi @(kpis.OverdueFollowUps > 0 ? "has-alert" : "")">
+                <span class="crmd-kpi-icon @(kpis.OverdueFollowUps > 0 ? "crmd-tone-danger" : "crmd-tone-warning")" aria-hidden="true">
+                    <i class="fa-solid fa-bell"></i>
+                </span>
+                <div class="crmd-kpi-body">
+                    <span class="crmd-kpi-label">Follow-up pressure</span>
+                    <strong class="crmd-kpi-value">@pressure</strong>
+                    <span class="crmd-kpi-foot">@kpis.OverdueFollowUps overdue · @kpis.DueTodayFollowUps due today</span>
                 </div>
-            }
-            else
-            {
-                <ul class="crmd-attention">
-                    @foreach (var item in Model.Attention)
+            </article>
+        </section>
+
+        @await Html.PartialAsync("_CrmTargetCard", Model.Target)
+
+        <div class="crmd-layout">
+            <section class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Pipeline funnel</h2>
+                        <p>Open leads by stage, with the pipeline value at each step.</p>
+                    </div>
+                    <span class="crmd-pill">@kpis.ActiveLeads open · @CompactMoney(kpis.PipelineValue)</span>
+                </div>
+
+                @if (Model.Funnel.Count == 0)
+                {
+                    <div class="crmd-inline-empty">
+                        <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
+                        <span>No lead stages configured yet.</span>
+                        @if (canViewStages)
+                        {
+                            <a href="@Url.Action("Index", "LeadStages", new { area = "CRM" })">Add stages</a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="crmd-chart is-md">
+                        <canvas id="crmFunnelChart" role="img" aria-label="Open leads by pipeline stage"></canvas>
+                    </div>
+                    <div class="crmd-chart-note">
+                        <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Hover a stage for pipeline value and progression weight.</span>
+                        <span class="crmd-strong">@Pct(kpis.ConversionRate) win rate</span>
+                    </div>
+                }
+            </section>
+
+            <aside class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Follow-up radar</h2>
+                        <p>Where attention is needed right now.</p>
+                    </div>
+                    @if (canViewFollowUps)
                     {
-                        <li>
-                            <span class="crmd-attention-badge is-@item.Severity">
-                                @(item.DaysOverdue > 0 ? item.DaysOverdue + "d" : "Today")
+                        <a class="crmd-mini-link" href="@Url.Action("Index", "FollowUps", new { area = "CRM" })">
+                            Queue <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+
+                @if (kpis.ActiveLeads > 0)
+                {
+                    <div class="crmd-doughnut-layout">
+                        <div class="crmd-chart is-doughnut">
+                            <canvas id="crmFollowUpChart" role="img" aria-label="Follow-up distribution across open leads"></canvas>
+                            <span class="crmd-chart-center">
+                                <strong>@kpis.ActiveLeads</strong>
+                                <small>open leads</small>
                             </span>
-                            <div class="crmd-attention-copy">
-                                <strong>@item.Name</strong>
-                                <span>@item.CompanyName · @item.OwnerName</span>
+                        </div>
+
+                        <ul class="crmd-buckets">
+                            <li>
+                                <span class="crmd-bucket-dot crmd-tone-danger-bg"></span>
+                                <span>Overdue</span>
+                                <strong>@kpis.OverdueFollowUps</strong>
+                            </li>
+                            <li>
+                                <span class="crmd-bucket-dot crmd-tone-warning-bg"></span>
+                                <span>Due today</span>
+                                <strong>@kpis.DueTodayFollowUps</strong>
+                            </li>
+                            <li>
+                                <span class="crmd-bucket-dot crmd-tone-info-bg"></span>
+                                <span>Next 7 days</span>
+                                <strong>@kpis.UpcomingFollowUps</strong>
+                            </li>
+                            <li>
+                                <span class="crmd-bucket-dot crmd-tone-muted-bg"></span>
+                                <span>Not scheduled</span>
+                                <strong>@kpis.UnscheduledFollowUps</strong>
+                            </li>
+                            <li>
+                                <span class="crmd-bucket-dot crmd-tone-primary-bg"></span>
+                                <span>Scheduled later</span>
+                                <strong>@laterCount</strong>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="crmd-inline-empty is-positive">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <span>No open leads in the follow-up queue.</span>
+                    </div>
+                }
+
+                <div class="crmd-riskline">
+                    <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> At risk</span>
+                    <strong>@CompactMoney(kpis.AtRiskValue)</strong>
+                    <small>overdue follow-ups or passed close dates</small>
+                </div>
+
+                <div class="crmd-subhead">
+                    <h3>Needs attention now</h3>
+                    <span>@Model.Attention.Count row(s)</span>
+                </div>
+
+                @if (Model.Attention.Count == 0)
+                {
+                    <div class="crmd-inline-empty is-positive">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        <span>Nothing overdue or due today. The queue is clear.</span>
+                    </div>
+                }
+                else
+                {
+                    <ul class="crmd-attention">
+                        @foreach (var item in Model.Attention)
+                        {
+                            <li>
+                                <span class="crmd-attention-badge is-@item.Severity">
+                                    @(item.DaysOverdue > 0 ? item.DaysOverdue + "d" : "Today")
+                                </span>
+                                <div class="crmd-attention-copy">
+                                    <strong>@item.Name</strong>
+                                    <span>@item.CompanyName · @item.OwnerName</span>
+                                </div>
+                                <span class="crmd-attention-value">@CompactMoney(item.EstimatedBudget)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </aside>
+        </div>
+
+        <div class="crmd-layout">
+            <section class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Revenue momentum</h2>
+                        <p>New leads, won deals and won value over the last six months.</p>
+                    </div>
+                    <div class="crmd-legend">
+                        <span><i class="crmd-legend-dot is-leads"></i> New leads</span>
+                        <span><i class="crmd-legend-dot is-won"></i> Won deals</span>
+                        <span><i class="crmd-legend-dot is-value"></i> Won value</span>
+                    </div>
+                </div>
+
+                <div class="crmd-chart is-md">
+                    <canvas id="crmRevenueChart" role="img" aria-label="Monthly new leads, won deals and won value"></canvas>
+                </div>
+
+                <div class="crmd-trend-foot">
+                    <div>
+                        <span>New this month</span>
+                        <strong>@kpis.NewLeadsThisMonth</strong>
+                        <small class="crmd-delta @DeltaClass(kpis.LeadGrowthPercent)">
+                            <i class="fa-solid @DeltaIcon(kpis.LeadGrowthPercent)" aria-hidden="true"></i>
+                            @Pct(Math.Abs(kpis.LeadGrowthPercent)) vs last month
+                        </small>
+                    </div>
+                    <div>
+                        <span>Won this month</span>
+                        <strong>@kpis.WonDealsThisMonth</strong>
+                        <small>@CompactMoney(kpis.WonValueThisMonth)</small>
+                    </div>
+                    <div>
+                        <span>Expected closes</span>
+                        <strong>@kpis.ExpectedCloseThisMonthCount</strong>
+                        <small>@CompactMoney(kpis.ExpectedCloseThisMonthValue) this month</small>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Smart insights</h2>
+                        <p>Generated from your live pipeline.</p>
+                    </div>
+                    <span class="crmd-pill"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Live</span>
+                </div>
+
+                <ul class="crmd-insights">
+                    @foreach (var insight in Model.Insights)
+                    {
+                        <li class="crmd-insight is-@insight.Tone">
+                            <span class="crmd-insight-icon" aria-hidden="true">
+                                <i class="fa-solid fa-@insight.Icon"></i>
+                            </span>
+                            <div>
+                                <strong>@insight.Title</strong>
+                                <p>@insight.Message</p>
                             </div>
-                            <span class="crmd-attention-value">@CompactMoney(item.EstimatedBudget)</span>
                         </li>
                     }
                 </ul>
-            }
-        </aside>
-    </div>
+            </aside>
+        </div>
 
-    <div class="crmd-layout">
-        <section class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Revenue momentum</h2>
-                    <p>New leads and won deals over the last six months.</p>
+        <div class="crmd-layout">
+            <section class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Top open opportunities</h2>
+                        <p>The highest-value leads still in play.</p>
+                    </div>
+                    @if (canViewLeads)
+                    {
+                        <a class="crmd-mini-link" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
+                            All leads <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                        </a>
+                    }
                 </div>
-                <div class="crmd-legend">
-                    <span><i class="crmd-legend-dot is-leads"></i> New leads</span>
-                    <span><i class="crmd-legend-dot is-won"></i> Won deals</span>
-                </div>
-            </div>
 
-            <div class="crmd-trend" role="img" aria-label="Monthly new leads and won deals">
-                @foreach (var point in Model.Trend)
+                @if (Model.Opportunities.Count == 0)
                 {
-                    <div class="crmd-trend-group" title="@point.MonthLabel · @point.NewLeads new lead(s) · @point.WonDeals won · @Money(point.WonValue)">
-                        <div class="crmd-trend-bars">
-                            <span class="crmd-trend-bar is-leads" style="height: @BarHeight(point.NewLeads, trendMax);">
-                                <em>@point.NewLeads</em>
-                            </span>
-                            <span class="crmd-trend-bar is-won" style="height: @BarHeight(point.WonDeals, trendMax);">
-                                <em>@point.WonDeals</em>
-                            </span>
-                        </div>
-                        <span class="crmd-trend-label">@point.Label</span>
+                    <div class="crmd-inline-empty">
+                        <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+                        <span>No open opportunities yet.</span>
                     </div>
                 }
-            </div>
-
-            <div class="crmd-trend-foot">
-                <div>
-                    <span>New this month</span>
-                    <strong>@kpis.NewLeadsThisMonth</strong>
-                    <small class="crmd-delta @DeltaClass(kpis.LeadGrowthPercent)">
-                        <i class="fa-solid @DeltaIcon(kpis.LeadGrowthPercent)" aria-hidden="true"></i>
-                        @Pct(Math.Abs(kpis.LeadGrowthPercent)) vs last month
-                    </small>
-                </div>
-                <div>
-                    <span>Won this month</span>
-                    <strong>@kpis.WonDealsThisMonth</strong>
-                    <small>@CompactMoney(kpis.WonValueThisMonth)</small>
-                </div>
-                <div>
-                    <span>Expected closes</span>
-                    <strong>@kpis.ExpectedCloseThisMonthCount</strong>
-                    <small>@CompactMoney(kpis.ExpectedCloseThisMonthValue) this month</small>
-                </div>
-            </div>
-        </section>
-
-        <aside class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Smart insights</h2>
-                    <p>Generated from your live pipeline.</p>
-                </div>
-                <span class="crmd-pill"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Live</span>
-            </div>
-
-            <ul class="crmd-insights">
-                @foreach (var insight in Model.Insights)
+                else
                 {
-                    <li class="crmd-insight is-@insight.Tone">
-                        <span class="crmd-insight-icon" aria-hidden="true">
-                            <i class="fa-solid fa-@insight.Icon"></i>
-                        </span>
-                        <div>
-                            <strong>@insight.Title</strong>
-                            <p>@insight.Message</p>
-                        </div>
-                    </li>
-                }
-            </ul>
-        </aside>
-    </div>
-
-    <div class="crmd-layout">
-        <section class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Top open opportunities</h2>
-                    <p>The highest-value leads still in play.</p>
-                </div>
-                @if (canViewLeads)
-                {
-                    <a class="crmd-mini-link" href="@Url.Action("Index", "Leads", new { area = "CRM" })">
-                        All leads <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
-                    </a>
-                }
-            </div>
-
-            @if (Model.Opportunities.Count == 0)
-            {
-                <div class="crmd-inline-empty">
-                    <i class="fa-solid fa-inbox" aria-hidden="true"></i>
-                    <span>No open opportunities yet.</span>
-                </div>
-            }
-            else
-            {
-                <div class="table-wrap">
-                    <table class="table crmd-table">
-                        <thead>
-                            <tr>
-                                <th>Lead</th>
-                                <th>Stage</th>
-                                <th>Owner</th>
-                                <th>Value</th>
-                                <th>Next step</th>
-                                <th>Health</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var opportunity in Model.Opportunities)
-                            {
+                    <div class="table-wrap">
+                        <table class="table crmd-table">
+                            <thead>
                                 <tr>
-                                    <td>
+                                    <th>Lead</th>
+                                    <th>Stage</th>
+                                    <th>Owner</th>
+                                    <th>Value</th>
+                                    <th>Next step</th>
+                                    <th>Health</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var opportunity in Model.Opportunities)
+                                {
+                                    <tr>
+                                        <td>
+                                            @if (canViewLeadDetails)
+                                            {
+                                                <a class="crmd-lead-link" href="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = opportunity.Id })">
+                                                    <strong>@opportunity.Name</strong>
+                                                    <span>@opportunity.CompanyName</span>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="crmd-lead-link">
+                                                    <strong>@opportunity.Name</strong>
+                                                    <span>@opportunity.CompanyName</span>
+                                                </span>
+                                            }
+                                        </td>
+                                        <td><span class="badge badge-tenant">@opportunity.StageName</span></td>
+                                        <td class="crmd-owner">@opportunity.OwnerName</td>
+                                        <td class="crmd-value">@Money(opportunity.EstimatedBudget)</td>
+                                        <td class="crmd-next">
+                                            <span>@ShortDate(opportunity.NextFollowUpDate)</span>
+                                            <small class="is-@(opportunity.NextFollowUpDate is DateTime d && d.Date < DateTime.UtcNow.Date ? "overdue" : "calm")">
+                                                @RelativeDate(opportunity.NextFollowUpDate)
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="crmd-health is-@opportunity.HealthTone">@opportunity.Health</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <aside class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Owner leaderboard</h2>
+                        <p>Open pipeline by rep, with conversion detail on hover.</p>
+                    </div>
+                </div>
+
+                @if (Model.Owners.Count == 0)
+                {
+                    <div class="crmd-inline-empty">
+                        <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                        <span>No lead owners yet.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="crmd-chart is-md">
+                        <canvas id="crmOwnersChart" role="img" aria-label="Open pipeline value by lead owner"></canvas>
+                    </div>
+                    <div class="crmd-chart-note">
+                        <span>Bar length = open pipeline value.</span>
+                        <span>Top @Model.Owners.Count owner(s)</span>
+                    </div>
+                }
+            </aside>
+        </div>
+
+        <div class="crmd-layout">
+            <section class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Source performance</h2>
+                        <p>Which channels bring volume, and which convert.</p>
+                    </div>
+                    @if (canViewSources)
+                    {
+                        <a class="crmd-mini-link" href="@Url.Action("Index", "LeadSources", new { area = "CRM" })">
+                            Sources <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+
+                @if (Model.Sources.Count == 0)
+                {
+                    <div class="crmd-inline-empty">
+                        <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                        <span>No lead sources have activity yet.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="crmd-chart is-md">
+                        <canvas id="crmSourcesChart" role="img" aria-label="Leads and won deals by lead source"></canvas>
+                    </div>
+                    <div class="crmd-chart-note">
+                        <span>Hover a source for win rate, open pipeline and won value.</span>
+                        <span>Top @Model.Sources.Count source(s)</span>
+                    </div>
+                }
+            </section>
+
+            <aside class="card crmd-card">
+                <div class="crmd-card-head">
+                    <div>
+                        <h2>Recent stage movement</h2>
+                        <p>Every transition keeps the funnel honest.</p>
+                    </div>
+                </div>
+
+                @if (Model.Activity.Count == 0)
+                {
+                    <div class="crmd-inline-empty">
+                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                        <span>No stage changes recorded yet.</span>
+                    </div>
+                }
+                else
+                {
+                    <ol class="crmd-activity">
+                        @foreach (var item in Model.Activity)
+                        {
+                            <li>
+                                <span class="crmd-activity-dot" aria-hidden="true"></span>
+                                <div class="crmd-activity-copy">
+                                    <div class="crmd-activity-head">
                                         @if (canViewLeadDetails)
                                         {
-                                            <a class="crmd-lead-link" href="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = opportunity.Id })">
-                                                <strong>@opportunity.Name</strong>
-                                                <span>@opportunity.CompanyName</span>
-                                            </a>
+                                            <a href="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = item.LeadId })">@item.LeadName</a>
                                         }
                                         else
                                         {
-                                            <span class="crmd-lead-link">
-                                                <strong>@opportunity.Name</strong>
-                                                <span>@opportunity.CompanyName</span>
-                                            </span>
+                                            <strong>@item.LeadName</strong>
                                         }
-                                    </td>
-                                    <td><span class="badge badge-tenant">@opportunity.StageName</span></td>
-                                    <td class="crmd-owner">@opportunity.OwnerName</td>
-                                    <td class="crmd-value">@Money(opportunity.EstimatedBudget)</td>
-                                    <td class="crmd-next">
-                                        <span>@ShortDate(opportunity.NextFollowUpDate)</span>
-                                        <small class="is-@(opportunity.NextFollowUpDate is DateTime d && d.Date < DateTime.UtcNow.Date ? "overdue" : "calm")">
-                                            @RelativeDate(opportunity.NextFollowUpDate)
-                                        </small>
-                                    </td>
-                                    <td>
-                                        <span class="crmd-health is-@opportunity.HealthTone">@opportunity.Health</span>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </section>
-
-        <aside class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Owner leaderboard</h2>
-                    <p>Pipeline ownership and conversion by rep.</p>
-                </div>
-            </div>
-
-            @if (Model.Owners.Count == 0)
-            {
-                <div class="crmd-inline-empty">
-                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
-                    <span>No lead owners yet.</span>
-                </div>
-            }
-            else
-            {
-                <ol class="crmd-owners">
-                    @for (var index = 0; index < Model.Owners.Count; index++)
-                    {
-                        var owner = Model.Owners[index];
-                        <li>
-                            <span class="crmd-owner-rank">@(index + 1)</span>
-                            <div class="crmd-owner-copy">
-                                <div class="crmd-owner-head">
-                                    <strong>@owner.Name</strong>
-                                    <span>@CompactMoney(owner.PipelineValue)</span>
+                                        <time datetime="@item.OccurredAtUtc.ToString("O", CultureInfo.InvariantCulture)">
+                                            @item.OccurredAtUtc.ToString("dd MMM HH:mm", CultureInfo.InvariantCulture) UTC
+                                        </time>
+                                    </div>
+                                    <div class="crmd-activity-move">
+                                        @if (!string.IsNullOrWhiteSpace(item.FromStageName))
+                                        {
+                                            <span>@item.FromStageName</span>
+                                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                        }
+                                        <span class="badge badge-tenant">@item.ToStageName</span>
+                                    </div>
+                                    <p>@item.Remarks</p>
                                 </div>
-                                <div class="crmd-owner-track">
-                                    <span style="width: @BarWidth(owner.ConversionRate);"></span>
-                                </div>
-                                <div class="crmd-owner-meta">
-                                    <span>@owner.ActiveLeads open · @owner.WonDeals won</span>
-                                    <span class="@(owner.OverdueFollowUps > 0 ? "is-overdue" : "")">@owner.OverdueFollowUps overdue</span>
-                                </div>
-                            </div>
-                        </li>
-                    }
-                </ol>
-            }
-        </aside>
-    </div>
-
-    <div class="crmd-layout">
-        <section class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Source performance</h2>
-                    <p>Which channels bring volume, and which convert.</p>
-                </div>
-                @if (canViewSources)
-                {
-                    <a class="crmd-mini-link" href="@Url.Action("Index", "LeadSources", new { area = "CRM" })">
-                        Sources <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
-                    </a>
+                            </li>
+                        }
+                    </ol>
                 }
-            </div>
+            </aside>
+        </div>
+    }
+</div>
 
-            @if (Model.Sources.Count == 0)
-            {
-                <div class="crmd-inline-empty">
-                    <i class="fa-solid fa-tags" aria-hidden="true"></i>
-                    <span>No lead sources have activity yet.</span>
-                </div>
-            }
-            else
-            {
-                <div class="crmd-sources">
-                    @foreach (var source in Model.Sources)
-                    {
-                        <div class="crmd-source-row">
-                            <div class="crmd-source-head">
-                                <strong>@source.Name</strong>
-                                <span>@source.Leads lead(s) · @Pct(source.ConversionRate) win</span>
-                            </div>
-                            <div class="crmd-source-track">
-                                <span style="width: @BarWidth(source.Share);"></span>
-                            </div>
-                            <div class="crmd-source-foot">
-                                <span>@Pct(source.Share) of intake</span>
-                                <span>@CompactMoney(source.PipelineValue) open</span>
-                                <span>@CompactMoney(source.WonValue) won</span>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-        </section>
-
-        <aside class="card crmd-card">
-            <div class="crmd-card-head">
-                <div>
-                    <h2>Recent stage movement</h2>
-                    <p>Every transition keeps the funnel honest.</p>
-                </div>
-            </div>
-
-            @if (Model.Activity.Count == 0)
-            {
-                <div class="crmd-inline-empty">
-                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-                    <span>No stage changes recorded yet.</span>
-                </div>
-            }
-            else
-            {
-                <ol class="crmd-activity">
-                    @foreach (var item in Model.Activity)
-                    {
-                        <li>
-                            <span class="crmd-activity-dot" aria-hidden="true"></span>
-                            <div class="crmd-activity-copy">
-                                <div class="crmd-activity-head">
-                                    @if (canViewLeadDetails)
-                                    {
-                                        <a href="@Url.Action("Index", "LeadDetails", new { area = "CRM", leadId = item.LeadId })">@item.LeadName</a>
-                                    }
-                                    else
-                                    {
-                                        <strong>@item.LeadName</strong>
-                                    }
-                                    <time datetime="@item.OccurredAtUtc.ToString("O", CultureInfo.InvariantCulture)">
-                                        @item.OccurredAtUtc.ToString("dd MMM HH:mm", CultureInfo.InvariantCulture) UTC
-                                    </time>
-                                </div>
-                                <div class="crmd-activity-move">
-                                    @if (!string.IsNullOrWhiteSpace(item.FromStageName))
-                                    {
-                                        <span>@item.FromStageName</span>
-                                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                                    }
-                                    <span class="badge badge-tenant">@item.ToStageName</span>
-                                </div>
-                                <p>@item.Remarks</p>
-                            </div>
-                        </li>
-                    }
-                </ol>
-            }
-        </aside>
-    </div>
+@section Scripts {
+    <script src="~/js/CRM/Dashboard.js" asp-append-version="true"></script>
 }

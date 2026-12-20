@@ -1,0 +1,90 @@
+@model CrmDashboardTargetDto
+@using System.Globalization
+@{
+    var isSalesExecutive = ViewBag.IsSalesExecutive == true;
+    var canViewTargets = ViewBag.CanViewMonthlyTargets == true;
+    var hasTarget = Model.TargetAmount > 0m;
+    var attainment = Model.AttainmentPercent.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+    var remainingText = hasTarget
+        ? "$" + Model.RemainingAmount.ToString("N0", CultureInfo.InvariantCulture)
+        : "—";
+    var paceText = !hasTarget
+        ? "No goal set"
+        : Model.RemainingAmount <= 0m
+            ? "Goal reached"
+            : Model.DaysLeft > 0
+                ? "$" + Model.DailyPaceNeeded.ToString("N0", CultureInfo.InvariantCulture) + "/day needed"
+                : "Final day of the month";
+    var title = isSalesExecutive ? "My monthly target" : "Team monthly target";
+    var subtitle = isSalesExecutive
+        ? $"{Model.MonthLabel} · your revenue goal tracked against deals you won."
+        : $"{Model.MonthLabel} · combined team revenue goal tracked against won deals.";
+}
+
+<section class="card crmd-card crmd-target-card">
+    <div class="crmd-card-head">
+        <div>
+            <h2>@title</h2>
+            <p>@subtitle</p>
+        </div>
+        <span class="mt-status is-@Model.StatusTone">@Model.Status</span>
+    </div>
+
+    <div class="crmd-target-layout">
+        <div class="crmd-chart is-doughnut crmd-target-chart">
+            @if (hasTarget)
+            {
+                <canvas id="crmTargetChart" role="img" aria-label="@title attainment for @Model.MonthLabel"></canvas>
+                <span class="crmd-chart-center">
+                    <strong>@attainment</strong>
+                    <small>attained</small>
+                </span>
+            }
+            else
+            {
+                <div class="crmd-inline-empty crmd-target-empty">
+                    <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                    <span>No target set for @Model.MonthLabel.</span>
+                </div>
+            }
+        </div>
+
+        <div class="crmd-target-body">
+            <div class="crmd-target-stats">
+                <div>
+                    <span>Target</span>
+                    <strong>@Money(Model.TargetAmount)</strong>
+                </div>
+                <div>
+                    <span>Achieved</span>
+                    <strong>@Money(Model.AchievedAmount)</strong>
+                </div>
+                <div>
+                    <span>Remaining</span>
+                    <strong>@remainingText</strong>
+                </div>
+                <div>
+                    <span>Daily pace</span>
+                    <strong>@paceText</strong>
+                </div>
+            </div>
+
+            <p class="crmd-target-insight">@Model.Insight</p>
+
+            <div class="crmd-target-foot">
+                <span>@Model.TargetCount target(s) · @Model.DaysLeft day(s) left in @Model.MonthLabel</span>
+                @if (canViewTargets)
+                {
+                    <a class="crmd-mini-link" href="@Url.Action("Index", "MonthlyTargets", new { area = "CRM" })">
+                        Monthly targets <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@functions {
+    private static string Money(decimal value) =>
+        "$" + value.ToString("N0", CultureInfo.InvariantCulture);
+}

@@ -53,7 +53,8 @@ public sealed record PermissionRowDto(
     string PageName,
     CrudPermission Direct,
     CrudPermission Inherited,
-    CrudPermission Effective);
+    CrudPermission Effective,
+    bool IsAdminOnly = false);
 
 public sealed record PermissionMatrixDto(
     Guid UserId,

@@ -52,14 +52,32 @@
                         <tr>
                             <td>@row.ModuleName</td>
                             <td>
-                                <strong>@row.PageName</strong><br />
+                                <strong>@row.PageName</strong>
+                                @if (row.IsAdminOnly)
+                                {
+                                    <span class="badge badge-host" title="Tenant admins always have access; other users cannot be granted this page.">Admin only</span>
+                                }
+                                <br />
                                 <span class="mono muted">@row.PageKey</span>
                                 <input type="hidden" name="Rows[@i].PageKey" value="@row.PageKey" />
                             </td>
-                            <td><input type="checkbox" name="Rows[@i].CanCreate" value="true" checked="@row.CanCreate" /></td>
-                            <td><input type="checkbox" name="Rows[@i].CanRead" value="true" checked="@row.CanRead" /></td>
-                            <td><input type="checkbox" name="Rows[@i].CanUpdate" value="true" checked="@row.CanUpdate" /></td>
-                            <td><input type="checkbox" name="Rows[@i].CanDelete" value="true" checked="@row.CanDelete" /></td>
+                            @if (row.IsAdminOnly)
+                            {
+                                <td colspan="4" class="muted">
+                                    Admin only
+                                    <input type="hidden" name="Rows[@i].CanCreate" value="false" />
+                                    <input type="hidden" name="Rows[@i].CanRead" value="false" />
+                                    <input type="hidden" name="Rows[@i].CanUpdate" value="false" />
+                                    <input type="hidden" name="Rows[@i].CanDelete" value="false" />
+                                </td>
+                            }
+                            else
+                            {
+                                <td><input type="checkbox" name="Rows[@i].CanCreate" value="true" checked="@row.CanCreate" /></td>
+                                <td><input type="checkbox" name="Rows[@i].CanRead" value="true" checked="@row.CanRead" /></td>
+                                <td><input type="checkbox" name="Rows[@i].CanUpdate" value="true" checked="@row.CanUpdate" /></td>
+                                <td><input type="checkbox" name="Rows[@i].CanDelete" value="true" checked="@row.CanDelete" /></td>
+                            }
                             <td class="mono muted">@(row.InheritedCreate ? "C" : "-")@(row.InheritedRead ? "R" : "-")@(row.InheritedUpdate ? "U" : "-")@(row.InheritedDelete ? "D" : "-")</td>
                             <td class="mono"><strong>@(row.EffectiveCreate ? "C" : "-")@(row.EffectiveRead ? "R" : "-")@(row.EffectiveUpdate ? "U" : "-")@(row.EffectiveDelete ? "D" : "-")</strong></td>
                         </tr>
@@ -68,7 +86,7 @@
                 </table>
             </div>
 
-            <p class="hint">Effective = host-enabled page ∩ (direct user grant ∪ role grant). Tenant Admins always receive full access to enabled pages.</p>
+            <p class="hint">Effective = host-enabled page ∩ (direct user grant ∪ role grant). Tenant Admins always receive full access to enabled pages; pages marked Admin only are granted to Tenant Admins only and cannot be assigned to other users.</p>
 
             <div class="actions" style="margin-top:18px">
                 <button type="submit" class="btn btn-primary">Save permissions</button>

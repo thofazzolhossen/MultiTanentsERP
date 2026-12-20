@@ -22,34 +22,13 @@
         let incomeGrid = null;
         let balanceGrid = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function formatAmount(value) {
-            return (Number(value) || 0).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
+        const formatAmount = App.formatAmount;
 
-        function dateOnly(value) {
-            if (!value) {
-                return "";
-            }
-            const text = String(value);
-            const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
-            return match ? match[1] : text;
-        }
+        const dateOnly = App.dateOnly;
 
         function formatPeriodLabel(fromDate, toDate) {
             const from = dateOnly(fromDate);
@@ -99,13 +78,7 @@
             return true;
         }
 
-        function showRequestError(xhr, fallbackMessage) {
-            if (xhr && xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
-                toast("error", xhr.responseJSON.message);
-                return;
-            }
-            toast("error", fallbackMessage);
-        }
+        const showRequestError = App.showRequestError;
 
         function updateSummary(summary) {
             if (!summary) {

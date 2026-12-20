@@ -94,6 +94,63 @@ public sealed class PermissionServiceTests
     }
 
     [Fact]
+    public async Task Admin_only_pages_are_granted_to_tenant_admins_only()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var sellerId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+
+        var adminRole = new AppRole
+        {
+            TenantId = tenantId,
+            Name = SystemRoleNames.TenantAdmin,
+            NormalizedName = SystemRoleNames.TenantAdmin.ToUpperInvariant(),
+            IsSystem = true
+        };
+
+        harness.AddTenant(tenantId, "contoso");
+        harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmDashboard, enabled: true);
+        harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmSalesExecutiveDashboard, enabled: true);
+        harness.AddUser(sellerId, tenantId, isHost: false);
+        harness.AddUser(adminId, tenantId, isHost: false);
+        harness.Db.Roles.Add(adminRole);
+        harness.Db.UserRoles.Add(new UserRole { UserId = adminId, RoleId = adminRole.Id, TenantId = tenantId });
+        harness.Db.UserPermissions.Add(new UserPermission
+        {
+            TenantId = tenantId,
+            UserId = sellerId,
+            PageKey = PageKeys.CrmDashboard,
+            CanCreate = true,
+            CanRead = true,
+            CanUpdate = true,
+            CanDelete = true
+        });
+        harness.Db.UserPermissions.Add(new UserPermission
+        {
+            TenantId = tenantId,
+            UserId = sellerId,
+            PageKey = PageKeys.CrmSalesExecutiveDashboard,
+            CanRead = true
+        });
+        await harness.Db.SaveChangesAsync();
+
+        harness.TenantContext.SetTenant(tenantId, "contoso");
+        var service = new PermissionService(harness.Db);
+
+        var seller = await service.GetSnapshotAsync(sellerId);
+        Assert.False(seller.IsTenantAdmin);
+        Assert.False(seller.Can(PageKeys.CrmDashboard, CrudAction.Read));
+        Assert.False(seller.Can(PageKeys.CrmDashboard, CrudAction.Create));
+        Assert.True(seller.Can(PageKeys.CrmSalesExecutiveDashboard, CrudAction.Read));
+
+        var admin = await service.GetSnapshotAsync(adminId);
+        Assert.True(admin.IsTenantAdmin);
+        Assert.True(admin.Can(PageKeys.CrmDashboard, CrudAction.Full));
+        Assert.True(admin.Can(PageKeys.CrmSalesExecutiveDashboard, CrudAction.Full));
+    }
+
+    [Fact]
     public async Task Host_user_only_gets_host_pages_and_modules()
     {
         await using var harness = new TestHarness();

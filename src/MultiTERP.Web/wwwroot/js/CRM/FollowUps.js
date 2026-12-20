@@ -19,7 +19,7 @@
         const config = page.dataset;
         const canUpdate = config.canUpdate === "true";
         const canViewDetails = config.canViewDetails === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
 
         const icons = {
             view: '<i class="fa-solid fa-eye" aria-hidden="true"></i>',
@@ -35,55 +35,21 @@
         };
 
         let pendingLead = null;
-        let lastFocusedElement = null;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function escapeHtml(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.escapeHtml(value)
-                : $("<div>").text(value == null ? "" : value).html();
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
-        function ajax(options) {
-            return $.ajax($.extend({
-                dataType: "json",
-                headers: { "X-Requested-With": "XMLHttpRequest" }
-            }, options));
-        }
+        const ajax = App.ajax;
 
-        function number(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.number(value)
-                : (value == null ? "-" : String(value));
-        }
+        const number = App.number;
 
-        function date(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.date(value)
-                : (value ? String(value).slice(0, 10) : "-");
-        }
+        const date = App.date;
 
-        function pad(value) {
-            return String(value).padStart(2, "0");
-        }
-
-        function localTodayIso() {
-            const now = new Date();
-            return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
-        }
-
-        function isoDate(value) {
-            return value ? String(value).slice(0, 10) : "";
-        }
+        const localTodayIso = App.localTodayIso;
+        const isoDate = App.isoDate;
 
         function bucketMatches(row, bucket) {
             if (bucket === "all") {
@@ -287,28 +253,8 @@
             return wrap;
         }
 
-        function openModal($modal) {
-            lastFocusedElement = document.activeElement;
-            $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
-            $("body").addClass("modal-open");
-
-            window.setTimeout(function () {
-                const $field = $modal.find("input:not([type=hidden]), textarea, select").first();
-                ($field.length ? $field : $modal.find("button").first()).trigger("focus");
-            }, 30);
-        }
-
-        function closeModal($modal) {
-            $modal.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
-            if (!$(".modal.is-open").length) {
-                $("body").removeClass("modal-open");
-            }
-
-            if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
-                lastFocusedElement.focus();
-                lastFocusedElement = null;
-            }
-        }
+        const openModal = App.openModal;
+        const closeModal = App.closeModal;
 
         function renderModalLead(row) {
             $("#followUpLeadPreview").html(
@@ -326,12 +272,9 @@
             );
         }
 
-        function initials(name) {
-            const parts = String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2);
-            return parts.length
-                ? parts.map(function (part) { return part.charAt(0).toUpperCase(); }).join("")
-                : "--";
-        }
+        const initials = function (name) {
+            return App.initials(name, "--");
+        };
 
         function openScheduleModal(row) {
             pendingLead = row;
@@ -358,25 +301,6 @@
 
         $("[data-quick-days]").on("click", function () {
             setQuickDate(parseInt($(this).data("quick-days"), 10) || 1);
-        });
-
-        $("[data-modal-close]").on("click", function () {
-            closeModal($(this).closest(".modal"));
-        });
-
-        $(".modal").on("mousedown", function (event) {
-            if (event.target === this) {
-                closeModal($(this));
-            }
-        });
-
-        $(document).on("keydown", function (event) {
-            if (event.key === "Escape") {
-                const $open = $(".modal.is-open").last();
-                if ($open.length) {
-                    closeModal($open);
-                }
-            }
         });
 
         $("#followUpForm").on("submit", function (event) {

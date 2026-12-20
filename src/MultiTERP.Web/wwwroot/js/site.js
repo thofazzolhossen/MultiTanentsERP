@@ -553,3 +553,423 @@ document.addEventListener('submit', function (event) {
     syncButton();
 })();
 
+// Shared helpers used by every page script.
+// Keep one implementation here instead of copying the same helpers into
+// each page file: window.App.toast(...), App.ajax(...), App.openModal(...).
+(function (window, document) {
+    "use strict";
+
+    const $ = window.jQuery;
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function toast(type, message, title) {
+        if (window.SmartToast && typeof window.SmartToast[type] === "function") {
+            return window.SmartToast[type](message, title);
+        }
+
+        return null;
+    }
+
+    function antiForgeryToken(container) {
+        if (!$) {
+            return "";
+        }
+
+        if (container) {
+            const scoped = $(container).find('input[name="__RequestVerificationToken"]').first();
+            if (scoped.length) {
+                return scoped.val();
+            }
+        }
+
+        return $('input[name="__RequestVerificationToken"]').first().val();
+    }
+
+    function makeUrl(template, id) {
+        return String(template || "").replace("__id__", encodeURIComponent(id));
+    }
+
+    function ajax(options) {
+        if (!$) {
+            throw new Error("App.ajax requires jQuery.");
+        }
+
+        return $.ajax($.extend({
+            dataType: "json",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        }, options));
+    }
+
+    function escapeHtml(value) {
+        if (window.CommonGrid && typeof window.CommonGrid.escapeHtml === "function") {
+            return window.CommonGrid.escapeHtml(value);
+        }
+
+        return String(value === null || value === undefined ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function fillSelect($select, items, placeholder) {
+        if (!$select || !$select.length) {
+            return;
+        }
+
+        $select.empty();
+        $select.append($("<option>").val("").text(placeholder));
+
+        (items || []).forEach(function (item) {
+            $select.append($("<option>").val(item.id).text(item.name));
+        });
+    }
+
+    function setText(id, value) {
+        const element = typeof id === "string" ? document.getElementById(id) : id;
+        if (element) {
+            element.textContent = value;
+        }
+    }
+
+    function parseNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function round2(value) {
+        return Math.round((parseNumber(value) + Number.EPSILON) * 100) / 100;
+    }
+
+    function parseAmount(value) {
+        const parsed = Number(String(value === null || value === undefined ? "" : value).replace(/,/g, ""));
+        return Number.isFinite(parsed) ? round2(Math.max(parsed, 0)) : 0;
+    }
+
+    // 1,234.56 - report friendly amount.
+    function formatAmount(value) {
+        return (Number(value) || 0).toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    // 1234.56 - plain fixed decimals for form values.
+    function formatDecimal(value) {
+        return parseNumber(value).toFixed(2);
+    }
+
+    function formatQty(value) {
+        const text = parseNumber(value).toFixed(2).replace(/\.?0+$/, "");
+        return text || "0";
+    }
+
+    function money(value, currency, decimals) {
+        const amount = parseNumber(value);
+        const code = String(currency || "USD").toUpperCase();
+        const digits = typeof decimals === "number" ? decimals : 2;
+
+        try {
+            return new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: code,
+                minimumFractionDigits: digits,
+                maximumFractionDigits: digits
+            }).format(amount);
+        } catch (error) {
+            return code + " " + amount.toFixed(digits);
+        }
+    }
+
+    function pct(value) {
+        const number = parseNumber(value);
+        const text = number.toFixed(2).replace(/\.?0+$/, "");
+        return (text || "0") + "%";
+    }
+
+    // 05 Dec 2026 - used by sales documents and invoices.
+    function formatDate(value) {
+        if (!value) {
+            return "-";
+        }
+
+        const parts = String(value).slice(0, 10).split("-");
+        if (parts.length !== 3) {
+            return escapeHtml(value);
+        }
+
+        const month = Number(parts[1]);
+        if (!month || month < 1 || month > 12) {
+            return escapeHtml(value);
+        }
+
+        return parts[2] + " " + MONTHS[month - 1] + " " + parts[0];
+    }
+
+    function dateOnly(value) {
+        if (!value) {
+            return "";
+        }
+
+        const match = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+        return match ? match[1] : String(value);
+    }
+
+    function isoDate(value) {
+        return value ? String(value).slice(0, 10) : "";
+    }
+
+    function pad2(value) {
+        return String(value).padStart(2, "0");
+    }
+
+    function localTodayIso() {
+        const now = new Date();
+        return now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+    }
+
+    function number(value) {
+        return window.CommonGrid ? window.CommonGrid.number(value) : (value == null ? "-" : String(value));
+    }
+
+    function dayDiffFromToday(value) {
+        return window.CommonGrid ? window.CommonGrid.dayDiffFromToday(value) : null;
+    }
+
+    function date(value) {
+        return window.CommonGrid ? window.CommonGrid.date(value) : (value ? String(value).slice(0, 10) : "-");
+    }
+
+    function copyText(value, successMessage) {
+        const text = String(value || "");
+
+        function fallback() {
+            const input = document.createElement("textarea");
+            input.value = text;
+            input.setAttribute("readonly", "");
+            input.style.position = "fixed";
+            input.style.opacity = "0";
+            document.body.appendChild(input);
+            input.select();
+
+            try {
+                document.execCommand("copy");
+                toast("success", successMessage);
+            } catch (error) {
+                toast("error", "Copy failed. Select the text and copy it manually.");
+            } finally {
+                document.body.removeChild(input);
+            }
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(function () {
+                    toast("success", successMessage);
+                })
+                .catch(fallback);
+            return;
+        }
+
+        fallback();
+    }
+
+    function dateTime(value) {
+        if (window.CommonGrid && typeof window.CommonGrid.dateTime === "function") {
+            return window.CommonGrid.dateTime(value);
+        }
+
+        if (!value) {
+            return "";
+        }
+
+        const parsed = new Date(value);
+        return isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
+    }
+
+    function initials(name, fallback) {
+        const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) {
+            return fallback || "--";
+        }
+
+        return parts.slice(0, 2).map(function (part) {
+            return part.charAt(0).toUpperCase();
+        }).join("");
+    }
+
+    // Colored tone badge used by sales documents (sd-badge classes).
+    function toneBadge(label, tone) {
+        const safeTone = ["success", "info", "warning", "danger", "muted"].indexOf(String(tone || "")) >= 0
+            ? tone
+            : "muted";
+        return '<span class="sd-badge is-' + safeTone + '">' + escapeHtml(label) + "</span>";
+    }
+
+    function showRequestError(xhr, fallbackMessage) {
+        if (xhr && xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
+            toast("error", xhr.responseJSON.message);
+            return;
+        }
+
+        toast("error", fallbackMessage);
+    }
+
+    /* -----------------------------------------------------
+     * Modals
+     * --------------------------------------------------- */
+    let lastFocusedElement = null;
+
+    function openModal($modal) {
+        if (!$modal || !$modal.length) {
+            return;
+        }
+
+        lastFocusedElement = document.activeElement;
+        $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
+        $("body").addClass("modal-open");
+
+        window.setTimeout(function () {
+            const $field = $modal.find("input:not([type=hidden]):not([type=radio]), select, textarea").first();
+            ($field.length ? $field : $modal.find("button").first()).trigger("focus");
+        }, 30);
+    }
+
+    function closeModal($modal) {
+        const current = $modal || $(".modal.is-open").last();
+        if (!current || !current.length) {
+            return;
+        }
+
+        current.prop("hidden", true).removeClass("is-open").attr("aria-hidden", "true");
+        if (!$(".modal.is-open").length) {
+            $("body").removeClass("modal-open");
+        }
+
+        if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+            lastFocusedElement.focus();
+            lastFocusedElement = null;
+        }
+    }
+
+    /* -----------------------------------------------------
+     * Form validation errors
+     * --------------------------------------------------- */
+    function clearFormErrors(formSelector, errorSelector) {
+        if (!$) {
+            return;
+        }
+
+        const errorTarget = errorSelector || (formSelector ? formSelector + "Error" : null);
+        if (errorTarget) {
+            $(errorTarget).prop("hidden", true).text("");
+        }
+
+        if (formSelector) {
+            $(formSelector + " [data-field-error]").text("");
+        }
+    }
+
+    function showFormErrors(response, formSelector, errorSelector) {
+        if (!$) {
+            return;
+        }
+
+        clearFormErrors(formSelector, errorSelector);
+
+        const errorTarget = errorSelector || (formSelector ? formSelector + "Error" : null);
+        if (response && response.message && errorTarget) {
+            $(errorTarget).text(response.message).prop("hidden", false);
+        }
+
+        let firstInvalid = null;
+
+        if (response && response.errors) {
+            Object.keys(response.errors).forEach(function (field) {
+                const messages = response.errors[field];
+                const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
+                const $target = $((formSelector || "") + ' [data-field-error="' + field + '"]');
+
+                if ($target.length && text) {
+                    $target.text(text);
+                    if (!firstInvalid) {
+                        firstInvalid = $target.closest(".field").find("input, select, textarea").first();
+                    }
+                }
+            });
+        }
+
+        if (firstInvalid && firstInvalid.length && !firstInvalid.prop("disabled")) {
+            firstInvalid.trigger("focus");
+        }
+    }
+
+    // Wire modal close buttons, backdrop clicks and Escape once for all pages.
+    function bindModalDismiss() {
+        if (!$) {
+            return;
+        }
+
+        $(document).on("click", "[data-modal-close]", function () {
+            closeModal($(this).closest(".modal"));
+        });
+
+        $(document).on("mousedown", ".modal", function (event) {
+            if (event.target === this) {
+                closeModal($(this));
+            }
+        });
+
+        $(document).on("keydown", function (event) {
+            if (event.key !== "Escape") {
+                return;
+            }
+
+            const $open = $(".modal.is-open").last();
+            if ($open.length) {
+                closeModal($open);
+            }
+        });
+    }
+
+    window.App = {
+        toast: toast,
+        token: antiForgeryToken,
+        antiForgeryToken: antiForgeryToken,
+        makeUrl: makeUrl,
+        ajax: ajax,
+        escapeHtml: escapeHtml,
+        fillSelect: fillSelect,
+        setText: setText,
+        parseNumber: parseNumber,
+        round2: round2,
+        parseAmount: parseAmount,
+        formatAmount: formatAmount,
+        formatDecimal: formatDecimal,
+        formatQty: formatQty,
+        money: money,
+        pct: pct,
+        formatDate: formatDate,
+        dateOnly: dateOnly,
+        isoDate: isoDate,
+        pad2: pad2,
+        localTodayIso: localTodayIso,
+        number: number,
+        date: date,
+        dateTime: dateTime,
+        dayDiffFromToday: dayDiffFromToday,
+        initials: initials,
+        toneBadge: toneBadge,
+        copyText: copyText,
+        showRequestError: showRequestError,
+        openModal: openModal,
+        closeModal: closeModal,
+        clearFormErrors: clearFormErrors,
+        showFormErrors: showFormErrors
+    };
+
+    bindModalDismiss();
+})(window, document);
+

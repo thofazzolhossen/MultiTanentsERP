@@ -28,13 +28,26 @@ public sealed class CrmDashboardService : ICrmDashboardService
         _clock = clock;
     }
 
-    public async Task<CrmDashboardDto> GetAsync(CancellationToken cancellationToken = default)
+    public Task<CrmDashboardDto> GetAsync(CancellationToken cancellationToken = default) =>
+        BuildAsync(null, cancellationToken);
+
+    public Task<CrmDashboardDto> GetSalesExecutiveAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        BuildAsync(userId, cancellationToken);
+
+    private async Task<CrmDashboardDto> BuildAsync(Guid? ownerId, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
         var today = now.Date;
 
-        var leadRows = await _db.CrmLeads
-            .AsNoTracking()
+        // One projected query keeps the snapshot O(n) over only the leads in scope:
+        // every lead for administrators, assigned leads for a sales executive.
+        var leadQuery = _db.CrmLeads.AsNoTracking();
+        if (ownerId is Guid ownerUserId)
+        {
+            leadQuery = leadQuery.Where(x => x.AssignedUserId == ownerUserId);
+        }
+
+        var leadRows = await leadQuery
             .Select(x => new
             {
                 x.Id,
@@ -81,17 +94,29 @@ public sealed class CrmDashboardService : ICrmDashboardService
 
         var stageNames = stages.ToDictionary(x => x.Id, x => x.Name);
 
-        var sourceNames = await _db.LeadSources
-            .AsNoTracking()
-            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var sourceIds = leads.Select(x => x.LeadSourceId).Distinct().ToList();
+        var sourceNames = sourceIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _db.LeadSources
+                .AsNoTracking()
+                .Where(x => sourceIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
-        var userNames = await _db.Users
-            .AsNoTracking()
-            .Where(x => !x.IsHost)
-            .ToDictionaryAsync(
-                x => x.Id,
-                x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName,
-                cancellationToken);
+        var ownerIds = leads
+            .Where(x => x.AssignedUserId is not null)
+            .Select(x => x.AssignedUserId!.Value)
+            .Distinct()
+            .ToList();
+
+        var userNames = ownerIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _db.Users
+                .AsNoTracking()
+                .Where(x => !x.IsHost && ownerIds.Contains(x.Id))
+                .ToDictionaryAsync(
+                    x => x.Id,
+                    x => string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName,
+                    cancellationToken);
 
         var active = leads.Where(x => !x.IsConvertedToDeal).ToList();
         var converted = leads.Where(x => x.IsConvertedToDeal).ToList();
@@ -168,10 +193,12 @@ public sealed class CrmDashboardService : ICrmDashboardService
         var funnel = BuildFunnel(stages, active);
         var trend = BuildTrend(leads, converted, monthStart);
         var sources = BuildSources(leads, sourceNames);
-        var owners = BuildOwners(leads, userNames, today);
+        IReadOnlyList<CrmDashboardOwnerDto> owners = ownerId is null ? BuildOwners(leads, userNames, today) : [];
         var opportunities = BuildOpportunities(active, stageNames, sourceNames, userNames, today);
         var attention = BuildAttention(active, stageNames, userNames, today);
-        var activity = await BuildActivityAsync(leads, stageNames, cancellationToken);
+        var activity = await BuildActivityAsync(leads, stageNames, ownerId, cancellationToken);
+        var targets = await LoadCurrentTargetsAsync(now, ownerId, cancellationToken);
+        var target = BuildTarget(now, targets, wonValueThisMonth);
 
         var kpis = new CrmDashboardKpiDto(
             TotalLeads: leads.Count,
@@ -207,6 +234,7 @@ public sealed class CrmDashboardService : ICrmDashboardService
         return new CrmDashboardDto(
             GeneratedAtUtc: now,
             Kpis: kpis,
+            Target: target,
             Funnel: funnel,
             Trend: trend,
             Sources: sources,
@@ -398,10 +426,23 @@ public sealed class CrmDashboardService : ICrmDashboardService
     private async Task<IReadOnlyList<CrmDashboardActivityDto>> BuildActivityAsync(
         IReadOnlyList<LeadSnapshot> leads,
         IReadOnlyDictionary<Guid, string> stageNames,
+        Guid? ownerId,
         CancellationToken cancellationToken)
     {
-        var history = await _db.LeadStageHistories
-            .AsNoTracking()
+        var historyQuery = _db.LeadStageHistories.AsNoTracking();
+
+        if (ownerId is Guid owner)
+        {
+            if (leads.Count == 0)
+            {
+                return [];
+            }
+
+            historyQuery = historyQuery.Where(x =>
+                _db.CrmLeads.Any(lead => lead.Id == x.LeadId && lead.AssignedUserId == owner));
+        }
+
+        var history = await historyQuery
             .OrderByDescending(x => x.CreationTime)
             .Take(MaxActivityRows)
             .Select(x => new
@@ -425,6 +466,97 @@ public sealed class CrmDashboardService : ICrmDashboardService
                 Remarks: string.IsNullOrWhiteSpace(x.Remarks) ? "Stage updated." : x.Remarks!,
                 OccurredAtUtc: x.CreationTime))
             .ToList();
+    }
+
+    private async Task<List<decimal>> LoadCurrentTargetsAsync(
+        DateTime now,
+        Guid? ownerId,
+        CancellationToken cancellationToken)
+    {
+        var query = _db.MonthlyTargets
+            .AsNoTracking()
+            .Where(x => x.Year == now.Year && x.Month == now.Month);
+
+        if (ownerId is Guid owner)
+        {
+            query = query.Where(x => x.AssignedUserId == owner);
+        }
+
+        return await query
+            .Select(x => x.TargetAmount)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static CrmDashboardTargetDto BuildTarget(
+        DateTime now,
+        IReadOnlyList<decimal> targets,
+        decimal achieved)
+    {
+        var targetAmount = targets.Sum();
+        var monthLabel = new DateTime(now.Year, now.Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+        var daysInMonth = DateTime.DaysInMonth(now.Year, now.Month);
+        var daysLeft = Math.Max(0, daysInMonth - now.Day);
+        var remaining = Math.Max(0m, targetAmount - achieved);
+        var attainment = Percent(achieved, targetAmount);
+        var dailyPace = remaining > 0m
+            ? decimal.Round(remaining / Math.Max(1, daysLeft), 2)
+            : 0m;
+        var (status, tone) = TargetStatus(now, targetAmount, achieved);
+
+        string insight;
+        if (targetAmount <= 0m)
+        {
+            insight = $"No revenue target has been set for {monthLabel} yet.";
+        }
+        else if (remaining <= 0m)
+        {
+            insight = $"{Money(achieved)} won against a {Money(targetAmount)} goal for {monthLabel}.";
+        }
+        else
+        {
+            insight = daysLeft > 0
+                ? $"{Money(remaining)} remaining to reach the {Money(targetAmount)} goal for {monthLabel} " +
+                  $"with {daysLeft} day(s) left ({Money(dailyPace)}/day)."
+                : $"{Money(remaining)} remaining to reach the {Money(targetAmount)} goal for {monthLabel} on the final day.";
+        }
+
+        return new CrmDashboardTargetDto(
+            Year: now.Year,
+            Month: now.Month,
+            MonthLabel: monthLabel,
+            TargetAmount: targetAmount,
+            AchievedAmount: achieved,
+            AttainmentPercent: attainment,
+            RemainingAmount: remaining,
+            DailyPaceNeeded: dailyPace,
+            TargetCount: targets.Count,
+            DaysLeft: daysLeft,
+            Status: status,
+            StatusTone: tone,
+            Insight: insight);
+    }
+
+    private static (string Status, string Tone) TargetStatus(DateTime now, decimal target, decimal achieved)
+    {
+        if (target <= 0m)
+        {
+            return ("No target", "muted");
+        }
+
+        if (achieved >= target)
+        {
+            return ("Achieved", "success");
+        }
+
+        if (now.Day <= 3)
+        {
+            return ("Getting started", "info");
+        }
+
+        var expectedPace = Percent(now.Day, DateTime.DaysInMonth(now.Year, now.Month));
+        return Percent(achieved, target) >= expectedPace
+            ? ("On track", "info")
+            : ("Behind pace", "warning");
     }
 
     private static IReadOnlyList<CrmDashboardInsightDto> BuildInsights(
@@ -613,8 +745,8 @@ public sealed class CrmDashboardService : ICrmDashboardService
     private static decimal StageWeight(int index, int count) =>
         count <= 1 ? 0.5m : 0.1m + (0.8m * index / (count - 1));
 
-    private static decimal Percent(int part, int whole) =>
-        whole <= 0 ? 0m : part * 100m / whole;
+    private static decimal Percent(decimal part, decimal whole) =>
+        whole <= 0m ? 0m : part * 100m / whole;
 
     private static string PercentText(int part, int whole) =>
         Percent(part, whole).ToString("0.#", CultureInfo.InvariantCulture) + "%";

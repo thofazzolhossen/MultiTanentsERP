@@ -447,9 +447,10 @@ public sealed class UserManagementService : IUserManagementService
                     module.Name,
                     page.Key,
                     page.Name,
-                    CrudPermission.From(direct.GetValueOrDefault(page.Key)),
-                    CrudPermission.From(inherited.GetValueOrDefault(page.Key)),
-                    CrudPermission.From(snapshot.PermissionFor(page.Key))));
+                    CrudPermission.From(page.AdminOnly ? CrudAction.None : direct.GetValueOrDefault(page.Key)),
+                    CrudPermission.From(page.AdminOnly ? CrudAction.None : inherited.GetValueOrDefault(page.Key)),
+                    CrudPermission.From(snapshot.PermissionFor(page.Key)),
+                    page.AdminOnly));
             }
         }
 
@@ -496,14 +497,13 @@ public sealed class UserManagementService : IUserManagementService
             .Select(p => p.PageKey)
             .ToListAsync(cancellationToken);
 
-        var allowedPages = ModuleCatalog.TenantPages
+        var pageDefinitions = ModuleCatalog.TenantPages
             .Where(p => enabledPages.Contains(p.Key, StringComparer.OrdinalIgnoreCase))
-            .Select(p => p.Key)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(p => p.Key, StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in request.Rows)
         {
-            if (!allowedPages.Contains(row.PageKey))
+            if (!pageDefinitions.ContainsKey(row.PageKey))
             {
                 throw new ValidationAppException(
                     $"Page '{row.PageKey}' is not enabled for this tenant. Ask the host to enable it first.");
@@ -515,7 +515,12 @@ public sealed class UserManagementService : IUserManagementService
             .Where(p => p.UserId == user.Id)
             .ToDictionaryAsync(p => p.PageKey, StringComparer.OrdinalIgnoreCase, cancellationToken);
 
-        foreach (var row in request.Rows)
+        // Admin-only pages are derived from the tenant-admin role, never stored as direct grants.
+        var editableRows = request.Rows
+            .Where(row => !pageDefinitions[row.PageKey].AdminOnly)
+            .ToList();
+
+        foreach (var row in editableRows)
         {
             if (!existing.TryGetValue(row.PageKey, out var permission))
             {
@@ -535,7 +540,7 @@ public sealed class UserManagementService : IUserManagementService
         }
 
         await _audit.LogAsync(actorId, tenantId, "UserPermissionsChanged", nameof(UserPermission), user.Id.ToString(),
-            $"{request.Rows.Count} page row(s) saved.", cancellationToken);
+            $"{editableRows.Count} page row(s) saved.", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
     }

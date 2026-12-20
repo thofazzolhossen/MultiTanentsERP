@@ -21,7 +21,7 @@
         const config = page.dataset;
         const canViewLead = config.canViewLead === "true";
         const canRevert = config.canRevert === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
         let focusLeadId = config.focusLeadId || "";
         const state = {
             rows: [],
@@ -30,21 +30,11 @@
 
         const icons = window.AppIcons;
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
-        function escapeHtml(value) {
-            return window.CommonGrid
-                ? window.CommonGrid.escapeHtml(value)
-                : $("<div>").text(value == null ? "" : value).html();
-        }
+        const escapeHtml = App.escapeHtml;
 
-        function makeUrl(template, id) {
-            return String(template || "").replace("__id__", encodeURIComponent(id));
-        }
+        const makeUrl = App.makeUrl;
 
         function badge(value) {
             if (!value) {

@@ -92,6 +92,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         {
             "/",
             "/CRM/Dashboard",
+            "/CRM/Dashboard/SalesExecutive",
             "/CRM/MonthlyTargets",
             "/CRM/CustomerTypes",
             "/CRM/LeadSources",
@@ -111,6 +112,22 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
+        var adminDashboard = await client.GetStringAsync("/CRM/Dashboard");
+        Assert.Contains("chart.umd.min.js", adminDashboard);
+        Assert.Contains("js/CRM/Dashboard.js", adminDashboard);
+        Assert.Contains("id=\"crmDashboardData\"", adminDashboard);
+        Assert.Contains("id=\"crmFunnelChart\"", adminDashboard);
+        Assert.Contains("id=\"crmTargetChart\"", adminDashboard);
+        Assert.Contains("Team monthly target", adminDashboard);
+        Assert.Contains("Owner leaderboard", adminDashboard);
+
+        var salesDashboard = await client.GetStringAsync("/CRM/Dashboard/SalesExecutive");
+        Assert.Contains("chart.umd.min.js", salesDashboard);
+        Assert.Contains("js/CRM/Dashboard.js", salesDashboard);
+        Assert.Contains("id=\"crmDashboardData\"", salesDashboard);
+        Assert.Contains("My sales cockpit", salesDashboard);
+        Assert.Contains("My monthly target", salesDashboard);
+
         var usersHtml = await client.GetStringAsync("/Administration/Users");
         var userId = ExtractUserId(usersHtml, "user@acme.local");
         Assert.False(string.IsNullOrWhiteSpace(userId));
@@ -122,7 +139,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         Assert.Equal(HttpStatusCode.OK, matrixResponse.StatusCode);
         Assert.Contains("Effective", matrixHtml);
+        Assert.Contains("Admin only", matrixHtml);
         Assert.Contains("CRM.Dashboard", matrixHtml);
+        Assert.Contains("CRM.SalesExecutiveDashboard", matrixHtml);
         Assert.Contains("CRM.MonthlyTargets", matrixHtml);
         Assert.Contains("CRM.CustomerTypes", matrixHtml);
         Assert.Contains("CRM.LeadSources", matrixHtml);
@@ -131,6 +150,61 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("CRM.Services", matrixHtml);
         Assert.Contains("CRM.Leads", matrixHtml);
         Assert.Contains("CRM.LeadStageHistories", matrixHtml);
+    }
+
+    [Fact]
+    public async Task Standard_user_gets_personal_dashboard_and_cannot_open_admin_dashboard()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var usersHtml = await adminClient.GetStringAsync("/Administration/Users");
+        var userId = ExtractUserId(usersHtml, "user@acme.local");
+        Assert.False(string.IsNullOrWhiteSpace(userId));
+
+        // Try to grant the company-wide dashboard directly; AdminOnly pages must ignore user grants.
+        var matrixUrl = $"/Administration/Permissions/Edit?userId={userId}";
+        var matrixToken = await GetAntiforgeryTokenAsync(adminClient, matrixUrl);
+        var save = await adminClient.PostAsync(matrixUrl, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["UserId"] = userId,
+            ["DisplayName"] = "Acme Sales User",
+            ["Email"] = "user@acme.local",
+            ["Rows[0].PageKey"] = "CRM.Dashboard",
+            ["Rows[0].CanCreate"] = "true",
+            ["Rows[0].CanRead"] = "true",
+            ["Rows[0].CanUpdate"] = "true",
+            ["Rows[0].CanDelete"] = "true",
+            ["__RequestVerificationToken"] = matrixToken
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var adminDashboard = await userClient.GetAsync("/CRM/Dashboard");
+        Assert.Equal(HttpStatusCode.Redirect, adminDashboard.StatusCode);
+        Assert.Contains("AccessDenied", adminDashboard.Headers.Location?.OriginalString ?? string.Empty);
+
+        var salesDashboard = await userClient.GetAsync("/CRM/Dashboard/SalesExecutive");
+        var salesHtml = await salesDashboard.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, salesDashboard.StatusCode);
+        Assert.Contains("My sales cockpit", salesHtml);
+        Assert.Contains("id=\"crmDashboardData\"", salesHtml);
+        Assert.Contains("chart.umd.min.js", salesHtml);
+        Assert.Contains("id=\"crmHeroSpark\"", salesHtml);
+
+        var crmRoot = await userClient.GetAsync("/CRM");
+        Assert.Equal(HttpStatusCode.Redirect, crmRoot.StatusCode);
+        Assert.Contains("/CRM/Dashboard/SalesExecutive", crmRoot.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     [Fact]

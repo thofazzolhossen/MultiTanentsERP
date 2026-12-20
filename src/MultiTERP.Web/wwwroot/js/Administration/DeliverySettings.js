@@ -19,15 +19,11 @@
 
         const config = page.dataset;
         const canUpdate = config.canUpdate === "true";
-        const antiForgeryToken = $('input[name="__RequestVerificationToken"]').first().val();
+        const antiForgeryToken = App.token();
         const settingsUrl = config.settingsUrl || "";
         const saveUrl = config.saveUrl || "";
 
-        function toast(type, message) {
-            if (window.SmartToast && typeof window.SmartToast[type] === "function") {
-                window.SmartToast[type](message);
-            }
-        }
+        const toast = App.toast;
 
         function setBadge($badge, tone, text) {
             $badge
@@ -36,43 +32,15 @@
                 .text(text);
         }
 
-        function formatDateTime(value) {
-            if (!value) {
-                return "";
-            }
+        const formatDateTime = App.dateTime;
 
-            if (window.CommonGrid && typeof window.CommonGrid.dateTime === "function") {
-                return window.CommonGrid.dateTime(value);
-            }
+        const clearErrors = function () {
+            App.clearFormErrors("#deliverySettingsForm", "#dsFormError");
+        };
 
-            const parsed = new Date(value);
-            return isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
-        }
-
-        function clearErrors() {
-            $("#dsFormError").prop("hidden", true).text("");
-            $("#deliverySettingsForm [data-field-error]").text("");
-        }
-
-        function showError(message) {
-            $("#dsFormError").text(message).prop("hidden", false);
-        }
-
-        function showValidationErrors(response) {
-            clearErrors();
-
-            if (response && response.message) {
-                showError(response.message);
-            }
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    $('#deliverySettingsForm [data-field-error="' + field + '"]').text(text);
-                });
-            }
-        }
+        const showValidationErrors = function (response) {
+            App.showFormErrors(response, "#deliverySettingsForm", "#dsFormError");
+        };
 
         function updateStatus(settings) {
             const emailReady = !!(
