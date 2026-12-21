@@ -68,6 +68,8 @@ public static class PageKeys
     public const string AccountsFinancialStatements = "Accounts.FinancialStatements";
 
     public const string HrmCompanySetup = "HRM.CompanySetup";
+    public const string HrmBranchSetup = "HRM.BranchSetup";
+    public const string HrmDepartmentSetup = "HRM.DepartmentSetup";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -178,6 +180,18 @@ public static class ModuleCatalog
                     "Company Setup",
                     "/HRM/CompanySetup",
                     "Define the legal company profile and contact details used across HRM.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmBranchSetup,
+                    "Branch Setup",
+                    "/HRM/BranchSetup",
+                    "Manage offices, branches and their contact details across the organization.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmDepartmentSetup,
+                    "Department Setup",
+                    "/HRM/DepartmentSetup",
+                    "Group the workforce into departments and maintain department codes and descriptions.",
                     Section: "Organization")
             ]),
 

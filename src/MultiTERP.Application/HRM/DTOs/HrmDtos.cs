@@ -5,13 +5,17 @@ public sealed record DepartmentDto(
     string Name,
     string Code,
     string? Description,
-    int EmployeeCount);
+    int EmployeeCount,
+    bool IsActive,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
 
 public sealed class DepartmentRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public sealed record EmployeeDto(

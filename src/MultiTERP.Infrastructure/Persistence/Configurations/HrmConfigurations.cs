@@ -12,7 +12,10 @@ public sealed class DepartmentConfiguration : IEntityTypeConfiguration<Departmen
         builder.Property(d => d.Code).HasMaxLength(30).IsRequired();
         builder.Property(d => d.Description).HasMaxLength(1000);
 
-        builder.HasIndex(d => new { d.TenantId, d.Code }).IsUnique();
+        builder.HasIndex(d => new { d.TenantId, d.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(d => new { d.TenantId, d.Name });
     }
 }
 
@@ -58,5 +61,30 @@ public sealed class CompanySetupConfiguration : IEntityTypeConfiguration<Company
         builder.Property(c => c.CurrencyCode).HasMaxLength(10);
 
         builder.HasIndex(c => c.TenantId).IsUnique();
+    }
+}
+
+public sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
+{
+    public void Configure(EntityTypeBuilder<Branch> builder)
+    {
+        builder.ToTable("HrmBranches");
+
+        builder.Property(b => b.Name).HasMaxLength(160).IsRequired();
+        builder.Property(b => b.Code).HasMaxLength(30).IsRequired();
+        builder.Property(b => b.ContactPerson).HasMaxLength(120);
+        builder.Property(b => b.Email).HasMaxLength(200);
+        builder.Property(b => b.Phone).HasMaxLength(40);
+        builder.Property(b => b.AddressLine1).HasMaxLength(250);
+        builder.Property(b => b.AddressLine2).HasMaxLength(250);
+        builder.Property(b => b.City).HasMaxLength(120);
+        builder.Property(b => b.State).HasMaxLength(120);
+        builder.Property(b => b.PostalCode).HasMaxLength(30);
+        builder.Property(b => b.Country).HasMaxLength(120);
+
+        builder.HasIndex(b => new { b.TenantId, b.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(b => new { b.TenantId, b.Name });
     }
 }

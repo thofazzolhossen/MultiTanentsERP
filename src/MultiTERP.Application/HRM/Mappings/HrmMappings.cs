@@ -6,7 +6,8 @@ namespace MultiTERP.Application.HRM.Mappings;
 public static class HrmMappings
 {
     public static DepartmentDto ToDto(this Department department, int employeeCount) =>
-        new(department.Id, department.Name, department.Code, department.Description, employeeCount);
+        new(department.Id, department.Name, department.Code, department.Description, employeeCount,
+            department.IsActive, department.CreationTime, department.LastModificationTime);
 
     public static EmployeeDto ToDto(this Employee employee, string? departmentName) =>
         new(employee.Id, employee.EmployeeNo, employee.FirstName, employee.LastName,
@@ -17,7 +18,10 @@ public static class HrmMappings
     {
         department.Name = request.Name.Trim();
         department.Code = request.Code.Trim().ToUpperInvariant();
-        department.Description = request.Description?.Trim();
+        department.Description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
+        department.IsActive = request.IsActive;
     }
 
     public static void Apply(this Employee employee, EmployeeRequest request)

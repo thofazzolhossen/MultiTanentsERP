@@ -28,6 +28,8 @@ public sealed class PermissionServiceTests
         harness.AddTenant(tenantId, "acme");
         harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmCustomerTypes, enabled: true);
         harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmCompanySetup, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmBranchSetup, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmDepartmentSetup, enabled: false);
         harness.AddUser(userId, tenantId, isHost: false);
         harness.Db.Roles.Add(role);
         harness.Db.UserRoles.Add(new UserRole { UserId = userId, RoleId = role.Id, TenantId = tenantId });
@@ -59,6 +61,7 @@ public sealed class PermissionServiceTests
         // The host did not enable the Company Setup page, so even a role grant would not help.
         Assert.False(snapshot.Can(PageKeys.HrmCompanySetup, CrudAction.Read));
         Assert.False(await service.HasPermissionAsync(userId, PageKeys.HrmCompanySetup, CrudAction.Read));
+        Assert.False(snapshot.Can(PageKeys.HrmDepartmentSetup, CrudAction.Read));
     }
 
     [Fact]

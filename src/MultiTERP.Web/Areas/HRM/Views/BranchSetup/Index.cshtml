@@ -1,0 +1,140 @@
+@{
+    ViewData["Title"] = "Branch Setup";
+    ViewData["Subtitle"] = "Manage offices, branches and their contact details across the organization.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="branchSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="BranchSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="branchModal" role="dialog" aria-modal="true" aria-labelledby="branchModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="branchModalTitle">New branch</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="branchForm" novalidate>
+            <input type="hidden" id="branchId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="branchFormError" hidden></div>
+                <h3 class="form-section-title">Branch details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Branch name</span>
+                        <input id="branchName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Branch code</span>
+                        <input id="branchCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. HQ or NYC-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Contact person</span>
+                        <input id="branchContactPerson" name="ContactPerson" type="text" maxlength="120" autocomplete="off" />
+                        <span class="field-error" data-field-error="ContactPerson"></span>
+                    </label>
+                    <label class="field">
+                        <span>Phone</span>
+                        <input id="branchPhone" name="Phone" type="text" maxlength="40" autocomplete="off" />
+                        <span class="field-error" data-field-error="Phone"></span>
+                    </label>
+                    <label class="field full">
+                        <span>E-mail</span>
+                        <input id="branchEmail" name="Email" type="email" maxlength="200" autocomplete="off" />
+                        <span class="field-error" data-field-error="Email"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Address</h3>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Address line 1</span>
+                        <input id="branchAddressLine1" name="AddressLine1" type="text" maxlength="250" autocomplete="off" />
+                        <span class="field-error" data-field-error="AddressLine1"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Address line 2</span>
+                        <input id="branchAddressLine2" name="AddressLine2" type="text" maxlength="250" autocomplete="off" />
+                        <span class="field-error" data-field-error="AddressLine2"></span>
+                    </label>
+                    <label class="field">
+                        <span>City</span>
+                        <input id="branchCity" name="City" type="text" maxlength="120" autocomplete="off" />
+                        <span class="field-error" data-field-error="City"></span>
+                    </label>
+                    <label class="field">
+                        <span>State / province</span>
+                        <input id="branchState" name="State" type="text" maxlength="120" autocomplete="off" />
+                        <span class="field-error" data-field-error="State"></span>
+                    </label>
+                    <label class="field">
+                        <span>Postal code</span>
+                        <input id="branchPostalCode" name="PostalCode" type="text" maxlength="30" autocomplete="off" />
+                        <span class="field-error" data-field-error="PostalCode"></span>
+                    </label>
+                    <label class="field">
+                        <span>Country</span>
+                        <input id="branchCountry" name="Country" type="text" maxlength="120" autocomplete="off" />
+                        <span class="field-error" data-field-error="Country"></span>
+                    </label>
+                    <div class="full">
+                        <label class="checkline">
+                            <input id="branchIsHeadOffice" name="IsHeadOffice" type="checkbox" />
+                            <span>Head office</span>
+                        </label>
+                        <label class="checkline">
+                            <input id="branchIsActive" name="IsActive" type="checkbox" checked />
+                            <span>Active branch</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="branchSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="branchSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteBranchModal" role="dialog" aria-modal="true" aria-labelledby="deleteBranchTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteBranchTitle">Delete branch</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete <strong id="deleteBranchName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBranch">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BranchSetup.js" asp-append-version="true"></script>
+}

@@ -102,6 +102,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/CRM/Leads",
             "/CRM/LeadStageHistories",
             "/HRM/CompanySetup",
+            "/HRM/BranchSetup",
+            "/HRM/DepartmentSetup",
             "/Administration/Users"
         };
 
@@ -150,7 +152,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("CRM.Leads", matrixHtml);
         Assert.Contains("CRM.LeadStageHistories", matrixHtml);
         Assert.Contains("HRM.CompanySetup", matrixHtml);
-        Assert.Contains("Organization Management", matrixHtml);
+        Assert.Contains("HRM.BranchSetup", matrixHtml);
+        Assert.Contains("HRM.DepartmentSetup", matrixHtml);
+        Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
         Assert.DoesNotContain("HRM.Departments", matrixHtml);
     }
@@ -169,7 +173,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var pageHtml = await page.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Contains("Company profile", pageHtml);
-        Assert.Contains("Organization Management", pageHtml);
+        Assert.Contains("Organization", pageHtml);
         Assert.Contains("companySetupSave", pageHtml);
 
         var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/CompanySetup");
@@ -219,6 +223,239 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_branch_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/BranchSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("BranchSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/BranchSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/BranchSetup/List");
+        Assert.Contains("Acme Headquarters", seeded);
+        Assert.Contains("ACME-HQ", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BranchSetup");
+        var create = await adminClient.PostAsync("/HRM/BranchSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Acme West",
+                ["Code"] = " acme-west ",
+                ["ContactPerson"] = "Taylor Reed",
+                ["Email"] = "west@acme.example",
+                ["Phone"] = "+1 555 0111",
+                ["City"] = "Denver",
+                ["State"] = "CO",
+                ["Country"] = "United States",
+                ["IsHeadOffice"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("ACME-WEST", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/BranchSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Branch",
+                ["Code"] = "ACME-WEST",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var list = await adminClient.GetStringAsync("/HRM/BranchSetup/List");
+        using (var listJson = JsonDocument.Parse(list))
+        {
+            var headOffices = listJson.RootElement.EnumerateArray()
+                .Where(item => item.GetProperty("isHeadOffice").GetBoolean())
+                .Select(item => item.GetProperty("code").GetString())
+                .ToList();
+            Assert.Single(headOffices);
+            Assert.Equal("ACME-WEST", headOffices[0]);
+        }
+
+        var update = await adminClient.PostAsync($"/HRM/BranchSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Acme West Coast",
+                ["Code"] = "ACME-WEST",
+                ["ContactPerson"] = "Taylor Reed",
+                ["Email"] = "west@acme.example",
+                ["Phone"] = "+1 555 0111",
+                ["City"] = "Seattle",
+                ["State"] = "WA",
+                ["Country"] = "United States",
+                ["IsHeadOffice"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        Assert.Contains("Acme West Coast", await adminClient.GetStringAsync("/HRM/BranchSetup/List"));
+
+        // Tenant isolation: Globex only sees its own branches.
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/BranchSetup/List");
+        Assert.Contains("Globex Headquarters", globexList);
+        Assert.DoesNotContain("Acme West Coast", globexList);
+
+        // Standard users can read branches but cannot write them.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/BranchSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("BranchSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Acme West Coast", await userClient.GetStringAsync("/HRM/BranchSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/BranchSetup");
+        var forbidden = await userClient.PostAsync("/HRM/BranchSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Branch",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/BranchSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Acme West Coast", await adminClient.GetStringAsync("/HRM/BranchSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_department_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/DepartmentSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("DepartmentSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/DepartmentSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/DepartmentSetup/List");
+        Assert.Contains("Engineering", seeded);
+        Assert.Contains("ENG", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/DepartmentSetup");
+        var create = await adminClient.PostAsync("/HRM/DepartmentSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Acme Support",
+                ["Code"] = " acme-sup ",
+                ["Description"] = "Customer support",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("ACME-SUP", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/DepartmentSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Department",
+                ["Code"] = "ACME-SUP",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/DepartmentSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Acme Client Support",
+                ["Code"] = "ACME-SUP",
+                ["Description"] = "Client support and onboarding",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/DepartmentSetup/List");
+        Assert.Contains("Acme Client Support", updatedList);
+        Assert.Contains("Client support and onboarding", updatedList);
+
+        // Tenant isolation: Globex only sees its own departments.
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/DepartmentSetup/List");
+        Assert.Contains("Operations", globexList);
+        Assert.DoesNotContain("Acme Client Support", globexList);
+
+        // Standard users can read departments but cannot write them.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/DepartmentSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("DepartmentSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Acme Client Support", await userClient.GetStringAsync("/HRM/DepartmentSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/DepartmentSetup");
+        var forbidden = await userClient.PostAsync("/HRM/DepartmentSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Department",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/DepartmentSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Acme Client Support", await adminClient.GetStringAsync("/HRM/DepartmentSetup/List"));
     }
 
     [Fact]

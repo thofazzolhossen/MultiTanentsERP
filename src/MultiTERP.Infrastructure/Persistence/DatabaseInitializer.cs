@@ -30,7 +30,7 @@ public static class DatabaseInitializer
         PageKeys.AccountsGeneralLedger,
         PageKeys.AccountsTrialBalance,
         PageKeys.AccountsFinancialStatements,
-        PageKeys.HrmCompanySetup,
+        PageKeys.HrmCompanySetup, PageKeys.HrmBranchSetup, PageKeys.HrmDepartmentSetup,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
@@ -397,6 +397,38 @@ public static class DatabaseInitializer
                 CreatorId = globexAdmin.Id
             });
 
+        db.Departments.AddRange(
+            new Department
+            {
+                TenantId = acme.Id,
+                Name = "Engineering",
+                Code = "ENG",
+                Description = "Product engineering",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Department
+            {
+                TenantId = acme.Id,
+                Name = "Sales",
+                Code = "SAL",
+                Description = "Revenue team",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Department
+            {
+                TenantId = globex.Id,
+                Name = "Operations",
+                Code = "OPS",
+                Description = "Business operations",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
         db.CompanySetups.AddRange(
             new CompanySetup
             {
@@ -434,6 +466,44 @@ public static class DatabaseInitializer
                 Country = "United States",
                 TaxIdentifier = "US-GLBX-001",
                 CurrencyCode = "USD",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.Branches.AddRange(
+            new Branch
+            {
+                TenantId = acme.Id,
+                Name = "Acme Headquarters",
+                Code = "ACME-HQ",
+                ContactPerson = "Jordan Lee",
+                Email = "hq@acme.example",
+                Phone = "+1 555 0100",
+                AddressLine1 = "1 Acme Plaza",
+                City = "Springfield",
+                State = "IL",
+                PostalCode = "62701",
+                Country = "United States",
+                IsHeadOffice = true,
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Branch
+            {
+                TenantId = globex.Id,
+                Name = "Globex Headquarters",
+                Code = "GLBX-HQ",
+                ContactPerson = "Morgan Patel",
+                Email = "hq@globex.example",
+                Phone = "+1 555 0199",
+                AddressLine1 = "10 Globex Way",
+                City = "Shelbyville",
+                State = "IL",
+                PostalCode = "62565",
+                Country = "United States",
+                IsHeadOffice = true,
                 IsActive = true,
                 CreationTime = now,
                 CreatorId = globexAdmin.Id

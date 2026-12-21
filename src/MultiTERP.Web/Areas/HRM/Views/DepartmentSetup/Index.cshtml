@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Department Setup";
+    ViewData["Subtitle"] = "Group the workforce into departments and maintain department codes and descriptions.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="departmentSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="DepartmentSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="departmentModal" role="dialog" aria-modal="true" aria-labelledby="departmentModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="departmentModalTitle">New department</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="departmentForm" novalidate>
+            <input type="hidden" id="departmentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="departmentFormError" hidden></div>
+                <label class="field">
+                    <span>Department name</span>
+                    <input id="departmentName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Name"></span>
+                </label>
+                <label class="field">
+                    <span>Department code</span>
+                    <input id="departmentCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. HR or ENG" required />
+                    <span class="field-error" data-field-error="Code"></span>
+                </label>
+                <label class="field">
+                    <span>Description</span>
+                    <textarea id="departmentDescription" name="Description" maxlength="1000"></textarea>
+                    <span class="field-error" data-field-error="Description"></span>
+                </label>
+                <label class="checkline">
+                    <input id="departmentIsActive" name="IsActive" type="checkbox" checked />
+                    <span>Active department</span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="departmentSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="departmentSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteDepartmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteDepartmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteDepartmentTitle">Delete department</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteDepartmentError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteDepartmentName"></strong>?</p>
+            <p class="muted">Departments with assigned employees cannot be deleted.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteDepartment">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/DepartmentSetup.js" asp-append-version="true"></script>
+}

@@ -11,10 +11,17 @@ namespace MultiTERP.Application.HRM.Services;
 public sealed class DepartmentService : IDepartmentService
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IDateTimeProvider _clock;
 
-    public DepartmentService(IApplicationDbContext db)
+    public DepartmentService(
+        IApplicationDbContext db,
+        ICurrentUserService currentUser,
+        IDateTimeProvider clock)
     {
         _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<DepartmentDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -60,7 +67,13 @@ public sealed class DepartmentService : IDepartmentService
             throw new ValidationAppException($"Department code '{code}' already exists.");
         }
 
-        var department = new Department();
+        var department = new Department
+        {
+            TenantId = _currentUser.TenantId ?? Guid.Empty,
+            CreationTime = _clock.UtcNow,
+            CreatorId = _currentUser.UserId,
+            ConcurrencyStamp = Guid.NewGuid().ToString("N")
+        };
         department.Apply(request);
 
         _db.Departments.Add(department);
@@ -83,6 +96,10 @@ public sealed class DepartmentService : IDepartmentService
         }
 
         department.Apply(request);
+        department.LastModificationTime = _clock.UtcNow;
+        department.LastModifierId = _currentUser.UserId;
+        department.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
