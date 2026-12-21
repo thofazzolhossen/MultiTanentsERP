@@ -30,7 +30,7 @@ public static class DatabaseInitializer
         PageKeys.AccountsGeneralLedger,
         PageKeys.AccountsTrialBalance,
         PageKeys.AccountsFinancialStatements,
-        PageKeys.HrmEmployees, PageKeys.HrmDepartments,
+        PageKeys.HrmCompanySetup,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
@@ -397,48 +397,46 @@ public static class DatabaseInitializer
                 CreatorId = globexAdmin.Id
             });
 
-        var engineering = new Department
-        {
-            TenantId = acme.Id,
-            Name = "Engineering",
-            Code = "ENG",
-            Description = "Product engineering"
-        };
-
-        var sales = new Department
-        {
-            TenantId = acme.Id,
-            Name = "Sales",
-            Code = "SAL",
-            Description = "Revenue team"
-        };
-
-        db.Departments.AddRange(engineering, sales);
-
-        db.Employees.AddRange(
-            new Employee
+        db.CompanySetups.AddRange(
+            new CompanySetup
             {
                 TenantId = acme.Id,
-                EmployeeNo = "ACME-001",
-                FirstName = "Ada",
-                LastName = "Lovelace",
-                Email = "ada@acme.example",
-                Designation = "Principal Engineer",
-                DepartmentId = engineering.Id,
-                JoinedOn = now.AddYears(-3).Date,
-                MonthlySalary = 9200m
+                CompanyName = "Acme Corporation",
+                LegalName = "Acme Corporation Ltd.",
+                CompanyCode = "ACME",
+                Email = "hr@acme.example",
+                Phone = "+1 555 0100",
+                Website = "https://acme.example",
+                AddressLine1 = "1 Acme Plaza",
+                City = "Springfield",
+                State = "IL",
+                PostalCode = "62701",
+                Country = "United States",
+                TaxIdentifier = "US-ACME-001",
+                CurrencyCode = "USD",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
             },
-            new Employee
+            new CompanySetup
             {
-                TenantId = acme.Id,
-                EmployeeNo = "ACME-002",
-                FirstName = "Grace",
-                LastName = "Hopper",
-                Email = "grace@acme.example",
-                Designation = "Account Executive",
-                DepartmentId = sales.Id,
-                JoinedOn = now.AddYears(-1).Date,
-                MonthlySalary = 6100m
+                TenantId = globex.Id,
+                CompanyName = "Globex Inc.",
+                LegalName = "Globex Incorporated",
+                CompanyCode = "GLBX",
+                Email = "hr@globex.example",
+                Phone = "+1 555 0199",
+                Website = "https://globex.example",
+                AddressLine1 = "10 Globex Way",
+                City = "Shelbyville",
+                State = "IL",
+                PostalCode = "62565",
+                Country = "United States",
+                TaxIdentifier = "US-GLBX-001",
+                CurrencyCode = "USD",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
             });
 
         var acmeAccounts = SeedDefaultChartOfAccounts(db, acme, acmeAdmin.Id, now);
@@ -676,7 +674,61 @@ public static class DatabaseInitializer
             .IgnoreQueryFilters()
             .ToListAsync(cancellationToken);
 
+        var userPermissions = await db.UserPermissions
+            .IgnoreQueryFilters()
+            .ToListAsync(cancellationToken);
+
         var changed = false;
+
+        // Catalog pages removed by newer builds must not linger in tenant grants
+        // or user/role permission matrices. Hard-delete them so unique indexes on
+        // (TenantId, PageKey) / (RoleId, PageKey) / (UserId, PageKey) stay clean.
+        var validPageKeys = ModuleCatalog.TenantModules
+            .SelectMany(m => m.Pages)
+            .Select(p => p.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var staleTenantPageKeys = pageRows
+            .Where(p => !validPageKeys.Contains(p.PageKey))
+            .Select(p => p.PageKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var staleKey in staleTenantPageKeys)
+        {
+            await db.TenantPages
+                .IgnoreQueryFilters()
+                .Where(p => p.PageKey == staleKey)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var staleRolePageKeys = rolePermissions
+            .Where(p => !validPageKeys.Contains(p.PageKey))
+            .Select(p => p.PageKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var staleKey in staleRolePageKeys)
+        {
+            await db.RolePermissions
+                .IgnoreQueryFilters()
+                .Where(p => p.PageKey == staleKey)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var staleUserPageKeys = userPermissions
+            .Where(p => !validPageKeys.Contains(p.PageKey))
+            .Select(p => p.PageKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var staleKey in staleUserPageKeys)
+        {
+            await db.UserPermissions
+                .IgnoreQueryFilters()
+                .Where(p => p.PageKey == staleKey)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
 
         foreach (var tenant in tenants)
         {

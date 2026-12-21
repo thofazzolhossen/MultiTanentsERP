@@ -1,0 +1,180 @@
+@model CompanySetupDto?
+@{
+    ViewData["Title"] = "Company Setup";
+    ViewData["Subtitle"] = "Organization profile used across HRM.";
+    var hasRecord = Model is not null;
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var editable = hasRecord ? canUpdate : canCreate;
+    var actionLabel = hasRecord ? "Save changes" : "Create company setup";
+}
+
+<form id="companySetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="card" id="companySetupPage"
+     data-has-record="@(hasRecord ? "true" : "false")"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update")">
+    <div class="card-head">
+        <div>
+            <h2>Company profile</h2>
+            <p>Define the legal company details, contact information and default finance settings for this tenant.</p>
+        </div>
+        @if (hasRecord)
+        {
+            <span class="badge @(Model!.IsActive ? "badge-tenant" : "badge-host")">@(Model.IsActive ? "Active" : "Inactive")</span>
+        }
+        else
+        {
+            <span class="badge badge-host">Not configured</span>
+        }
+    </div>
+
+    @if (!hasRecord)
+    {
+        <div class="alert alert-info" id="companySetupEmpty">
+            Company setup has not been created for this tenant yet.
+            @if (!canCreate)
+            {
+                <span>Contact a tenant administrator to configure it.</span>
+            }
+        </div>
+    }
+
+    <form id="companySetupForm" novalidate>
+        <div class="alert alert-error" id="companySetupFormError" hidden></div>
+
+        <h3 class="form-section-title">Identity</h3>
+        <div class="form-grid">
+            <label class="field">
+                <span>Company name</span>
+                <input id="companySetupCompanyName" name="CompanyName" type="text" maxlength="200"
+                       value="@Model?.CompanyName" required disabled="@(!editable)" />
+                <span class="field-error" data-field-error="CompanyName"></span>
+            </label>
+            <label class="field">
+                <span>Legal name</span>
+                <input id="companySetupLegalName" name="LegalName" type="text" maxlength="200"
+                       value="@Model?.LegalName" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="LegalName"></span>
+            </label>
+            <label class="field">
+                <span>Company code</span>
+                <input id="companySetupCompanyCode" name="CompanyCode" type="text" maxlength="50"
+                       value="@Model?.CompanyCode" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="CompanyCode"></span>
+            </label>
+            <label class="field">
+                <span>Tax identifier</span>
+                <input id="companySetupTaxIdentifier" name="TaxIdentifier" type="text" maxlength="60"
+                       value="@Model?.TaxIdentifier" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="TaxIdentifier"></span>
+            </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 class="form-section-title">Contact</h3>
+        <div class="form-grid">
+            <label class="field">
+                <span>E-mail</span>
+                <input id="companySetupEmail" name="Email" type="email" maxlength="200"
+                       value="@Model?.Email" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="Email"></span>
+            </label>
+            <label class="field">
+                <span>Phone</span>
+                <input id="companySetupPhone" name="Phone" type="text" maxlength="40"
+                       value="@Model?.Phone" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="Phone"></span>
+            </label>
+            <label class="field full">
+                <span>Website</span>
+                <input id="companySetupWebsite" name="Website" type="text" maxlength="300"
+                       value="@Model?.Website" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="Website"></span>
+            </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 class="form-section-title">Address</h3>
+        <div class="form-grid">
+            <label class="field full">
+                <span>Address line 1</span>
+                <input id="companySetupAddressLine1" name="AddressLine1" type="text" maxlength="250"
+                       value="@Model?.AddressLine1" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="AddressLine1"></span>
+            </label>
+            <label class="field full">
+                <span>Address line 2</span>
+                <input id="companySetupAddressLine2" name="AddressLine2" type="text" maxlength="250"
+                       value="@Model?.AddressLine2" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="AddressLine2"></span>
+            </label>
+            <label class="field">
+                <span>City</span>
+                <input id="companySetupCity" name="City" type="text" maxlength="120"
+                       value="@Model?.City" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="City"></span>
+            </label>
+            <label class="field">
+                <span>State / province</span>
+                <input id="companySetupState" name="State" type="text" maxlength="120"
+                       value="@Model?.State" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="State"></span>
+            </label>
+            <label class="field">
+                <span>Postal code</span>
+                <input id="companySetupPostalCode" name="PostalCode" type="text" maxlength="30"
+                       value="@Model?.PostalCode" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="PostalCode"></span>
+            </label>
+            <label class="field">
+                <span>Country</span>
+                <input id="companySetupCountry" name="Country" type="text" maxlength="120"
+                       value="@Model?.Country" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="Country"></span>
+            </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 class="form-section-title">Preferences</h3>
+        <div class="form-grid">
+            <label class="field">
+                <span>Default currency</span>
+                <input id="companySetupCurrencyCode" name="CurrencyCode" type="text" maxlength="10"
+                       value="@Model?.CurrencyCode" disabled="@(!editable)" />
+                <span class="field-error" data-field-error="CurrencyCode"></span>
+            </label>
+            <label class="checkline">
+                <input id="companySetupIsActive" name="IsActive" type="checkbox"
+                       checked="@(Model?.IsActive ?? true)" disabled="@(!editable)" />
+                <span>Active</span>
+            </label>
+        </div>
+
+        <div class="actions" style="margin-top:22px">
+            @if (editable)
+            {
+                <button type="submit" class="btn btn-primary" id="companySetupSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="companySetupSaveText">@actionLabel</span>
+                </button>
+            }
+            else
+            {
+                <span class="badge badge-host">Read only</span>
+            }
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/CompanySetup.js" asp-append-version="true"></script>
+}

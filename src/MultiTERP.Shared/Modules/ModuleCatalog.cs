@@ -6,7 +6,8 @@ public sealed record PageDefinition(
     string Name,
     string Route,
     string Description = "",
-    bool AdminOnly = false);
+    bool AdminOnly = false,
+    string Section = "");
 
 /// <summary>
 /// A module is a self-contained vertical slice (Area) that can be enabled per tenant by the host.
@@ -66,8 +67,7 @@ public static class PageKeys
     public const string AccountsTrialBalance = "Accounts.TrialBalance";
     public const string AccountsFinancialStatements = "Accounts.FinancialStatements";
 
-    public const string HrmEmployees = "HRM.Employees";
-    public const string HrmDepartments = "HRM.Departments";
+    public const string HrmCompanySetup = "HRM.CompanySetup";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -167,14 +167,18 @@ public static class ModuleCatalog
         new ModuleDefinition(
             ModuleKeys.Hrm,
             "HRM",
-            "Departments and employees.",
+            "Organization",
             "HRM",
             "\uD83D\uDC65",
             IsHostOnly: false,
             Pages:
             [
-                new PageDefinition(PageKeys.HrmEmployees, "Employees", "/HRM/Employees", "Employee directory."),
-                new PageDefinition(PageKeys.HrmDepartments, "Departments", "/HRM/Departments", "Organisation units.")
+                new PageDefinition(
+                    PageKeys.HrmCompanySetup,
+                    "Company Setup",
+                    "/HRM/CompanySetup",
+                    "Define the legal company profile and contact details used across HRM.",
+                    Section: "Organization")
             ]),
 
         new ModuleDefinition(

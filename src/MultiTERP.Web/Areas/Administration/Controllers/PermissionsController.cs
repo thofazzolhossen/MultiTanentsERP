@@ -39,6 +39,7 @@ public sealed class PermissionsController : BaseController
             Rows = matrix.Rows.Select(row => new PermissionRowViewModel
             {
                 ModuleName = row.ModuleName,
+                Section = row.Section,
                 PageKey = row.PageKey,
                 PageName = row.PageName,
                 IsAdminOnly = row.IsAdminOnly,

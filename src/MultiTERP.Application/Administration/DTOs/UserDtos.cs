@@ -49,6 +49,7 @@ public sealed class SaveUserPermissionsRequest
 public sealed record PermissionRowDto(
     string ModuleKey,
     string ModuleName,
+    string Section,
     string PageKey,
     string PageName,
     CrudPermission Direct,

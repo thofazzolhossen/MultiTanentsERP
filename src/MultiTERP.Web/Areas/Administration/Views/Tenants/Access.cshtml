@@ -33,8 +33,17 @@
                         </label>
                     </div>
                     <div class="matrix-pages">
+                        @{
+                            string? lastSection = null;
+                        }
                         @foreach (var pageDef in module.Pages)
                         {
+                            if (!string.IsNullOrWhiteSpace(pageDef.Section) &&
+                                !string.Equals(lastSection, pageDef.Section, StringComparison.OrdinalIgnoreCase))
+                            {
+                                lastSection = pageDef.Section;
+                                <div class="matrix-section-title">@pageDef.Section</div>
+                            }
                             <div class="matrix-page">
                                 <div class="matrix-page-meta">
                                     <strong>@pageDef.Name</strong>

@@ -293,7 +293,7 @@ public sealed class TenantManagementService : ITenantManagementService
                     .FirstOrDefault(p => string.Equals(p.PageKey, page.Key, StringComparison.OrdinalIgnoreCase))
                     ?.IsEnabled ?? false;
 
-                return new PageAccessDto(page.Key, page.Name, page.Route, page.Description,
+                return new PageAccessDto(page.Key, page.Name, page.Route, page.Description, page.Section,
                     moduleEnabled && pageEnabled);
             }).ToList();
 

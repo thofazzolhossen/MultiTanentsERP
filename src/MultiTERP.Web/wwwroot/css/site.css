@@ -257,6 +257,47 @@ small { font-size: .78rem; }
 }
 .nav-child:hover::before { background: #5EEAD4; }
 .nav-child.active::before { background: #5EEAD4; transform: scale(1.25); }
+.nav-subgroup { display: flex; flex-direction: column; }
+.nav-subgroup-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px 3px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    color: #7FB8B1;
+}
+.nav-subgroup-toggle:hover { color: #99F6E4; }
+.nav-subgroup-title {
+    flex: 1 1 auto;
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.nav-subgroup-toggle:first-child .nav-subgroup-title { margin-top: 0; }
+.nav-subgroup-chevron {
+    flex: 0 0 auto;
+    transition: transform .2s ease;
+}
+.nav-subgroup.is-open > .nav-subgroup-toggle .nav-subgroup-chevron { transform: rotate(180deg); }
+.nav-subgroup.is-open > .nav-subgroup-toggle { color: #99F6E4; }
+.nav-subgroup-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .2s ease;
+}
+.nav-subgroup.is-open > .nav-subgroup-panel { grid-template-rows: 1fr; }
+.nav-subgroup-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    overflow: hidden;
+}
 
 .sidebar-footer { margin-top: 18px; border-top: 1px solid #1B5450; padding-top: 16px; flex: 0 0 auto; }
 .user-block { display: flex; align-items: center; gap: 10px; padding: 0 6px 12px; }
@@ -675,6 +716,26 @@ input[type=file]:hover::file-selector-button { background: #F5FAF8; }
 .matrix-page:last-child { border-bottom: none; }
 .matrix-page-meta strong { display: block; font-size: .88rem; }
 .matrix-page-meta small { color: var(--muted); }
+.matrix-section-title {
+    margin: 10px 0 2px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+.matrix-section-title:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.form-section-title {
+    margin: 0 0 12px;
+    font-size: .86rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.alert-info { background: #EFF8F6; color: #17645B; border: 1px solid #C9E9E2; }
 .matrix-checks { display: flex; gap: 14px; }
 .matrix-checks label { display: flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--muted); }
 

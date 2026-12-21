@@ -37,6 +37,7 @@ public sealed record PageAccessDto(
     string Name,
     string Route,
     string Description,
+    string Section,
     bool IsEnabled);
 
 public sealed record ModuleAccessDto(

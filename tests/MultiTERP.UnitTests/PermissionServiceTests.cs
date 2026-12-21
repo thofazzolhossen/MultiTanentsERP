@@ -27,7 +27,7 @@ public sealed class PermissionServiceTests
 
         harness.AddTenant(tenantId, "acme");
         harness.EnablePage(tenantId, ModuleKeys.Crm, PageKeys.CrmCustomerTypes, enabled: true);
-        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmDepartments, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmCompanySetup, enabled: false);
         harness.AddUser(userId, tenantId, isHost: false);
         harness.Db.Roles.Add(role);
         harness.Db.UserRoles.Add(new UserRole { UserId = userId, RoleId = role.Id, TenantId = tenantId });
@@ -56,9 +56,9 @@ public sealed class PermissionServiceTests
         Assert.False(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Update));
         Assert.False(snapshot.Can(PageKeys.CrmCustomerTypes, CrudAction.Delete));
 
-        // The host did not enable the Departments page, so even a role grant would not help.
-        Assert.False(snapshot.Can(PageKeys.HrmDepartments, CrudAction.Read));
-        Assert.False(await service.HasPermissionAsync(userId, PageKeys.HrmDepartments, CrudAction.Read));
+        // The host did not enable the Company Setup page, so even a role grant would not help.
+        Assert.False(snapshot.Can(PageKeys.HrmCompanySetup, CrudAction.Read));
+        Assert.False(await service.HasPermissionAsync(userId, PageKeys.HrmCompanySetup, CrudAction.Read));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class PermissionServiceTests
         };
 
         harness.AddTenant(tenantId, "contoso");
-        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmEmployees, enabled: true);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmCompanySetup, enabled: true);
         harness.AddUser(userId, tenantId, isHost: false);
         harness.Db.Roles.Add(adminRole);
         harness.Db.UserRoles.Add(new UserRole { UserId = userId, RoleId = adminRole.Id, TenantId = tenantId });
@@ -87,7 +87,7 @@ public sealed class PermissionServiceTests
         var service = new PermissionService(harness.Db);
         var snapshot = await service.GetSnapshotAsync(userId);
 
-        Assert.True(snapshot.Can(PageKeys.HrmEmployees, CrudAction.Full));
+        Assert.True(snapshot.Can(PageKeys.HrmCompanySetup, CrudAction.Full));
 
         // Host pages stay unavailable to tenant users even for a tenant admin.
         Assert.False(snapshot.Can(PageKeys.HostTenants, CrudAction.Read));

@@ -101,8 +101,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/CRM/Services",
             "/CRM/Leads",
             "/CRM/LeadStageHistories",
-            "/HRM/Employees",
-            "/HRM/Departments",
+            "/HRM/CompanySetup",
             "/Administration/Users"
         };
 
@@ -150,6 +149,76 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("CRM.Services", matrixHtml);
         Assert.Contains("CRM.Leads", matrixHtml);
         Assert.Contains("CRM.LeadStageHistories", matrixHtml);
+        Assert.Contains("HRM.CompanySetup", matrixHtml);
+        Assert.Contains("Organization Management", matrixHtml);
+        Assert.DoesNotContain("HRM.Employees", matrixHtml);
+        Assert.DoesNotContain("HRM.Departments", matrixHtml);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_update_company_setup_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/CompanySetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Company profile", pageHtml);
+        Assert.Contains("Organization Management", pageHtml);
+        Assert.Contains("companySetupSave", pageHtml);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/CompanySetup");
+        var update = await adminClient.PostAsync("/HRM/CompanySetup/Update", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["CompanyName"] = "Acme Global",
+                ["LegalName"] = "Acme Global Ltd.",
+                ["Email"] = "hq@acme.example",
+                ["CurrencyCode"] = "usd",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var updateBody = await update.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        Assert.Contains("\"success\":true", updateBody);
+
+        // Tenant isolation: the other tenant keeps its own company profile.
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexPage = await globexClient.GetStringAsync("/HRM/CompanySetup");
+        Assert.Contains("Globex Inc.", globexPage);
+        Assert.DoesNotContain("Acme Global", globexPage);
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var readOnlyPage = await userClient.GetAsync("/HRM/CompanySetup");
+        var readOnlyHtml = await readOnlyPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, readOnlyPage.StatusCode);
+        Assert.Contains("Acme Global", readOnlyHtml);
+        Assert.Contains("Read only", readOnlyHtml);
+        Assert.DoesNotContain("companySetupSave", readOnlyHtml);
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/CompanySetup");
+        var forbidden = await userClient.PostAsync("/HRM/CompanySetup/Update", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["CompanyName"] = "Unauthorized Rename",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     [Fact]

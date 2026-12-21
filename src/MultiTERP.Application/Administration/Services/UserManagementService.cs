@@ -445,6 +445,7 @@ public sealed class UserManagementService : IUserManagementService
                 rows.Add(new PermissionRowDto(
                     module.Key,
                     module.Name,
+                    page.Section,
                     page.Key,
                     page.Name,
                     CrudPermission.From(page.AdminOnly ? CrudAction.None : direct.GetValueOrDefault(page.Key)),

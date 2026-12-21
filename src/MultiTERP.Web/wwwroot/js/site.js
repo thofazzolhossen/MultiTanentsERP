@@ -353,8 +353,10 @@ document.addEventListener('submit', function (event) {
     const mobileQuery = window.matchMedia('(max-width: 980px)');
     const toggleButton = shell.querySelector('[data-drawer-toggle]');
     const groups = Array.from(sidebar.querySelectorAll('[data-nav-group]'));
+    const subgroups = Array.from(sidebar.querySelectorAll('[data-nav-subgroup]'));
     const STORAGE_COLLAPSED = 'mt.nav.collapsed';
     const STORAGE_OPEN = 'mt.nav.openGroup';
+    const STORAGE_SUBGROUP = 'mt.nav.openSubgroup.';
 
     function isMobile() {
         return mobileQuery.matches;
@@ -386,6 +388,12 @@ document.addEventListener('submit', function (event) {
         groups.forEach(function (other) {
             setExpanded(other, other === group);
         });
+    }
+
+    function setSubgroupExpanded(subgroup, expanded) {
+        subgroup.classList.toggle('is-open', expanded);
+        const button = subgroup.querySelector('[data-nav-subgroup-toggle]');
+        if (button) button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
 
     function activeGroup() {
@@ -435,6 +443,23 @@ document.addEventListener('submit', function (event) {
         });
         if (group) setExpanded(group, true);
     }
+
+    // Restore collapsible nav subsections (for example Organization Management).
+    subgroups.forEach(function (subgroup) {
+        const key = subgroup.getAttribute('data-subgroup-key') || '';
+        const stored = readStore(STORAGE_SUBGROUP + key);
+        const expanded = stored === null ? true : stored === '1';
+        setSubgroupExpanded(subgroup, expanded);
+
+        const button = subgroup.querySelector('[data-nav-subgroup-toggle]');
+        if (!button) return;
+
+        button.addEventListener('click', function () {
+            const next = !subgroup.classList.contains('is-open');
+            setSubgroupExpanded(subgroup, next);
+            writeStore(STORAGE_SUBGROUP + key, next ? '1' : '0');
+        });
+    });
 
     // Keep the active link visible inside the scrollable nav area.
     const nav = sidebar.querySelector('.nav');

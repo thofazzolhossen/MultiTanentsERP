@@ -35,3 +35,28 @@ public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
             .OnDelete(DeleteBehavior.SetNull);
     }
 }
+
+public sealed class CompanySetupConfiguration : IEntityTypeConfiguration<CompanySetup>
+{
+    public void Configure(EntityTypeBuilder<CompanySetup> builder)
+    {
+        builder.ToTable("HrmCompanySetups");
+
+        builder.Property(c => c.CompanyName).HasMaxLength(200).IsRequired();
+        builder.Property(c => c.LegalName).HasMaxLength(200);
+        builder.Property(c => c.CompanyCode).HasMaxLength(50);
+        builder.Property(c => c.Email).HasMaxLength(200);
+        builder.Property(c => c.Phone).HasMaxLength(40);
+        builder.Property(c => c.Website).HasMaxLength(300);
+        builder.Property(c => c.AddressLine1).HasMaxLength(250);
+        builder.Property(c => c.AddressLine2).HasMaxLength(250);
+        builder.Property(c => c.City).HasMaxLength(120);
+        builder.Property(c => c.State).HasMaxLength(120);
+        builder.Property(c => c.PostalCode).HasMaxLength(30);
+        builder.Property(c => c.Country).HasMaxLength(120);
+        builder.Property(c => c.TaxIdentifier).HasMaxLength(60);
+        builder.Property(c => c.CurrencyCode).HasMaxLength(10);
+
+        builder.HasIndex(c => c.TenantId).IsUnique();
+    }
+}

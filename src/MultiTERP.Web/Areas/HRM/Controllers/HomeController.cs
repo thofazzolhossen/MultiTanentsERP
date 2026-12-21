@@ -23,14 +23,9 @@ public sealed class HomeController : BaseController
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
 
-        if (snapshot.Can(PageKeys.HrmEmployees, CrudAction.Read))
+        if (snapshot.Can(PageKeys.HrmCompanySetup, CrudAction.Read))
         {
-            return RedirectToAction("Index", "Employees");
-        }
-
-        if (snapshot.Can(PageKeys.HrmDepartments, CrudAction.Read))
-        {
-            return RedirectToAction("Index", "Departments");
+            return RedirectToAction("Index", "CompanySetup");
         }
 
         return RedirectToAction("Index", "Home", new { area = "" });

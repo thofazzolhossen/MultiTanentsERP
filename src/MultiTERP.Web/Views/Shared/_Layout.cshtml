@@ -162,12 +162,55 @@
                         </button>
                         <div class="nav-group-panel" id="@panelId">
                             <div class="nav-group-inner">
-                                @foreach (var item in navSection.Items)
+                                @{
+                                    var sectionGroups = navSection.Items
+                                        .GroupBy(
+                                            item => string.IsNullOrWhiteSpace(item.Section) ? string.Empty : item.Section.Trim(),
+                                            StringComparer.OrdinalIgnoreCase)
+                                        .ToList();
+                                    var subgroupIndex = 0;
+                                }
+                                @foreach (var group in sectionGroups)
                                 {
-                                    var active = IsNavActive(currentPath, item.Url);
-                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                        <span class="nav-text">@item.Text</span>
-                                    </a>
+                                    if (group.Key.Length == 0)
+                                    {
+                                        foreach (var item in group)
+                                        {
+                                            var active = IsNavActive(currentPath, item.Url);
+                                            <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                <span class="nav-text">@item.Text</span>
+                                            </a>
+                                        }
+                                        continue;
+                                    }
+
+                                    var subgroupActive = group.Any(item => IsNavActive(currentPath, item.Url));
+                                    var subgroupId = $"navSubgroup{sectionIndex}_{subgroupIndex}";
+                                    subgroupIndex++;
+                                    <div class="nav-subgroup @(subgroupActive ? "is-open has-active" : "")"
+                                         data-nav-subgroup
+                                         data-subgroup-key="@group.Key">
+                                        <button type="button" class="nav-subgroup-toggle"
+                                                data-nav-subgroup-toggle
+                                                aria-expanded="@(subgroupActive ? "true" : "false")"
+                                                aria-controls="@subgroupId">
+                                            <span class="nav-subgroup-title">@group.Key</span>
+                                            <svg class="nav-subgroup-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </button>
+                                        <div class="nav-subgroup-panel" id="@subgroupId">
+                                            <div class="nav-subgroup-inner">
+                                                @foreach (var item in group)
+                                                {
+                                                    var active = IsNavActive(currentPath, item.Url);
+                                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                        <span class="nav-text">@item.Text</span>
+                                                    </a>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
                                 }
                             </div>
                         </div>

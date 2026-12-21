@@ -45,6 +45,7 @@ public interface IApplicationDbContext
 
     DbSet<Department> Departments { get; }
     DbSet<Employee> Employees { get; }
+    DbSet<CompanySetup> CompanySetups { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

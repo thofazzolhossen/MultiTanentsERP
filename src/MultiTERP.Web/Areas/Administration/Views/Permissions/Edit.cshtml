@@ -46,9 +46,20 @@
                     </tr>
                     </thead>
                     <tbody>
+                    @{
+                        string? lastSection = null;
+                    }
                     @for (var i = 0; i < Model.Rows.Count; i++)
                     {
                         var row = Model.Rows[i];
+                        if (!string.IsNullOrWhiteSpace(row.Section) &&
+                            !string.Equals(lastSection, row.Section, StringComparison.OrdinalIgnoreCase))
+                        {
+                            lastSection = row.Section;
+                            <tr class="group-row">
+                                <td colspan="8">@row.Section</td>
+                            </tr>
+                        }
                         <tr>
                             <td>@row.ModuleName</td>
                             <td>
