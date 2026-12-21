@@ -104,6 +104,11 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/CompanySetup",
             "/HRM/BranchSetup",
             "/HRM/DepartmentSetup",
+            "/HRM/SectionSetup",
+            "/HRM/DesignationSetup",
+            "/HRM/JobGradeSetup",
+            "/HRM/EmployeeTypeSetup",
+            "/HRM/ShiftSetup",
             "/Administration/Users"
         };
 
@@ -154,6 +159,11 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.CompanySetup", matrixHtml);
         Assert.Contains("HRM.BranchSetup", matrixHtml);
         Assert.Contains("HRM.DepartmentSetup", matrixHtml);
+        Assert.Contains("HRM.SectionSetup", matrixHtml);
+        Assert.Contains("HRM.DesignationSetup", matrixHtml);
+        Assert.Contains("HRM.JobGradeSetup", matrixHtml);
+        Assert.Contains("HRM.EmployeeTypeSetup", matrixHtml);
+        Assert.Contains("HRM.ShiftSetup", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
         Assert.DoesNotContain("HRM.Departments", matrixHtml);
@@ -456,6 +466,575 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
         Assert.DoesNotContain("Acme Client Support", await adminClient.GetStringAsync("/HRM/DepartmentSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_section_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/SectionSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("SectionSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/SectionSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/SectionSetup/List");
+        Assert.Contains("Product Development", seeded);
+        Assert.Contains("DEV", seeded);
+
+        var departmentsJson = await adminClient.GetStringAsync("/HRM/DepartmentSetup/List");
+        using var departments = JsonDocument.Parse(departmentsJson);
+        var engineeringId = departments.RootElement.EnumerateArray()
+            .Single(department => department.GetProperty("code").GetString() == "ENG")
+            .GetProperty("id").GetGuid();
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/SectionSetup");
+        var create = await adminClient.PostAsync("/HRM/SectionSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["DepartmentId"] = engineeringId.ToString(),
+                ["Name"] = " Quality Assurance ",
+                ["Code"] = " qa ",
+                ["Description"] = "Quality engineering",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("QA", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+        Assert.Equal("Engineering", createJson.RootElement.GetProperty("data").GetProperty("departmentName").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/SectionSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["DepartmentId"] = engineeringId.ToString(),
+                ["Name"] = "Duplicate Section",
+                ["Code"] = "QA",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/SectionSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["DepartmentId"] = engineeringId.ToString(),
+                ["Name"] = "Quality Engineering",
+                ["Code"] = "QA",
+                ["Description"] = "Quality engineering and release readiness",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/SectionSetup/List");
+        Assert.Contains("Quality Engineering", updatedList);
+        Assert.Contains("Quality engineering and release readiness", updatedList);
+
+        // A department that still owns sections cannot be deleted.
+        var blockedDepartmentDelete = await adminClient.PostAsync(
+            $"/HRM/DepartmentSetup/Delete/{engineeringId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, blockedDepartmentDelete.StatusCode);
+        Assert.Contains("sections", await blockedDepartmentDelete.Content.ReadAsStringAsync());
+
+        // Tenant isolation: Globex only sees its own sections.
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/SectionSetup/List");
+        Assert.Contains("Logistics", globexList);
+        Assert.DoesNotContain("Quality Engineering", globexList);
+
+        // Standard users can read sections but cannot write them.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/SectionSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("SectionSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Quality Engineering", await userClient.GetStringAsync("/HRM/SectionSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/SectionSetup");
+        var forbidden = await userClient.PostAsync("/HRM/SectionSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["DepartmentId"] = engineeringId.ToString(),
+                ["Name"] = "Unauthorized Section",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/SectionSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Quality Engineering", await adminClient.GetStringAsync("/HRM/SectionSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_designation_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/DesignationSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("DesignationSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/DesignationSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/DesignationSetup/List");
+        Assert.Contains("Software Engineer", seeded);
+        Assert.Contains("SWE", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/DesignationSetup");
+        var create = await adminClient.PostAsync("/HRM/DesignationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = " Senior QA Engineer ",
+                ["Code"] = " sr-qa ",
+                ["Description"] = "Quality assurance lead",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("SR-QA", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/DesignationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Designation",
+                ["Code"] = "SR-QA",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/DesignationSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Principal QA Engineer",
+                ["Code"] = "SR-QA",
+                ["Description"] = "Quality assurance and release strategy",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/DesignationSetup/List");
+        Assert.Contains("Principal QA Engineer", updatedList);
+        Assert.Contains("Quality assurance and release strategy", updatedList);
+
+        // Tenant isolation: Globex only sees its own designations.
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/DesignationSetup/List");
+        Assert.Contains("Operations Manager", globexList);
+        Assert.DoesNotContain("Principal QA Engineer", globexList);
+
+        // Standard users can read designations but cannot write them.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/DesignationSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("DesignationSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Principal QA Engineer", await userClient.GetStringAsync("/HRM/DesignationSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/DesignationSetup");
+        var forbidden = await userClient.PostAsync("/HRM/DesignationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Designation",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/DesignationSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Principal QA Engineer", await adminClient.GetStringAsync("/HRM/DesignationSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_job_grade_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/JobGradeSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("JobGradeSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/JobGradeSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/JobGradeSetup/List");
+        Assert.Contains("Senior Professional", seeded);
+        Assert.Contains("JG-4", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/JobGradeSetup");
+        var create = await adminClient.PostAsync("/HRM/JobGradeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = " Staff Engineer ",
+                ["Code"] = " staff ",
+                ["Description"] = "Engineering career track",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("STAFF", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/JobGradeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Grade",
+                ["Code"] = "STAFF",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/JobGradeSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Principal Engineer",
+                ["Code"] = "STAFF",
+                ["Description"] = "Architecture and mentoring",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/JobGradeSetup/List");
+        Assert.Contains("Principal Engineer", updatedList);
+        Assert.Contains("Architecture and mentoring", updatedList);
+
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/JobGradeSetup/List");
+        Assert.Contains("Operations Lead", globexList);
+        Assert.DoesNotContain("Principal Engineer", globexList);
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/JobGradeSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("JobGradeSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Principal Engineer", await userClient.GetStringAsync("/HRM/JobGradeSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/JobGradeSetup");
+        var forbidden = await userClient.PostAsync("/HRM/JobGradeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Grade",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/JobGradeSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Principal Engineer", await adminClient.GetStringAsync("/HRM/JobGradeSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_an_employee_type_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/EmployeeTypeSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("EmployeeTypeSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/EmployeeTypeSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/EmployeeTypeSetup/List");
+        Assert.Contains("Full Time", seeded);
+        Assert.Contains("\"code\":\"FT\"", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeTypeSetup");
+        var create = await adminClient.PostAsync("/HRM/EmployeeTypeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = " Intern ",
+                ["Code"] = " int ",
+                ["Description"] = "Early-career placement",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var id = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("INT", createJson.RootElement.GetProperty("data").GetProperty("code").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/EmployeeTypeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Type",
+                ["Code"] = "INT",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/EmployeeTypeSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Temporary Intern",
+                ["Code"] = "INT",
+                ["Description"] = "Fixed-term early-career placement",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/EmployeeTypeSetup/List");
+        Assert.Contains("Temporary Intern", updatedList);
+        Assert.Contains("Fixed-term early-career placement", updatedList);
+
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/EmployeeTypeSetup/List");
+        Assert.Contains("Part Time", globexList);
+        Assert.DoesNotContain("Temporary Intern", globexList);
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/EmployeeTypeSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("EmployeeTypeSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Temporary Intern", await userClient.GetStringAsync("/HRM/EmployeeTypeSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/EmployeeTypeSetup");
+        var forbidden = await userClient.PostAsync("/HRM/EmployeeTypeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Type",
+                ["Code"] = "NOPE",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/EmployeeTypeSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Temporary Intern", await adminClient.GetStringAsync("/HRM/EmployeeTypeSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_a_shift_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var page = await adminClient.GetAsync("/HRM/ShiftSetup");
+        var pageHtml = await page.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("ShiftSetupGrid", pageHtml);
+        Assert.Contains("js/HRM/ShiftSetup.js", pageHtml);
+
+        var seeded = await adminClient.GetStringAsync("/HRM/ShiftSetup/List");
+        Assert.Contains("Day Shift", seeded);
+        Assert.Contains("09:00", seeded);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ShiftSetup");
+        var missingTime = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Invalid Shift",
+                ["Code"] = "BAD",
+                ["EndTime"] = "17:00",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, missingTime.StatusCode);
+        Assert.Contains("Start time is required", await missingTime.Content.ReadAsStringAsync());
+
+        var create = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = " Evening Shift ",
+                ["Code"] = " eve ",
+                ["StartTime"] = "18:00",
+                ["EndTime"] = "02:00",
+                ["Description"] = "Evening support",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var data = createJson.RootElement.GetProperty("data");
+        var id = data.GetProperty("id").GetGuid();
+        Assert.Equal("EVE", data.GetProperty("code").GetString());
+        Assert.StartsWith("18:00", data.GetProperty("startTime").GetString());
+        Assert.StartsWith("02:00", data.GetProperty("endTime").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Shift",
+                ["Code"] = "EVE",
+                ["StartTime"] = "09:00",
+                ["EndTime"] = "17:00",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/ShiftSetup/Update/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Late Shift",
+                ["Code"] = "EVE",
+                ["StartTime"] = "19:30",
+                ["EndTime"] = "03:30",
+                ["Description"] = "Late evening support",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        var updatedList = await adminClient.GetStringAsync("/HRM/ShiftSetup/List");
+        Assert.Contains("Late Shift", updatedList);
+        Assert.Contains("19:30", updatedList);
+        Assert.Contains("03:30", updatedList);
+
+        using var globexClient = _factory.CreateClient();
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexList = await globexClient.GetStringAsync("/HRM/ShiftSetup/List");
+        Assert.Contains("General Shift", globexList);
+        Assert.DoesNotContain("Late Shift", globexList);
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/ShiftSetup");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("ShiftSetupGrid", userPageHtml);
+        Assert.Contains("data-can-create=\"false\"", userPageHtml);
+        Assert.Contains("Late Shift", await userClient.GetStringAsync("/HRM/ShiftSetup/List"));
+
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/ShiftSetup");
+        var forbidden = await userClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Shift",
+                ["Code"] = "NOPE",
+                ["StartTime"] = "09:00",
+                ["EndTime"] = "17:00",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = readOnlyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        var delete = await adminClient.PostAsync($"/HRM/ShiftSetup/Delete/{id}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("Late Shift", await adminClient.GetStringAsync("/HRM/ShiftSetup/List"));
     }
 
     [Fact]

@@ -108,6 +108,12 @@ public sealed class DepartmentService : IDepartmentService
         var department = await _db.Departments.FirstOrDefaultAsync(d => d.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Department), id);
 
+        var hasSections = await _db.Sections.AnyAsync(s => s.DepartmentId == id, cancellationToken);
+        if (hasSections)
+        {
+            throw new ValidationAppException("Move or delete sections belonging to this department before deleting it.");
+        }
+
         var hasEmployees = await _db.Employees.AnyAsync(e => e.DepartmentId == id, cancellationToken);
         if (hasEmployees)
         {

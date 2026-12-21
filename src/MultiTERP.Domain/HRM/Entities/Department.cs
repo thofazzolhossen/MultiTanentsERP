@@ -12,4 +12,5 @@ public sealed class Department : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 
     public ICollection<Employee> Employees { get; set; } = new List<Employee>();
+    public ICollection<Section> Sections { get; set; } = new List<Section>();
 }

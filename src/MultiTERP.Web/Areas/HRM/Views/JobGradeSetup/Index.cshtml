@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Job Grade Setup";
+    ViewData["Subtitle"] = "Define job grades and maintain their names, codes and descriptions.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="jobGradeSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="JobGradeSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="jobGradeModal" role="dialog" aria-modal="true" aria-labelledby="jobGradeModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="jobGradeModalTitle">New job grade</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="jobGradeForm" novalidate>
+            <input type="hidden" id="jobGradeId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="jobGradeFormError" hidden></div>
+                <label class="field">
+                    <span>Job grade name</span>
+                    <input id="jobGradeName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Name"></span>
+                </label>
+                <label class="field">
+                    <span>Job grade code</span>
+                    <input id="jobGradeCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. JG-1 or L3" required />
+                    <span class="field-error" data-field-error="Code"></span>
+                </label>
+                <label class="field">
+                    <span>Description</span>
+                    <textarea id="jobGradeDescription" name="Description" maxlength="1000"></textarea>
+                    <span class="field-error" data-field-error="Description"></span>
+                </label>
+                <label class="checkline">
+                    <input id="jobGradeIsActive" name="IsActive" type="checkbox" checked />
+                    <span>Active job grade</span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="jobGradeSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="jobGradeSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteJobGradeModal" role="dialog" aria-modal="true" aria-labelledby="deleteJobGradeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteJobGradeTitle">Delete job grade</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteJobGradeError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteJobGradeName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteJobGrade">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/JobGradeSetup.js" asp-append-version="true"></script>
+}

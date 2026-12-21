@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Designation Setup";
+    ViewData["Subtitle"] = "Define job designations and maintain their titles, codes and descriptions.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="designationSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="DesignationSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="designationModal" role="dialog" aria-modal="true" aria-labelledby="designationModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="designationModalTitle">New designation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="designationForm" novalidate>
+            <input type="hidden" id="designationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="designationFormError" hidden></div>
+                <label class="field">
+                    <span>Designation name</span>
+                    <input id="designationName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Name"></span>
+                </label>
+                <label class="field">
+                    <span>Designation code</span>
+                    <input id="designationCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. SWE or MGR" required />
+                    <span class="field-error" data-field-error="Code"></span>
+                </label>
+                <label class="field">
+                    <span>Description</span>
+                    <textarea id="designationDescription" name="Description" maxlength="1000"></textarea>
+                    <span class="field-error" data-field-error="Description"></span>
+                </label>
+                <label class="checkline">
+                    <input id="designationIsActive" name="IsActive" type="checkbox" checked />
+                    <span>Active designation</span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="designationSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="designationSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteDesignationModal" role="dialog" aria-modal="true" aria-labelledby="deleteDesignationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteDesignationTitle">Delete designation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteDesignationError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteDesignationName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteDesignation">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/DesignationSetup.js" asp-append-version="true"></script>
+}

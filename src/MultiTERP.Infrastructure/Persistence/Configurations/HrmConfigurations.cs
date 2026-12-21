@@ -19,6 +19,98 @@ public sealed class DepartmentConfiguration : IEntityTypeConfiguration<Departmen
     }
 }
 
+public sealed class SectionConfiguration : IEntityTypeConfiguration<Section>
+{
+    public void Configure(EntityTypeBuilder<Section> builder)
+    {
+        builder.ToTable("HrmSections");
+
+        builder.Property(s => s.Name).HasMaxLength(160).IsRequired();
+        builder.Property(s => s.Code).HasMaxLength(30).IsRequired();
+        builder.Property(s => s.Description).HasMaxLength(1000);
+
+        builder.HasIndex(s => new { s.TenantId, s.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(s => new { s.TenantId, s.Name });
+
+        builder.HasOne(s => s.Department)
+            .WithMany(d => d.Sections)
+            .HasForeignKey(s => s.DepartmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class DesignationConfiguration : IEntityTypeConfiguration<Designation>
+{
+    public void Configure(EntityTypeBuilder<Designation> builder)
+    {
+        builder.ToTable("HrmDesignations");
+
+        builder.Property(d => d.Name).HasMaxLength(160).IsRequired();
+        builder.Property(d => d.Code).HasMaxLength(30).IsRequired();
+        builder.Property(d => d.Description).HasMaxLength(1000);
+
+        builder.HasIndex(d => new { d.TenantId, d.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(d => new { d.TenantId, d.Name });
+    }
+}
+
+public sealed class JobGradeConfiguration : IEntityTypeConfiguration<JobGrade>
+{
+    public void Configure(EntityTypeBuilder<JobGrade> builder)
+    {
+        builder.ToTable("HrmJobGrades");
+
+        builder.Property(g => g.Name).HasMaxLength(160).IsRequired();
+        builder.Property(g => g.Code).HasMaxLength(30).IsRequired();
+        builder.Property(g => g.Description).HasMaxLength(1000);
+
+        builder.HasIndex(g => new { g.TenantId, g.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(g => new { g.TenantId, g.Name });
+    }
+}
+
+public sealed class EmployeeTypeConfiguration : IEntityTypeConfiguration<EmployeeType>
+{
+    public void Configure(EntityTypeBuilder<EmployeeType> builder)
+    {
+        builder.ToTable("HrmEmployeeTypes");
+
+        builder.Property(t => t.Name).HasMaxLength(160).IsRequired();
+        builder.Property(t => t.Code).HasMaxLength(30).IsRequired();
+        builder.Property(t => t.Description).HasMaxLength(1000);
+
+        builder.HasIndex(t => new { t.TenantId, t.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(t => new { t.TenantId, t.Name });
+    }
+}
+
+public sealed class ShiftConfiguration : IEntityTypeConfiguration<Shift>
+{
+    public void Configure(EntityTypeBuilder<Shift> builder)
+    {
+        builder.ToTable("HrmShifts");
+
+        builder.Property(s => s.Name).HasMaxLength(160).IsRequired();
+        builder.Property(s => s.Code).HasMaxLength(30).IsRequired();
+        builder.Property(s => s.StartTime).HasColumnType("time").IsRequired();
+        builder.Property(s => s.EndTime).HasColumnType("time").IsRequired();
+        builder.Property(s => s.Description).HasMaxLength(1000);
+
+        builder.HasIndex(s => new { s.TenantId, s.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(s => new { s.TenantId, s.Name });
+    }
+}
+
 public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {
     public void Configure(EntityTypeBuilder<Employee> builder)

@@ -31,6 +31,8 @@ public static class DatabaseInitializer
         PageKeys.AccountsTrialBalance,
         PageKeys.AccountsFinancialStatements,
         PageKeys.HrmCompanySetup, PageKeys.HrmBranchSetup, PageKeys.HrmDepartmentSetup,
+        PageKeys.HrmSectionSetup, PageKeys.HrmDesignationSetup,
+        PageKeys.HrmJobGradeSetup, PageKeys.HrmEmployeeTypeSetup, PageKeys.HrmShiftSetup,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
@@ -397,33 +399,203 @@ public static class DatabaseInitializer
                 CreatorId = globexAdmin.Id
             });
 
-        db.Departments.AddRange(
-            new Department
+        var acmeEngineering = new Department
+        {
+            TenantId = acme.Id,
+            Name = "Engineering",
+            Code = "ENG",
+            Description = "Product engineering",
+            IsActive = true,
+            CreationTime = now,
+            CreatorId = acmeAdmin.Id
+        };
+        var acmeSales = new Department
+        {
+            TenantId = acme.Id,
+            Name = "Sales",
+            Code = "SAL",
+            Description = "Revenue team",
+            IsActive = true,
+            CreationTime = now,
+            CreatorId = acmeAdmin.Id
+        };
+        var globexOperations = new Department
+        {
+            TenantId = globex.Id,
+            Name = "Operations",
+            Code = "OPS",
+            Description = "Business operations",
+            IsActive = true,
+            CreationTime = now,
+            CreatorId = globexAdmin.Id
+        };
+
+        db.Departments.AddRange(acmeEngineering, acmeSales, globexOperations);
+
+        db.Sections.AddRange(
+            new Section
             {
                 TenantId = acme.Id,
-                Name = "Engineering",
-                Code = "ENG",
-                Description = "Product engineering",
+                DepartmentId = acmeEngineering.Id,
+                Name = "Product Development",
+                Code = "DEV",
+                Description = "Software design and development",
                 IsActive = true,
                 CreationTime = now,
                 CreatorId = acmeAdmin.Id
             },
-            new Department
+            new Section
             {
                 TenantId = acme.Id,
-                Name = "Sales",
-                Code = "SAL",
-                Description = "Revenue team",
+                DepartmentId = acmeSales.Id,
+                Name = "Enterprise Sales",
+                Code = "ENT-SALES",
+                Description = "Enterprise account management",
                 IsActive = true,
                 CreationTime = now,
                 CreatorId = acmeAdmin.Id
             },
-            new Department
+            new Section
             {
                 TenantId = globex.Id,
-                Name = "Operations",
-                Code = "OPS",
-                Description = "Business operations",
+                DepartmentId = globexOperations.Id,
+                Name = "Logistics",
+                Code = "LOG",
+                Description = "Supply chain and logistics",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.Designations.AddRange(
+            new Designation
+            {
+                TenantId = acme.Id,
+                Name = "Software Engineer",
+                Code = "SWE",
+                Description = "Builds and maintains product software",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Designation
+            {
+                TenantId = acme.Id,
+                Name = "Sales Executive",
+                Code = "SALES-EXEC",
+                Description = "Manages customer accounts and sales pipelines",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Designation
+            {
+                TenantId = globex.Id,
+                Name = "Operations Manager",
+                Code = "OPS-MGR",
+                Description = "Leads business operations",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.JobGrades.AddRange(
+            new JobGrade
+            {
+                TenantId = acme.Id,
+                Name = "Associate",
+                Code = "JG-1",
+                Description = "Early-career professional grade",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new JobGrade
+            {
+                TenantId = acme.Id,
+                Name = "Senior Professional",
+                Code = "JG-4",
+                Description = "Experienced individual contributor grade",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new JobGrade
+            {
+                TenantId = globex.Id,
+                Name = "Operations Lead",
+                Code = "OPS-LEAD",
+                Description = "Operations leadership grade",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.EmployeeTypes.AddRange(
+            new EmployeeType
+            {
+                TenantId = acme.Id,
+                Name = "Full Time",
+                Code = "FT",
+                Description = "Permanent full-time employment",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new EmployeeType
+            {
+                TenantId = acme.Id,
+                Name = "Contract",
+                Code = "CT",
+                Description = "Fixed-term contract employment",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new EmployeeType
+            {
+                TenantId = globex.Id,
+                Name = "Part Time",
+                Code = "PT",
+                Description = "Part-time employment",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.Shifts.AddRange(
+            new Shift
+            {
+                TenantId = acme.Id,
+                Name = "Day Shift",
+                Code = "DAY",
+                StartTime = new TimeSpan(9, 0, 0),
+                EndTime = new TimeSpan(17, 0, 0),
+                Description = "Standard business hours",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Shift
+            {
+                TenantId = acme.Id,
+                Name = "Night Shift",
+                Code = "NIGHT",
+                StartTime = new TimeSpan(21, 0, 0),
+                EndTime = new TimeSpan(5, 0, 0),
+                Description = "Overnight operations coverage",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new Shift
+            {
+                TenantId = globex.Id,
+                Name = "General Shift",
+                Code = "GEN",
+                StartTime = new TimeSpan(8, 0, 0),
+                EndTime = new TimeSpan(16, 0, 0),
+                Description = "General operations shift",
                 IsActive = true,
                 CreationTime = now,
                 CreatorId = globexAdmin.Id

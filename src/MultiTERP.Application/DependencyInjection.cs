@@ -51,6 +51,11 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICompanySetupService, CompanySetupService>();
         services.AddScoped<IBranchService, BranchService>();
+        services.AddScoped<ISectionService, SectionService>();
+        services.AddScoped<IDesignationService, DesignationService>();
+        services.AddScoped<IJobGradeService, JobGradeService>();
+        services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
+        services.AddScoped<IShiftService, ShiftService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

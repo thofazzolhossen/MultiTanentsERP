@@ -56,6 +56,11 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CustomerCollectionAllocations> CustomerCollectionAllocations => Set<CustomerCollectionAllocations>();
 
     public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Section> Sections => Set<Section>();
+    public DbSet<Designation> Designations => Set<Designation>();
+    public DbSet<JobGrade> JobGrades => Set<JobGrade>();
+    public DbSet<EmployeeType> EmployeeTypes => Set<EmployeeType>();
+    public DbSet<Shift> Shifts => Set<Shift>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<CompanySetup> CompanySetups => Set<CompanySetup>();
     public DbSet<Branch> Branches => Set<Branch>();
@@ -156,6 +161,16 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
         // HRM isolation.
         modelBuilder.Entity<Department>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<Section>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<Designation>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<JobGrade>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeType>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<Shift>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<Employee>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);

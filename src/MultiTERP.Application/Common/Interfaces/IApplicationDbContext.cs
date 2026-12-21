@@ -44,6 +44,11 @@ public interface IApplicationDbContext
     DbSet<CustomerCollectionAllocations> CustomerCollectionAllocations { get; }
 
     DbSet<Department> Departments { get; }
+    DbSet<Section> Sections { get; }
+    DbSet<Designation> Designations { get; }
+    DbSet<JobGrade> JobGrades { get; }
+    DbSet<EmployeeType> EmployeeTypes { get; }
+    DbSet<Shift> Shifts { get; }
     DbSet<Employee> Employees { get; }
     DbSet<CompanySetup> CompanySetups { get; }
     DbSet<Branch> Branches { get; }

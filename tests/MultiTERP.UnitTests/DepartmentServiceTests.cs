@@ -70,6 +70,25 @@ public sealed class DepartmentServiceTests
             service.DeleteAsync(created.Id));
         Assert.Contains("employees", string.Join(" ", blockedDelete.Errors));
 
+        var section = new Section
+        {
+            TenantId = tenantId,
+            DepartmentId = created.Id,
+            Name = "Operations Support",
+            Code = "OPS-SUP",
+            IsActive = true
+        };
+        harness.Db.Sections.Add(section);
+        await harness.Db.SaveChangesAsync();
+
+        var blockedBySection = await Assert.ThrowsAsync<ValidationAppException>(() =>
+            service.DeleteAsync(created.Id));
+        Assert.Contains("sections", string.Join(" ", blockedBySection.Errors));
+
+        employee.DepartmentId = null;
+        harness.Db.Sections.Remove(section);
+        await harness.Db.SaveChangesAsync();
+
         var modifierId = Guid.NewGuid();
         var updateService = new DepartmentService(
             harness.Db,
@@ -90,9 +109,6 @@ public sealed class DepartmentServiceTests
         Assert.Equal("FIN", updated.Code);
         Assert.Null(updated.Description);
         Assert.False(updated.IsActive);
-
-        employee.DepartmentId = null;
-        await harness.Db.SaveChangesAsync();
 
         await updateService.DeleteAsync(created.Id);
         Assert.Null(await service.GetAsync(created.Id));

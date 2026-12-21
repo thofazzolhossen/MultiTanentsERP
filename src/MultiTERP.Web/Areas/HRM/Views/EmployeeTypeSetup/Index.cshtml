@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Employee Type Setup";
+    ViewData["Subtitle"] = "Define employee types and maintain their names, codes and descriptions.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeeTypeSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeTypeSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="employeeTypeModal" role="dialog" aria-modal="true" aria-labelledby="employeeTypeModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="employeeTypeModalTitle">New employee type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="employeeTypeForm" novalidate>
+            <input type="hidden" id="employeeTypeId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="employeeTypeFormError" hidden></div>
+                <label class="field">
+                    <span>Employee type name</span>
+                    <input id="employeeTypeName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                    <span class="field-error" data-field-error="Name"></span>
+                </label>
+                <label class="field">
+                    <span>Employee type code</span>
+                    <input id="employeeTypeCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. FT or CONTRACT" required />
+                    <span class="field-error" data-field-error="Code"></span>
+                </label>
+                <label class="field">
+                    <span>Description</span>
+                    <textarea id="employeeTypeDescription" name="Description" maxlength="1000"></textarea>
+                    <span class="field-error" data-field-error="Description"></span>
+                </label>
+                <label class="checkline">
+                    <input id="employeeTypeIsActive" name="IsActive" type="checkbox" checked />
+                    <span>Active employee type</span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="employeeTypeSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="employeeTypeSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteEmployeeTypeModal" role="dialog" aria-modal="true" aria-labelledby="deleteEmployeeTypeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteEmployeeTypeTitle">Delete employee type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteEmployeeTypeError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteEmployeeTypeName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteEmployeeType">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeTypeSetup.js" asp-append-version="true"></script>
+}

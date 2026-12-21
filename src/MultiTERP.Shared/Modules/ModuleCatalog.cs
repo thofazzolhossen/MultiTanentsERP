@@ -70,6 +70,11 @@ public static class PageKeys
     public const string HrmCompanySetup = "HRM.CompanySetup";
     public const string HrmBranchSetup = "HRM.BranchSetup";
     public const string HrmDepartmentSetup = "HRM.DepartmentSetup";
+    public const string HrmSectionSetup = "HRM.SectionSetup";
+    public const string HrmDesignationSetup = "HRM.DesignationSetup";
+    public const string HrmJobGradeSetup = "HRM.JobGradeSetup";
+    public const string HrmEmployeeTypeSetup = "HRM.EmployeeTypeSetup";
+    public const string HrmShiftSetup = "HRM.ShiftSetup";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -192,6 +197,36 @@ public static class ModuleCatalog
                     "Department Setup",
                     "/HRM/DepartmentSetup",
                     "Group the workforce into departments and maintain department codes and descriptions.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmSectionSetup,
+                    "Section Setup",
+                    "/HRM/SectionSetup",
+                    "Define sections within departments and maintain their codes and descriptions.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmDesignationSetup,
+                    "Designation Setup",
+                    "/HRM/DesignationSetup",
+                    "Define job designations and maintain their titles, codes and descriptions.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmJobGradeSetup,
+                    "Job Grade Setup",
+                    "/HRM/JobGradeSetup",
+                    "Define job grades and maintain their names, codes and descriptions.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeTypeSetup,
+                    "Employee Type Setup",
+                    "/HRM/EmployeeTypeSetup",
+                    "Define employee types and maintain their names, codes and descriptions.",
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmShiftSetup,
+                    "Shift Setup",
+                    "/HRM/ShiftSetup",
+                    "Define working shifts and maintain their schedules, codes and descriptions.",
                     Section: "Organization")
             ]),
 
