@@ -127,20 +127,29 @@ public sealed class LeadStageHistoriesService : ILeadStageHistoriesService
     public async Task<LeadStageHistoriesOptionsDto> GetOptionsAsync(
         CancellationToken cancellationToken = default)
     {
-        var leads = await _db.CrmLeads
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadStageHistoriesOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+        try
+        {
+            var leads = await _db.CrmLeads
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadStageHistoriesOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        var stages = await _db.LeadStages
-            .AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadStageHistoriesOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+            var stages = await _db.LeadStages
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadStageHistoriesOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        return new LeadStageHistoriesOptionsDto(leads, stages);
+            return new LeadStageHistoriesOptionsDto(leads, stages);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The browser navigated away or aborted the AJAX request while
+            // the lookups were loading. Nothing to return to the caller.
+            return new LeadStageHistoriesOptionsDto([], []);
+        }
     }
 
     public async Task<LeadStageHistoriesDto> CreateAsync(

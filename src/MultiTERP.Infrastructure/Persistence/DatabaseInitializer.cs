@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Domain.Accounts.Entities;
@@ -44,10 +46,7 @@ public static class DatabaseInitializer
         tenantContextSetter.SetHost();
 
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.Database.EnsureCreatedAsync(cancellationToken);
-
-        // Upgrade databases created before the audit fields moved to AuditableEntity.
-        await DatabaseSchemaUpgrader.UpgradeAsync(db, cancellationToken);
+        await MigrateDatabaseAsync(db, cancellationToken);
 
         // Keep existing databases in sync when the catalog gains new modules or pages.
         await SyncCatalogAccessAsync(db, DateTime.UtcNow, cancellationToken);
@@ -448,6 +447,88 @@ public static class DatabaseInitializer
         SeedSampleVoucher(db, globex, globexAdmin.Id, now, globexAccounts);
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task MigrateDatabaseAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        await BaselineExistingDatabaseAsync(db, cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+        await DisableDatabaseAutoCloseAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// LocalDB creates databases with AUTO_CLOSE enabled. After an idle gap the
+    /// database shuts down and the next pooled connection can stall or be
+    /// cancelled before a query completes. Keep it open for the app lifetime.
+    /// </summary>
+    private static async Task DisableDatabaseAutoCloseAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!db.Database.IsSqlServer())
+        {
+            return;
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            IF (SELECT is_auto_close_on FROM sys.databases WHERE name = DB_NAME()) = 1
+                ALTER DATABASE CURRENT SET AUTO_CLOSE OFF;
+            """,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Databases created by older builds with EnsureCreated have no migration
+    /// history. Mark their current schema as the initial migration so
+    /// <c>MigrateAsync</c> can take over without recreating existing tables.
+    /// </summary>
+    private static async Task BaselineExistingDatabaseAsync(
+        ApplicationDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!db.Database.IsSqlServer())
+        {
+            return;
+        }
+
+        if (!await db.Database.CanConnectAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var historyRepository = db.GetService<IHistoryRepository>();
+        if (await historyRepository.ExistsAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var tableCount = await db.Database
+            .SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS [Value] FROM sys.tables WHERE [is_ms_shipped] = 0")
+            .SingleAsync(cancellationToken);
+
+        if (tableCount == 0)
+        {
+            return;
+        }
+
+        var initialMigration = db.Database.GetMigrations().FirstOrDefault();
+        if (initialMigration is null)
+        {
+            return;
+        }
+
+        await db.Database.ExecuteSqlRawAsync(
+            historyRepository.GetCreateScript(),
+            cancellationToken);
+
+        await db.Database.ExecuteSqlRawAsync(
+            historyRepository.GetInsertScript(
+                new HistoryRow(initialMigration, ProductInfo.GetVersion())),
+            cancellationToken);
     }
 
     private static Dictionary<string, ChartOfAccount> SeedDefaultChartOfAccounts(

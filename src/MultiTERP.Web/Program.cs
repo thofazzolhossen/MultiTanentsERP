@@ -1,6 +1,8 @@
+using System.IO.Compression;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCompression;
 using MultiTERP.Application;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Infrastructure;
@@ -29,6 +31,18 @@ builder.Services
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
         options.Filters.Add<AppExceptionFilter>();
     });
+
+// Grid bundles and grid JSON are large; compress them on the wire.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+    options.Level = CompressionLevel.Fastest);
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -61,6 +75,26 @@ if (!app.Environment.IsEnvironment("Testing"))
 
     app.UseHttpsRedirection();
 }
+
+app.UseResponseCompression();
+
+// Never reuse stale HTML that points at an old hashed script bundle.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        if (context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+            context.Response.Headers.Pragma = "no-cache";
+            context.Response.Headers.Expires = "0";
+        }
+
+        return Task.CompletedTask;
+    });
+
+    await next();
+});
 
 // Quietly absorb cancellations caused by the browser going away (grid reloads,
 // page navigation) so they are not reported as unhandled SQL/transport errors.

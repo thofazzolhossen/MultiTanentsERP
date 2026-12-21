@@ -5,13 +5,11 @@ obj/
 .vs/
 .vscode/
 TestResults/
-*.db
-*.db-shm
-*.db-wal
 appsettings.*.local.json
 
 # Local DevOps secrets and generated scan output
 devops/.env
 .sonar/
+.sonarqube/
 .scannerwork/
 artifacts/

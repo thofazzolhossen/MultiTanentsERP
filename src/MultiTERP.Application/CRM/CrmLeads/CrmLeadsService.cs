@@ -56,15 +56,31 @@ public sealed class CrmLeadsService : ICrmLeadsService
             return new PagedResult<CrmLeadsDto>([], page, pageSize, 0);
         }
 
-        var rows = await ApplySort(query, request)
+        // Resolve only the ids for the requested slice first. This lets SQL
+        // Server satisfy ORDER BY + OFFSET from the narrow paging indexes, then
+        // load just the returned rows (and lookup names) by primary-key seek.
+        var pageIds = await ApplySort(query, request)
             .Skip(skip)
             .Take(pageSize)
+            .Select(x => x.Id)
             .ToListAsync(cancellationToken);
 
-        var lookups = await LoadLookupsAsync(cancellationToken);
+        if (pageIds.Count == 0)
+        {
+            return new PagedResult<CrmLeadsDto>([], (skip / pageSize) + 1, pageSize, totalCount);
+        }
+
+        var rows = await ProjectToDto(ScopedLeads().Where(x => pageIds.Contains(x.Id)))
+            .ToListAsync(cancellationToken);
+
+        var rowsById = rows.ToDictionary(x => x.Id);
+        var orderedRows = pageIds
+            .Where(rowsById.ContainsKey)
+            .Select(id => rowsById[id])
+            .ToList();
 
         return new PagedResult<CrmLeadsDto>(
-            rows.Select(row => ToDto(row, lookups)).ToList(),
+            orderedRows,
             (skip / pageSize) + 1,
             pageSize,
             totalCount);
@@ -74,13 +90,8 @@ public sealed class CrmLeadsService : ICrmLeadsService
         CrmLeadsListRequest request,
         CancellationToken cancellationToken = default)
     {
-        var rows = await ApplySort(BuildQuery(request), request)
-            .Take(MaxExportRows)
+        return await ProjectToDto(ApplySort(BuildQuery(request), request).Take(MaxExportRows))
             .ToListAsync(cancellationToken);
-
-        var lookups = await LoadLookupsAsync(cancellationToken);
-
-        return rows.Select(row => ToDto(row, lookups)).ToList();
     }
 
     public async Task<IReadOnlyList<CrmLeadsDto>> GetDealsAsync(CancellationToken cancellationToken = default)
@@ -117,40 +128,49 @@ public sealed class CrmLeadsService : ICrmLeadsService
 
     public async Task<CrmLeadsOptionsDto> GetOptionsAsync(CancellationToken cancellationToken = default)
     {
-        var customerTypes = await _db.CustomerTypes
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+        try
+        {
+            var customerTypes = await _db.CustomerTypes
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        var leadSources = await _db.LeadSources
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+            var leadSources = await _db.LeadSources
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        var leadStages = await _db.LeadStages
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+            var leadStages = await _db.LeadStages
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        var services = await _db.Services
-            .AsNoTracking()
-            .OrderBy(x => x.Name)
-            .Select(x => new LeadOptionDto(x.Id, x.Name))
-            .ToListAsync(cancellationToken);
+            var services = await _db.Services
+                .AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => new LeadOptionDto(x.Id, x.Name))
+                .ToListAsync(cancellationToken);
 
-        var users = await _db.Users
-            .AsNoTracking()
-            .Where(x => !x.IsHost && x.IsActive)
-            .OrderBy(x => x.DisplayName)
-            .Select(x => new LeadOptionDto(
-                x.Id,
-                string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName))
-            .ToListAsync(cancellationToken);
+            var users = await _db.Users
+                .AsNoTracking()
+                .Where(x => !x.IsHost && x.IsActive)
+                .OrderBy(x => x.DisplayName)
+                .Select(x => new LeadOptionDto(
+                    x.Id,
+                    string.IsNullOrWhiteSpace(x.DisplayName) ? x.Email : x.DisplayName))
+                .ToListAsync(cancellationToken);
 
-        return new CrmLeadsOptionsDto(customerTypes, leadSources, leadStages, services, users);
+            return new CrmLeadsOptionsDto(customerTypes, leadSources, leadStages, services, users);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The browser navigated away or aborted the AJAX request while
+            // the lookups were loading. Nothing to return to the caller.
+            return new CrmLeadsOptionsDto([], [], [], [], []);
+        }
     }
 
     public async Task<CrmLeadsDto> CreateAsync(
@@ -279,7 +299,7 @@ public sealed class CrmLeadsService : ICrmLeadsService
 
     private IQueryable<CrmLeads> BuildQuery(CrmLeadsListRequest request)
     {
-        var query = _db.CrmLeads.AsNoTracking();
+        var query = ScopedLeads();
 
         var search = request.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
@@ -299,6 +319,28 @@ public sealed class CrmLeadsService : ICrmLeadsService
         foreach (var filter in request.Filters.Take(20))
         {
             query = ApplyFilter(query, filter);
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Applies the same tenant + soft-delete scope as the global query filter,
+    /// but branches in code instead of emitting "(host OR tenant = @p)".
+    /// The OR-with-parameter predicate prevents SQL Server from seeking the
+    /// tenant prefix of the CrmLeads indexes, turning every page into a full scan.
+    /// </summary>
+    private IQueryable<CrmLeads> ScopedLeads()
+    {
+        var query = _db.CrmLeads
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(x => !x.IsDeleted);
+
+        if (!_currentUser.IsHost)
+        {
+            var tenantId = _currentUser.TenantId;
+            query = query.Where(x => x.TenantId == tenantId);
         }
 
         return query;
@@ -478,8 +520,9 @@ public sealed class CrmLeadsService : ICrmLeadsService
     private IQueryable<CrmLeads> ApplySort(IQueryable<CrmLeads> query, CrmLeadsListRequest request)
     {
         var descending = string.Equals(request.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        var sortBy = (request.SortBy ?? string.Empty).Trim().ToLowerInvariant();
 
-        var ordered = (request.SortBy ?? string.Empty).Trim().ToLowerInvariant() switch
+        var ordered = sortBy switch
         {
             "name" => Order(query, x => x.Name, descending),
             "companyname" => Order(query, x => x.CompanyName, descending),
@@ -501,8 +544,19 @@ public sealed class CrmLeadsService : ICrmLeadsService
             _ => query.OrderByDescending(x => x.CreationTime)
         };
 
-        // Stable tie-breaker so paging never repeats or skips a row.
-        return ordered.ThenBy(x => x.Id);
+        // Stable tie-breaker so paging never repeats or skips a row. Match the
+        // paging index direction so both ascending and descending sorts can be
+        // served by an index scan instead of an explicit sort of the tenant.
+        var tieDescending = sortBy switch
+        {
+            "name" or "estimatedbudget" or "nextfollowupdate" => descending,
+            "creationtime" => !descending,
+            _ => false
+        };
+
+        return tieDescending
+            ? ordered.ThenByDescending(x => x.Id)
+            : ordered.ThenBy(x => x.Id);
     }
 
     private static IOrderedQueryable<CrmLeads> Order<T>(
@@ -510,6 +564,56 @@ public sealed class CrmLeadsService : ICrmLeadsService
         Expression<Func<CrmLeads, T>> keySelector,
         bool descending) =>
         descending ? query.OrderByDescending(keySelector) : query.OrderBy(keySelector);
+
+    /// <summary>
+    /// Projects grid rows directly in SQL. Lookup names are resolved by the
+    /// database through primary-key seeks so a page load needs one round trip
+    /// for rows instead of five extra lookup queries.
+    /// </summary>
+    private IQueryable<CrmLeadsDto> ProjectToDto(IQueryable<CrmLeads> query) =>
+        query.Select(x => new CrmLeadsDto(
+            x.Id,
+            x.Name,
+            x.CompanyName,
+            x.Email,
+            x.Phone,
+            x.EstimatedBudget,
+            x.ExpectedCloseDate,
+            x.NextFollowUpDate,
+            x.Remarks,
+            x.CustomerTypeId,
+            _db.CustomerTypes
+                .Where(c => c.Id == x.CustomerTypeId)
+                .Select(c => c.Name)
+                .FirstOrDefault() ?? "-",
+            x.LeadSourceId,
+            _db.LeadSources
+                .Where(s => s.Id == x.LeadSourceId)
+                .Select(s => s.Name)
+                .FirstOrDefault() ?? "-",
+            x.LeadStageId,
+            _db.LeadStages
+                .Where(s => s.Id == x.LeadStageId)
+                .Select(s => s.Name)
+                .FirstOrDefault() ?? "-",
+            x.ServiceId,
+            _db.Services
+                .Where(s => s.Id == x.ServiceId)
+                .Select(s => s.Name)
+                .FirstOrDefault() ?? "-",
+            x.AssignedUserId,
+            x.AssignedUserId == null
+                ? null
+                : _db.Users
+                    .Where(u => u.Id == x.AssignedUserId)
+                    .Select(u => u.DisplayName == null || u.DisplayName == ""
+                        ? u.Email
+                        : u.DisplayName)
+                    .FirstOrDefault(),
+            x.ExternalId,
+            x.ConvertedToDealTime,
+            x.IsConvertedToDeal,
+            x.CreationTime));
 
     private static CrmLeadsDto ToDto(CrmLeads row, CrmLeadLookups lookups) =>
         row.ToDto(

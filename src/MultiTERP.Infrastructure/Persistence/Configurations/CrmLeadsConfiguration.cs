@@ -19,7 +19,22 @@ public sealed class CrmLeadsConfiguration : IEntityTypeConfiguration<CrmLeads>
         builder.Property(x => x.ExtraProperties).IsRequired();
         builder.Property(x => x.ExternalId).HasMaxLength(64);
 
-        builder.HasIndex(x => new { x.TenantId, x.Name });
+        // Grid default view: newest first, tenant + soft-delete scoped. Keep the
+        // index narrow (Id is the clustered key and is included automatically);
+        // the page row fetch resolves by primary key after the offset.
+        builder.HasIndex(x => new { x.TenantId, x.IsDeleted, x.CreationTime, x.Id })
+            .HasDatabaseName("IX_CrmLeads_Tenant_IsDeleted_CreationTime_Id")
+            .IsDescending(false, false, true, false);
+
+        builder.HasIndex(x => new { x.TenantId, x.IsDeleted, x.Name, x.Id })
+            .HasDatabaseName("IX_CrmLeads_Tenant_IsDeleted_Name_Id");
+
+        builder.HasIndex(x => new { x.TenantId, x.IsDeleted, x.EstimatedBudget, x.Id })
+            .HasDatabaseName("IX_CrmLeads_Tenant_IsDeleted_EstimatedBudget_Id");
+
+        builder.HasIndex(x => new { x.TenantId, x.IsDeleted, x.NextFollowUpDate, x.Id })
+            .HasDatabaseName("IX_CrmLeads_Tenant_IsDeleted_NextFollowUpDate_Id");
+
         builder.HasIndex(x => x.AssignedUserId);
 
         builder.HasOne<CustomerTypes>()

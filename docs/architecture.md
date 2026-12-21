@@ -124,7 +124,7 @@ public class CustomerTypesController : BaseController
 ## Tests
 
 - Unit tests exercise `PermissionService` and the EF global filters with an in-memory provider.
-- Integration tests use `WebApplicationFactory<Program>` against a temporary SQL Server LocalDB database.
+- Integration tests use `WebApplicationFactory<Program>` against a temporary SQL Server LocalDB database created through the EF Core migrations.
 - Architecture tests validate the dependency direction.
 
 ## Extension points

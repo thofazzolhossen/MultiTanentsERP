@@ -33,6 +33,12 @@ public sealed class AppExceptionFilter : IExceptionFilter
                 context.Result = new RedirectResult("/");
                 context.ExceptionHandled = true;
                 break;
+
+            case OperationCanceledException
+                when context.HttpContext.RequestAborted.IsCancellationRequested:
+                context.Result = new EmptyResult();
+                context.ExceptionHandled = true;
+                break;
         }
     }
 

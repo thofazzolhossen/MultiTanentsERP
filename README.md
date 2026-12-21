@@ -22,7 +22,7 @@ Then open the URL printed by ASP.NET Core. The launch profile uses:
 - `https://localhost:7080`
 - `http://localhost:5080`
 
-The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created on first run with `EnsureCreated` and seeded with two tenants. Change `ConnectionStrings:Default` in `appsettings.json` to target another SQL Server instance.
+The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created and updated on every startup with EF Core migrations (`Database.MigrateAsync`) and seeded with two tenants. Change `ConnectionStrings:Default` in `appsettings.json` to target another SQL Server instance.
 
 ### Demo accounts
 
@@ -115,7 +115,7 @@ MultiTERP/
 │   │   │   ├── ApplicationDbContext.cs # Global tenant filters
 │   │   │   ├── Configurations/
 │   │   │   ├── Interceptors/           # Audit + tenant stamping + soft delete
-│   │   │   └── Migrations/             # (EnsureCreated is used for the demo)
+│   │   │   └── Migrations/             # EF Core migrations (applied on startup)
 │   │   ├── Identity/                   # PBKDF2 password hasher
 │   │   ├── Repositories/               # TenantStore
 │   │   └── Services/
@@ -190,7 +190,10 @@ See [docs/multi-tenant-permissions.md](docs/multi-tenant-permissions.md) for the
 
 ## Production notes
 
-- The demo uses **SQL Server** and `EnsureCreated` for zero-config startup. For production, add EF migrations and replace `EnsureCreated` with `Migrate`.
+- The app uses **SQL Server** only and applies EF Core migrations automatically at startup, so the database is always up to date. Existing `EnsureCreated` databases without migration history are baselined once before migrating. To change the model, add a migration:
+  ```powershell
+  dotnet ef migrations add <Name> --project src/MultiTERP.Infrastructure --startup-project src/MultiTERP.Web
+  ```
 - Cookie authentication is intentionally dependency-free for the starter. Swap in ASP.NET Core Identity / OpenIddict without touching the permission engine.
 - Store secrets (connection strings, cookie data protection keys) in user-secrets / Key Vault, not `appsettings.json`.
 - Add rate limiting, account lockout and audit retention before exposing the login endpoint publicly.

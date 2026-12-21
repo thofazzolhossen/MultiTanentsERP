@@ -1,1 +1,0 @@
-eRXC:\Users\PTL\Documents\AI\MultiTERP\tests\MultiTERP.UnitTests\MultiTERP.UnitTests.csprojòCSharp14

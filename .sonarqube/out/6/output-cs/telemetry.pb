@@ -1,1 +1,0 @@
-uRhC:\Users\PTL\Documents\AI\MultiTERP\tests\MultiTERP.ArchitectureTests\MultiTERP.ArchitectureTests.csprojòCSharp14

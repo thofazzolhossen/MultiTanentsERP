@@ -279,6 +279,10 @@
 
         const pollMs = isWidget ? 8000 : 5000;
 
+        let pollTimer = null;
+
+        let connectionsRequested = false;
+
         let connections = [];
         let webhookUrl = "";
         let conversations = [];
@@ -824,7 +828,14 @@
             $emojiPicker.prop("hidden", true);
         });
 
+        function ensureConnections() {
+            if (connectionsRequested) return;
+            connectionsRequested = true;
+            loadConnections();
+        }
+
         function refreshNow() {
+            ensureConnections();
             loadConversations();
             if (activeConversationId) {
                 loadMessages(false);
@@ -845,21 +856,36 @@
             });
         }
 
+        function startPolling() {
+            if (pollTimer !== null) return;
+            pollTimer = window.setInterval(poll, pollMs);
+        }
+
+        function stopPolling() {
+            if (pollTimer === null) return;
+            window.clearInterval(pollTimer);
+            pollTimer = null;
+        }
+
         const api = {
             isWidget: isWidget,
             reloadConnections: loadConnections,
             reloadConversations: loadConversations,
             refreshNow: refreshNow,
+            startPolling: startPolling,
+            stopPolling: stopPolling,
             getConnections: function () { return connections; },
             getWebhookUrl: function () { return webhookUrl; },
             openConversation: selectConversation
         };
         $root.data("fmApp", api);
 
-        // Initial load + polling.
-        loadConnections();
-        loadConversations();
-        window.setInterval(poll, pollMs);
+        // The floating widget does not fetch anything until it is opened, so
+        // ordinary pages only load their own data.
+        if (!isWidget) {
+            refreshNow();
+            startPolling();
+        }
 
         return api;
     }
@@ -888,9 +914,12 @@
             $fab.attr("aria-label", opened ? "Close Messenger" : "Open Messenger");
             $panel.attr("aria-hidden", opened ? "false" : "true");
 
+            const app = $panel.find("[data-fm-app]").data("fmApp");
             if (opened) {
-                const app = $panel.find("[data-fm-app]").data("fmApp");
-                if (app) app.refreshNow();
+                if (app) {
+                    if (typeof app.startPolling === "function") app.startPolling();
+                    app.refreshNow();
+                }
                 window.setTimeout(function () {
                     const $target = $panel.find(".fm-app--thread-open [data-fm-input]:not(:disabled)");
                     if ($target.length) {
@@ -899,6 +928,8 @@
                         $panel.find("[data-fm-search]").trigger("focus");
                     }
                 }, 60);
+            } else if (app && typeof app.stopPolling === "function") {
+                app.stopPolling();
             }
         }
 
