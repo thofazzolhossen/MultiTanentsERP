@@ -23,7 +23,7 @@
         const antiForgeryToken = App.token("#chartOfAccountsAntiForgery");
 
         const icons = window.AppIcons || {};
-        const escapeHtml = CommonGrid.escapeHtml;
+        const escapeHtml = App.escapeHtml;
 
         let grid = null;
         let accounts = [];
@@ -416,7 +416,7 @@
                     minWidth: 100,
                     filter: false,
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        return params.data ? App.statusBadge(params.value) : "";
                     }
                 },
                 {
@@ -425,7 +425,7 @@
                     flex: 0.85,
                     minWidth: 150,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
                 {

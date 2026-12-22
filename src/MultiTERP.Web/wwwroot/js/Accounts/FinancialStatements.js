@@ -18,7 +18,7 @@
         }
 
         const config = page.dataset;
-        const escapeHtml = CommonGrid.escapeHtml;
+        const escapeHtml = App.escapeHtml;
         let incomeGrid = null;
         let balanceGrid = null;
 

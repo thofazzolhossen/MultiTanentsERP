@@ -41,11 +41,7 @@
         const makeUrl = App.makeUrl;
 
         function badgeClass(text) {
-            if (window.CommonGrid && typeof window.CommonGrid.colorBadgeClass === "function") {
-                return window.CommonGrid.colorBadgeClass(text);
-            }
-
-            return "badge-tenant";
+            return App.colorBadgeClass(text);
         }
 
         function stageBadge(name) {
@@ -90,7 +86,7 @@
         }
 
         function setText(selector, value) {
-            $(selector).text(value == null || value === "" ? "-" : value);
+            App.setText(selector, value, "-");
         }
 
         function setEmptyState(message) {
@@ -248,9 +244,7 @@
 
             $("#ldStageBadge").html(stageBadge(lead.leadStageName));
             $("#ldStatusBadge").html(
-                window.CommonGrid
-                    ? window.CommonGrid.followUpStatusBadge(lead.nextFollowUpDate, lead.isConvertedToDeal)
-                    : ""
+                App.followUpStatusBadge(lead.nextFollowUpDate, lead.isConvertedToDeal) || ""
             );
 
             renderStats(lead);
@@ -359,17 +353,13 @@
                 $select.val(current);
             }
 
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($select);
-            }
+            App.refreshSelect2($select);
         }
 
         function loadLeads(preselectId) {
             $select.empty().append($("<option>").val("").text("Loading leads…"));
 
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($select);
-            }
+            App.refreshSelect2($select);
 
             $.ajax({
                 url: config.listUrl,
@@ -385,9 +375,7 @@
 
                     if (wanted) {
                         $select.val(wanted);
-                        if (typeof window.refreshSelect2 === "function") {
-                            window.refreshSelect2($select);
-                        }
+                        App.syncSelect2($select);
                         loadDetail(wanted, true);
                     } else {
                         setEmptyState();
@@ -395,10 +383,7 @@
                 })
                 .fail(function () {
                     $select.empty().append($("<option>").val("").text("Unable to load leads"));
-
-                    if (typeof window.refreshSelect2 === "function") {
-                        window.refreshSelect2($select);
-                    }
+                    App.refreshSelect2($select);
 
                     setEmptyState("The lead list could not be loaded. Please refresh the page.");
                     toast("error", "Failed to load leads.");

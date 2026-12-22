@@ -27,6 +27,9 @@ public static class DependencyInjection
             configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
+        services.AddMemoryCache();
+        services.AddSingleton<PermissionCache>();
+        services.AddSingleton<CrmDashboardCache>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();
         services.AddScoped<IUserManagementService, UserManagementService>();

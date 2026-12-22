@@ -203,7 +203,7 @@
 
             return '<span class="cg-date-with-badge">' +
                 "<span>" + escapeHtml(date(row.nextFollowUpDate)) + "</span>" +
-                CommonGrid.relativeDayBadge(row.nextFollowUpDate, false) +
+                App.relativeDayBadge(row.nextFollowUpDate, false) +
                 "</span>" +
                 '<div class="fu-action-hint">' + escapeHtml(row.suggestedAction || "") + "</div>";
         }
@@ -291,7 +291,7 @@
             const target = new Date();
             target.setDate(target.getDate() + days);
             $("#followUpDate").val(
-                target.getFullYear() + "-" + pad(target.getMonth() + 1) + "-" + pad(target.getDate())
+                target.getFullYear() + "-" + App.pad2(target.getMonth() + 1) + "-" + App.pad2(target.getDate())
             );
         }
 
@@ -430,7 +430,7 @@
                     flex: 1,
                     minWidth: 120,
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.colorBadge(params.value) : "";
+                        return params.data ? App.colorBadge(params.value) : "";
                     }
                 },
                 {

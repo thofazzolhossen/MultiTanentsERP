@@ -34,16 +34,10 @@
             return App.money(value, "USD", 0);
         };
 
-        function pct(value) {
-            return (Number(value) || 0).toFixed(1) + "%";
-        }
-
-        function padMonth(value) {
-            return String(value).padStart(2, "0");
-        }
+        const pct = App.formatPct;
 
         function monthValue(year, month) {
-            return String(year) + "-" + padMonth(month);
+            return String(year) + "-" + App.pad2(month);
         }
 
         const makeUrl = App.makeUrl;

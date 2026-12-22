@@ -4,6 +4,7 @@ using MultiTERP.Application.Administration.Interfaces;
 using MultiTERP.Application.Administration.Mappings;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.Common.Security;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Shared.Constants;
 using MultiTERP.Shared.Modules;
@@ -17,17 +18,20 @@ public sealed class TenantManagementService : ITenantManagementService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IAuditService _audit;
     private readonly IDateTimeProvider _clock;
+    private readonly PermissionCache? _cache;
 
     public TenantManagementService(
         IApplicationDbContext db,
         IPasswordHasher passwordHasher,
         IAuditService audit,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        PermissionCache? cache = null)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _audit = audit;
         _clock = clock;
+        _cache = cache;
     }
 
     public async Task<IReadOnlyList<TenantDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -73,12 +77,20 @@ public sealed class TenantManagementService : ITenantManagementService
 
     public async Task<string?> GetTenantLogoPathAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
-        return await _db.Tenants
+        if (_cache is not null && _cache.TryGetTenantLogoPath(tenantId, out var cachedPath))
+        {
+            return cachedPath;
+        }
+
+        var path = await _db.Tenants
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(t => t.Id == tenantId && !t.IsDeleted)
             .Select(t => t.LogoPath)
             .FirstOrDefaultAsync(cancellationToken);
+
+        _cache?.SetTenantLogoPath(tenantId, path);
+        return path;
     }
 
     public async Task<TenantDto> CreateAsync(
@@ -235,6 +247,7 @@ public sealed class TenantManagementService : ITenantManagementService
             $"Tenant '{tenant.Name}' updated.", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateAll();
 
         var userCount = await _db.Users
             .IgnoreQueryFilters()
@@ -259,6 +272,7 @@ public sealed class TenantManagementService : ITenantManagementService
         await _audit.LogAsync(actorId, tenant.Id, isActive ? "TenantActivated" : "TenantSuspended",
             nameof(Tenant), tenant.Id.ToString(), null, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateAll();
     }
 
     public async Task<TenantAccessDto> GetAccessAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -376,6 +390,7 @@ public sealed class TenantManagementService : ITenantManagementService
             $"Enabled modules: {string.Join(", ", enabledModuleKeys)}", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateAll();
     }
 
     public async Task ApplyModuleToAllTenantsAsync(
@@ -446,5 +461,6 @@ public sealed class TenantManagementService : ITenantManagementService
             nameof(TenantModule), module.Key, $"{tenants.Count} tenant(s) updated.", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateAll();
     }
 }

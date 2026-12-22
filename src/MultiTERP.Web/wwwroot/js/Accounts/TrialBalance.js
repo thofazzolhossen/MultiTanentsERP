@@ -18,7 +18,7 @@
         }
 
         const config = page.dataset;
-        const escapeHtml = CommonGrid.escapeHtml;
+        const escapeHtml = App.escapeHtml;
         let grid = null;
 
         const toast = App.toast;

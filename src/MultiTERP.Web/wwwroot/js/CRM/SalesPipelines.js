@@ -180,7 +180,7 @@
                     minWidth: 180,
                     cellRenderer: function (params) {
                         return params.data
-                            ? "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>"
+                            ? "<strong>" + App.escapeHtml(params.value) + "</strong>"
                             : "";
                     }
                 },
@@ -200,7 +200,7 @@
                     minWidth: 110,
                     filter: false,
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        return params.data ? App.statusBadge(params.value) : "";
                     }
                 },
                 {
@@ -209,7 +209,7 @@
                     flex: 1.2,
                     minWidth: 160,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
                 {

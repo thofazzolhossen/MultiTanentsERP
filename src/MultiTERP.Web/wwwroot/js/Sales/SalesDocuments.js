@@ -373,38 +373,13 @@
         }
 
         function showFormErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                $("#sdDocumentFormError").text(response.message).prop("hidden", false);
-            }
-
-            let firstInvalid = null;
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    const targetKey = fieldKeyToTarget(field);
-                    const $target = $('#sdDocumentForm [data-field-error="' + targetKey + '"]');
-
-                    if ($target.length) {
-                        $target.text($target.text() ? $target.text() + " " + text : text);
-                        if (!firstInvalid) {
-                            if (targetKey === "Items") {
-                                firstInvalid = $("#sdItems .sd-item-desc").first();
-                            } else {
-                                const $input = $target.closest(".field").find("input, select, textarea").first();
-                                firstInvalid = $input.length ? $input : $target;
-                            }
-                        }
-                    }
-                });
-            }
-
-            if (firstInvalid && firstInvalid.length) {
-                firstInvalid.trigger("focus");
-            }
+            App.showFormErrors(response, "#sdDocumentForm", null, {
+                fieldKey: fieldKeyToTarget,
+                append: true,
+                focusForKey: function (key) {
+                    return key === "Items" ? $("#sdItems .sd-item-desc").first() : null;
+                }
+            });
         }
 
         function addItemRow(item) {
@@ -955,7 +930,6 @@
             openEditor(null, { leadId: focusId });
         }
 
-        window.initSelect2("#sdLeadSelect");
         applyFocusLead();
         loadSummary();
     });

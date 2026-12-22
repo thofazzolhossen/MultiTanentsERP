@@ -189,7 +189,7 @@
                     minWidth: 180,
                     cellRenderer: function (params) {
                         return params.data
-                            ? "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>"
+                            ? "<strong>" + App.escapeHtml(params.value) + "</strong>"
                             : "";
                     }
                 },
@@ -223,7 +223,7 @@
                     flex: 1.2,
                     minWidth: 160,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
                 {

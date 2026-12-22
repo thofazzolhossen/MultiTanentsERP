@@ -52,29 +52,15 @@
             files: "Files"
         };
 
-        function esc(value) {
-            return value === null || value === undefined || value === ""
-                ? "-"
-                : escapeHtml(String(value));
-        }
+        const esc = App.display;
+        const dateValue = App.dateValue;
+        const boolBadge = App.boolBadge;
 
-        function dateValue(value) {
-            return value ? escapeHtml(App.formatDate(App.isoDate(value))) : "-";
-        }
-
-        function boolBadge(value, yesLabel, noLabel) {
-            return value
-                ? App.toneBadge(yesLabel || "Yes", "success")
-                : App.toneBadge(noLabel || "No", "muted");
-        }
-
-        function statusBadge(value) {
-            const label = value || "-";
-            const tone = label === "Active"
-                ? "success"
-                : (label === "Resigned" || label === "Terminated" ? "danger" : "warning");
-            return App.toneBadge(label, tone);
-        }
+        const employmentStatusTones = {
+            Active: "success",
+            Resigned: "danger",
+            Terminated: "danger"
+        };
 
         function money(value, currency) {
             if (value === null || value === undefined || value === "") {
@@ -159,7 +145,7 @@
             renderAvatar("#employeeInfoAvatar", data.photoPath, name);
             $("#employeeInfoEmployeeNo").text(data.employeeNo || "");
             $("#employeeInfoName").text(name);
-            $("#employeeInfoStatus").html(statusBadge(data.employmentStatus));
+            $("#employeeInfoStatus").html(App.labelBadge(data.employmentStatus, employmentStatusTones, "warning"));
             $("#employeeInfoActive").html(App.statusBadge(data.isActive));
 
             const roleParts = [data.designationName, data.departmentName].filter(Boolean);
@@ -261,7 +247,7 @@
                     field("Reporting to", data.reportingToName)
                 ) +
                 infoCard("Employment status", "fa-user-check",
-                    field("Employment status", statusBadge(data.employmentStatus), { html: true }) +
+                    field("Employment status", App.labelBadge(data.employmentStatus, employmentStatusTones, "warning"), { html: true }) +
                     field("Active", App.statusBadge(data.isActive), { html: true }) +
                     field("Monthly salary", money(data.monthlySalary), { html: true }) +
                     field("Joined on", dateValue(data.joinedOn), { html: true }) +
@@ -430,17 +416,6 @@
                 "</div>";
         }
 
-        function formatBytes(bytes) {
-            const size = Number(bytes) || 0;
-            if (size < 1024) {
-                return size + " B";
-            }
-            if (size < 1024 * 1024) {
-                return (size / 1024).toFixed(1) + " KB";
-            }
-            return (size / (1024 * 1024)).toFixed(1) + " MB";
-        }
-
         function renderFiles(data) {
             const files = data.files || [];
             let body;
@@ -456,7 +431,7 @@
                             "<strong>" + esc(file.title || file.fileName) + "</strong>" +
                             '<span class="muted">' + esc(file.fileName) +
                                 " &bull; " + esc(file.documentType || "Document") +
-                                " &bull; " + escapeHtml(formatBytes(file.fileSize)) +
+                                " &bull; " + escapeHtml(App.formatBytes(file.fileSize)) +
                                 " &bull; " + dateValue(file.uploadedOn) + "</span>" +
                             (file.remarks ? '<span class="muted">' + escapeHtml(file.remarks) + "</span>" : "") +
                         "</div>" +
@@ -516,9 +491,7 @@
                 $(this).toggleClass("is-active", active).attr("aria-selected", active ? "true" : "false");
             });
             $("#employeeInfoTabSelect").val(key);
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($("#employeeInfoTabSelect"));
-            }
+            App.syncSelect2($("#employeeInfoTabSelect"));
             renderActivePanel();
         }
 
@@ -594,10 +567,7 @@
                 html += '<option value="' + escapeHtml(employee.id) + '">' + escapeHtml(label) + "</option>";
             });
             $picker.html(html);
-
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($picker);
-            }
+            App.refreshSelect2($picker);
 
             const hasCurrent = list.some(function (employee) {
                 return employee.id === currentValue;
@@ -609,9 +579,7 @@
                     : (list.length ? list[0].id : ""));
 
             $picker.val(nextId);
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($picker);
-            }
+            App.syncSelect2($picker);
 
             if (!list.length) {
                 current = null;

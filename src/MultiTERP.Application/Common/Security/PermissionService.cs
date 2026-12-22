@@ -17,11 +17,13 @@ namespace MultiTERP.Application.Common.Security;
 public sealed class PermissionService : IPermissionService
 {
     private readonly IApplicationDbContext _db;
+    private readonly PermissionCache? _sharedCache;
     private readonly Dictionary<Guid, UserAccessSnapshot> _cache = new();
 
-    public PermissionService(IApplicationDbContext db)
+    public PermissionService(IApplicationDbContext db, PermissionCache? sharedCache = null)
     {
         _db = db;
+        _sharedCache = sharedCache;
     }
 
     public async Task<UserAccessSnapshot> GetSnapshotAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -31,6 +33,19 @@ public sealed class PermissionService : IPermissionService
             return cached;
         }
 
+        if (_sharedCache is not null && _sharedCache.TryGetSnapshot(userId, out var shared) && shared is not null)
+        {
+            return _cache[userId] = shared;
+        }
+
+        var snapshot = await LoadSnapshotAsync(userId, cancellationToken);
+        _cache[userId] = snapshot;
+        _sharedCache?.SetSnapshot(userId, snapshot);
+        return snapshot;
+    }
+
+    private async Task<UserAccessSnapshot> LoadSnapshotAsync(Guid userId, CancellationToken cancellationToken)
+    {
         var user = await _db.Users
             .IgnoreQueryFilters()
             .AsNoTracking()

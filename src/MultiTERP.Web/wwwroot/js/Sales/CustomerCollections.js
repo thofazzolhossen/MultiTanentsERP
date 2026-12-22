@@ -276,23 +276,10 @@
         }
 
         function showFormErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                $("#ccCollectionFormError").text(response.message).prop("hidden", false);
-            }
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    const key = fieldKey(field);
-                    const $target = $('#ccCollectionForm [data-field-error="' + key + '"]');
-                    if ($target.length) {
-                        $target.text($target.text() ? $target.text() + " " + text : text);
-                    }
-                });
-            }
+            App.showFormErrors(response, "#ccCollectionForm", null, {
+                fieldKey: fieldKey,
+                append: true
+            });
         }
 
         function renderEligibleInvoices(invoices) {

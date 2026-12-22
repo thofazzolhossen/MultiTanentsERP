@@ -5625,3 +5625,113 @@ video.fm-msg-media { width: 260px; max-height: 300px; background: #000; border-r
         padding: 14px;
     }
 }
+
+/* =========================================================
+   Global responsive additions (Select2, datepicker, forms)
+   ========================================================= */
+.date-input-wrap {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.select2-container {
+    min-width: 0;
+    width: 100% !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.select2-container--default .select2-selection--multiple {
+    min-height: 39px;
+    border: 1px solid #C9DAD6;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.select2-container--default.select2-container--focus .select2-selection--multiple {
+    border-color: var(--primary);
+    outline: 2px solid #99F6E4;
+}
+
+.select2-container .select2-selection {
+    max-width: 100%;
+    font-family: inherit;
+}
+
+.select2-dropdown {
+    max-width: calc(100vw - 16px);
+}
+
+img, svg, video, canvas {
+    max-width: 100%;
+}
+
+.card, .modal-dialog, .topbar, .content {
+    min-width: 0;
+}
+
+@media (max-width: 720px) {
+    .page-row, .card-head, .actions, .modal-foot, .inline-form {
+        flex-wrap: wrap;
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-container--default .select2-selection--single,
+    .select2-container--default .select2-selection--multiple {
+        min-height: 42px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 30px;
+        font-size: 16px;
+    }
+
+    .select2-container--default .select2-results__option {
+        padding: 10px 12px;
+        font-size: 15px;
+    }
+
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        font-size: 16px;
+    }
+
+    input[type=text],
+    input[type=email],
+    input[type=password],
+    input[type=number],
+    input[type=date],
+    input[type=url],
+    input[type=time],
+    select,
+    textarea,
+    .date-input-wrap {
+        font-size: 16px;
+    }
+
+    .date-input-wrap {
+        min-height: 42px;
+    }
+}
+
+@media (max-width: 420px) {
+    .modal-foot .btn,
+    .actions .btn {
+        flex: 1 1 100%;
+    }
+
+    .select2-dropdown {
+        max-width: calc(100vw - 8px);
+    }
+}

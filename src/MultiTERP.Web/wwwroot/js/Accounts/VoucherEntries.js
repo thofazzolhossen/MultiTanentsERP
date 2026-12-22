@@ -645,7 +645,7 @@
                     flex: 0.75,
                     minWidth: 120,
                     valueFormatter: function (params) {
-                        return CommonGrid.date(params.value);
+                        return App.date(params.value);
                     }
                 },
                 {
@@ -739,7 +739,7 @@
                     flex: 0.85,
                     minWidth: 145,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
                 {

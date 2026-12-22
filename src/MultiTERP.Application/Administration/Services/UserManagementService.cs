@@ -5,6 +5,7 @@ using MultiTERP.Application.Administration.Mappings;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.Common.Models;
+using MultiTERP.Application.Common.Security;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Shared.Constants;
 using MultiTERP.Shared.Enums;
@@ -19,17 +20,20 @@ public sealed class UserManagementService : IUserManagementService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IPermissionService _permissions;
     private readonly IAuditService _audit;
+    private readonly PermissionCache? _cache;
 
     public UserManagementService(
         IApplicationDbContext db,
         IPasswordHasher passwordHasher,
         IPermissionService permissions,
-        IAuditService audit)
+        IAuditService audit,
+        PermissionCache? cache = null)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _permissions = permissions;
         _audit = audit;
+        _cache = cache;
     }
 
     public async Task<IReadOnlyList<UserDto>> GetUsersAsync(Guid tenantId, CancellationToken cancellationToken = default)
@@ -109,12 +113,20 @@ public sealed class UserManagementService : IUserManagementService
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        return await _db.Users
+        if (_cache is not null && _cache.TryGetProfileImagePath(userId, out var cachedPath))
+        {
+            return cachedPath;
+        }
+
+        var path = await _db.Users
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(u => u.Id == userId && !u.IsDeleted)
             .Select(u => u.ProfileImagePath)
             .FirstOrDefaultAsync(cancellationToken);
+
+        _cache?.SetProfileImagePath(userId, path);
+        return path;
     }
 
     public async Task<UserDto> CreateUserAsync(
@@ -285,6 +297,7 @@ public sealed class UserManagementService : IUserManagementService
             $"Role: {roleName}", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateUser(user.Id);
 
         return user.ToDto([roleName]);
     }
@@ -306,6 +319,7 @@ public sealed class UserManagementService : IUserManagementService
         await _audit.LogAsync(actorId, tenantId, isActive ? "UserActivated" : "UserDeactivated",
             nameof(AppUser), user.Id.ToString(), null, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateUser(user.Id);
     }
 
     public async Task DeleteUserAsync(
@@ -330,6 +344,7 @@ public sealed class UserManagementService : IUserManagementService
         await _audit.LogAsync(actorId, tenantId, "UserDeleted", nameof(AppUser), user.Id.ToString(),
             null, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateUser(user.Id);
     }
 
     public async Task<PermissionMatrixDto> GetPermissionMatrixAsync(
@@ -544,5 +559,6 @@ public sealed class UserManagementService : IUserManagementService
             $"{editableRows.Count} page row(s) saved.", cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
+        _cache?.InvalidateUser(user.Id);
     }
 }

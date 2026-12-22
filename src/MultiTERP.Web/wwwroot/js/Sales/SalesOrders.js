@@ -1258,9 +1258,6 @@
             openOrderEditor(null, { quotationId: focusId });
         }
 
-        if (typeof window.initSelect2 === "function") {
-            window.initSelect2("#soQuotationSelect");
-        }
         applyFocusQuotation();
         loadSummary();
     });

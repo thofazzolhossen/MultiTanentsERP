@@ -41,9 +41,7 @@
                 return '<span class="muted">-</span>';
             }
 
-            return window.CommonGrid
-                ? window.CommonGrid.colorBadge(value)
-                : escapeHtml(value);
+            return App.colorBadge(value);
         }
 
         function updateUrl(id) {
@@ -195,9 +193,7 @@
                         return "";
                     }
 
-                    return window.CommonGrid
-                        ? window.CommonGrid.number(params.value)
-                        : escapeHtml(params.value);
+                    return App.number(params.value);
                 }
             },
             {
@@ -214,13 +210,8 @@
                         return '<span class="muted">-</span>';
                     }
 
-                    const dateText = window.CommonGrid
-                        ? window.CommonGrid.date(params.value)
-                        : escapeHtml(String(params.value).slice(0, 10));
-
-                    const relative = window.CommonGrid
-                        ? window.CommonGrid.relativeDayBadge(params.value, false)
-                        : "";
+                    const dateText = App.date(params.value);
+                    const relative = App.relativeDayBadge(params.value, false);
 
                     return '<span class="cg-date-with-badge">' +
                         "<span>" + escapeHtml(dateText) + "</span>" +
@@ -242,9 +233,7 @@
                         return '<span class="muted">-</span>';
                     }
 
-                    return window.CommonGrid
-                        ? escapeHtml(window.CommonGrid.dateTime(params.value))
-                        : escapeHtml(params.value);
+                    return escapeHtml(App.dateTime(params.value));
                 }
             },
             {

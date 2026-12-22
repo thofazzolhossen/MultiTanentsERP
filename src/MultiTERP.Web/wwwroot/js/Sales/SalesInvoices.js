@@ -345,38 +345,13 @@
         }
 
         function showFormErrors(response) {
-            clearFormErrors();
-
-            if (response && response.message) {
-                $("#siInvoiceFormError").text(response.message).prop("hidden", false);
-            }
-
-            let firstInvalid = null;
-
-            if (response && response.errors) {
-                Object.keys(response.errors).forEach(function (field) {
-                    const messages = response.errors[field];
-                    const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                    const key = fieldKey(field);
-                    const $target = $('#siInvoiceForm [data-field-error="' + key + '"]');
-
-                    if ($target.length) {
-                        $target.text($target.text() ? $target.text() + " " + text : text);
-                        if (!firstInvalid) {
-                            if (key === "Items") {
-                                firstInvalid = $("#siInvoiceItems .so-invoice-qty:not(:disabled)").first();
-                            } else {
-                                const $input = $target.closest(".field").find("input, select, textarea").first();
-                                firstInvalid = $input.length ? $input : $target;
-                            }
-                        }
-                    }
-                });
-            }
-
-            if (firstInvalid && firstInvalid.length) {
-                firstInvalid.trigger("focus");
-            }
+            App.showFormErrors(response, "#siInvoiceForm", null, {
+                fieldKey: fieldKey,
+                append: true,
+                focusForKey: function (key) {
+                    return key === "Items" ? $("#siInvoiceItems .so-invoice-qty:not(:disabled)").first() : null;
+                }
+            });
         }
 
         function resetCreateModal() {
@@ -1091,10 +1066,6 @@
             }
 
             openCreateModal(focusId);
-        }
-
-        if (typeof window.initSelect2 === "function") {
-            window.initSelect2("#siOrderSelect");
         }
 
         applyFocusOrder();

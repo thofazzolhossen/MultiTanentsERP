@@ -1,8 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.Common.Security;
+using MultiTERP.Application.CRM;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.Common;
+using MultiTERP.Domain.CRM.Entities;
 
 namespace MultiTERP.Infrastructure.Persistence.Interceptors;
 
@@ -16,15 +19,21 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _clock;
+    private readonly PermissionCache? _permissionCache;
+    private readonly CrmDashboardCache? _dashboardCache;
 
     public AuditableEntityInterceptor(
         ITenantContext tenantContext,
         ICurrentUserService currentUser,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        PermissionCache? permissionCache = null,
+        CrmDashboardCache? dashboardCache = null)
     {
         _tenantContext = tenantContext;
         _currentUser = currentUser;
         _clock = clock;
+        _permissionCache = permissionCache;
+        _dashboardCache = dashboardCache;
     }
 
     public override InterceptionResult<int> SavingChanges(
@@ -53,9 +62,25 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
 
         var now = _clock.UtcNow;
         var actorId = _currentUser.UserId;
+        var accessChanged = false;
+        var crmChanged = false;
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
+            if (entry.State != EntityState.Unchanged)
+            {
+                if (entry.Entity is AppUser or AppRole or UserRole or RolePermission or UserPermission
+                    or Tenant or TenantModule or TenantPage)
+                {
+                    accessChanged = true;
+                }
+                else if (entry.Entity is CrmLeads or LeadStages or LeadSources or LeadStageHistories
+                         or MonthlyTargets)
+                {
+                    crmChanged = true;
+                }
+            }
+
             if (entry.Entity is AuditableEntity auditable)
             {
                 switch (entry.State)
@@ -138,6 +163,16 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
             {
                 userPermission.TenantId = userPermissionTenantId;
             }
+        }
+
+        if (accessChanged)
+        {
+            _permissionCache?.InvalidateAll();
+        }
+
+        if (crmChanged)
+        {
+            _dashboardCache?.Invalidate();
         }
     }
 }

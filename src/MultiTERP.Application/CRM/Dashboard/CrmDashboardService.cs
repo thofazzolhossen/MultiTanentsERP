@@ -21,11 +21,19 @@ public sealed class CrmDashboardService : ICrmDashboardService
 
     private readonly IApplicationDbContext _db;
     private readonly IDateTimeProvider _clock;
+    private readonly ITenantContext? _tenantContext;
+    private readonly CrmDashboardCache? _cache;
 
-    public CrmDashboardService(IApplicationDbContext db, IDateTimeProvider clock)
+    public CrmDashboardService(
+        IApplicationDbContext db,
+        IDateTimeProvider clock,
+        ITenantContext? tenantContext = null,
+        CrmDashboardCache? cache = null)
     {
         _db = db;
         _clock = clock;
+        _tenantContext = tenantContext;
+        _cache = cache;
     }
 
     public Task<CrmDashboardDto> GetAsync(CancellationToken cancellationToken = default) =>
@@ -36,6 +44,12 @@ public sealed class CrmDashboardService : ICrmDashboardService
 
     private async Task<CrmDashboardDto> BuildAsync(Guid? ownerId, CancellationToken cancellationToken)
     {
+        var tenantId = _tenantContext?.TenantId;
+        if (_cache is not null && _cache.TryGet(tenantId, ownerId, out var cached) && cached is not null)
+        {
+            return cached;
+        }
+
         var now = _clock.UtcNow;
         var today = now.Date;
 
@@ -231,7 +245,7 @@ public sealed class CrmDashboardService : ICrmDashboardService
 
         var insights = BuildInsights(kpis, sources, wonValueLastMonth, newLeadsLastMonth);
 
-        return new CrmDashboardDto(
+        var dashboard = new CrmDashboardDto(
             GeneratedAtUtc: now,
             Kpis: kpis,
             Target: target,
@@ -243,6 +257,9 @@ public sealed class CrmDashboardService : ICrmDashboardService
             Attention: attention,
             Activity: activity,
             Insights: insights);
+
+        _cache?.Set(tenantId, ownerId, dashboard);
+        return dashboard;
     }
 
     private static IReadOnlyList<CrmDashboardFunnelStageDto> BuildFunnel(

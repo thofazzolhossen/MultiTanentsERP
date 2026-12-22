@@ -588,7 +588,7 @@
                     minWidth: 80,
                     filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.colorBadge(params.value) : "";
+                        return params.data ? App.colorBadge(params.value) : "";
                     }
                 },
                 {
@@ -598,7 +598,7 @@
                     minWidth: 80,
                     filter: "agTextColumnFilter",
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.colorBadge(params.value) : "";
+                        return params.data ? App.colorBadge(params.value) : "";
                     }
                 },
                 {
@@ -608,7 +608,7 @@
                     minWidth: 80,
                     filter: "agNumberColumnFilter",
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.number(params.value) : "";
+                        return params.data ? App.number(params.value) : "";
                     }
                 },
                 {
@@ -627,8 +627,8 @@
                         }
 
                         return '<span class="cg-date-with-badge">' +
-                            '<span>' + escapeHtml(CommonGrid.date(params.value)) + "</span>" +
-                            CommonGrid.relativeDayBadge(params.value, params.data.isConvertedToDeal) +
+                            '<span>' + escapeHtml(App.date(params.value)) + "</span>" +
+                            App.relativeDayBadge(params.value, params.data.isConvertedToDeal) +
                             "</span>";
                     }
                 },
@@ -658,7 +658,7 @@
                             return "Converted";
                         }
 
-                        const dayDiff = CommonGrid.dayDiffFromToday(params.data.nextFollowUpDate);
+                        const dayDiff = App.dayDiffFromToday(params.data.nextFollowUpDate);
                         if (dayDiff === null) {
                             return "Open";
                         }
@@ -675,7 +675,7 @@
                             return "";
                         }
 
-                        return CommonGrid.followUpStatusBadge(
+                        return App.followUpStatusBadge(
                             params.data.nextFollowUpDate,
                             params.data.isConvertedToDeal
                         );

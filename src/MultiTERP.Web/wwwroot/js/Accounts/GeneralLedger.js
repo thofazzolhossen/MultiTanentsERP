@@ -17,7 +17,7 @@
         }
 
         const config = page.dataset;
-        const escapeHtml = CommonGrid.escapeHtml;
+        const escapeHtml = App.escapeHtml;
         let grid = null;
 
         const toast = App.toast;
@@ -198,7 +198,7 @@
                     flex: 0.75,
                     minWidth: 115,
                     valueFormatter: function (params) {
-                        return CommonGrid.date(params.value);
+                        return App.date(params.value);
                     }
                 },
                 {

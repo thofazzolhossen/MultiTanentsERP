@@ -251,21 +251,6 @@
             $("#sheetScriptCode").text(script);
         }
 
-        function statusBadge(status) {
-            const value = String(status || "");
-            let className = "badge-muted";
-
-            if (value === "Imported") {
-                className = "badge-success";
-            } else if (value === "Skipped") {
-                className = "badge-warning";
-            } else if (value === "Failed") {
-                className = "badge-danger";
-            }
-
-            return '<span class="badge ' + className + '">' + escapeHtml(value || "-") + "</span>";
-        }
-
         function buildGrid(rows) {
             grid = window.initGrid("SheetEventsGrid", {
                 title: "Live sheet activity",
@@ -303,7 +288,11 @@
                         width: 120,
                         minWidth: 110,
                         cellRenderer: function (params) {
-                            return statusBadge(params.value);
+                            return App.labelBadge(params.value, {
+                                Imported: "success",
+                                Skipped: "warning",
+                                Failed: "danger"
+                            }, "muted");
                         }
                     },
                     {

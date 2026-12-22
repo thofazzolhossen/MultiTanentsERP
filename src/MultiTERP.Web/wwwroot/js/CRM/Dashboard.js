@@ -58,42 +58,17 @@
         return value || "#0D9488";
     }
 
-    function toNumber(value) {
-        const number = Number(value);
-        return Number.isFinite(number) ? number : 0;
-    }
+    const toNumber = App.parseNumber;
+    const formatCompactMoney = App.formatCompactMoney;
+    const formatNumber = App.formatNumber;
+    const formatPct = App.formatPct;
 
     function formatMoney(value) {
-        const number = Math.round(toNumber(value));
-        return "$" + number.toLocaleString("en-US");
-    }
-
-    function formatCompactMoney(value) {
-        const number = toNumber(value);
-        const absolute = Math.abs(number);
-
-        if (absolute >= 1000000) {
-            return "$" + (number / 1000000).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M";
-        }
-
-        if (absolute >= 1000) {
-            return "$" + (number / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "K";
-        }
-
-        return formatMoney(number);
-    }
-
-    function formatNumber(value) {
-        return toNumber(value).toLocaleString("en-US", { maximumFractionDigits: 1 });
-    }
-
-    function formatPct(value) {
-        return toNumber(value).toFixed(1) + "%";
+        return App.money(value, "USD", 0);
     }
 
     function truncateLabel(value, maxLength) {
-        const text = String(value || "");
-        return text.length > maxLength ? text.slice(0, maxLength - 1) + "\u2026" : text;
+        return App.truncate(value, maxLength);
     }
 
     function initCrmDashboards() {

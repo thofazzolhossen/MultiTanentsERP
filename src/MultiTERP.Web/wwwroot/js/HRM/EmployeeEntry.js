@@ -48,13 +48,7 @@
         };
 
         function refreshFormSelects() {
-            const $selects = $form.find("select");
-            if (typeof window.initSelect2 === "function") {
-                window.initSelect2($selects);
-            }
-            if (typeof window.refreshSelect2 === "function") {
-                window.refreshSelect2($selects);
-            }
+            App.refreshSelect2($form.find("select"));
         }
 
         function syncSelectDisabledState(disabled) {
@@ -127,12 +121,8 @@
             renumberRows(key);
             updateCounts();
 
-            if (typeof window.initSelect2 === "function") {
-                window.initSelect2($row.find("select"));
-            }
-            if (typeof window.initDatePickers === "function") {
-                window.initDatePickers($row[0]);
-            }
+            App.initSelect2($row.find("select"));
+            App.initDatePickers($row[0]);
 
             $row.find('input[type="date"]').trigger("input").trigger("change");
         }
@@ -170,17 +160,6 @@
 
             refreshFormSelects();
             $form.find('input[type="date"]').trigger("input").trigger("change");
-        }
-
-        function formatBytes(bytes) {
-            const size = Number(bytes) || 0;
-            if (size < 1024) {
-                return size + " B";
-            }
-            if (size < 1024 * 1024) {
-                return (size / 1024).toFixed(1) + " KB";
-            }
-            return (size / (1024 * 1024)).toFixed(1) + " MB";
         }
 
         function employeeName() {
@@ -247,7 +226,7 @@
                 const $item = $("<div>").addClass("emp-file-item");
                 const details = [
                     file.documentType ? escapeHtml(file.documentType) : "",
-                    escapeHtml(formatBytes(file.fileSize)),
+                    escapeHtml(App.formatBytes(file.fileSize)),
                     "Uploaded " + escapeHtml(App.formatDate(App.isoDate(file.uploadedOn)))
                 ].filter(Boolean).join(" \u2022 ");
 
@@ -364,9 +343,7 @@
             const $select = $("#employeeTabSelect");
             if ($select.length) {
                 $select.val(key);
-                if (typeof window.refreshSelect2 === "function") {
-                    window.refreshSelect2($select);
-                }
+                App.syncSelect2($select);
             }
 
             const $active = $editor.find('.emp-tab-card[data-emp-tab="' + key + '"]');

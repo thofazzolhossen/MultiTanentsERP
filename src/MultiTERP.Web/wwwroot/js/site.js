@@ -144,11 +144,13 @@
     };
 })(window, document);
 
-// Select2 integration: any <select data-select2-init> is enhanced globally.
+// Select2 integration: every native <select> is enhanced globally by site.js.
+// Pages must not wire Select2 themselves. Use data-no-select2 on a rare
+// select that genuinely needs the native control.
 // Note: do NOT name the marker "data-select2" — select2 uses jQuery's
 // .data("select2") internally and would pick the empty attribute up and
 // throw "(...).destroy is not a function" when re-initialising.
-(function (window) {
+(function (window, document) {
     "use strict";
 
     const $ = window.jQuery;
@@ -156,12 +158,29 @@
         return;
     }
 
+    const HIDDEN_CLASS = "select2-hidden-accessible";
+    const SKIP_SELECTOR = "[data-no-select2], [data-native-select]";
+
+    function shouldEnhance(element) {
+        return Boolean(
+            element &&
+            element.tagName === "SELECT" &&
+            !element.matches(SKIP_SELECTOR)
+        );
+    }
+
     function configFor($element, options) {
-        const allowClear = String($element.data("allow-clear") || "").toLowerCase() === "true";
+        const allowClearAttr = $element.attr("data-allow-clear");
+        const allowClear = allowClearAttr === undefined
+            ? false
+            : String(allowClearAttr).toLowerCase() === "true";
+        const placeholder = $element.data("placeholder")
+            || $element.attr("aria-label")
+            || "Select...";
 
         return Object.assign({
             width: "100%",
-            placeholder: $element.data("placeholder") || "Select...",
+            placeholder: placeholder,
             allowClear: allowClear,
             minimumResultsForSearch: 0
         }, options || {});
@@ -169,34 +188,187 @@
 
     function enhance(element, options) {
         const $element = $(element);
-        if (!$element.length || $element.hasClass("select2-hidden-accessible")) {
+        if (!$element.length || !shouldEnhance(element)) {
+            return $element;
+        }
+
+        if ($element.hasClass(HIDDEN_CLASS)) {
             return $element;
         }
 
         return $element.select2(configFor($element, options));
     }
 
-    window.initSelect2 = function (target, options) {
-        $(target || "[data-select2-init]").each(function () {
+    function selectTargets(target) {
+        if (!target) {
+            return $("select");
+        }
+
+        if (typeof target === "string") {
+            const $matched = $(target);
+            return $matched.filter("select").add($matched.find("select"));
+        }
+
+        if (target.jquery) {
+            return target.filter("select").add(target.find("select"));
+        }
+
+        if (target.nodeType === 1) {
+            const $target = $(target);
+            return $target.is("select") ? $target : $target.find("select");
+        }
+
+        const $target = $(target);
+        return $target.filter("select").add($target.find("select"));
+    }
+
+    function enhanceTargets(target, options) {
+        selectTargets(target).each(function () {
             enhance(this, options);
         });
+    }
+
+    function refreshOne(element, options) {
+        if (!shouldEnhance(element)) {
+            return;
+        }
+
+        const $element = $(element);
+        if ($element.hasClass(HIDDEN_CLASS)) {
+            try {
+                $element.select2("destroy");
+            } catch (error) {
+                // Nothing to destroy; initialise below.
+            }
+        }
+
+        enhance(element, options);
+    }
+
+    function refreshTargets(target, options) {
+        selectTargets(target).each(function () {
+            refreshOne(this, options);
+        });
+    }
+
+    window.initSelect2 = function (target, options) {
+        enhanceTargets(target, options);
     };
 
-    window.refreshSelect2 = function (target) {
-        $(target || "[data-select2-init]").each(function () {
+    window.refreshSelect2 = function (target, options) {
+        refreshTargets(target, options);
+    };
+
+    // Push a programmatic .val() change into the rendered Select2 field
+    // without rebuilding the widget (use refreshSelect2 after option changes).
+    window.syncSelect2 = function (target) {
+        selectTargets(target).each(function () {
             const $element = $(this);
-            if ($element.hasClass("select2-hidden-accessible")) {
+            if ($element.hasClass(HIDDEN_CLASS)) {
                 $element.trigger("change.select2");
-            } else {
-                enhance(this);
             }
         });
     };
 
     $(function () {
-        window.initSelect2();
+        enhanceTargets();
     });
-})(window);
+
+    // Dynamic forms (modals, repeatable rows, AJAX option loads) are enhanced
+    // automatically so pages never have to manage Select2 lifecycle manually.
+    if (window.MutationObserver && document.documentElement) {
+        let queued = false;
+        const pendingEnhance = new Set();
+        const pendingRefresh = new Set();
+
+        function flush() {
+            queued = false;
+
+            pendingRefresh.forEach(function (element) {
+                if (document.documentElement.contains(element)) {
+                    refreshOne(element);
+                }
+            });
+            pendingRefresh.clear();
+
+            pendingEnhance.forEach(function (element) {
+                if (document.documentElement.contains(element)) {
+                    enhance(element);
+                }
+            });
+            pendingEnhance.clear();
+        }
+
+        function queue() {
+            if (queued) {
+                return;
+            }
+
+            queued = true;
+            window.setTimeout(flush, 30);
+        }
+
+        function inspect(node, refreshNode) {
+            if (!node || node.nodeType !== 1) {
+                return;
+            }
+
+            if (node.tagName === "SELECT") {
+                if (refreshNode) {
+                    pendingRefresh.add(node);
+                } else {
+                    pendingEnhance.add(node);
+                }
+            }
+
+            if (node.querySelectorAll) {
+                node.querySelectorAll("select").forEach(function (select) {
+                    if (refreshNode) {
+                        pendingRefresh.add(select);
+                    } else {
+                        pendingEnhance.add(select);
+                    }
+                });
+            }
+        }
+
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                if (mutation.type !== "childList") {
+                    return;
+                }
+
+                const targetSelect = mutation.target.nodeType === 1
+                    ? mutation.target.closest("select")
+                    : null;
+
+                if (targetSelect) {
+                    const optionsChanged = Array.from(mutation.addedNodes)
+                        .concat(Array.from(mutation.removedNodes))
+                        .some(function (node) {
+                            return node.nodeType === 1 &&
+                                (node.tagName === "OPTION" ||
+                                 node.tagName === "OPTGROUP" ||
+                                 Boolean(node.querySelector && node.querySelector("option")));
+                        });
+
+                    if (optionsChanged) {
+                        pendingRefresh.add(targetSelect);
+                        queue();
+                    }
+                }
+
+                mutation.addedNodes.forEach(function (node) {
+                    inspect(node, false);
+                });
+
+                if (pendingEnhance.size > 0 || pendingRefresh.size > 0) {
+                    queue();
+                }
+            });
+        }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+})(window, document);
 document.addEventListener('change', function (event) {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
@@ -315,6 +487,7 @@ document.addEventListener('submit', function (event) {
     }
 
     window.initDatePickers = initDatePickers;
+    window.refreshDatePickers = initDatePickers;
 
     function startDatePickers() {
         initDatePickers(document);
@@ -650,13 +823,45 @@ document.addEventListener('submit', function (event) {
         (items || []).forEach(function (item) {
             $select.append($("<option>").val(item.id).text(item.name));
         });
+
+        if (typeof window.refreshSelect2 === "function") {
+            window.refreshSelect2($select);
+        }
     }
 
-    function setText(id, value) {
-        const element = typeof id === "string" ? document.getElementById(id) : id;
-        if (element) {
-            element.textContent = value;
+    function setText(target, value, fallback) {
+        let element = null;
+
+        if (typeof target === "string") {
+            element = document.getElementById(target);
+            if (!element && /[#.\[\]:>]/.test(target)) {
+                try {
+                    element = document.querySelector(target);
+                } catch (error) {
+                    element = null;
+                }
+            }
+        } else {
+            element = target;
         }
+
+        if (!element) {
+            return;
+        }
+
+        const empty = value === null || value === undefined || value === "";
+        element.textContent = empty
+            ? (fallback === undefined ? "" : fallback)
+            : value;
+    }
+
+    // Escape a value for HTML, showing "-" for empty values.
+    function display(value, fallback) {
+        if (value === null || value === undefined || value === "") {
+            return fallback === undefined ? "-" : fallback;
+        }
+
+        return escapeHtml(String(value));
     }
 
     function parseNumber(value) {
@@ -742,6 +947,92 @@ document.addEventListener('submit', function (event) {
         return match ? match[1] : String(value);
     }
 
+    // Formatted date for read-only cards, with a dash for empty values.
+    function dateValue(value) {
+        return value ? formatDate(isoDate(value)) : "-";
+    }
+
+    function parseDate(value) {
+        if (!value) {
+            return null;
+        }
+
+        const parsed = new Date(value);
+        return isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    // HH:mm value for <input type="time"> binding.
+    function timeValue(value) {
+        return value ? String(value).slice(0, 5) : "";
+    }
+
+    function formatBytes(value) {
+        const size = Number(value) || 0;
+        if (size <= 0) {
+            return "0 B";
+        }
+        if (size < 1024) {
+            return size + " B";
+        }
+        if (size < 1024 * 1024) {
+            return (size / 1024).toFixed(1) + " KB";
+        }
+        if (size < 1024 * 1024 * 1024) {
+            return (size / (1024 * 1024)).toFixed(1) + " MB";
+        }
+        return (size / (1024 * 1024 * 1024)).toFixed(1) + " GB";
+    }
+
+    // 12-hour clock label (10:05 AM) used by chat and activity feeds.
+    function formatTime(value) {
+        const parsed = parseDate(value);
+        if (!parsed) {
+            return "";
+        }
+
+        let hours = parsed.getHours();
+        const minutes = pad2(parsed.getMinutes());
+        const suffix = hours >= 12 ? "PM" : "AM";
+        hours = hours % 12 || 12;
+        return hours + ":" + minutes + " " + suffix;
+    }
+
+    function truncate(value, maxLength) {
+        const text = String(value || "");
+        const limit = Number(maxLength) || 0;
+        if (limit <= 0 || text.length <= limit) {
+            return text;
+        }
+
+        return text.slice(0, Math.max(1, limit - 1)) + "\u2026";
+    }
+
+    function formatNumber(value) {
+        return parseNumber(value).toLocaleString("en-US", { maximumFractionDigits: 1 });
+    }
+
+    function formatPct(value) {
+        return parseNumber(value).toFixed(1) + "%";
+    }
+
+    function formatCompactMoney(value) {
+        const number = parseNumber(value);
+        const absolute = Math.abs(number);
+        const sign = number < 0 ? "-" : "";
+
+        if (absolute >= 1000000000) {
+            return sign + "$" + (absolute / 1000000000).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "B";
+        }
+        if (absolute >= 1000000) {
+            return sign + "$" + (absolute / 1000000).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M";
+        }
+        if (absolute >= 1000) {
+            return sign + "$" + (absolute / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "K";
+        }
+
+        return money(number, "USD", 0);
+    }
+
     function isoDate(value) {
         return value ? String(value).slice(0, 10) : "";
     }
@@ -825,6 +1116,28 @@ document.addEventListener('submit', function (event) {
         }).join("");
     }
 
+    function colorBadge(value) {
+        if (window.CommonGrid && typeof window.CommonGrid.colorBadge === "function") {
+            return window.CommonGrid.colorBadge(value);
+        }
+
+        return value ? escapeHtml(value) : "";
+    }
+
+    function colorBadgeClass(value) {
+        return window.CommonGrid && typeof window.CommonGrid.colorBadgeClass === "function"
+            ? window.CommonGrid.colorBadgeClass(value)
+            : "badge-tenant";
+    }
+
+    function relativeDayBadge(value, converted) {
+        return window.CommonGrid ? window.CommonGrid.relativeDayBadge(value, converted) : escapeHtml(value || "-");
+    }
+
+    function followUpStatusBadge(value, converted) {
+        return window.CommonGrid ? window.CommonGrid.followUpStatusBadge(value, converted) : escapeHtml(value || "-");
+    }
+
     function statusBadge(isActive, activeText, inactiveText) {
         if (window.CommonGrid && typeof window.CommonGrid.statusBadge === "function") {
             return window.CommonGrid.statusBadge(isActive, activeText, inactiveText);
@@ -834,6 +1147,22 @@ document.addEventListener('submit', function (event) {
         return '<span class="badge ' + (active ? "badge-success" : "badge-muted") + '">' +
             escapeHtml(active ? (activeText || "Active") : (inactiveText || "Inactive")) +
             "</span>";
+    }
+
+    function boolBadge(value, yesLabel, noLabel) {
+        return value
+            ? toneBadge(yesLabel || "Yes", "success")
+            : toneBadge(noLabel || "No", "muted");
+    }
+
+    // Colored badge for a status label using a page-supplied tone map.
+    function labelBadge(value, tones, fallbackTone) {
+        const label = value === null || value === undefined || value === ""
+            ? "-"
+            : String(value);
+        const map = tones || {};
+        const tone = map[label] || fallbackTone || "muted";
+        return toneBadge(label, tone);
     }
 
     // Shared icon action column for CRUD grids (edit / delete). Keeps the
@@ -982,11 +1311,12 @@ document.addEventListener('submit', function (event) {
         }
     }
 
-    function showFormErrors(response, formSelector, errorSelector) {
+    function showFormErrors(response, formSelector, errorSelector, options) {
         if (!$) {
             return;
         }
 
+        const opts = options || {};
         clearFormErrors(formSelector, errorSelector);
 
         const errorTarget = errorSelector || (formSelector ? formSelector + "Error" : null);
@@ -1000,12 +1330,28 @@ document.addEventListener('submit', function (event) {
             Object.keys(response.errors).forEach(function (field) {
                 const messages = response.errors[field];
                 const text = Array.isArray(messages) ? messages.join(" ") : String(messages);
-                const $target = $((formSelector || "") + ' [data-field-error="' + field + '"]');
+                const key = typeof opts.fieldKey === "function" ? opts.fieldKey(field) : field;
+                const $target = $((formSelector || "") + ' [data-field-error="' + key + '"]');
 
                 if ($target.length && text) {
-                    $target.text(text);
+                    if (opts.append && $target.text()) {
+                        $target.text($target.text() + " " + text);
+                    } else {
+                        $target.text(text);
+                    }
+
                     if (!firstInvalid) {
-                        firstInvalid = $target.closest(".field").find("input, select, textarea").first();
+                        if (typeof opts.focusForKey === "function") {
+                            const custom = opts.focusForKey(key);
+                            if (custom && custom.length) {
+                                firstInvalid = custom;
+                            }
+                        }
+
+                        if (!firstInvalid) {
+                            const $input = $target.closest(".field").find("input, select, textarea").first();
+                            firstInvalid = $input.length ? $input : $target;
+                        }
                     }
                 }
             });
@@ -1063,16 +1409,38 @@ document.addEventListener('submit', function (event) {
         pct: pct,
         formatDate: formatDate,
         dateOnly: dateOnly,
+        dateValue: dateValue,
         isoDate: isoDate,
         pad2: pad2,
+        pad: pad2,
         localTodayIso: localTodayIso,
+        parseDate: parseDate,
+        timeValue: timeValue,
+        formatTime: formatTime,
+        formatBytes: formatBytes,
+        truncate: truncate,
+        formatNumber: formatNumber,
+        formatPct: formatPct,
+        formatCompactMoney: formatCompactMoney,
+        display: display,
         number: number,
         date: date,
         dateTime: dateTime,
         dayDiffFromToday: dayDiffFromToday,
+        colorBadge: colorBadge,
+        colorBadgeClass: colorBadgeClass,
+        relativeDayBadge: relativeDayBadge,
+        followUpStatusBadge: followUpStatusBadge,
         initials: initials,
         toneBadge: toneBadge,
+        boolBadge: boolBadge,
+        labelBadge: labelBadge,
         statusBadge: statusBadge,
+        initSelect2: window.initSelect2,
+        refreshSelect2: window.refreshSelect2,
+        syncSelect2: window.syncSelect2,
+        initDatePickers: window.initDatePickers,
+        refreshDatePickers: window.refreshDatePickers,
         actionsColumn: actionsColumn,
         copyText: copyText,
         showRequestError: showRequestError,

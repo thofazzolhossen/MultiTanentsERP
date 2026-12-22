@@ -31,25 +31,8 @@
 
     const toast = App.toast;
 
-    function parseDate(value) {
-        if (!value) return null;
-        const date = new Date(value);
-        return isNaN(date.getTime()) ? null : date;
-    }
-
-    function pad(value) {
-        return value < 10 ? "0" + value : String(value);
-    }
-
-    function formatTime(value) {
-        const date = parseDate(value);
-        if (!date) return "";
-        let hours = date.getHours();
-        const minutes = pad(date.getMinutes());
-        const suffix = hours >= 12 ? "PM" : "AM";
-        hours = hours % 12 || 12;
-        return hours + ":" + minutes + " " + suffix;
-    }
+    const parseDate = App.parseDate;
+    const formatTime = App.formatTime;
 
     function sameDay(a, b) {
         return a.getFullYear() === b.getFullYear() &&
@@ -95,14 +78,6 @@
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const label = months[date.getMonth()] + " " + date.getDate();
         return date.getFullYear() === now.getFullYear() ? label : label + ", " + date.getFullYear();
-    }
-
-    function formatBytes(bytes) {
-        const size = Number(bytes) || 0;
-        if (size <= 0) return "";
-        if (size < 1024) return size + " B";
-        if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
-        return (size / (1024 * 1024)).toFixed(1) + " MB";
     }
 
     const initials = function (name) {
@@ -182,7 +157,9 @@
         }
         const url = safeUrl(message.attachmentUrl);
         const fileName = message.attachmentFileName || "Attachment";
-        const size = formatBytes(message.attachmentSizeBytes);
+        const size = Number(message.attachmentSizeBytes) > 0
+            ? App.formatBytes(message.attachmentSizeBytes)
+            : "";
         const type = String(message.messageType || "").toLowerCase();
 
         if (!url) {
@@ -639,7 +616,7 @@
                 return;
             }
             pendingFile = file;
-            $root.find("[data-fm-upload-name]").text(file.name + " · " + formatBytes(file.size));
+            $root.find("[data-fm-upload-name]").text(file.name + " · " + App.formatBytes(file.size));
             $uploadChip.prop("hidden", false);
         }
 

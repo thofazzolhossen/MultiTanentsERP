@@ -31,13 +31,7 @@
         const makeUrl = App.makeUrl;
         const ajax = App.ajax;
 
-        function formatTime(value) {
-            if (!value) {
-                return "";
-            }
-
-            return String(value).slice(0, 5);
-        }
+        const formatTime = App.timeValue;
 
         function loadData() {
             return ajax({ url: config.listUrl, method: "GET" })
