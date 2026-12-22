@@ -109,6 +109,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/JobGradeSetup",
             "/HRM/EmployeeTypeSetup",
             "/HRM/ShiftSetup",
+            "/HRM/EmployeeEntry",
+            "/HRM/EmployeeInformation",
             "/Administration/Users"
         };
 
@@ -164,6 +166,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.JobGradeSetup", matrixHtml);
         Assert.Contains("HRM.EmployeeTypeSetup", matrixHtml);
         Assert.Contains("HRM.ShiftSetup", matrixHtml);
+        Assert.Contains("HRM.EmployeeEntry", matrixHtml);
+        Assert.Contains("HRM.EmployeeInformation", matrixHtml);
+        Assert.Contains("Employee Management", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
         Assert.DoesNotContain("HRM.Departments", matrixHtml);
@@ -1035,6 +1040,456 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
         Assert.DoesNotContain("Late Shift", await adminClient.GetStringAsync("/HRM/ShiftSetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_employee_information_files_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var entryPage = await adminClient.GetAsync("/HRM/EmployeeEntry");
+        var entryHtml = await entryPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, entryPage.StatusCode);
+        Assert.Contains("EmployeeEntryPage", entryHtml);
+        Assert.Contains("employeeEditorCard", entryHtml);
+        Assert.DoesNotContain("EmployeeEntryGrid", entryHtml);
+        Assert.DoesNotContain("employeeDirectorySection", entryHtml);
+        Assert.Contains("js/HRM/EmployeeEntry.js", entryHtml);
+        Assert.Contains("data-can-create=\"true\"", entryHtml);
+        Assert.Contains("data-upload-photo-url", entryHtml);
+        Assert.Contains("employeePhotoPreview", entryHtml);
+        Assert.Contains("Employment History", entryHtml);
+        Assert.Contains("Bank &amp; Statutory", entryHtml);
+
+        var infoPage = await adminClient.GetAsync("/HRM/EmployeeInformation");
+        var infoHtml = await infoPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, infoPage.StatusCode);
+        Assert.Contains("EmployeeInformationPage", infoHtml);
+        Assert.Contains("js/HRM/EmployeeInformation.js", infoHtml);
+        Assert.Contains("employeeInfoPicker", infoHtml);
+        Assert.Contains("data-can-open-entry=\"true\"", infoHtml);
+        Assert.Contains("Read-only", infoHtml);
+        Assert.DoesNotContain("EmployeeInformationGrid", infoHtml);
+        Assert.DoesNotContain("data-can-create", infoHtml);
+        Assert.DoesNotContain("employeeSave", infoHtml);
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var lookupsJson = await adminClient.GetStringAsync("/HRM/EmployeeInformation/Lookups");
+        using var lookups = JsonDocument.Parse(lookupsJson);
+        var departmentId = lookups.RootElement.GetProperty("departments").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "ENG").GetProperty("id").GetGuid();
+        var sectionId = lookups.RootElement.GetProperty("sections").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "DEV").GetProperty("id").GetGuid();
+        var designationId = lookups.RootElement.GetProperty("designations").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "SWE").GetProperty("id").GetGuid();
+        var jobGradeId = lookups.RootElement.GetProperty("jobGrades").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "JG-4").GetProperty("id").GetGuid();
+        var employeeTypeId = lookups.RootElement.GetProperty("employeeTypes").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "FT").GetProperty("id").GetGuid();
+        var shiftId = lookups.RootElement.GetProperty("shifts").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "DAY").GetProperty("id").GetGuid();
+        var branchId = lookups.RootElement.GetProperty("branches").EnumerateArray()
+            .Single(x => x.GetProperty("code").GetString() == "ACME-HQ").GetProperty("id").GetGuid();
+
+        var managerCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = "INT-EMP-000",
+                ["FirstName"] = "Grace",
+                ["LastName"] = "Hopper",
+                ["Email"] = "grace.hopper@acme.example",
+                ["JoinedOn"] = "2020-01-06",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, managerCreate.StatusCode);
+        Guid managerId;
+        using (var managerJson = JsonDocument.Parse(await managerCreate.Content.ReadAsStringAsync()))
+        {
+            managerId = managerJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var baseFields = new Dictionary<string, string>
+        {
+            ["EmployeeNo"] = " INT-EMP-001 ",
+            ["FirstName"] = " Ada ",
+            ["MiddleName"] = "Augusta",
+            ["LastName"] = " Lovelace ",
+            ["PreferredName"] = "Ada",
+            ["DateOfBirth"] = "1990-05-10",
+            ["Gender"] = "Female",
+            ["MaritalStatus"] = "Married",
+            ["BloodGroup"] = "O+",
+            ["Nationality"] = "British",
+            ["Religion"] = "None",
+            ["NationalId"] = "NID-001",
+            ["PassportNumber"] = "P-001",
+            ["PassportExpiryDate"] = "2030-12-31",
+            ["Email"] = "ada.lovelace@acme.example",
+            ["PersonalEmail"] = "ada@example.test",
+            ["PhoneNumber"] = "+1 555 0100",
+            ["AlternatePhone"] = "+1 555 0101",
+            ["PresentAddress"] = "1 Analytical Engine Way",
+            ["PresentCity"] = "London",
+            ["PresentState"] = "Greater London",
+            ["PresentPostalCode"] = "SW1A 1AA",
+            ["PresentCountry"] = "United Kingdom",
+            ["PermanentAddress"] = "2 Difference Road",
+            ["PermanentCity"] = "Manchester",
+            ["PermanentState"] = "Greater Manchester",
+            ["PermanentPostalCode"] = "M1 1AA",
+            ["PermanentCountry"] = "United Kingdom",
+            ["WorkLocation"] = "London HQ",
+            ["DepartmentId"] = departmentId.ToString(),
+            ["SectionId"] = sectionId.ToString(),
+            ["DesignationId"] = designationId.ToString(),
+            ["JobGradeId"] = jobGradeId.ToString(),
+            ["EmployeeTypeId"] = employeeTypeId.ToString(),
+            ["ShiftId"] = shiftId.ToString(),
+            ["BranchId"] = branchId.ToString(),
+            ["ReportingToId"] = managerId.ToString(),
+            ["JoinedOn"] = "2024-02-01",
+            ["ConfirmationDate"] = "2024-08-01",
+            ["ProbationEndDate"] = "2024-07-31",
+            ["ContractStartDate"] = "2024-02-01",
+            ["ContractEndDate"] = "2027-01-31",
+            ["EmploymentStatus"] = "On Leave",
+            ["MonthlySalary"] = "9500",
+            ["IsActive"] = "true",
+            ["BankName"] = "First Bank",
+            ["BankAccountTitle"] = "Ada Lovelace",
+            ["BankAccountNumber"] = "123456789",
+            ["BankBranch"] = "Main",
+            ["BankRoutingNumber"] = "011000015",
+            ["BankSwiftCode"] = "FIRSTUS33",
+            ["BankIban"] = "GB00TEST123456",
+            ["TaxIdentifier"] = "TAX-001",
+            ["SocialSecurityNumber"] = "SSN-001",
+            ["ProvidentFundNumber"] = "PF-001",
+            ["PensionNumber"] = "PEN-001",
+            ["HealthInsuranceProvider"] = "Health Co",
+            ["HealthInsurancePolicyNumber"] = "POL-001",
+            ["HealthInsuranceExpiryDate"] = "2027-12-31",
+            ["Remarks"] = "Key contributor"
+        };
+
+        var createFields = new Dictionary<string, string>(baseFields)
+        {
+            ["Educations[0].Qualification"] = "BSc Computer Science",
+            ["Educations[0].Institution"] = "University of London",
+            ["Educations[0].FieldOfStudy"] = "Computing",
+            ["Educations[0].Grade"] = "First Class",
+            ["Educations[0].StartDate"] = "2008-09-01",
+            ["Educations[0].EndDate"] = "2011-06-30",
+            ["Educations[0].IsCompleted"] = "true",
+            ["AcademicRecords[0].Examination"] = "A Levels",
+            ["AcademicRecords[0].BoardOrUniversity"] = "Cambridge",
+            ["AcademicRecords[0].PassingYear"] = "2008",
+            ["AcademicRecords[0].GradeOrPercentage"] = "A*",
+            ["EmploymentRecords[0].CompanyName"] = "Analytical Ltd",
+            ["EmploymentRecords[0].JobTitle"] = "Engineer",
+            ["EmploymentRecords[0].StartDate"] = "2011-07-01",
+            ["EmploymentRecords[0].EndDate"] = "2024-01-31",
+            ["EmploymentRecords[0].LastSalary"] = "8500",
+            ["Parents[0].Relationship"] = "Father",
+            ["Parents[0].Name"] = "George Byron",
+            ["Parents[0].IsPrimary"] = "true",
+            ["JobResponsibilities[0].Title"] = "Platform delivery",
+            ["JobResponsibilities[0].Priority"] = "High",
+            ["JobResponsibilities[0].IsCurrent"] = "true",
+            ["SalaryDetails[0].EffectiveDate"] = "2026-01-01",
+            ["SalaryDetails[0].BasicSalary"] = "7000",
+            ["SalaryDetails[0].GrossSalary"] = "9500",
+            ["SalaryDetails[0].NetSalary"] = "7800",
+            ["SalaryDetails[0].Currency"] = "gbp",
+            ["SalaryDetails[0].PayFrequency"] = "Monthly",
+            ["Children[0].Name"] = "Annabella",
+            ["Children[0].DateOfBirth"] = "2018-03-15",
+            ["Children[0].IsDependent"] = "true",
+            ["EmergencyContacts[0].Name"] = "Charles Babbage",
+            ["EmergencyContacts[0].Phone"] = "+1 555 0103",
+            ["EmergencyContacts[0].IsPrimary"] = "true",
+            ["__RequestVerificationToken"] = token
+        };
+
+        var create = await adminClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(createFields));
+        var createBody = await create.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        using var createJson = JsonDocument.Parse(createBody);
+        Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+        var employeeId = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        Assert.Equal("INT-EMP-001", createJson.RootElement.GetProperty("data").GetProperty("employeeNo").GetString());
+
+        var duplicate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = "INT-EMP-001",
+                ["FirstName"] = "Duplicate",
+                ["LastName"] = "Person",
+                ["Email"] = "duplicate@acme.example",
+                ["JoinedOn"] = "2026-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var invalid = await adminClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = "INT-EMP-BAD",
+                ["FirstName"] = "",
+                ["LastName"] = "Person",
+                ["Email"] = "not-an-email",
+                ["JoinedOn"] = "2026-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Contains("FirstName", await invalid.Content.ReadAsStringAsync());
+
+        var get = await adminClient.GetStringAsync($"/HRM/EmployeeInformation/Get/{employeeId}");
+        using (var detail = JsonDocument.Parse(get))
+        {
+            var data = detail.RootElement.GetProperty("data");
+            Assert.Equal("Engineering", data.GetProperty("departmentName").GetString());
+            Assert.Equal("Product Development", data.GetProperty("sectionName").GetString());
+            Assert.Equal("Software Engineer", data.GetProperty("designationName").GetString());
+            Assert.Equal("Senior Professional", data.GetProperty("jobGradeName").GetString());
+            Assert.Equal("Full Time", data.GetProperty("employeeTypeName").GetString());
+            Assert.Equal("Day Shift", data.GetProperty("shiftName").GetString());
+            Assert.Equal("Acme Headquarters", data.GetProperty("branchName").GetString());
+            Assert.Equal("Grace Hopper", data.GetProperty("reportingToName").GetString());
+            Assert.Equal("On Leave", data.GetProperty("employmentStatus").GetString());
+            Assert.Single(data.GetProperty("educations").EnumerateArray());
+            Assert.Single(data.GetProperty("academicRecords").EnumerateArray());
+            Assert.Single(data.GetProperty("employmentRecords").EnumerateArray());
+            Assert.Single(data.GetProperty("parents").EnumerateArray());
+            Assert.Single(data.GetProperty("jobResponsibilities").EnumerateArray());
+            Assert.Single(data.GetProperty("salaryDetails").EnumerateArray());
+            Assert.Single(data.GetProperty("children").EnumerateArray());
+            Assert.Single(data.GetProperty("emergencyContacts").EnumerateArray());
+            Assert.Equal("GBP", data.GetProperty("salaryDetails")[0].GetProperty("currency").GetString());
+        }
+
+        using var badPhotoContent = new MultipartFormDataContent();
+        badPhotoContent.Add(new StringContent(employeeId.ToString()), "employeeId");
+        badPhotoContent.Add(new StringContent(token), "__RequestVerificationToken");
+        var badPhoto = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
+        badPhoto.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        badPhotoContent.Add(badPhoto, "photo", "photo.exe");
+        var badPhotoUpload = await adminClient.PostAsync("/HRM/EmployeeInformation/UploadPhoto", badPhotoContent);
+        Assert.Equal(HttpStatusCode.BadRequest, badPhotoUpload.StatusCode);
+        Assert.Contains("PNG", await badPhotoUpload.Content.ReadAsStringAsync());
+
+        using var photoContent = new MultipartFormDataContent();
+        photoContent.Add(new StringContent(employeeId.ToString()), "employeeId");
+        photoContent.Add(new StringContent(token), "__RequestVerificationToken");
+        var photoBytes = new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 };
+        var photoFile = new ByteArrayContent(photoBytes);
+        photoFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        photoContent.Add(photoFile, "photo", "ada.png");
+        var photoUpload = await adminClient.PostAsync("/HRM/EmployeeInformation/UploadPhoto", photoContent);
+        var photoUploadBody = await photoUpload.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, photoUpload.StatusCode);
+        string photoPath;
+        using (var photoJson = JsonDocument.Parse(photoUploadBody))
+        {
+            Assert.True(photoJson.RootElement.GetProperty("success").GetBoolean());
+            photoPath = photoJson.RootElement.GetProperty("data").GetProperty("photoPath").GetString()!;
+        }
+        Assert.StartsWith("/image/employee/", photoPath);
+
+        var photoGet = await adminClient.GetStringAsync($"/HRM/EmployeeInformation/Get/{employeeId}");
+        using (var photoDetail = JsonDocument.Parse(photoGet))
+        {
+            Assert.Equal(photoPath, photoDetail.RootElement.GetProperty("data").GetProperty("photoPath").GetString());
+        }
+
+        var fileBytes = System.Text.Encoding.UTF8.GetBytes("Employee contract text");
+        using var uploadContent = new MultipartFormDataContent();
+        uploadContent.Add(new StringContent(employeeId.ToString()), "employeeId");
+        uploadContent.Add(new StringContent("Employment contract"), "title");
+        uploadContent.Add(new StringContent("Contract"), "documentType");
+        uploadContent.Add(new StringContent("Signed copy"), "remarks");
+        uploadContent.Add(new StringContent(token), "__RequestVerificationToken");
+        var fileContent = new ByteArrayContent(fileBytes);
+        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain");
+        uploadContent.Add(fileContent, "file", "contract.txt");
+        var upload = await adminClient.PostAsync("/HRM/EmployeeInformation/UploadFile", uploadContent);
+        var uploadBody = await upload.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        Guid fileId;
+        using (var uploadJson = JsonDocument.Parse(uploadBody))
+        {
+            Assert.True(uploadJson.RootElement.GetProperty("success").GetBoolean());
+            fileId = uploadJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        using var badUploadContent = new MultipartFormDataContent();
+        badUploadContent.Add(new StringContent(employeeId.ToString()), "employeeId");
+        badUploadContent.Add(new StringContent(token), "__RequestVerificationToken");
+        var badFile = new ByteArrayContent(new byte[] { 1, 2, 3 });
+        badFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        badUploadContent.Add(badFile, "file", "malware.exe");
+        var badUpload = await adminClient.PostAsync("/HRM/EmployeeInformation/UploadFile", badUploadContent);
+        Assert.Equal(HttpStatusCode.BadRequest, badUpload.StatusCode);
+        Assert.Contains("Upload a PDF", await badUpload.Content.ReadAsStringAsync());
+
+        var download = await adminClient.GetAsync($"/HRM/EmployeeInformation/DownloadFile/{fileId}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal(fileBytes, await download.Content.ReadAsByteArrayAsync());
+        Assert.Equal("text/plain", download.Content.Headers.ContentType?.MediaType);
+
+        var updateFields = new Dictionary<string, string>(baseFields)
+        {
+            ["FirstName"] = "Augusta",
+            ["DesignationId"] = "",
+            ["Educations[0].Qualification"] = "MBA",
+            ["Educations[0].Institution"] = "Business School",
+            ["Educations[0].IsCompleted"] = "false",
+            ["__RequestVerificationToken"] = token
+        };
+        var update = await adminClient.PostAsync(
+            $"/HRM/EmployeeInformation/Update/{employeeId}",
+            new FormUrlEncodedContent(updateFields));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+        Assert.Contains("\"success\":true", await update.Content.ReadAsStringAsync());
+
+        var updatedGet = await adminClient.GetStringAsync($"/HRM/EmployeeInformation/Get/{employeeId}");
+        using (var updated = JsonDocument.Parse(updatedGet))
+        {
+            var data = updated.RootElement.GetProperty("data");
+            Assert.Equal("Augusta", data.GetProperty("firstName").GetString());
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("designationId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("designationName").ValueKind);
+            var education = Assert.Single(data.GetProperty("educations").EnumerateArray());
+            Assert.Equal("MBA", education.GetProperty("qualification").GetString());
+            Assert.False(education.GetProperty("isCompleted").GetBoolean());
+            Assert.Empty(data.GetProperty("academicRecords").EnumerateArray());
+            Assert.Empty(data.GetProperty("parents").EnumerateArray());
+            Assert.Empty(data.GetProperty("children").EnumerateArray());
+            Assert.Single(data.GetProperty("files").EnumerateArray());
+            Assert.Equal(photoPath, data.GetProperty("photoPath").GetString());
+        }
+
+        // Tenant isolation: Globex cannot view, download, modify or delete Acme employee records.
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/HRM/EmployeeInformation");
+
+        var globexList = await globexClient.GetStringAsync("/HRM/EmployeeInformation/List");
+        Assert.DoesNotContain("INT-EMP-001", globexList);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await globexClient.GetAsync($"/HRM/EmployeeInformation/Get/{employeeId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await globexClient.GetAsync($"/HRM/EmployeeInformation/DownloadFile/{fileId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await globexClient.PostAsync($"/HRM/EmployeeInformation/Delete/{employeeId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = globexToken
+                }))).StatusCode);
+
+        // Standard users can read and download but cannot create, upload or delete.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var userPage = await userClient.GetAsync("/HRM/EmployeeInformation");
+        var userPageHtml = await userPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+        Assert.Contains("EmployeeInformationPage", userPageHtml);
+        Assert.Contains("data-can-open-entry=\"true\"", userPageHtml);
+        Assert.DoesNotContain("EmployeeInformationGrid", userPageHtml);
+
+        var userEntryPage = await userClient.GetAsync("/HRM/EmployeeEntry");
+        var userEntryHtml = await userEntryPage.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, userEntryPage.StatusCode);
+        Assert.Contains("EmployeeEntryPage", userEntryHtml);
+        Assert.Contains("data-can-create=\"false\"", userEntryHtml);
+        Assert.Contains("data-can-update=\"false\"", userEntryHtml);
+        Assert.Contains("data-can-delete=\"false\"", userEntryHtml);
+
+        Assert.Contains("INT-EMP-001", await userClient.GetStringAsync("/HRM/EmployeeInformation/List"));
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync($"/HRM/EmployeeInformation/DownloadFile/{fileId}")).StatusCode);
+
+        var userReadToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/EmployeeEntry");
+        var forbidden = await userClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = "INT-EMP-NO",
+                ["FirstName"] = "No",
+                ["LastName"] = "Access",
+                ["Email"] = "no.access@acme.example",
+                ["JoinedOn"] = "2026-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = userReadToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        using var readOnlyUpload = new MultipartFormDataContent();
+        readOnlyUpload.Add(new StringContent(employeeId.ToString()), "employeeId");
+        readOnlyUpload.Add(new StringContent(userReadToken), "__RequestVerificationToken");
+        var blockedFile = new ByteArrayContent(fileBytes);
+        blockedFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain");
+        readOnlyUpload.Add(blockedFile, "file", "blocked.txt");
+        var forbiddenUpload = await userClient.PostAsync("/HRM/EmployeeInformation/UploadFile", readOnlyUpload);
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenUpload.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenUpload.Headers.Location?.OriginalString ?? string.Empty);
+
+        var forbiddenFileDelete = await userClient.PostAsync($"/HRM/EmployeeInformation/DeleteFile/{fileId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = userReadToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenFileDelete.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenFileDelete.Headers.Location?.OriginalString ?? string.Empty);
+
+        using var readOnlyPhoto = new MultipartFormDataContent();
+        readOnlyPhoto.Add(new StringContent(employeeId.ToString()), "employeeId");
+        readOnlyPhoto.Add(new StringContent(userReadToken), "__RequestVerificationToken");
+        var blockedPhoto = new ByteArrayContent(photoBytes);
+        blockedPhoto.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        readOnlyPhoto.Add(blockedPhoto, "photo", "blocked.png");
+        var forbiddenPhoto = await userClient.PostAsync("/HRM/EmployeeInformation/UploadPhoto", readOnlyPhoto);
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenPhoto.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenPhoto.Headers.Location?.OriginalString ?? string.Empty);
+
+        var deleteFile = await adminClient.PostAsync($"/HRM/EmployeeInformation/DeleteFile/{fileId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, deleteFile.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await adminClient.GetAsync($"/HRM/EmployeeInformation/DownloadFile/{fileId}")).StatusCode);
+
+        var delete = await adminClient.PostAsync($"/HRM/EmployeeInformation/Delete/{employeeId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        Assert.DoesNotContain("INT-EMP-001", await adminClient.GetStringAsync("/HRM/EmployeeInformation/List"));
     }
 
     [Fact]

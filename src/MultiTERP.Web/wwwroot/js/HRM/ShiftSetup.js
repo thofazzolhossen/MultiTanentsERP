@@ -46,30 +46,20 @@
                 });
         }
 
-        const openModal = App.openModal;
-        const closeModal = App.closeModal;
-
-        const clearFormErrors = function () {
-            App.clearFormErrors("#shiftForm");
-        };
-
-        const showFormErrors = function (response) {
-            App.showFormErrors(response, "#shiftForm");
-        };
 
         function resetForm() {
             const form = document.getElementById("shiftForm");
             form.reset();
             $("#shiftId").val("");
             $("#shiftIsActive").prop("checked", true);
-            clearFormErrors();
+            App.clearFormErrors("#shiftForm");
         }
 
         function openCreateModal() {
             resetForm();
             $("#shiftModalTitle").text("New shift");
             $("#shiftSaveText").text("Create shift");
-            openModal($("#shiftModal"));
+            App.openModal($("#shiftModal"));
         }
 
         function openEditModal(data) {
@@ -83,19 +73,19 @@
             $("#shiftEndTime").val(formatTime(data.endTime));
             $("#shiftDescription").val(data.description || "");
             $("#shiftIsActive").prop("checked", data.isActive === true);
-            openModal($("#shiftModal"));
+            App.openModal($("#shiftModal"));
         }
 
         function openDeleteModal(data) {
             pendingDelete = data;
             $("#deleteShiftName").text(data.name || "this shift");
             $("#deleteShiftError").prop("hidden", true).text("");
-            openModal($("#deleteShiftModal"));
+            App.openModal($("#deleteShiftModal"));
         }
 
         $("#shiftForm").on("submit", function (event) {
             event.preventDefault();
-            clearFormErrors();
+            App.clearFormErrors("#shiftForm");
 
             const id = $("#shiftId").val();
             const isEdit = Boolean(id);
@@ -116,7 +106,7 @@
                 data: payload
             })
                 .done(function (response) {
-                    closeModal($("#shiftModal"));
+                    App.closeModal($("#shiftModal"));
                     toast("success", response.message || (isEdit ? "Shift updated." : "Shift created."));
                     if (grid) {
                         grid.refresh();
@@ -124,7 +114,7 @@
                 })
                 .fail(function (xhr) {
                     if (xhr.status === 400 && xhr.responseJSON) {
-                        showFormErrors(xhr.responseJSON);
+                        App.showFormErrors(xhr.responseJSON, "#shiftForm");
                     } else if (xhr.status === 403 || xhr.status === 401) {
                         toast("error", "You do not have permission to save shifts.");
                     } else {
@@ -150,7 +140,7 @@
                 data: { __RequestVerificationToken: antiForgeryToken }
             })
                 .done(function (response) {
-                    closeModal($("#deleteShiftModal"));
+                    App.closeModal($("#deleteShiftModal"));
                     pendingDelete = null;
                     toast("success", response.message || "Shift deleted.");
                     if (grid) {
@@ -198,7 +188,7 @@
                             return "";
                         }
 
-                        return "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>";
+                        return "<strong>" + App.escapeHtml(params.value) + "</strong>";
                     }
                 },
                 {
@@ -241,7 +231,7 @@
                     minWidth: 100,
                     filter: false,
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        return params.data ? App.statusBadge(params.value) : "";
                     }
                 },
                 {
@@ -250,57 +240,17 @@
                     flex: 1.1,
                     minWidth: 150,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
-                {
-                    headerName: "Actions",
+                App.actionsColumn({
+                    canUpdate: canUpdate,
+                    canDelete: canDelete,
+                    onEdit: openEditModal,
+                    onDelete: openDeleteModal,
                     flex: 0.7,
-                    minWidth: 110,
-                    filter: false,
-                    sortable: false,
-                    resizable: false,
-                    cellRenderer: function (params) {
-                        if (!params.data) {
-                            return "";
-                        }
-
-                        const wrap = document.createElement("div");
-                        wrap.className = "cg-row-actions";
-
-                        if (canUpdate) {
-                            const editButton = document.createElement("button");
-                            editButton.type = "button";
-                            editButton.className = "icon-btn icon-btn-edit";
-                            editButton.title = "Edit " + params.data.name;
-                            editButton.setAttribute("aria-label", "Edit " + params.data.name);
-                            editButton.innerHTML = icons.edit;
-                            editButton.addEventListener("click", function () {
-                                openEditModal(params.data);
-                            });
-                            wrap.appendChild(editButton);
-                        }
-
-                        if (canDelete) {
-                            const deleteButton = document.createElement("button");
-                            deleteButton.type = "button";
-                            deleteButton.className = "icon-btn icon-btn-delete";
-                            deleteButton.title = "Delete " + params.data.name;
-                            deleteButton.setAttribute("aria-label", "Delete " + params.data.name);
-                            deleteButton.innerHTML = icons.trash;
-                            deleteButton.addEventListener("click", function () {
-                                openDeleteModal(params.data);
-                            });
-                            wrap.appendChild(deleteButton);
-                        }
-
-                        if (!canUpdate && !canDelete) {
-                            return '<span class="muted">-</span>';
-                        }
-
-                        return wrap;
-                    }
-                }
+                    minWidth: 110
+                })
             ]
         });
     });

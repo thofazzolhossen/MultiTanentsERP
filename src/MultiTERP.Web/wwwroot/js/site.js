@@ -825,6 +825,91 @@ document.addEventListener('submit', function (event) {
         }).join("");
     }
 
+    function statusBadge(isActive, activeText, inactiveText) {
+        if (window.CommonGrid && typeof window.CommonGrid.statusBadge === "function") {
+            return window.CommonGrid.statusBadge(isActive, activeText, inactiveText);
+        }
+
+        const active = isActive === true || isActive === 1 || isActive === "true" || isActive === "True";
+        return '<span class="badge ' + (active ? "badge-success" : "badge-muted") + '">' +
+            escapeHtml(active ? (activeText || "Active") : (inactiveText || "Inactive")) +
+            "</span>";
+    }
+
+    // Shared icon action column for CRUD grids (edit / delete). Keeps the
+    // markup and permission-aware visibility in one place so page scripts do
+    // not copy the same DOM builder.
+    function actionsColumn(options) {
+        const opts = Object.assign({
+            headerName: "Actions",
+            flex: 0.8,
+            minWidth: 120,
+            canView: false,
+            canUpdate: true,
+            canDelete: true,
+            onView: null,
+            onEdit: null,
+            onDelete: null,
+            nameGetter: null
+        }, options || {});
+
+        const icons = window.AppIcons || { view: "", edit: "", trash: "" };
+
+        return {
+            headerName: opts.headerName,
+            flex: opts.flex,
+            minWidth: opts.minWidth,
+            filter: false,
+            sortable: false,
+            resizable: false,
+            cellRenderer: function (params) {
+                if (!params.data) {
+                    return "";
+                }
+
+                if (!opts.canView && !opts.canUpdate && !opts.canDelete) {
+                    return '<span class="muted">-</span>';
+                }
+
+                const record = params.data;
+                const name = typeof opts.nameGetter === "function"
+                    ? opts.nameGetter(record)
+                    : (record.name || "record");
+                const wrap = document.createElement("div");
+                wrap.className = "cg-row-actions";
+
+                function addButton(kind, label, icon, onClick) {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "icon-btn icon-btn-" + kind;
+                    button.title = label + " " + name;
+                    button.setAttribute("aria-label", label + " " + name);
+                    button.innerHTML = icon;
+                    button.addEventListener("click", function () {
+                        if (typeof onClick === "function") {
+                            onClick(record, params);
+                        }
+                    });
+                    wrap.appendChild(button);
+                }
+
+                if (opts.canView) {
+                    addButton("view", "View", icons.view, opts.onView);
+                }
+
+                if (opts.canUpdate) {
+                    addButton("edit", "Edit", icons.edit, opts.onEdit);
+                }
+
+                if (opts.canDelete) {
+                    addButton("delete", "Delete", icons.trash, opts.onDelete);
+                }
+
+                return wrap;
+            }
+        };
+    }
+
     // Colored tone badge used by sales documents (sd-badge classes).
     function toneBadge(label, tone) {
         const safeTone = ["success", "info", "warning", "danger", "muted"].indexOf(String(tone || "")) >= 0
@@ -987,6 +1072,8 @@ document.addEventListener('submit', function (event) {
         dayDiffFromToday: dayDiffFromToday,
         initials: initials,
         toneBadge: toneBadge,
+        statusBadge: statusBadge,
+        actionsColumn: actionsColumn,
         copyText: copyText,
         showRequestError: showRequestError,
         openModal: openModal,

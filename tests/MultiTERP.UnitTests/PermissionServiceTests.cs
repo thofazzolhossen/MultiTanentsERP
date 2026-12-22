@@ -35,6 +35,8 @@ public sealed class PermissionServiceTests
         harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmJobGradeSetup, enabled: false);
         harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmEmployeeTypeSetup, enabled: false);
         harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmShiftSetup, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmEmployeeEntry, enabled: false);
+        harness.EnablePage(tenantId, ModuleKeys.Hrm, PageKeys.HrmEmployeeInformation, enabled: false);
         harness.AddUser(userId, tenantId, isHost: false);
         harness.Db.Roles.Add(role);
         harness.Db.UserRoles.Add(new UserRole { UserId = userId, RoleId = role.Id, TenantId = tenantId });
@@ -72,6 +74,8 @@ public sealed class PermissionServiceTests
         Assert.False(snapshot.Can(PageKeys.HrmJobGradeSetup, CrudAction.Read));
         Assert.False(snapshot.Can(PageKeys.HrmEmployeeTypeSetup, CrudAction.Read));
         Assert.False(snapshot.Can(PageKeys.HrmShiftSetup, CrudAction.Read));
+        Assert.False(snapshot.Can(PageKeys.HrmEmployeeEntry, CrudAction.Read));
+        Assert.False(snapshot.Can(PageKeys.HrmEmployeeInformation, CrudAction.Read));
     }
 
     [Fact]

@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IJobGradeService, JobGradeService>();
         services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
         services.AddScoped<IShiftService, ShiftService>();
+        services.AddScoped<IEmployeeInformationService, EmployeeInformationService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

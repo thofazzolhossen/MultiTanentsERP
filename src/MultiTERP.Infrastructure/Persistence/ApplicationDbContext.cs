@@ -62,6 +62,15 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<EmployeeType> EmployeeTypes => Set<EmployeeType>();
     public DbSet<Shift> Shifts => Set<Shift>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<EmployeeEducation> EmployeeEducations => Set<EmployeeEducation>();
+    public DbSet<EmployeeAcademicRecord> EmployeeAcademicRecords => Set<EmployeeAcademicRecord>();
+    public DbSet<EmployeeEmploymentRecord> EmployeeEmploymentRecords => Set<EmployeeEmploymentRecord>();
+    public DbSet<EmployeeParent> EmployeeParents => Set<EmployeeParent>();
+    public DbSet<EmployeeJobResponsibility> EmployeeJobResponsibilities => Set<EmployeeJobResponsibility>();
+    public DbSet<EmployeeSalaryDetail> EmployeeSalaryDetails => Set<EmployeeSalaryDetail>();
+    public DbSet<EmployeeChild> EmployeeChildren => Set<EmployeeChild>();
+    public DbSet<EmployeeEmergencyContact> EmployeeEmergencyContacts => Set<EmployeeEmergencyContact>();
+    public DbSet<EmployeeFile> EmployeeFiles => Set<EmployeeFile>();
     public DbSet<CompanySetup> CompanySetups => Set<CompanySetup>();
     public DbSet<Branch> Branches => Set<Branch>();
 
@@ -173,6 +182,24 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<Shift>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<Employee>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeEducation>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeAcademicRecord>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeEmploymentRecord>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeParent>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeJobResponsibility>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeSalaryDetail>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeChild>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeEmergencyContact>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeFile>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<CompanySetup>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);

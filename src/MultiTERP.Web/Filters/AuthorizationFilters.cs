@@ -48,6 +48,54 @@ public sealed class RequirePermissionAttribute : Attribute, IAsyncAuthorizationF
 }
 
 /// <summary>
+/// Page-level CRUD gate that passes when the user has either of two page permission pairs.
+/// Used by shared read APIs that serve both the entry and read-only information pages.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+public sealed class RequireAnyPermissionAttribute : Attribute, IAsyncAuthorizationFilter
+{
+    public RequireAnyPermissionAttribute(
+        string pageKey,
+        CrudAction action,
+        string alternatePageKey,
+        CrudAction alternateAction)
+    {
+        PageKey = pageKey;
+        Action = action;
+        AlternatePageKey = alternatePageKey;
+        AlternateAction = alternateAction;
+    }
+
+    public string PageKey { get; }
+    public CrudAction Action { get; }
+    public string AlternatePageKey { get; }
+    public CrudAction AlternateAction { get; }
+
+    public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
+    {
+        if (context.HttpContext.User.Identity?.IsAuthenticated != true)
+        {
+            context.Result = new ChallengeResult();
+            return;
+        }
+
+        var userId = context.HttpContext.User.GetUserId();
+        if (userId is null)
+        {
+            context.Result = new ForbidResult();
+            return;
+        }
+
+        var permissions = context.HttpContext.RequestServices.GetRequiredService<IPermissionService>();
+        var snapshot = await permissions.GetSnapshotAsync(userId.Value, context.HttpContext.RequestAborted);
+        if (!snapshot.Can(PageKey, Action) && !snapshot.Can(AlternatePageKey, AlternateAction))
+        {
+            context.Result = new ForbidResult();
+        }
+    }
+}
+
+/// <summary>
 /// Module gate. Host users can only enter host modules; tenant users can only enter
 /// modules the host enabled for their tenant.
 /// </summary>

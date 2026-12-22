@@ -50,6 +50,15 @@ public interface IApplicationDbContext
     DbSet<EmployeeType> EmployeeTypes { get; }
     DbSet<Shift> Shifts { get; }
     DbSet<Employee> Employees { get; }
+    DbSet<EmployeeEducation> EmployeeEducations { get; }
+    DbSet<EmployeeAcademicRecord> EmployeeAcademicRecords { get; }
+    DbSet<EmployeeEmploymentRecord> EmployeeEmploymentRecords { get; }
+    DbSet<EmployeeParent> EmployeeParents { get; }
+    DbSet<EmployeeJobResponsibility> EmployeeJobResponsibilities { get; }
+    DbSet<EmployeeSalaryDetail> EmployeeSalaryDetails { get; }
+    DbSet<EmployeeChild> EmployeeChildren { get; }
+    DbSet<EmployeeEmergencyContact> EmployeeEmergencyContacts { get; }
+    DbSet<EmployeeFile> EmployeeFiles { get; }
     DbSet<CompanySetup> CompanySetups { get; }
     DbSet<Branch> Branches { get; }
 

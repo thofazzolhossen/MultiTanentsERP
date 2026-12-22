@@ -1,0 +1,898 @@
+@using MultiTERP.Application.HRM.DTOs
+@{
+    ViewData["Title"] = "Employee Entry";
+    ViewData["Subtitle"] = "Maintain complete employee records across personal, employment, education, family, salary and document sections.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+    var lookups = ViewBag.Lookups as EmployeeInformationLookupsDto;
+}
+
+<form id="employeeEntryAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeEntryPage"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-info-url="@Url.Action("Index")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-upload-url="@Url.Action("UploadFile")"
+     data-download-url="@Url.Action("DownloadFile", new { id = "__id__" })"
+     data-delete-file-url="@Url.Action("DeleteFile", new { id = "__id__" })"
+     data-upload-photo-url="@Url.Action("UploadPhoto")"
+     data-delete-photo-url="@Url.Action("DeletePhoto")"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")">
+
+    <section class="card emp-editor-card" id="employeeEditorCard">
+        <div class="card-head emp-editor-head">
+            <div class="emp-editor-title">
+                <div class="emp-avatar emp-avatar-md" id="employeeHeaderAvatar" aria-hidden="true">
+                    <span class="emp-avatar-initials">--</span>
+                </div>
+                <div>
+                    <h2 id="employeeEditorTitle">New employee</h2>
+                    <p id="employeeEditorSubtitle">Fill in the sections below. Each information group is stored in its own employee table.</p>
+                </div>
+            </div>
+            <div class="emp-editor-actions">
+                <a class="btn btn-outline" id="employeeBackToList" href="@Url.Action("Index")">
+                    <i class="fa-solid fa-users" aria-hidden="true"></i>
+                    <span>Employee Information</span>
+                </a>
+                <button type="button" class="btn btn-danger" id="employeeDelete" hidden>
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                    <span>Delete</span>
+                </button>
+                <button type="submit" class="btn btn-primary" id="employeeSave" form="employeeInformationForm">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="employeeSaveText">Save employee</span>
+                </button>
+            </div>
+        </div>
+
+        <form id="employeeInformationForm" novalidate>
+            <input type="hidden" id="employeeId" />
+
+            <div class="alert alert-error emp-form-error" id="employeeInformationFormError" hidden></div>
+
+            <div class="emp-workspace">
+                <aside class="emp-tabnav" aria-label="Employee entry sections">
+                    <label class="emp-tabnav-mobile">
+                        <span>Jump to section</span>
+                        <select data-select2-init id="employeeTabSelect" data-emp-tab-select aria-label="Employee section">
+                            <option value="personal">Personal</option>
+                            <option value="contact">Contact</option>
+                            <option value="employment">Employment</option>
+                            <option value="emergency">Emergency contacts</option>
+                            <option value="education">Education</option>
+                            <option value="academic">Academic records</option>
+                            <option value="history">Employment history</option>
+                            <option value="parents">Parents &amp; guardians</option>
+                            <option value="responsibilities">Responsibilities</option>
+                            <option value="salary">Salary</option>
+                            <option value="children">Children</option>
+                            <option value="bank">Bank &amp; statutory</option>
+                            <option value="files">Files</option>
+                        </select>
+                    </label>
+                    <div class="emp-tablist" role="tablist" aria-label="Employee entry sections">
+                        <button type="button" class="emp-tab-card is-active" data-emp-tab="personal" role="tab" aria-selected="true" aria-controls="empPanelPersonal">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-id-card-clip" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Personal</strong><small>Identity, photo &amp; documents</small></span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="contact" role="tab" aria-selected="false" aria-controls="empPanelContact">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-address-book" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Contact</strong><small>Email, phone &amp; addresses</small></span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="employment" role="tab" aria-selected="false" aria-controls="empPanelEmployment">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Employment</strong><small>Role, placement &amp; dates</small></span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="emergency" role="tab" aria-selected="false" aria-controls="empPanelEmergency">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-kit-medical" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Emergency</strong><small>Emergency contacts</small></span>
+                            <span class="emp-tab-badge" id="empEmergencyCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="education" role="tab" aria-selected="false" aria-controls="empPanelEducation">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Education</strong><small>Degrees &amp; qualifications</small></span>
+                            <span class="emp-tab-badge" id="empEducationCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="academic" role="tab" aria-selected="false" aria-controls="empPanelAcademic">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Academic</strong><small>Exams &amp; results</small></span>
+                            <span class="emp-tab-badge" id="empAcademicCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="history" role="tab" aria-selected="false" aria-controls="empPanelHistory">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Employment History</strong><small>Previous employers</small></span>
+                            <span class="emp-tab-badge" id="empHistoryCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="parents" role="tab" aria-selected="false" aria-controls="empPanelParents">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-people-roof" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Parents</strong><small>Parents &amp; guardians</small></span>
+                            <span class="emp-tab-badge" id="empParentsCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="responsibilities" role="tab" aria-selected="false" aria-controls="empPanelResponsibilities">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Responsibilities</strong><small>Duties &amp; KPIs</small></span>
+                            <span class="emp-tab-badge" id="empResponsibilitiesCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="salary" role="tab" aria-selected="false" aria-controls="empPanelSalary">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Salary</strong><small>Revisions &amp; deductions</small></span>
+                            <span class="emp-tab-badge" id="empSalaryCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="children" role="tab" aria-selected="false" aria-controls="empPanelChildren">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-children" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Children</strong><small>Children &amp; dependants</small></span>
+                            <span class="emp-tab-badge" id="empChildrenCount">0</span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="bank" role="tab" aria-selected="false" aria-controls="empPanelBank">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Bank &amp; Statutory</strong><small>Bank, tax &amp; insurance</small></span>
+                        </button>
+                        <button type="button" class="emp-tab-card" data-emp-tab="files" role="tab" aria-selected="false" aria-controls="empPanelFiles">
+                            <span class="emp-tab-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span>
+                            <span class="emp-tab-text"><strong>Files</strong><small>Contracts &amp; attachments</small></span>
+                            <span class="emp-tab-badge" id="empFilesCount">0</span>
+                        </button>
+                    </div>
+                </aside>
+
+                <div class="emp-content">
+                    <div class="emp-content-head">
+                        <div>
+                            <span class="emp-eyebrow">Employee entry section</span>
+                            <h3 id="employeeActiveTabTitle">Personal</h3>
+                        </div>
+                    </div>
+
+            <div class="emp-panel" id="empPanelPersonal" data-emp-panel="personal" role="tabpanel">
+                <div class="emp-photo-card">
+                    <div class="emp-avatar emp-avatar-lg" id="employeePhotoPreview" aria-hidden="true">
+                        <span class="emp-avatar-initials">--</span>
+                    </div>
+                    <div class="emp-photo-body">
+                        <h3>Employee photo</h3>
+                        <p class="muted">Upload a clear headshot for the employee directory and profile card.</p>
+                        <div class="emp-photo-controls" id="employeePhotoControls">
+                            <input type="file" id="employeePhotoInput" accept="image/png,image/jpeg,image/gif,image/webp" />
+                            <button type="button" class="btn btn-outline btn-sm" id="employeePhotoUpload">
+                                <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                                <span>Upload photo</span>
+                            </button>
+                            <button type="button" class="btn btn-outline btn-sm" id="employeePhotoRemove" hidden>
+                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                        <div class="alert alert-error" id="employeePhotoError" hidden></div>
+                        <p class="hint" id="employeePhotoHint">Save the employee first, then upload a photo. PNG, JPG, GIF or WEBP up to 5 MB.</p>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee number</span>
+                        <input type="text" maxlength="40" data-emp-field="employeeNo" autocomplete="off" required />
+                        <span class="field-error" data-field-error="EmployeeNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>First name</span>
+                        <input type="text" maxlength="100" data-emp-field="firstName" autocomplete="off" required />
+                        <span class="field-error" data-field-error="FirstName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Middle name</span>
+                        <input type="text" maxlength="100" data-emp-field="middleName" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                        <span>Last name</span>
+                        <input type="text" maxlength="100" data-emp-field="lastName" autocomplete="off" required />
+                        <span class="field-error" data-field-error="LastName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Preferred name</span>
+                        <input type="text" maxlength="100" data-emp-field="preferredName" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                        <span>Date of birth</span>
+                        <input type="date" data-emp-field="dateOfBirth" />
+                    </label>
+                    <label class="field">
+                        <span>Gender</span>
+                        <select data-select2-init data-emp-field="gender" data-placeholder="Select gender" data-allow-clear="true">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                            <option value="Prefer not to say">Prefer not to say</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Marital status</span>
+                        <select data-select2-init data-emp-field="maritalStatus" data-placeholder="Select status" data-allow-clear="true">
+                            <option value="">Select status</option>
+                            <option value="Single">Single</option>
+                            <option value="Married">Married</option>
+                            <option value="Divorced">Divorced</option>
+                            <option value="Widowed">Widowed</option>
+                            <option value="Separated">Separated</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Blood group</span>
+                        <input type="text" maxlength="10" data-emp-field="bloodGroup" placeholder="e.g. O+" />
+                    </label>
+                    <label class="field">
+                        <span>Nationality</span>
+                        <input type="text" maxlength="100" data-emp-field="nationality" />
+                    </label>
+                    <label class="field">
+                        <span>Religion</span>
+                        <input type="text" maxlength="100" data-emp-field="religion" />
+                    </label>
+                    <label class="field">
+                        <span>National ID</span>
+                        <input type="text" maxlength="60" data-emp-field="nationalId" />
+                    </label>
+                    <label class="field">
+                        <span>Passport number</span>
+                        <input type="text" maxlength="60" data-emp-field="passportNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Passport expiry date</span>
+                        <input type="date" data-emp-field="passportExpiryDate" />
+                    </label>
+                </div>
+            </div>
+
+            <div class="emp-panel" id="empPanelContact" data-emp-panel="contact" role="tabpanel" hidden>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Work email</span>
+                        <input type="email" maxlength="200" data-emp-field="email" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Email"></span>
+                    </label>
+                    <label class="field">
+                        <span>Personal email</span>
+                        <input type="email" maxlength="200" data-emp-field="personalEmail" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                        <span>Phone number</span>
+                        <input type="text" maxlength="40" data-emp-field="phoneNumber" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                        <span>Alternate phone</span>
+                        <input type="text" maxlength="40" data-emp-field="alternatePhone" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                        <span>Work location</span>
+                        <input type="text" maxlength="200" data-emp-field="workLocation" />
+                    </label>
+                    <label class="field full">
+                        <span>Present address</span>
+                        <textarea maxlength="300" data-emp-field="presentAddress"></textarea>
+                    </label>
+                    <label class="field">
+                        <span>Present city</span>
+                        <input type="text" maxlength="120" data-emp-field="presentCity" />
+                    </label>
+                    <label class="field">
+                        <span>Present state</span>
+                        <input type="text" maxlength="120" data-emp-field="presentState" />
+                    </label>
+                    <label class="field">
+                        <span>Present postal code</span>
+                        <input type="text" maxlength="30" data-emp-field="presentPostalCode" />
+                    </label>
+                    <label class="field">
+                        <span>Present country</span>
+                        <input type="text" maxlength="120" data-emp-field="presentCountry" />
+                    </label>
+                    <label class="field full">
+                        <span>Permanent address</span>
+                        <textarea maxlength="300" data-emp-field="permanentAddress"></textarea>
+                    </label>
+                    <label class="field">
+                        <span>Permanent city</span>
+                        <input type="text" maxlength="120" data-emp-field="permanentCity" />
+                    </label>
+                    <label class="field">
+                        <span>Permanent state</span>
+                        <input type="text" maxlength="120" data-emp-field="permanentState" />
+                    </label>
+                    <label class="field">
+                        <span>Permanent postal code</span>
+                        <input type="text" maxlength="30" data-emp-field="permanentPostalCode" />
+                    </label>
+                    <label class="field">
+                        <span>Permanent country</span>
+                        <input type="text" maxlength="120" data-emp-field="permanentCountry" />
+                    </label>
+                </div>
+            </div>
+
+            <div class="emp-panel" id="empPanelEmployment" data-emp-panel="employment" role="tabpanel" hidden>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Department</span>
+                        <select data-select2-init data-emp-field="departmentId" data-placeholder="Select department" data-allow-clear="true">
+                            <option value="">Select department</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Departments)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Section</span>
+                        <select data-select2-init data-emp-field="sectionId" data-placeholder="Select section" data-allow-clear="true">
+                            <option value="">Select section</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Sections)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Designation</span>
+                        <select data-select2-init data-emp-field="designationId" data-placeholder="Select designation" data-allow-clear="true">
+                            <option value="">Select designation</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Designations)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Job grade</span>
+                        <select data-select2-init data-emp-field="jobGradeId" data-placeholder="Select job grade" data-allow-clear="true">
+                            <option value="">Select job grade</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.JobGrades)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Employee type</span>
+                        <select data-select2-init data-emp-field="employeeTypeId" data-placeholder="Select employee type" data-allow-clear="true">
+                            <option value="">Select employee type</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.EmployeeTypes)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Shift</span>
+                        <select data-select2-init data-emp-field="shiftId" data-placeholder="Select shift" data-allow-clear="true">
+                            <option value="">Select shift</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Shifts)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Branch</span>
+                        <select data-select2-init data-emp-field="branchId" data-placeholder="Select branch" data-allow-clear="true">
+                            <option value="">Select branch</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Branches)
+                                {
+                                    <option value="@option.Id">@option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Reporting manager</span>
+                        <select data-select2-init data-emp-field="reportingToId" data-placeholder="Select manager" data-allow-clear="true">
+                            <option value="">Select manager</option>
+                            @if (lookups is not null)
+                            {
+                                foreach (var option in lookups.Managers)
+                                {
+                                    <option value="@option.Id">@option.EmployeeNo - @option.Name</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Joining date</span>
+                        <input type="date" data-emp-field="joinedOn" required />
+                        <span class="field-error" data-field-error="JoinedOn"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employment status</span>
+                        <select data-select2-init data-emp-field="employmentStatus">
+                            <option value="Active" selected>Active</option>
+                            <option value="Probation">Probation</option>
+                            <option value="On Leave">On Leave</option>
+                            <option value="Resigned">Resigned</option>
+                            <option value="Terminated">Terminated</option>
+                            <option value="Retired">Retired</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Confirmation date</span>
+                        <input type="date" data-emp-field="confirmationDate" />
+                    </label>
+                    <label class="field">
+                        <span>Probation end date</span>
+                        <input type="date" data-emp-field="probationEndDate" />
+                    </label>
+                    <label class="field">
+                        <span>Contract start date</span>
+                        <input type="date" data-emp-field="contractStartDate" />
+                    </label>
+                    <label class="field">
+                        <span>Contract end date</span>
+                        <input type="date" data-emp-field="contractEndDate" />
+                    </label>
+                    <label class="field">
+                        <span>Resignation date</span>
+                        <input type="date" data-emp-field="resignationDate" />
+                    </label>
+                    <label class="field">
+                        <span>Termination date</span>
+                        <input type="date" data-emp-field="terminationDate" />
+                    </label>
+                    <label class="field">
+                        <span>Current monthly salary</span>
+                        <input type="number" step="0.01" min="0" data-emp-field="monthlySalary" />
+                    </label>
+                    <label class="field">
+                        <span>Termination reason</span>
+                        <input type="text" maxlength="1000" data-emp-field="terminationReason" />
+                    </label>
+                    <label class="checkline">
+                        <input type="checkbox" data-emp-field="isActive" checked />
+                        <span>Active employee</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="emp-panel" id="empPanelEmergency" data-emp-panel="emergency" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Emergency contacts</h3>
+                        <p>People to contact if there is an emergency.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="emergencyContacts">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add contact</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="emergencyContacts" id="emergencyContactRows"></div>
+                <p class="muted emp-empty" data-emp-empty="emergencyContacts">No emergency contacts added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelEducation" data-emp-panel="education" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Education</h3>
+                        <p>Degrees, diplomas and other qualifications.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="educations">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add education</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="educations" id="educationRows"></div>
+                <p class="muted emp-empty" data-emp-empty="educations">No education rows added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelAcademic" data-emp-panel="academic" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Academic records</h3>
+                        <p>Examination and board/university level academic results.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="academicRecords">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add academic record</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="academicRecords" id="academicRecordRows"></div>
+                <p class="muted emp-empty" data-emp-empty="academicRecords">No academic records added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelHistory" data-emp-panel="history" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Employment history</h3>
+                        <p>Previous employers and work experience.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="employmentRecords">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add employment record</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="employmentRecords" id="employmentRecordRows"></div>
+                <p class="muted emp-empty" data-emp-empty="employmentRecords">No employment records added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelParents" data-emp-panel="parents" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Parents and guardians</h3>
+                        <p>Family and guardian details.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="parents">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add parent/guardian</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="parents" id="parentRows"></div>
+                <p class="muted emp-empty" data-emp-empty="parents">No parent or guardian rows added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelResponsibilities" data-emp-panel="responsibilities" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Job responsibilities</h3>
+                        <p>Assigned duties, KPIs and responsibilities.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="jobResponsibilities">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add responsibility</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="jobResponsibilities" id="responsibilityRows"></div>
+                <p class="muted emp-empty" data-emp-empty="jobResponsibilities">No responsibilities added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelSalary" data-emp-panel="salary" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Salary and compensation</h3>
+                        <p>Salary revisions, allowances, deductions and payment details.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="salaryDetails">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add salary row</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="salaryDetails" id="salaryDetailRows"></div>
+                <p class="muted emp-empty" data-emp-empty="salaryDetails">No salary details added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelChildren" data-emp-panel="children" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Children and dependants</h3>
+                        <p>Children and dependant details for benefits and records.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm emp-add-btn" data-emp-add="children">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add child/dependant</span>
+                    </button>
+                </div>
+                <div class="emp-rows" data-emp-rows="children" id="childRows"></div>
+                <p class="muted emp-empty" data-emp-empty="children">No child or dependant rows added yet.</p>
+            </div>
+
+            <div class="emp-panel" id="empPanelBank" data-emp-panel="bank" role="tabpanel" hidden>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Bank name</span>
+                        <input type="text" maxlength="200" data-emp-field="bankName" />
+                    </label>
+                    <label class="field">
+                        <span>Account title</span>
+                        <input type="text" maxlength="200" data-emp-field="bankAccountTitle" />
+                    </label>
+                    <label class="field">
+                        <span>Account number</span>
+                        <input type="text" maxlength="80" data-emp-field="bankAccountNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Bank branch</span>
+                        <input type="text" maxlength="200" data-emp-field="bankBranch" />
+                    </label>
+                    <label class="field">
+                        <span>Routing number</span>
+                        <input type="text" maxlength="80" data-emp-field="bankRoutingNumber" />
+                    </label>
+                    <label class="field">
+                        <span>SWIFT code</span>
+                        <input type="text" maxlength="40" data-emp-field="bankSwiftCode" />
+                    </label>
+                    <label class="field">
+                        <span>IBAN</span>
+                        <input type="text" maxlength="80" data-emp-field="bankIban" />
+                    </label>
+                    <label class="field">
+                        <span>Tax identifier</span>
+                        <input type="text" maxlength="100" data-emp-field="taxIdentifier" />
+                    </label>
+                    <label class="field">
+                        <span>Social security number</span>
+                        <input type="text" maxlength="100" data-emp-field="socialSecurityNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Provident fund number</span>
+                        <input type="text" maxlength="100" data-emp-field="providentFundNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Pension number</span>
+                        <input type="text" maxlength="100" data-emp-field="pensionNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Health insurance provider</span>
+                        <input type="text" maxlength="200" data-emp-field="healthInsuranceProvider" />
+                    </label>
+                    <label class="field">
+                        <span>Health insurance policy number</span>
+                        <input type="text" maxlength="100" data-emp-field="healthInsurancePolicyNumber" />
+                    </label>
+                    <label class="field">
+                        <span>Health insurance expiry date</span>
+                        <input type="date" data-emp-field="healthInsuranceExpiryDate" />
+                    </label>
+                    <label class="field full">
+                        <span>Remarks and notes</span>
+                        <textarea maxlength="2000" data-emp-field="remarks"></textarea>
+                    </label>
+                </div>
+            </div>
+
+            <div class="emp-panel" id="empPanelFiles" data-emp-panel="files" role="tabpanel" hidden>
+                <div class="emp-panel-head">
+                    <div>
+                        <h3>Employee files</h3>
+                        <p>Upload contracts, identity documents, certificates and other attachments.</p>
+                    </div>
+                </div>
+                <div class="alert alert-info" id="employeeFilesHint">Save the employee first, then upload files.</div>
+                <div class="emp-upload-form" id="employeeFileUploadControls">
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Document title</span>
+                            <input type="text" id="employeeFileTitle" maxlength="200" placeholder="e.g. Employment contract" />
+                        </label>
+                        <label class="field">
+                            <span>Document type</span>
+                            <select data-select2-init id="employeeFileDocumentType" data-placeholder="Select type" data-allow-clear="true">
+                                <option value="">Select type</option>
+                                <option value="Identity">Identity</option>
+                                <option value="Passport">Passport</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Certificate">Certificate</option>
+                                <option value="Resume">Resume</option>
+                                <option value="Medical">Medical</option>
+                                <option value="Bank">Bank</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Choose file</span>
+                            <input type="file" id="employeeFileInput" />
+                        </label>
+                        <label class="field">
+                            <span>Remarks</span>
+                            <input type="text" id="employeeFileRemarks" maxlength="1000" />
+                        </label>
+                    </div>
+                    <div class="alert alert-error" id="employeeFileError" hidden></div>
+                    <button type="button" class="btn btn-primary" id="employeeFileUpload">
+                        <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                        <span>Upload file</span>
+                    </button>
+                </div>
+                <div class="emp-file-list" id="employeeFileList"></div>
+                <p class="muted emp-empty" id="employeeFileEmpty">No files uploaded yet.</p>
+            </div>
+                </div>
+            </div>
+
+            <div class="emp-form-footer">
+                <button type="button" class="btn btn-outline" id="employeeCancelEditor">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="employeeSaveBottom">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="employeeSaveBottomText">Save employee</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="modal" id="deleteEmployeeModal" role="dialog" aria-modal="true" aria-labelledby="deleteEmployeeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteEmployeeTitle">Delete employee</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteEmployeeError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteEmployeeName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteEmployee">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<template id="educationRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Education qualification</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Qualification</span><input type="text" maxlength="160" data-field="qualification" data-name="Qualification" /></label>
+            <label class="field"><span>Institution</span><input type="text" maxlength="200" data-field="institution" data-name="Institution" /></label>
+            <label class="field"><span>Field of study</span><input type="text" maxlength="160" data-field="fieldOfStudy" data-name="FieldOfStudy" /></label>
+            <label class="field"><span>Grade / CGPA</span><input type="text" maxlength="60" data-field="grade" data-name="Grade" /></label>
+            <label class="field"><span>Start date</span><input type="date" data-field="startDate" data-name="StartDate" /></label>
+            <label class="field"><span>End date</span><input type="date" data-field="endDate" data-name="EndDate" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isCompleted" data-name="IsCompleted" checked /><span>Completed</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="academicRecordRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Academic record</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Examination</span><input type="text" maxlength="160" data-field="examination" data-name="Examination" /></label>
+            <label class="field"><span>Board / university</span><input type="text" maxlength="200" data-field="boardOrUniversity" data-name="BoardOrUniversity" /></label>
+            <label class="field"><span>Institution</span><input type="text" maxlength="200" data-field="institution" data-name="Institution" /></label>
+            <label class="field"><span>Passing year</span><input type="number" min="1800" max="2200" data-field="passingYear" data-name="PassingYear" /></label>
+            <label class="field"><span>Roll / registration number</span><input type="text" maxlength="80" data-field="rollNumber" data-name="RollNumber" /></label>
+            <label class="field"><span>Grade / percentage</span><input type="text" maxlength="60" data-field="gradeOrPercentage" data-name="GradeOrPercentage" /></label>
+            <label class="field full"><span>Subjects</span><input type="text" maxlength="500" data-field="subjects" data-name="Subjects" /></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="employmentRecordRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Previous employment</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Company name</span><input type="text" maxlength="200" data-field="companyName" data-name="CompanyName" /></label>
+            <label class="field"><span>Job title</span><input type="text" maxlength="160" data-field="jobTitle" data-name="JobTitle" /></label>
+            <label class="field"><span>Department</span><input type="text" maxlength="160" data-field="department" data-name="Department" /></label>
+            <label class="field"><span>Employment type</span><input type="text" maxlength="80" data-field="employmentType" data-name="EmploymentType" /></label>
+            <label class="field"><span>Location</span><input type="text" maxlength="160" data-field="location" data-name="Location" /></label>
+            <label class="field"><span>Last salary</span><input type="number" step="0.01" min="0" data-field="lastSalary" data-name="LastSalary" /></label>
+            <label class="field"><span>Start date</span><input type="date" data-field="startDate" data-name="StartDate" /></label>
+            <label class="field"><span>End date</span><input type="date" data-field="endDate" data-name="EndDate" /></label>
+            <label class="field"><span>Reporting to</span><input type="text" maxlength="160" data-field="reportingTo" data-name="ReportingTo" /></label>
+            <label class="field"><span>Reason for leaving</span><input type="text" maxlength="1000" data-field="reasonForLeaving" data-name="ReasonForLeaving" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isCurrent" data-name="IsCurrent" /><span>Current employer</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="parentRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Parent / guardian</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field">
+                <span>Relationship</span>
+                <select data-select2-init data-field="relationship" data-name="Relationship">
+                    <option value="Father" selected>Father</option>
+                    <option value="Mother">Mother</option>
+                    <option value="Guardian">Guardian</option>
+                    <option value="Spouse">Spouse</option>
+                    <option value="Other">Other</option>
+                </select>
+            </label>
+            <label class="field"><span>Full name</span><input type="text" maxlength="160" data-field="name" data-name="Name" /></label>
+            <label class="field"><span>Occupation</span><input type="text" maxlength="160" data-field="occupation" data-name="Occupation" /></label>
+            <label class="field"><span>Organization</span><input type="text" maxlength="200" data-field="organization" data-name="Organization" /></label>
+            <label class="field"><span>Phone</span><input type="text" maxlength="40" data-field="phone" data-name="Phone" /></label>
+            <label class="field"><span>Email</span><input type="email" maxlength="200" data-field="email" data-name="Email" /></label>
+            <label class="field"><span>National ID</span><input type="text" maxlength="60" data-field="nationalId" data-name="NationalId" /></label>
+            <label class="field"><span>Date of birth</span><input type="date" data-field="dateOfBirth" data-name="DateOfBirth" /></label>
+            <label class="field full"><span>Address</span><input type="text" maxlength="300" data-field="address" data-name="Address" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isPrimary" data-name="IsPrimary" /><span>Primary contact</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="jobResponsibilityRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Job responsibility</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Title</span><input type="text" maxlength="160" data-field="title" data-name="Title" /></label>
+            <label class="field"><span>Priority</span><select data-select2-init data-field="priority" data-name="Priority" data-placeholder="Select priority" data-allow-clear="true"><option value="">Select priority</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label>
+            <label class="field full"><span>Description</span><textarea maxlength="2000" data-field="description" data-name="Description"></textarea></label>
+            <label class="field"><span>KPI / target</span><input type="text" maxlength="500" data-field="kpi" data-name="Kpi" /></label>
+            <label class="field"><span>Start date</span><input type="date" data-field="startDate" data-name="StartDate" /></label>
+            <label class="field"><span>End date</span><input type="date" data-field="endDate" data-name="EndDate" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isCurrent" data-name="IsCurrent" checked /><span>Current responsibility</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="salaryDetailRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Salary revision</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Effective date</span><input type="date" data-field="effectiveDate" data-name="EffectiveDate" /></label>
+            <label class="field"><span>Currency</span><input type="text" maxlength="10" value="USD" data-field="currency" data-name="Currency" /></label>
+            <label class="field"><span>Basic salary</span><input type="number" step="0.01" min="0" data-field="basicSalary" data-name="BasicSalary" /></label>
+            <label class="field"><span>House allowance</span><input type="number" step="0.01" min="0" data-field="houseAllowance" data-name="HouseAllowance" /></label>
+            <label class="field"><span>Medical allowance</span><input type="number" step="0.01" min="0" data-field="medicalAllowance" data-name="MedicalAllowance" /></label>
+            <label class="field"><span>Transport allowance</span><input type="number" step="0.01" min="0" data-field="transportAllowance" data-name="TransportAllowance" /></label>
+            <label class="field"><span>Other allowance</span><input type="number" step="0.01" min="0" data-field="otherAllowance" data-name="OtherAllowance" /></label>
+            <label class="field"><span>Gross salary</span><input type="number" step="0.01" min="0" data-field="grossSalary" data-name="GrossSalary" /></label>
+            <label class="field"><span>Tax amount</span><input type="number" step="0.01" min="0" data-field="taxAmount" data-name="TaxAmount" /></label>
+            <label class="field"><span>Other deductions</span><input type="number" step="0.01" min="0" data-field="otherDeductions" data-name="OtherDeductions" /></label>
+            <label class="field"><span>Net salary</span><input type="number" step="0.01" min="0" data-field="netSalary" data-name="NetSalary" /></label>
+            <label class="field"><span>Pay frequency</span><select data-select2-init data-field="payFrequency" data-name="PayFrequency" data-placeholder="Select frequency" data-allow-clear="true"><option value="">Select frequency</option><option value="Monthly">Monthly</option><option value="Bi-weekly">Bi-weekly</option><option value="Weekly">Weekly</option><option value="Daily">Daily</option></select></label>
+            <label class="field"><span>Payment method</span><select data-select2-init data-field="paymentMethod" data-name="PaymentMethod" data-placeholder="Select method" data-allow-clear="true"><option value="">Select method</option><option value="Bank Transfer">Bank Transfer</option><option value="Cash">Cash</option><option value="Cheque">Cheque</option><option value="Mobile Wallet">Mobile Wallet</option></select></label>
+            <label class="field full"><span>Notes</span><input type="text" maxlength="1000" data-field="notes" data-name="Notes" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="childRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Child / dependant</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Full name</span><input type="text" maxlength="160" data-field="name" data-name="Name" /></label>
+            <label class="field"><span>Gender</span><select data-select2-init data-field="gender" data-name="Gender" data-placeholder="Select gender" data-allow-clear="true"><option value="">Select gender</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></label>
+            <label class="field"><span>Date of birth</span><input type="date" data-field="dateOfBirth" data-name="DateOfBirth" /></label>
+            <label class="field"><span>School / occupation</span><input type="text" maxlength="200" data-field="schoolOrOccupation" data-name="SchoolOrOccupation" /></label>
+            <label class="field"><span>National ID</span><input type="text" maxlength="60" data-field="nationalId" data-name="NationalId" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isDependent" data-name="IsDependent" checked /><span>Dependant</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+<template id="emergencyContactRowTemplate">
+    <div class="emp-row" data-row>
+        <div class="emp-row-head"><strong>Emergency contact</strong><button type="button" class="btn btn-sm btn-danger" data-emp-remove>Remove</button></div>
+        <div class="form-grid">
+            <label class="field"><span>Full name</span><input type="text" maxlength="160" data-field="name" data-name="Name" /></label>
+            <label class="field"><span>Relationship</span><input type="text" maxlength="60" data-field="relationship" data-name="Relationship" /></label>
+            <label class="field"><span>Phone</span><input type="text" maxlength="40" data-field="phone" data-name="Phone" /></label>
+            <label class="field"><span>Alternate phone</span><input type="text" maxlength="40" data-field="alternatePhone" data-name="AlternatePhone" /></label>
+            <label class="field"><span>Email</span><input type="email" maxlength="200" data-field="email" data-name="Email" /></label>
+            <label class="field"><span>Address</span><input type="text" maxlength="300" data-field="address" data-name="Address" /></label>
+            <label class="checkline"><input type="checkbox" data-field="isPrimary" data-name="IsPrimary" /><span>Primary emergency contact</span></label>
+            <label class="field full"><span>Remarks</span><input type="text" maxlength="1000" data-field="remarks" data-name="Remarks" /></label>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeEntry.js" asp-append-version="true"></script>
+}

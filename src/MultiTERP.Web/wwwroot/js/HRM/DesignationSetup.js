@@ -38,30 +38,20 @@
                 });
         }
 
-        const openModal = App.openModal;
-        const closeModal = App.closeModal;
-
-        const clearFormErrors = function () {
-            App.clearFormErrors("#designationForm");
-        };
-
-        const showFormErrors = function (response) {
-            App.showFormErrors(response, "#designationForm");
-        };
 
         function resetForm() {
             const form = document.getElementById("designationForm");
             form.reset();
             $("#designationId").val("");
             $("#designationIsActive").prop("checked", true);
-            clearFormErrors();
+            App.clearFormErrors("#designationForm");
         }
 
         function openCreateModal() {
             resetForm();
             $("#designationModalTitle").text("New designation");
             $("#designationSaveText").text("Create designation");
-            openModal($("#designationModal"));
+            App.openModal($("#designationModal"));
         }
 
         function openEditModal(data) {
@@ -73,19 +63,19 @@
             $("#designationCode").val(data.code || "");
             $("#designationDescription").val(data.description || "");
             $("#designationIsActive").prop("checked", data.isActive === true);
-            openModal($("#designationModal"));
+            App.openModal($("#designationModal"));
         }
 
         function openDeleteModal(data) {
             pendingDelete = data;
             $("#deleteDesignationName").text(data.name || "this designation");
             $("#deleteDesignationError").prop("hidden", true).text("");
-            openModal($("#deleteDesignationModal"));
+            App.openModal($("#deleteDesignationModal"));
         }
 
         $("#designationForm").on("submit", function (event) {
             event.preventDefault();
-            clearFormErrors();
+            App.clearFormErrors("#designationForm");
 
             const id = $("#designationId").val();
             const isEdit = Boolean(id);
@@ -104,7 +94,7 @@
                 data: payload
             })
                 .done(function (response) {
-                    closeModal($("#designationModal"));
+                    App.closeModal($("#designationModal"));
                     toast("success", response.message || (isEdit ? "Designation updated." : "Designation created."));
                     if (grid) {
                         grid.refresh();
@@ -112,7 +102,7 @@
                 })
                 .fail(function (xhr) {
                     if (xhr.status === 400 && xhr.responseJSON) {
-                        showFormErrors(xhr.responseJSON);
+                        App.showFormErrors(xhr.responseJSON, "#designationForm");
                     } else if (xhr.status === 403 || xhr.status === 401) {
                         toast("error", "You do not have permission to save designations.");
                     } else {
@@ -138,7 +128,7 @@
                 data: { __RequestVerificationToken: antiForgeryToken }
             })
                 .done(function (response) {
-                    closeModal($("#deleteDesignationModal"));
+                    App.closeModal($("#deleteDesignationModal"));
                     pendingDelete = null;
                     toast("success", response.message || "Designation deleted.");
                     if (grid) {
@@ -186,7 +176,7 @@
                             return "";
                         }
 
-                        return "<strong>" + CommonGrid.escapeHtml(params.value) + "</strong>";
+                        return "<strong>" + App.escapeHtml(params.value) + "</strong>";
                     }
                 },
                 {
@@ -211,7 +201,7 @@
                     minWidth: 110,
                     filter: false,
                     cellRenderer: function (params) {
-                        return params.data ? CommonGrid.statusBadge(params.value) : "";
+                        return params.data ? App.statusBadge(params.value) : "";
                     }
                 },
                 {
@@ -220,57 +210,17 @@
                     flex: 1.2,
                     minWidth: 160,
                     valueFormatter: function (params) {
-                        return CommonGrid.dateTime(params.value);
+                        return App.dateTime(params.value);
                     }
                 },
-                {
-                    headerName: "Actions",
+                App.actionsColumn({
+                    canUpdate: canUpdate,
+                    canDelete: canDelete,
+                    onEdit: openEditModal,
+                    onDelete: openDeleteModal,
                     flex: 0.8,
-                    minWidth: 120,
-                    filter: false,
-                    sortable: false,
-                    resizable: false,
-                    cellRenderer: function (params) {
-                        if (!params.data) {
-                            return "";
-                        }
-
-                        const wrap = document.createElement("div");
-                        wrap.className = "cg-row-actions";
-
-                        if (canUpdate) {
-                            const editButton = document.createElement("button");
-                            editButton.type = "button";
-                            editButton.className = "icon-btn icon-btn-edit";
-                            editButton.title = "Edit " + params.data.name;
-                            editButton.setAttribute("aria-label", "Edit " + params.data.name);
-                            editButton.innerHTML = icons.edit;
-                            editButton.addEventListener("click", function () {
-                                openEditModal(params.data);
-                            });
-                            wrap.appendChild(editButton);
-                        }
-
-                        if (canDelete) {
-                            const deleteButton = document.createElement("button");
-                            deleteButton.type = "button";
-                            deleteButton.className = "icon-btn icon-btn-delete";
-                            deleteButton.title = "Delete " + params.data.name;
-                            deleteButton.setAttribute("aria-label", "Delete " + params.data.name);
-                            deleteButton.innerHTML = icons.trash;
-                            deleteButton.addEventListener("click", function () {
-                                openDeleteModal(params.data);
-                            });
-                            wrap.appendChild(deleteButton);
-                        }
-
-                        if (!canUpdate && !canDelete) {
-                            return '<span class="muted">-</span>';
-                        }
-
-                        return wrap;
-                    }
-                }
+                    minWidth: 120
+                })
             ]
         });
     });

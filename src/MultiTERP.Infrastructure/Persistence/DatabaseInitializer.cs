@@ -33,6 +33,7 @@ public static class DatabaseInitializer
         PageKeys.HrmCompanySetup, PageKeys.HrmBranchSetup, PageKeys.HrmDepartmentSetup,
         PageKeys.HrmSectionSetup, PageKeys.HrmDesignationSetup,
         PageKeys.HrmJobGradeSetup, PageKeys.HrmEmployeeTypeSetup, PageKeys.HrmShiftSetup,
+        PageKeys.HrmEmployeeEntry, PageKeys.HrmEmployeeInformation,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

@@ -75,6 +75,8 @@ public static class PageKeys
     public const string HrmJobGradeSetup = "HRM.JobGradeSetup";
     public const string HrmEmployeeTypeSetup = "HRM.EmployeeTypeSetup";
     public const string HrmShiftSetup = "HRM.ShiftSetup";
+    public const string HrmEmployeeEntry = "HRM.EmployeeEntry";
+    public const string HrmEmployeeInformation = "HRM.EmployeeInformation";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -227,7 +229,19 @@ public static class ModuleCatalog
                     "Shift Setup",
                     "/HRM/ShiftSetup",
                     "Define working shifts and maintain their schedules, codes and descriptions.",
-                    Section: "Organization")
+                    Section: "Organization"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeEntry,
+                    "Employee Entry",
+                    "/HRM/EmployeeEntry",
+                    "Create and maintain complete employee records with a photo, child tables and documents.",
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeInformation,
+                    "Employee Information",
+                    "/HRM/EmployeeInformation",
+                    "Review complete employee profiles in a read-only smart-card view.",
+                    Section: "Employee Management")
             ]),
 
         new ModuleDefinition(

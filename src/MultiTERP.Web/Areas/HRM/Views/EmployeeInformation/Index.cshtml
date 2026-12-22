@@ -1,0 +1,175 @@
+@{
+    ViewData["Title"] = "Employee Information";
+    ViewData["Subtitle"] = "Review complete employee profiles in a clean, read-only smart-card view.";
+    var canOpenEntry = ViewBag.CanOpenEntry == true;
+}
+
+<div id="EmployeeInformationPage"
+     data-list-url="@Url.Action("List")"
+     data-get-url="@Url.Action("Get", new { id = "__id__" })"
+     data-download-url="@Url.Action("DownloadFile", new { id = "__id__" })"
+     data-entry-url="@Url.Action("Entry")"
+     data-can-open-entry="@(canOpenEntry ? "true" : "false")">
+
+    <section class="card emp-info-hero">
+        <div class="emp-info-topbar">
+            <div class="emp-info-picker-wrap">
+                <span class="emp-info-picker-icon" aria-hidden="true">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <div class="emp-info-picker-field">
+                    <label for="employeeInfoPicker">Employee record</label>
+                    <select id="employeeInfoPicker" data-select2-init data-placeholder="Search employee by name, number or email...">
+                        <option value="">Loading employees...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="emp-info-top-actions">
+                <button type="button" class="btn btn-outline" id="employeeInfoRefresh">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <span>Refresh</span>
+                </button>
+                <a class="btn btn-primary" id="employeeInfoOpenEntry"
+                   href="@Url.Action("Entry")"
+                   hidden>
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                    <span>Open in Employee Entry</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="emp-info-loading" id="employeeInfoLoading">
+            <span class="emp-spinner" aria-hidden="true"></span>
+            <span>Loading employee profiles...</span>
+        </div>
+
+        <div class="emp-info-empty" id="employeeInfoEmpty" hidden>
+            <span class="emp-info-empty-icon" aria-hidden="true"><i class="fa-solid fa-user-slash"></i></span>
+            <div>
+                <h3>No employee selected</h3>
+                <p id="employeeInfoEmptyText">Choose an employee from the list to view their complete profile.</p>
+            </div>
+        </div>
+
+        <div class="emp-info-hero-content" id="employeeInfoHero" hidden>
+            <div class="emp-avatar emp-avatar-xl" id="employeeInfoAvatar" aria-hidden="true">
+                <span class="emp-avatar-initials">--</span>
+            </div>
+            <div class="emp-info-identity">
+                <span class="emp-eyebrow" id="employeeInfoEmployeeNo"></span>
+                <div class="emp-info-title-row">
+                    <h2 id="employeeInfoName"></h2>
+                    <span id="employeeInfoStatus"></span>
+                    <span id="employeeInfoActive"></span>
+                </div>
+                <p class="emp-info-role" id="employeeInfoRole"></p>
+                <div class="emp-info-chips" id="employeeInfoChips"></div>
+            </div>
+            <div class="emp-info-quick" id="employeeInfoQuick"></div>
+        </div>
+    </section>
+
+    <section class="card emp-workspace emp-info-workspace" id="employeeInfoWorkspace" hidden>
+        <aside class="emp-tabnav" aria-label="Employee information sections">
+            <label class="emp-tabnav-mobile">
+                <span>Jump to section</span>
+                <select id="employeeInfoTabSelect" data-select2-init data-emp-tab-select aria-label="Employee information section">
+                    <option value="personal">Personal</option>
+                    <option value="contact">Contact</option>
+                    <option value="employment">Employment</option>
+                    <option value="emergency">Emergency contacts</option>
+                    <option value="education">Education</option>
+                    <option value="academic">Academic records</option>
+                    <option value="history">Employment history</option>
+                    <option value="parents">Parents &amp; guardians</option>
+                    <option value="responsibilities">Responsibilities</option>
+                    <option value="salary">Salary</option>
+                    <option value="children">Children</option>
+                    <option value="bank">Bank &amp; statutory</option>
+                    <option value="files">Files</option>
+                </select>
+            </label>
+            <div class="emp-tablist" role="tablist" aria-label="Employee information sections">
+                <button type="button" class="emp-tab-card is-active" data-emp-tab="personal" role="tab" aria-selected="true">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-id-card-clip" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Personal</strong><small>Identity &amp; personal details</small></span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="contact" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-address-book" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Contact</strong><small>Email, phone &amp; addresses</small></span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="employment" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Employment</strong><small>Role, placement &amp; dates</small></span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="emergency" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-kit-medical" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Emergency</strong><small>Emergency contacts</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="emergencyContacts">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="education" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Education</strong><small>Degrees &amp; qualifications</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="educations">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="academic" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Academic</strong><small>Exams &amp; results</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="academicRecords">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="history" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Employment History</strong><small>Previous employers</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="employmentRecords">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="parents" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-people-roof" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Parents</strong><small>Parents &amp; guardians</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="parents">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="responsibilities" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Responsibilities</strong><small>Duties &amp; KPIs</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="jobResponsibilities">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="salary" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Salary</strong><small>Revisions &amp; deductions</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="salaryDetails">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="children" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-children" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Children</strong><small>Children &amp; dependants</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="children">0</span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="bank" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Bank &amp; Statutory</strong><small>Bank, tax &amp; insurance</small></span>
+                </button>
+                <button type="button" class="emp-tab-card" data-emp-tab="files" role="tab" aria-selected="false">
+                    <span class="emp-tab-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span>
+                    <span class="emp-tab-text"><strong>Files</strong><small>Contracts &amp; attachments</small></span>
+                    <span class="emp-tab-badge" data-emp-info-count="files">0</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="emp-content">
+            <div class="emp-content-head">
+                <div>
+                    <span class="emp-eyebrow">Employee information</span>
+                    <h3 id="employeeInfoSectionTitle">Personal</h3>
+                </div>
+                <span class="emp-readonly-pill">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    Read-only
+                </span>
+            </div>
+            <div class="emp-panel emp-info-panel" id="employeeInfoPanel" data-emp-panel-body role="tabpanel"></div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeInformation.js" asp-append-version="true"></script>
+}

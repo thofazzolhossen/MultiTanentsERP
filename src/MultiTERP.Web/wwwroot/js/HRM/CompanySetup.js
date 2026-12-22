@@ -29,9 +29,6 @@
 
         const antiForgeryToken = App.token("#companySetupAntiForgery");
         const toast = App.toast;
-        const clearFormErrors = function () {
-            App.clearFormErrors("#companySetupForm");
-        };
 
         function value(id) {
             return $("#" + id).val();
@@ -39,7 +36,7 @@
 
         $("#companySetupForm").on("submit", function (event) {
             event.preventDefault();
-            clearFormErrors();
+            App.clearFormErrors("#companySetupForm");
 
             const payload = {
                 CompanyName: value("companySetupCompanyName"),
