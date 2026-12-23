@@ -1,0 +1,127 @@
+@{
+    ViewData["Title"] = "Attendance Correction";
+    ViewData["Subtitle"] = "Correct attendance timings, status and remarks with an audit reason.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="attendanceCorrectionAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="attendanceCorrectionPage">
+    <section class="card">
+        <form id="attendanceCorrectionFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="attendanceCorrectionFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="attendanceCorrectionToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="attendanceCorrectionFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="attendanceCorrectionFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                    <option value="HalfDay">Half day</option>
+                    <option value="Leave">Leave</option>
+                    <option value="Holiday">Holiday</option>
+                    <option value="WeeklyOff">Weekly off</option>
+                    <option value="MissingCheckIn">Missing check-in</option>
+                    <option value="MissingCheckOut">Missing check-out</option>
+                </select>
+            </label>
+            <div class="field full">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="attendanceCorrectionApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="attendanceCorrectionReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="AttendanceCorrectionGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-correct-url="@Url.Action("Correct")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="attendanceCorrectionModal" role="dialog" aria-modal="true" aria-labelledby="attendanceCorrectionModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="attendanceCorrectionModalTitle">Correct attendance</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceCorrectionForm" novalidate>
+            <input type="hidden" id="attendanceCorrectionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceCorrectionFormError" hidden></div>
+                <div class="alert alert-info" id="attendanceCorrectionSummary"></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Check-in time</span>
+                        <input id="attendanceCorrectionCheckIn" name="CheckInTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="CheckInTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>Check-out time</span>
+                        <input id="attendanceCorrectionCheckOut" name="CheckOutTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="CheckOutTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="attendanceCorrectionStatus" name="Status" required>
+                            <option value="Present">Present</option>
+                            <option value="Absent">Absent</option>
+                            <option value="Late">Late</option>
+                            <option value="HalfDay">Half day</option>
+                            <option value="Leave">Leave</option>
+                            <option value="Holiday">Holiday</option>
+                            <option value="WeeklyOff">Weekly off</option>
+                            <option value="MissingCheckIn">Missing check-in</option>
+                            <option value="MissingCheckOut">Missing check-out</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Correction reason</span>
+                        <textarea id="attendanceCorrectionReason" name="CorrectionReason" maxlength="1000" rows="2" required placeholder="Explain why this attendance record is being corrected"></textarea>
+                        <span class="field-error" data-field-error="CorrectionReason"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="attendanceCorrectionRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceCorrectionSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="attendanceCorrectionSaveText">Save correction</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceCorrection.js" asp-append-version="true"></script>
+}

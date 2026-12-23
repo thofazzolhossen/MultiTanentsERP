@@ -89,6 +89,11 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<OvertimePolicy> OvertimePolicies => Set<OvertimePolicy>();
     public DbSet<AttendanceDeviceSetup> AttendanceDevices => Set<AttendanceDeviceSetup>();
     public DbSet<AttendanceLocationSetup> AttendanceLocations => Set<AttendanceLocationSetup>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<AttendancePunch> AttendancePunches => Set<AttendancePunch>();
+    public DbSet<AttendanceDeviceLog> AttendanceDeviceLogs => Set<AttendanceDeviceLog>();
+    public DbSet<AttendanceRegularization> AttendanceRegularizations => Set<AttendanceRegularization>();
+    public DbSet<AttendanceImportBatch> AttendanceImportBatches => Set<AttendanceImportBatch>();
 
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
@@ -252,6 +257,16 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<AttendanceDeviceSetup>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<AttendanceLocationSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceRecord>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendancePunch>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceDeviceLog>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceRegularization>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceImportBatch>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

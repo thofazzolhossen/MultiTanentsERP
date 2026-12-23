@@ -1,0 +1,201 @@
+@{
+    ViewData["Title"] = "Attendance Device Logs";
+    ViewData["Subtitle"] = "Review raw biometric punch records and process pending device logs into attendance.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="attendanceDeviceLogsAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="attendanceDeviceLogsPage">
+    <section class="card">
+        <form id="attendanceDeviceLogsFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>Device</span>
+                <select id="attendanceDeviceLogsFilterDevice" data-placeholder="All devices">
+                    <option value="">All devices</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Process status</span>
+                <select id="attendanceDeviceLogsFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Processed">Processed</option>
+                    <option value="Failed">Failed</option>
+                    <option value="Skipped">Skipped</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="attendanceDeviceLogsFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="attendanceDeviceLogsToDate" type="date" />
+            </label>
+            <div class="field full">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="attendanceDeviceLogsApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="attendanceDeviceLogsReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="AttendanceDeviceLogsGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-process-url="@Url.Action("Process")"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="attendanceDeviceLogModal" role="dialog" aria-modal="true" aria-labelledby="attendanceDeviceLogModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="attendanceDeviceLogModalTitle">New device log</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceDeviceLogForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceDeviceLogFormError" hidden></div>
+                <h3 class="form-section-title">Raw punch log</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Device</span>
+                        <select id="attendanceDeviceLogDevice" name="DeviceId" data-placeholder="No device">
+                            <option value="">No device</option>
+                        </select>
+                        <span class="field-error" data-field-error="DeviceId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee (optional)</span>
+                        <select id="attendanceDeviceLogEmployee" name="EmployeeId" data-placeholder="Match by employee number">
+                            <option value="">Match by employee number</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee number</span>
+                        <input id="attendanceDeviceLogEmployeeNo" name="EmployeeNo" type="text" maxlength="30" autocomplete="off" placeholder="e.g. EMP-0001" />
+                        <span class="field-error" data-field-error="EmployeeNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Biometric ID</span>
+                        <input id="attendanceDeviceLogBiometricId" name="BiometricId" type="text" maxlength="80" autocomplete="off" />
+                        <span class="field-error" data-field-error="BiometricId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Punch time</span>
+                        <input id="attendanceDeviceLogPunchTime" name="PunchTime" type="datetime-local" required />
+                        <span class="field-error" data-field-error="PunchTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>Punch type</span>
+                        <select id="attendanceDeviceLogPunchType" name="PunchType" required>
+                            <option value="CheckIn">Check in</option>
+                            <option value="CheckOut">Check out</option>
+                        </select>
+                        <span class="field-error" data-field-error="PunchType"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Raw data</span>
+                        <textarea id="attendanceDeviceLogRawData" name="RawData" maxlength="4000" rows="2" placeholder="Optional raw device payload"></textarea>
+                        <span class="field-error" data-field-error="RawData"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="attendanceDeviceLogRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceDeviceLogSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="attendanceDeviceLogSaveText">Save log</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="attendanceDeviceLogProcessModal" role="dialog" aria-modal="true" aria-labelledby="attendanceDeviceLogProcessTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="attendanceDeviceLogProcessTitle">Process device logs</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceDeviceLogProcessForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceDeviceLogProcessError" hidden></div>
+                <p class="muted">Pending device logs in the selected range are converted into employee punches and attendance records.</p>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Device (optional)</span>
+                        <select id="attendanceDeviceLogProcessDevice" name="DeviceId" data-placeholder="All devices">
+                            <option value="">All devices</option>
+                        </select>
+                        <span class="field-error" data-field-error="DeviceId"></span>
+                    </label>
+                    <label class="field">
+                        <span>From date</span>
+                        <input id="attendanceDeviceLogProcessFromDate" name="FromDate" type="date" />
+                        <span class="field-error" data-field-error="FromDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>To date</span>
+                        <input id="attendanceDeviceLogProcessToDate" name="ToDate" type="date" />
+                        <span class="field-error" data-field-error="ToDate"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceDeviceLogProcessSave">
+                    <i class="fa-solid fa-play" aria-hidden="true"></i>
+                    <span id="attendanceDeviceLogProcessSaveText">Process logs</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteAttendanceDeviceLogModal" role="dialog" aria-modal="true" aria-labelledby="deleteAttendanceDeviceLogTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteAttendanceDeviceLogTitle">Delete device log</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteAttendanceDeviceLogError" hidden></div>
+            <p>Are you sure you want to delete this device log for <strong id="deleteAttendanceDeviceLogName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteAttendanceDeviceLog">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceDeviceLogs.js" asp-append-version="true"></script>
+}

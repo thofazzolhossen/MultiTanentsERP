@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Daily Attendance";
+    ViewData["Subtitle"] = "Review daily employee attendance records, timings and statuses.";
+}
+
+<form id="dailyAttendanceAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="dailyAttendancePage" data-lookups-url="@Url.Action("Lookups")">
+    <section class="card">
+        <form id="dailyAttendanceFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="dailyAttendanceFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="dailyAttendanceToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="dailyAttendanceEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="dailyAttendanceStatus">
+                    <option value="">All statuses</option>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                    <option value="HalfDay">Half day</option>
+                    <option value="Leave">Leave</option>
+                    <option value="Holiday">Holiday</option>
+                    <option value="WeeklyOff">Weekly off</option>
+                    <option value="MissingCheckIn">Missing check-in</option>
+                    <option value="MissingCheckOut">Missing check-out</option>
+                </select>
+            </label>
+            <div class="field full">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="dailyAttendanceApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="dailyAttendanceReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="DailyAttendanceGrid" data-list-url="@Url.Action("List")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/DailyAttendance.js" asp-append-version="true"></script>
+}

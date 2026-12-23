@@ -236,3 +236,122 @@ public sealed class AttendanceLocationSetupConfiguration : IEntityTypeConfigurat
         builder.HasIndex(x => new { x.TenantId, x.Name });
     }
 }
+
+public sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<AttendanceRecord>
+{
+    public void Configure(EntityTypeBuilder<AttendanceRecord> builder)
+    {
+        builder.ToTable("HrmAttendanceRecords");
+
+        builder.Property(x => x.Status).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Source).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+        builder.Property(x => x.CorrectionReason).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.AttendanceDate })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.AttendanceDate });
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class AttendancePunchConfiguration : IEntityTypeConfiguration<AttendancePunch>
+{
+    public void Configure(EntityTypeBuilder<AttendancePunch> builder)
+    {
+        builder.ToTable("HrmAttendancePunches");
+
+        builder.Property(x => x.PunchType).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Source).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.PunchTime });
+        builder.HasIndex(x => new { x.TenantId, x.PunchTime });
+        builder.HasIndex(x => new { x.TenantId, x.Source });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Device)
+            .WithMany()
+            .HasForeignKey(x => x.DeviceId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Location)
+            .WithMany()
+            .HasForeignKey(x => x.LocationId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class AttendanceDeviceLogConfiguration : IEntityTypeConfiguration<AttendanceDeviceLog>
+{
+    public void Configure(EntityTypeBuilder<AttendanceDeviceLog> builder)
+    {
+        builder.ToTable("HrmAttendanceDeviceLogs");
+
+        builder.Property(x => x.EmployeeNo).HasMaxLength(30);
+        builder.Property(x => x.BiometricId).HasMaxLength(80);
+        builder.Property(x => x.PunchType).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.RawData).HasMaxLength(4000);
+        builder.Property(x => x.ProcessStatus).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.ErrorMessage).HasMaxLength(1000);
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.PunchTime });
+        builder.HasIndex(x => new { x.TenantId, x.ProcessStatus });
+        builder.HasIndex(x => new { x.TenantId, x.DeviceId });
+
+        builder.HasOne(x => x.Device)
+            .WithMany()
+            .HasForeignKey(x => x.DeviceId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class AttendanceRegularizationConfiguration : IEntityTypeConfiguration<AttendanceRegularization>
+{
+    public void Configure(EntityTypeBuilder<AttendanceRegularization> builder)
+    {
+        builder.ToTable("HrmAttendanceRegularizations");
+
+        builder.Property(x => x.RequestType).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.RequestedStatus).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ApproverRemarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.AttendanceDate });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class AttendanceImportBatchConfiguration : IEntityTypeConfiguration<AttendanceImportBatch>
+{
+    public void Configure(EntityTypeBuilder<AttendanceImportBatch> builder)
+    {
+        builder.ToTable("HrmAttendanceImportBatches");
+
+        builder.Property(x => x.FileName).HasMaxLength(260).IsRequired();
+        builder.Property(x => x.FileType).HasMaxLength(10).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.ErrorSummary).HasMaxLength(4000);
+
+        builder.HasIndex(x => new { x.TenantId, x.ImportedAt });
+    }
+}

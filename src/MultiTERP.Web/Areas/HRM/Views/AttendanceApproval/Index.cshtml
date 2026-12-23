@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Attendance Approval";
+    ViewData["Subtitle"] = "Review pending attendance regularization requests and approve or reject them.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="attendanceApprovalAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="attendanceApprovalPage">
+    <section class="card">
+        <form id="attendanceApprovalFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>Request status</span>
+                <select id="attendanceApprovalStatus">
+                    <option value="">All requests</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <div class="field">
+                <span>&nbsp;</span>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="attendanceApprovalApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filter</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="AttendanceApprovalGrid"
+         data-list-url="@Url.Action("List")"
+         data-approve-url="@Url.Action("Approve")"
+         data-reject-url="@Url.Action("Reject")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="attendanceApprovalModal" role="dialog" aria-modal="true" aria-labelledby="attendanceApprovalModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="attendanceApprovalModalTitle">Review request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceApprovalForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceApprovalFormError" hidden></div>
+                <div class="alert alert-info" id="attendanceApprovalSummary"></div>
+                <label class="field">
+                    <span>Approver remarks</span>
+                    <textarea id="attendanceApprovalRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional remarks for the employee"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceApprovalConfirm">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    <span id="attendanceApprovalConfirmText">Confirm</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceApproval.js" asp-append-version="true"></script>
+}

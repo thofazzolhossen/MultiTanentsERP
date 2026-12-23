@@ -75,6 +75,17 @@ public static class DependencyInjection
         services.AddScoped<IOvertimePolicyService, OvertimePolicyService>();
         services.AddScoped<IAttendanceDeviceSetupService, AttendanceDeviceSetupService>();
         services.AddScoped<IAttendanceLocationSetupService, AttendanceLocationSetupService>();
+        services.AddScoped<AttendanceRecordService>();
+        services.AddScoped<IDailyAttendanceService>(provider => provider.GetRequiredService<AttendanceRecordService>());
+        services.AddScoped<IManualAttendanceService>(provider => provider.GetRequiredService<AttendanceRecordService>());
+        services.AddScoped<IAttendanceCorrectionService>(provider => provider.GetRequiredService<AttendanceRecordService>());
+        services.AddScoped<IMissingAttendanceService, MissingAttendanceService>();
+        services.AddScoped<IAttendanceRegularizationService, AttendanceRegularizationService>();
+        services.AddScoped<IAttendanceApprovalService, AttendanceApprovalService>();
+        services.AddScoped<IEmployeeCheckInOutService, EmployeeCheckInOutService>();
+        services.AddScoped<IBulkAttendanceService, BulkAttendanceService>();
+        services.AddScoped<IAttendanceImportService, AttendanceImportService>();
+        services.AddScoped<IAttendanceDeviceLogService, AttendanceDeviceLogService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

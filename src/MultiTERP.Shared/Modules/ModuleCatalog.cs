@@ -94,6 +94,16 @@ public static class PageKeys
     public const string HrmOvertimePolicy = "HRM.OvertimePolicy";
     public const string HrmAttendanceDeviceSetup = "HRM.AttendanceDeviceSetup";
     public const string HrmAttendanceLocationSetup = "HRM.AttendanceLocationSetup";
+    public const string HrmDailyAttendance = "HRM.DailyAttendance";
+    public const string HrmManualAttendanceEntry = "HRM.ManualAttendanceEntry";
+    public const string HrmAttendanceCorrection = "HRM.AttendanceCorrection";
+    public const string HrmMissingAttendance = "HRM.MissingAttendance";
+    public const string HrmAttendanceRegularization = "HRM.AttendanceRegularization";
+    public const string HrmAttendanceApproval = "HRM.AttendanceApproval";
+    public const string HrmEmployeeCheckInOut = "HRM.EmployeeCheckInOut";
+    public const string HrmBulkAttendanceProcessing = "HRM.BulkAttendanceProcessing";
+    public const string HrmAttendanceImport = "HRM.AttendanceImport";
+    public const string HrmAttendanceDeviceLogs = "HRM.AttendanceDeviceLogs";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -360,7 +370,77 @@ public static class ModuleCatalog
                     "/HRM/AttendanceLocationSetup",
                     "Define attendance locations and geofence boundaries.",
                     Section: "Attendance Management",
-                    Subsection: "Attendance Configuration")
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmDailyAttendance,
+                    "Daily Attendance",
+                    "/HRM/DailyAttendance",
+                    "View daily employee attendance records with status, timings and worked minutes.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmManualAttendanceEntry,
+                    "Manual Attendance Entry",
+                    "/HRM/ManualAttendanceEntry",
+                    "Manually enter daily attendance records for employees.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceCorrection,
+                    "Attendance Correction",
+                    "/HRM/AttendanceCorrection",
+                    "Correct incorrect attendance timings, status and remarks with a reason.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmMissingAttendance,
+                    "Missing Attendance",
+                    "/HRM/MissingAttendance",
+                    "Identify employees with missing punches or no attendance record for a date.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceRegularization,
+                    "Attendance Regularization",
+                    "/HRM/AttendanceRegularization",
+                    "Raise and manage employee attendance correction requests.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceApproval,
+                    "Attendance Approval",
+                    "/HRM/AttendanceApproval",
+                    "Review and approve or reject pending attendance regularization requests.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeCheckInOut,
+                    "Employee Check In / Check Out",
+                    "/HRM/EmployeeCheckInOut",
+                    "Record and manage employee check-in and check-out punches.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmBulkAttendanceProcessing,
+                    "Bulk Attendance Processing",
+                    "/HRM/BulkAttendanceProcessing",
+                    "Process attendance for multiple employees over a date range from punch data.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceImport,
+                    "Attendance Import",
+                    "/HRM/AttendanceImport",
+                    "Import daily attendance records from Excel files and review import history.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceDeviceLogs,
+                    "Attendance Device Logs",
+                    "/HRM/AttendanceDeviceLogs",
+                    "View raw biometric punch records and process pending device logs.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management")
             ]),
 
         new ModuleDefinition(

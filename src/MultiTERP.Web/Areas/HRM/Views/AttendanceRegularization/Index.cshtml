@@ -1,0 +1,156 @@
+@{
+    ViewData["Title"] = "Attendance Regularization";
+    ViewData["Subtitle"] = "Raise and manage employee requests to regularize attendance.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="attendanceRegularizationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="attendanceRegularizationPage">
+    <section class="card">
+        <form id="attendanceRegularizationFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="attendanceRegularizationStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="attendanceRegularizationEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="field full">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="attendanceRegularizationApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="attendanceRegularizationReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="AttendanceRegularizationGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="attendanceRegularizationModal" role="dialog" aria-modal="true" aria-labelledby="attendanceRegularizationModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="attendanceRegularizationModalTitle">New regularization request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceRegularizationForm" novalidate>
+            <input type="hidden" id="attendanceRegularizationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceRegularizationFormError" hidden></div>
+                <h3 class="form-section-title">Request details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="attendanceRegularizationFormEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Attendance date</span>
+                        <input id="attendanceRegularizationDate" name="AttendanceDate" type="date" required />
+                        <span class="field-error" data-field-error="AttendanceDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Request type</span>
+                        <select id="attendanceRegularizationType" name="RequestType" required>
+                            <option value="Correction">Correction</option>
+                            <option value="MissingPunch">Missing punch</option>
+                            <option value="Regularization">Regularization</option>
+                        </select>
+                        <span class="field-error" data-field-error="RequestType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Requested status</span>
+                        <select id="attendanceRegularizationRequestedStatus" name="RequestedStatus" required>
+                            <option value="Present">Present</option>
+                            <option value="Absent">Absent</option>
+                            <option value="Late">Late</option>
+                            <option value="HalfDay">Half day</option>
+                            <option value="Leave">Leave</option>
+                            <option value="Holiday">Holiday</option>
+                            <option value="WeeklyOff">Weekly off</option>
+                            <option value="MissingCheckIn">Missing check-in</option>
+                            <option value="MissingCheckOut">Missing check-out</option>
+                        </select>
+                        <span class="field-error" data-field-error="RequestedStatus"></span>
+                    </label>
+                    <label class="field">
+                        <span>Requested check-in</span>
+                        <input id="attendanceRegularizationCheckIn" name="RequestedCheckIn" type="datetime-local" />
+                        <span class="field-error" data-field-error="RequestedCheckIn"></span>
+                    </label>
+                    <label class="field">
+                        <span>Requested check-out</span>
+                        <input id="attendanceRegularizationCheckOut" name="RequestedCheckOut" type="datetime-local" />
+                        <span class="field-error" data-field-error="RequestedCheckOut"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="attendanceRegularizationReason" name="Reason" maxlength="1000" rows="2" required placeholder="Explain why attendance should be regularized"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceRegularizationSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="attendanceRegularizationSaveText">Submit request</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteAttendanceRegularizationModal" role="dialog" aria-modal="true" aria-labelledby="deleteAttendanceRegularizationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteAttendanceRegularizationTitle">Delete regularization request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteAttendanceRegularizationError" hidden></div>
+            <p>Are you sure you want to delete the request for <strong id="deleteAttendanceRegularizationName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteAttendanceRegularization">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceRegularization.js" asp-append-version="true"></script>
+}

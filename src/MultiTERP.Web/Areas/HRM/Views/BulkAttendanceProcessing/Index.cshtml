@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Bulk Attendance Processing";
+    ViewData["Subtitle"] = "Process daily attendance for multiple employees over a date range from existing punch data.";
+    var canCreate = ViewBag.CanCreate == true;
+}
+
+<form id="bulkAttendanceProcessingAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="bulkAttendanceProcessingPage"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-process-url="@Url.Action("Process")"
+     data-can-create="@(canCreate ? "true" : "false")">
+    <section class="card">
+        <form id="bulkAttendanceProcessingForm" novalidate>
+            <div class="alert alert-error" id="bulkAttendanceProcessingError" hidden></div>
+            <h3 class="form-section-title">Processing range</h3>
+            <div class="form-grid">
+                <label class="field">
+                    <span>From date</span>
+                    <input id="bulkAttendanceProcessingFromDate" name="FromDate" type="date" required />
+                    <span class="field-error" data-field-error="FromDate"></span>
+                </label>
+                <label class="field">
+                    <span>To date</span>
+                    <input id="bulkAttendanceProcessingToDate" name="ToDate" type="date" required />
+                    <span class="field-error" data-field-error="ToDate"></span>
+                </label>
+                <label class="field">
+                    <span>Employee (optional)</span>
+                    <select id="bulkAttendanceProcessingEmployee" name="EmployeeId" data-placeholder="All active employees">
+                        <option value="">All active employees</option>
+                    </select>
+                    <span class="field-error" data-field-error="EmployeeId"></span>
+                </label>
+                <label class="checkline">
+                    <input id="bulkAttendanceProcessingOverwrite" name="OverwriteExisting" type="checkbox" checked />
+                    <span>Overwrite existing attendance records</span>
+                </label>
+                <div class="field full">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <button type="submit" class="btn btn-primary" id="bulkAttendanceProcessingSubmit" disabled>
+                            <i class="fa-solid fa-play" aria-hidden="true"></i>
+                            <span id="bulkAttendanceProcessingSubmitText">Process attendance</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <p class="muted" style="margin-top:12px;">
+                Attendance is derived from employee shift timings, schedules, weekly offs, holidays and the default attendance policy.
+                Existing records are skipped unless overwrite is enabled.
+            </p>
+        </form>
+    </section>
+
+    <section class="card" id="bulkAttendanceProcessingResultCard" hidden>
+        <div class="alert" id="bulkAttendanceProcessingResult" hidden></div>
+        <div class="form-grid">
+            <div class="stat">
+                <span class="stat-label">Employees processed</span>
+                <strong class="stat-value" id="bulkAttendanceProcessingEmployees">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Days in range</span>
+                <strong class="stat-value" id="bulkAttendanceProcessingDays">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Records created</span>
+                <strong class="stat-value" id="bulkAttendanceProcessingCreated">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Records updated</span>
+                <strong class="stat-value" id="bulkAttendanceProcessingUpdated">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Rows skipped</span>
+                <strong class="stat-value" id="bulkAttendanceProcessingSkipped">0</strong>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BulkAttendanceProcessing.js" asp-append-version="true"></script>
+}

@@ -77,6 +77,11 @@ public interface IApplicationDbContext
     DbSet<OvertimePolicy> OvertimePolicies { get; }
     DbSet<AttendanceDeviceSetup> AttendanceDevices { get; }
     DbSet<AttendanceLocationSetup> AttendanceLocations { get; }
+    DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<AttendancePunch> AttendancePunches { get; }
+    DbSet<AttendanceDeviceLog> AttendanceDeviceLogs { get; }
+    DbSet<AttendanceRegularization> AttendanceRegularizations { get; }
+    DbSet<AttendanceImportBatch> AttendanceImportBatches { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

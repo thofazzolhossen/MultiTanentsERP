@@ -1,0 +1,242 @@
+using Microsoft.EntityFrameworkCore;
+using MultiTERP.Application.Common.Exceptions;
+using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.HRM.DTOs;
+using MultiTERP.Application.HRM.Interfaces;
+using MultiTERP.Application.HRM.Mappings;
+using MultiTERP.Domain.HRM.Entities;
+
+namespace MultiTERP.Application.HRM.Services;
+
+public sealed class AttendanceRecordService :
+    IDailyAttendanceService,
+    IManualAttendanceService,
+    IAttendanceCorrectionService
+{
+    private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService _currentUser;
+    private readonly IDateTimeProvider _clock;
+
+    public AttendanceRecordService(
+        IApplicationDbContext db,
+        ICurrentUserService currentUser,
+        IDateTimeProvider clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    public async Task<IReadOnlyList<AttendanceRecordDto>> GetAllAsync(
+        DateTime? fromDate,
+        DateTime? toDate,
+        Guid? employeeId,
+        string? status,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _db.AttendanceRecords
+            .AsNoTracking()
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Department)
+            .AsQueryable();
+
+        if (fromDate.HasValue)
+        {
+            var from = fromDate.Value.Date;
+            query = query.Where(x => x.AttendanceDate >= from);
+        }
+
+        if (toDate.HasValue)
+        {
+            var to = toDate.Value.Date;
+            query = query.Where(x => x.AttendanceDate <= to);
+        }
+
+        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        {
+            query = query.Where(x => x.EmployeeId == employeeId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(status) &&
+            AttendanceStatusValues.TryCanonicalize(status, out var canonicalStatus))
+        {
+            query = query.Where(x => x.Status == canonicalStatus);
+        }
+
+        var rows = await query
+            .OrderByDescending(x => x.AttendanceDate)
+            .ThenBy(x => x.EmployeeId)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(x => x.ToDto()).ToList();
+    }
+
+    public async Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.AttendanceRecords
+            .AsNoTracking()
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Department)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        return entity?.ToDto();
+    }
+
+    public Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
+        DailyAttendanceLookups.BuildAsync(_db, cancellationToken);
+
+    public async Task<AttendanceRecordDto> CreateAsync(
+        AttendanceRecordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var date = request.AttendanceDate.Date;
+        if (date == default)
+        {
+            throw new ValidationAppException("Select the attendance date.");
+        }
+
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == request.EmployeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
+
+        EnsureValidTimes(request.CheckInTime, request.CheckOutTime);
+
+        if (await _db.AttendanceRecords.AnyAsync(
+                x => x.EmployeeId == request.EmployeeId && x.AttendanceDate == date,
+                cancellationToken))
+        {
+            throw new ValidationAppException(
+                $"Attendance for {employee.EmployeeNo} on {date:yyyy-MM-dd} already exists.");
+        }
+
+        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        AttendanceCalculationEngine.ComputeWork(
+            request.CheckInTime,
+            request.CheckOutTime,
+            policy,
+            out var workMinutes,
+            out var overtimeMinutes);
+
+        var now = _clock.UtcNow;
+        var entity = new AttendanceRecord
+        {
+            TenantId = _currentUser.TenantId ?? Guid.Empty,
+            CreationTime = now,
+            CreatorId = _currentUser.UserId,
+            ConcurrencyStamp = Guid.NewGuid().ToString("N")
+        };
+        entity.ApplyRequest(request);
+        entity.WorkMinutes = workMinutes;
+        entity.OvertimeMinutes = overtimeMinutes;
+        entity.IsLate = false;
+        entity.IsEarlyOut = false;
+
+        _db.AttendanceRecords.Add(entity);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return (await GetAsync(entity.Id, cancellationToken))!;
+    }
+
+    public async Task UpdateAsync(
+        Guid id,
+        AttendanceRecordRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.AttendanceRecords
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(AttendanceRecord), id);
+
+        var date = request.AttendanceDate.Date;
+        if (date == default)
+        {
+            throw new ValidationAppException("Select the attendance date.");
+        }
+
+        if (!await _db.Employees.AnyAsync(e => e.Id == request.EmployeeId, cancellationToken))
+        {
+            throw new ValidationAppException("The selected employee no longer exists.");
+        }
+
+        EnsureValidTimes(request.CheckInTime, request.CheckOutTime);
+
+        if (await _db.AttendanceRecords.AnyAsync(
+                x => x.EmployeeId == request.EmployeeId && x.AttendanceDate == date && x.Id != id,
+                cancellationToken))
+        {
+            throw new ValidationAppException(
+                $"Attendance for this employee on {date:yyyy-MM-dd} already exists.");
+        }
+
+        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        AttendanceCalculationEngine.ComputeWork(
+            request.CheckInTime,
+            request.CheckOutTime,
+            policy,
+            out var workMinutes,
+            out var overtimeMinutes);
+
+        entity.ApplyRequest(request);
+        entity.WorkMinutes = workMinutes;
+        entity.OvertimeMinutes = overtimeMinutes;
+        entity.IsLate = false;
+        entity.IsEarlyOut = false;
+        entity.LastModificationTime = _clock.UtcNow;
+        entity.LastModifierId = _currentUser.UserId;
+        entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.AttendanceRecords
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(AttendanceRecord), id);
+
+        _db.AttendanceRecords.Remove(entity);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<AttendanceRecordDto> CorrectAsync(
+        Guid id,
+        AttendanceCorrectionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var entity = await _db.AttendanceRecords
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new NotFoundException(nameof(AttendanceRecord), id);
+
+        EnsureValidTimes(request.CheckInTime, request.CheckOutTime);
+
+        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        AttendanceCalculationEngine.ComputeWork(
+            request.CheckInTime,
+            request.CheckOutTime,
+            policy,
+            out var workMinutes,
+            out var overtimeMinutes);
+
+        entity.ApplyCorrection(request);
+        entity.WorkMinutes = workMinutes;
+        entity.OvertimeMinutes = overtimeMinutes;
+        entity.IsCorrected = true;
+        entity.CorrectionReason = request.CorrectionReason.Trim();
+        entity.CorrectedBy = _currentUser.UserId;
+        entity.CorrectedAt = _clock.UtcNow;
+        entity.LastModificationTime = _clock.UtcNow;
+        entity.LastModifierId = _currentUser.UserId;
+        entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return (await GetAsync(id, cancellationToken))!;
+    }
+
+    private static void EnsureValidTimes(DateTime? checkIn, DateTime? checkOut)
+    {
+        if (checkIn.HasValue && checkOut.HasValue && checkOut.Value <= checkIn.Value)
+        {
+            throw new ValidationAppException("Check-out time must be after check-in time.");
+        }
+    }
+}

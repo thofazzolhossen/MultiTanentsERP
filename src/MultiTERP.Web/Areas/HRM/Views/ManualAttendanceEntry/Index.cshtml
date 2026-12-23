@@ -1,0 +1,170 @@
+@{
+    ViewData["Title"] = "Manual Attendance Entry";
+    ViewData["Subtitle"] = "Manually add, update or remove daily attendance records for employees.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="manualAttendanceEntryAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="manualAttendanceEntryPage">
+    <section class="card">
+        <form id="manualAttendanceEntryFilterForm" class="form-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="manualAttendanceEntryFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="manualAttendanceEntryToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="manualAttendanceEntryFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="manualAttendanceEntryFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                    <option value="HalfDay">Half day</option>
+                    <option value="Leave">Leave</option>
+                    <option value="Holiday">Holiday</option>
+                    <option value="WeeklyOff">Weekly off</option>
+                    <option value="MissingCheckIn">Missing check-in</option>
+                    <option value="MissingCheckOut">Missing check-out</option>
+                </select>
+            </label>
+            <div class="field full">
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary" id="manualAttendanceEntryApply">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="manualAttendanceEntryReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <div id="ManualAttendanceEntryGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="manualAttendanceEntryModal" role="dialog" aria-modal="true" aria-labelledby="manualAttendanceEntryModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="manualAttendanceEntryModalTitle">New attendance record</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="manualAttendanceEntryForm" novalidate>
+            <input type="hidden" id="manualAttendanceEntryId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="manualAttendanceEntryFormError" hidden></div>
+                <h3 class="form-section-title">Attendance details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="manualAttendanceEntryEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Attendance date</span>
+                        <input id="manualAttendanceEntryDate" name="AttendanceDate" type="date" required />
+                        <span class="field-error" data-field-error="AttendanceDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Check-in time</span>
+                        <input id="manualAttendanceEntryCheckIn" name="CheckInTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="CheckInTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>Check-out time</span>
+                        <input id="manualAttendanceEntryCheckOut" name="CheckOutTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="CheckOutTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="manualAttendanceEntryStatus" name="Status" required>
+                            <option value="Present">Present</option>
+                            <option value="Absent">Absent</option>
+                            <option value="Late">Late</option>
+                            <option value="HalfDay">Half day</option>
+                            <option value="Leave">Leave</option>
+                            <option value="Holiday">Holiday</option>
+                            <option value="WeeklyOff">Weekly off</option>
+                            <option value="MissingCheckIn">Missing check-in</option>
+                            <option value="MissingCheckOut">Missing check-out</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="field">
+                        <span>Source</span>
+                        <select id="manualAttendanceEntrySource" name="Source">
+                            <option value="Manual">Manual</option>
+                            <option value="Biometric">Biometric</option>
+                            <option value="Mobile">Mobile</option>
+                        </select>
+                        <span class="field-error" data-field-error="Source"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="manualAttendanceEntryRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="manualAttendanceEntrySave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="manualAttendanceEntrySaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteManualAttendanceEntryModal" role="dialog" aria-modal="true" aria-labelledby="deleteManualAttendanceEntryTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteManualAttendanceEntryTitle">Delete attendance record</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteManualAttendanceEntryError" hidden></div>
+            <p>Are you sure you want to delete attendance for <strong id="deleteManualAttendanceEntryName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteManualAttendanceEntry">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/ManualAttendanceEntry.js" asp-append-version="true"></script>
+}

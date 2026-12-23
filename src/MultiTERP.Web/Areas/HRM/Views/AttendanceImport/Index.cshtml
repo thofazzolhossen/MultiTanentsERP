@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Attendance Import";
+    ViewData["Subtitle"] = "Import daily attendance records from Excel files and review import history.";
+    var canCreate = ViewBag.CanCreate == true;
+}
+
+<form id="attendanceImportAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="attendanceImportPage">
+    <div id="AttendanceImportGrid"
+         data-history-url="@Url.Action("History")"
+         data-upload-url="@Url.Action("Upload")"
+         data-can-create="@(canCreate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="attendanceImportModal" role="dialog" aria-modal="true" aria-labelledby="attendanceImportModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="attendanceImportModalTitle">Import attendance</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceImportForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceImportError" hidden></div>
+                <p class="muted">
+                    Upload an Excel workbook (.xls or .xlsx) up to 10 MB. The first sheet must contain a header row with
+                    <strong>Employee No</strong> and <strong>Attendance Date</strong>. Optional columns:
+                    <strong>Check In</strong>, <strong>Check Out</strong>, <strong>Status</strong> and <strong>Remarks</strong>.
+                </p>
+                <label class="field">
+                    <span>Excel file</span>
+                    <input id="attendanceImportFile" name="file" type="file" accept=".xls,.xlsx" required />
+                </label>
+                <div class="alert" id="attendanceImportResult" hidden></div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+                <button type="submit" class="btn btn-primary" id="attendanceImportSave">
+                    <i class="fa-solid fa-file-import" aria-hidden="true"></i>
+                    <span id="attendanceImportSaveText">Upload</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceImport.js" asp-append-version="true"></script>
+}

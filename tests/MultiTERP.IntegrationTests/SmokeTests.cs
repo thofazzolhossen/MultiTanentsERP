@@ -120,6 +120,16 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/OvertimePolicy",
             "/HRM/AttendanceDeviceSetup",
             "/HRM/AttendanceLocationSetup",
+            "/HRM/DailyAttendance",
+            "/HRM/ManualAttendanceEntry",
+            "/HRM/AttendanceCorrection",
+            "/HRM/MissingAttendance",
+            "/HRM/AttendanceRegularization",
+            "/HRM/AttendanceApproval",
+            "/HRM/EmployeeCheckInOut",
+            "/HRM/BulkAttendanceProcessing",
+            "/HRM/AttendanceImport",
+            "/HRM/AttendanceDeviceLogs",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
             "/Administration/Users"
@@ -188,7 +198,18 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.OvertimePolicy", matrixHtml);
         Assert.Contains("HRM.AttendanceDeviceSetup", matrixHtml);
         Assert.Contains("HRM.AttendanceLocationSetup", matrixHtml);
+        Assert.Contains("HRM.DailyAttendance", matrixHtml);
+        Assert.Contains("HRM.ManualAttendanceEntry", matrixHtml);
+        Assert.Contains("HRM.AttendanceCorrection", matrixHtml);
+        Assert.Contains("HRM.MissingAttendance", matrixHtml);
+        Assert.Contains("HRM.AttendanceRegularization", matrixHtml);
+        Assert.Contains("HRM.AttendanceApproval", matrixHtml);
+        Assert.Contains("HRM.EmployeeCheckInOut", matrixHtml);
+        Assert.Contains("HRM.BulkAttendanceProcessing", matrixHtml);
+        Assert.Contains("HRM.AttendanceImport", matrixHtml);
+        Assert.Contains("HRM.AttendanceDeviceLogs", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Configuration", matrixHtml);
+        Assert.Contains("Attendance Management / Daily Attendance Management", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
@@ -2413,6 +2434,306 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
         Assert.DoesNotContain("INT-EMP-001", await adminClient.GetStringAsync("/HRM/EmployeeInformation/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_run_daily_attendance_workflows_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var manualToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ManualAttendanceEntry");
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var employeeNo = $"DA-{tag}";
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Daily",
+                ["LastName"] = $"Attendance {tag}",
+                ["Email"] = $"daily.attendance.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        const string manualDate = "2032-05-10";
+
+        // Manual attendance entry: create, duplicate guard, update and correction.
+        var create = await adminClient.PostAsync("/HRM/ManualAttendanceEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = manualDate,
+                ["CheckInTime"] = manualDate + "T09:00:00",
+                ["CheckOutTime"] = manualDate + "T18:00:00",
+                ["Status"] = "Present",
+                ["Source"] = "Manual",
+                ["Remarks"] = "Workflow test record",
+                ["__RequestVerificationToken"] = manualToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, create.StatusCode);
+        Guid recordId;
+        using (var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync()))
+        {
+            Assert.True(createJson.RootElement.GetProperty("success").GetBoolean());
+            recordId = createJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var duplicate = await adminClient.PostAsync("/HRM/ManualAttendanceEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = manualDate,
+                ["Status"] = "Present",
+                ["Source"] = "Manual",
+                ["__RequestVerificationToken"] = manualToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
+
+        var update = await adminClient.PostAsync($"/HRM/ManualAttendanceEntry/Update/{recordId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = manualDate,
+                ["CheckInTime"] = manualDate + "T09:05:00",
+                ["CheckOutTime"] = manualDate + "T18:05:00",
+                ["Status"] = "Present",
+                ["Source"] = "Manual",
+                ["Remarks"] = "Updated workflow test record",
+                ["__RequestVerificationToken"] = manualToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, update.StatusCode);
+
+        var correctionToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceCorrection");
+        var correction = await adminClient.PostAsync($"/HRM/AttendanceCorrection/Correct/{recordId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["CheckInTime"] = manualDate + "T09:15:00",
+                ["CheckOutTime"] = manualDate + "T17:45:00",
+                ["Status"] = "Present",
+                ["CorrectionReason"] = "Missed biometric punch",
+                ["Remarks"] = "Corrected in workflow test",
+                ["__RequestVerificationToken"] = correctionToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, correction.StatusCode);
+        using (var correctedJson = JsonDocument.Parse(
+                   await adminClient.GetStringAsync($"/HRM/AttendanceCorrection/Get/{recordId}")))
+        {
+            Assert.True(correctedJson.RootElement.GetProperty("isCorrected").GetBoolean());
+            Assert.Equal("Missed biometric punch",
+                correctedJson.RootElement.GetProperty("correctionReason").GetString());
+        }
+
+        // Regularization request: duplicate guards, update, delete and approval applying the correction.
+        var regularizationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceRegularization");
+        const string regularizationDate = "2032-05-11";
+        var regularizationCreate = await adminClient.PostAsync("/HRM/AttendanceRegularization/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = regularizationDate,
+                ["RequestType"] = "Correction",
+                ["RequestedCheckIn"] = regularizationDate + "T09:00:00",
+                ["RequestedCheckOut"] = regularizationDate + "T18:00:00",
+                ["RequestedStatus"] = "Present",
+                ["Reason"] = "Forgot to punch out",
+                ["__RequestVerificationToken"] = regularizationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, regularizationCreate.StatusCode);
+        Guid regularizationId;
+        using (var regularizationJson = JsonDocument.Parse(await regularizationCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(regularizationJson.RootElement.GetProperty("success").GetBoolean());
+            regularizationId = regularizationJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var regularizationDuplicate = await adminClient.PostAsync("/HRM/AttendanceRegularization/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = regularizationDate,
+                ["RequestType"] = "Correction",
+                ["RequestedStatus"] = "Present",
+                ["Reason"] = "Duplicate request",
+                ["__RequestVerificationToken"] = regularizationToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, regularizationDuplicate.StatusCode);
+        Assert.Contains("pending regularization request already exists",
+            await regularizationDuplicate.Content.ReadAsStringAsync());
+
+        const string secondRegularizationDate = "2032-05-12";
+        var secondRegularization = await adminClient.PostAsync("/HRM/AttendanceRegularization/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = secondRegularizationDate,
+                ["RequestType"] = "Correction",
+                ["RequestedStatus"] = "Present",
+                ["Reason"] = "Second request",
+                ["__RequestVerificationToken"] = regularizationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondRegularization.StatusCode);
+        Guid secondRegularizationId;
+        using (var secondJson = JsonDocument.Parse(await secondRegularization.Content.ReadAsStringAsync()))
+        {
+            secondRegularizationId = secondJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var conflictingUpdate = await adminClient.PostAsync(
+            $"/HRM/AttendanceRegularization/Update/{secondRegularizationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = regularizationDate,
+                ["RequestType"] = "Correction",
+                ["RequestedStatus"] = "Present",
+                ["Reason"] = "Conflicting update",
+                ["__RequestVerificationToken"] = regularizationToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, conflictingUpdate.StatusCode);
+        Assert.Contains("pending regularization request already exists",
+            await conflictingUpdate.Content.ReadAsStringAsync());
+
+        var secondDelete = await adminClient.PostAsync(
+            $"/HRM/AttendanceRegularization/Delete/{secondRegularizationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = regularizationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondDelete.StatusCode);
+
+        var approvalToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceApproval");
+        var approve = await adminClient.PostAsync($"/HRM/AttendanceApproval/Approve/{regularizationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Approved in workflow test",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        var dailyList = await adminClient.GetStringAsync(
+            $"/HRM/DailyAttendance/List?fromDate={manualDate}&toDate=2032-05-12&employeeId={employeeId}");
+        Assert.Contains("Regularization approved: Forgot to punch out", dailyList);
+
+        // Device logs: process in batch, including in-batch duplicate detection.
+        var deviceLogToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceDeviceLogs");
+        foreach (var entry in new[]
+                 {
+                     ("2032-05-13T09:00:00", "CheckIn"),
+                     ("2032-05-13T09:00:00", "CheckIn"),
+                     ("2032-05-13T18:00:00", "CheckOut")
+                 })
+        {
+            var logCreate = await adminClient.PostAsync("/HRM/AttendanceDeviceLogs/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeId"] = employeeId.ToString(),
+                    ["PunchTime"] = entry.Item1,
+                    ["PunchType"] = entry.Item2,
+                    ["Remarks"] = "Biometric import",
+                    ["__RequestVerificationToken"] = deviceLogToken
+                }));
+            Assert.Equal(HttpStatusCode.OK, logCreate.StatusCode);
+        }
+
+        var process = await adminClient.PostAsync("/HRM/AttendanceDeviceLogs/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = "2032-05-13",
+                ["ToDate"] = "2032-05-13",
+                ["__RequestVerificationToken"] = deviceLogToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, process.StatusCode);
+        using (var processJson = JsonDocument.Parse(await process.Content.ReadAsStringAsync()))
+        {
+            Assert.True(processJson.RootElement.GetProperty("success").GetBoolean());
+            var data = processJson.RootElement.GetProperty("data");
+            Assert.Equal(3, data.GetProperty("totalLogs").GetInt32());
+            Assert.Equal(2, data.GetProperty("processed").GetInt32());
+            Assert.Equal(1, data.GetProperty("skipped").GetInt32());
+        }
+
+        var deviceLogList = await adminClient.GetStringAsync(
+            "/HRM/AttendanceDeviceLogs/List?fromDate=2032-05-13&toDate=2032-05-13");
+        Assert.Contains("Processed", deviceLogList);
+        Assert.Contains("Skipped", deviceLogList);
+
+        // Bulk attendance processing derives a record for an active employee.
+        var bulkToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BulkAttendanceProcessing");
+        var bulk = await adminClient.PostAsync("/HRM/BulkAttendanceProcessing/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = "2032-05-14",
+                ["ToDate"] = "2032-05-14",
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OverwriteExisting"] = "true",
+                ["__RequestVerificationToken"] = bulkToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, bulk.StatusCode);
+        using (var bulkJson = JsonDocument.Parse(await bulk.Content.ReadAsStringAsync()))
+        {
+            Assert.True(bulkJson.RootElement.GetProperty("success").GetBoolean());
+            var data = bulkJson.RootElement.GetProperty("data");
+            Assert.Equal(1, data.GetProperty("employeesProcessed").GetInt32());
+            Assert.True(
+                data.GetProperty("recordsCreated").GetInt32() +
+                data.GetProperty("recordsUpdated").GetInt32() >= 1);
+        }
+
+        // Invalid import upload is rejected with a readable error.
+        var importToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceImport");
+        using (var multipart = new MultipartFormDataContent())
+        {
+            multipart.Add(new StringContent(importToken), "__RequestVerificationToken");
+            var invalidFile = new ByteArrayContent("not an excel workbook"u8.ToArray());
+            invalidFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            multipart.Add(invalidFile, "file", "attendance.xlsx");
+            var upload = await adminClient.PostAsync("/HRM/AttendanceImport/Upload", multipart);
+            Assert.Equal(HttpStatusCode.BadRequest, upload.StatusCode);
+            Assert.Contains("could not be read", await upload.Content.ReadAsStringAsync());
+        }
+
+        // Standard users can read attendance but cannot mutate it.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+        var userRead = await userClient.GetAsync(
+            $"/HRM/DailyAttendance/List?fromDate={manualDate}&toDate=2032-05-14&employeeId={employeeId}");
+        Assert.Equal(HttpStatusCode.OK, userRead.StatusCode);
+
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/ManualAttendanceEntry");
+        var userCreate = await userClient.PostAsync("/HRM/ManualAttendanceEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = "2032-05-15",
+                ["Status"] = "Present",
+                ["Source"] = "Manual",
+                ["Remarks"] = "Should not be created",
+                ["__RequestVerificationToken"] = userToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, userCreate.StatusCode);
+        Assert.Contains("AccessDenied", userCreate.Headers.Location?.OriginalString ?? string.Empty);
+        var adminCheck = await adminClient.GetStringAsync(
+            "/HRM/DailyAttendance/List?fromDate=2032-05-15&toDate=2032-05-15");
+        Assert.DoesNotContain("Should not be created", adminCheck);
     }
 
     [Fact]
