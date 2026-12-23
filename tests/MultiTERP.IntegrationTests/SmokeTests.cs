@@ -108,7 +108,18 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/DesignationSetup",
             "/HRM/JobGradeSetup",
             "/HRM/EmployeeTypeSetup",
-            "/HRM/ShiftSetup",
+            "/HRM/ShiftManagement",
+            "/HRM/AttendancePolicy",
+            "/HRM/ShiftSchedule",
+            "/HRM/EmployeeShiftAssignment",
+            "/HRM/ShiftRotation",
+            "/HRM/WeeklyOffSetup",
+            "/HRM/HolidayCalendar",
+            "/HRM/GraceTimeSetup",
+            "/HRM/LateEarlyOutPolicy",
+            "/HRM/OvertimePolicy",
+            "/HRM/AttendanceDeviceSetup",
+            "/HRM/AttendanceLocationSetup",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
             "/Administration/Users"
@@ -165,7 +176,19 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.DesignationSetup", matrixHtml);
         Assert.Contains("HRM.JobGradeSetup", matrixHtml);
         Assert.Contains("HRM.EmployeeTypeSetup", matrixHtml);
-        Assert.Contains("HRM.ShiftSetup", matrixHtml);
+        Assert.Contains("HRM.ShiftManagement", matrixHtml);
+        Assert.Contains("HRM.AttendancePolicy", matrixHtml);
+        Assert.Contains("HRM.ShiftSchedule", matrixHtml);
+        Assert.Contains("HRM.EmployeeShiftAssignment", matrixHtml);
+        Assert.Contains("HRM.ShiftRotation", matrixHtml);
+        Assert.Contains("HRM.WeeklyOffSetup", matrixHtml);
+        Assert.Contains("HRM.HolidayCalendar", matrixHtml);
+        Assert.Contains("HRM.GraceTimeSetup", matrixHtml);
+        Assert.Contains("HRM.LateEarlyOutPolicy", matrixHtml);
+        Assert.Contains("HRM.OvertimePolicy", matrixHtml);
+        Assert.Contains("HRM.AttendanceDeviceSetup", matrixHtml);
+        Assert.Contains("HRM.AttendanceLocationSetup", matrixHtml);
+        Assert.Contains("Attendance Management / Attendance Configuration", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
@@ -924,18 +947,18 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var adminToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
         await PostLoginAsync(adminClient, adminToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
 
-        var page = await adminClient.GetAsync("/HRM/ShiftSetup");
+        var page = await adminClient.GetAsync("/HRM/ShiftManagement");
         var pageHtml = await page.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-        Assert.Contains("ShiftSetupGrid", pageHtml);
-        Assert.Contains("js/HRM/ShiftSetup.js", pageHtml);
+        Assert.Contains("ShiftManagementGrid", pageHtml);
+        Assert.Contains("js/HRM/ShiftManagement.js", pageHtml);
 
-        var seeded = await adminClient.GetStringAsync("/HRM/ShiftSetup/List");
+        var seeded = await adminClient.GetStringAsync("/HRM/ShiftManagement/List");
         Assert.Contains("Day Shift", seeded);
         Assert.Contains("09:00", seeded);
 
-        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ShiftSetup");
-        var missingTime = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ShiftManagement");
+        var missingTime = await adminClient.PostAsync("/HRM/ShiftManagement/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Invalid Shift",
@@ -947,7 +970,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.BadRequest, missingTime.StatusCode);
         Assert.Contains("Start time is required", await missingTime.Content.ReadAsStringAsync());
 
-        var create = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+        var create = await adminClient.PostAsync("/HRM/ShiftManagement/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = " Evening Shift ",
@@ -968,7 +991,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.StartsWith("18:00", data.GetProperty("startTime").GetString());
         Assert.StartsWith("02:00", data.GetProperty("endTime").GetString());
 
-        var duplicate = await adminClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+        var duplicate = await adminClient.PostAsync("/HRM/ShiftManagement/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Duplicate Shift",
@@ -981,7 +1004,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
         Assert.Contains("already exists", await duplicate.Content.ReadAsStringAsync());
 
-        var update = await adminClient.PostAsync($"/HRM/ShiftSetup/Update/{id}", new FormUrlEncodedContent(
+        var update = await adminClient.PostAsync($"/HRM/ShiftManagement/Update/{id}", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Late Shift",
@@ -993,7 +1016,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = token
             }));
         Assert.Equal(HttpStatusCode.OK, update.StatusCode);
-        var updatedList = await adminClient.GetStringAsync("/HRM/ShiftSetup/List");
+        var updatedList = await adminClient.GetStringAsync("/HRM/ShiftManagement/List");
         Assert.Contains("Late Shift", updatedList);
         Assert.Contains("19:30", updatedList);
         Assert.Contains("03:30", updatedList);
@@ -1001,7 +1024,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         using var globexClient = _factory.CreateClient();
         var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
         await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
-        var globexList = await globexClient.GetStringAsync("/HRM/ShiftSetup/List");
+        var globexList = await globexClient.GetStringAsync("/HRM/ShiftManagement/List");
         Assert.Contains("General Shift", globexList);
         Assert.DoesNotContain("Late Shift", globexList);
 
@@ -1012,15 +1035,15 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
         await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
 
-        var userPage = await userClient.GetAsync("/HRM/ShiftSetup");
+        var userPage = await userClient.GetAsync("/HRM/ShiftManagement");
         var userPageHtml = await userPage.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
-        Assert.Contains("ShiftSetupGrid", userPageHtml);
+        Assert.Contains("ShiftManagementGrid", userPageHtml);
         Assert.Contains("data-can-create=\"false\"", userPageHtml);
-        Assert.Contains("Late Shift", await userClient.GetStringAsync("/HRM/ShiftSetup/List"));
+        Assert.Contains("Late Shift", await userClient.GetStringAsync("/HRM/ShiftManagement/List"));
 
-        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/ShiftSetup");
-        var forbidden = await userClient.PostAsync("/HRM/ShiftSetup/Create", new FormUrlEncodedContent(
+        var readOnlyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/ShiftManagement");
+        var forbidden = await userClient.PostAsync("/HRM/ShiftManagement/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["Name"] = "Unauthorized Shift",
@@ -1033,13 +1056,913 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
 
-        var delete = await adminClient.PostAsync($"/HRM/ShiftSetup/Delete/{id}", new FormUrlEncodedContent(
+        var delete = await adminClient.PostAsync($"/HRM/ShiftManagement/Delete/{id}", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
                 ["__RequestVerificationToken"] = token
             }));
         Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
-        Assert.DoesNotContain("Late Shift", await adminClient.GetStringAsync("/HRM/ShiftSetup/List"));
+        Assert.DoesNotContain("Late Shift", await adminClient.GetStringAsync("/HRM/ShiftManagement/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_attendance_configuration_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminLoginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminLoginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+
+        foreach (var route in new[]
+                 {
+                     "/HRM/AttendancePolicy",
+                     "/HRM/ShiftSchedule",
+                     "/HRM/EmployeeShiftAssignment",
+                     "/HRM/ShiftRotation",
+                     "/HRM/WeeklyOffSetup",
+                     "/HRM/HolidayCalendar"
+                 })
+        {
+            var page = await adminClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            var html = await page.Content.ReadAsStringAsync();
+            Assert.Contains("__RequestVerificationToken", html);
+            Assert.Contains("data-list-url", html);
+        }
+
+        // Attendance policy.
+        var policyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendancePolicy");
+        var policyName = $"Standard Policy {tag}";
+        var policyCode = $"POL{tag}";
+        var policyCreate = await adminClient.PostAsync("/HRM/AttendancePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = policyName,
+                ["Code"] = policyCode.ToLowerInvariant(),
+                ["Description"] = "Standard attendance rules",
+                ["LateGraceMinutes"] = "10",
+                ["EarlyLeavingGraceMinutes"] = "5",
+                ["StandardWorkHours"] = "8",
+                ["HalfDayHours"] = "4",
+                ["OvertimeEnabled"] = "true",
+                ["OvertimeAfterMinutes"] = "30",
+                ["IsDefault"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = policyToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyCreate.StatusCode);
+        Guid policyId;
+        using (var policyJson = JsonDocument.Parse(await policyCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(policyJson.RootElement.GetProperty("success").GetBoolean());
+            var data = policyJson.RootElement.GetProperty("data");
+            policyId = data.GetProperty("id").GetGuid();
+            Assert.Equal(policyCode, data.GetProperty("code").GetString());
+            Assert.True(data.GetProperty("isDefault").GetBoolean());
+        }
+
+        var policyDuplicate = await adminClient.PostAsync("/HRM/AttendancePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Policy",
+                ["Code"] = policyCode,
+                ["StandardWorkHours"] = "8",
+                ["HalfDayHours"] = "4",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = policyToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, policyDuplicate.StatusCode);
+        Assert.Contains("already exists", await policyDuplicate.Content.ReadAsStringAsync());
+
+        var policyUpdate = await adminClient.PostAsync($"/HRM/AttendancePolicy/Update/{policyId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Policy {tag}",
+                ["Code"] = policyCode,
+                ["StandardWorkHours"] = "9",
+                ["HalfDayHours"] = "4.5",
+                ["LateGraceMinutes"] = "15",
+                ["IsDefault"] = "true",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = policyToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyUpdate.StatusCode);
+        var policyList = await adminClient.GetStringAsync("/HRM/AttendancePolicy/List");
+        Assert.Contains($"Updated Policy {tag}", policyList);
+        Assert.Contains("9", policyList);
+
+        // Lookups for schedules / assignments / rotations.
+        var scheduleToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ShiftSchedule");
+        using var attendanceLookups = JsonDocument.Parse(
+            await adminClient.GetStringAsync("/HRM/ShiftSchedule/Lookups"));
+        var shifts = attendanceLookups.RootElement.GetProperty("shifts").EnumerateArray().ToList();
+        Assert.True(shifts.Count >= 2);
+        var dayShiftId = shifts[0].GetProperty("id").GetGuid();
+        var nightShiftId = shifts[1].GetProperty("id").GetGuid();
+
+        // Shift schedule.
+        var scheduleTitle = $"Standard Schedule {tag}";
+        var scheduleCreate = await adminClient.PostAsync("/HRM/ShiftSchedule/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["ShiftId"] = dayShiftId.ToString(),
+                ["Title"] = scheduleTitle,
+                ["WorkingHours"] = "8",
+                ["BreakMinutes"] = "30",
+                ["GraceMinutes"] = "10",
+                ["OvertimeAfterMinutes"] = "30",
+                ["IsFlexible"] = "true",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["EffectiveTo"] = "2026-12-31",
+                ["Description"] = "Day shift working hours",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = scheduleToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, scheduleCreate.StatusCode);
+        Guid scheduleId;
+        using (var scheduleJson = JsonDocument.Parse(await scheduleCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(scheduleJson.RootElement.GetProperty("success").GetBoolean());
+            var data = scheduleJson.RootElement.GetProperty("data");
+            scheduleId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Day Shift", data.GetProperty("shiftName").GetString());
+            Assert.Equal(8m, data.GetProperty("workingHours").GetDecimal());
+        }
+
+        var scheduleUpdate = await adminClient.PostAsync($"/HRM/ShiftSchedule/Update/{scheduleId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["ShiftId"] = dayShiftId.ToString(),
+                ["Title"] = $"Flexible Schedule {tag}",
+                ["WorkingHours"] = "7.5",
+                ["BreakMinutes"] = "45",
+                ["GraceMinutes"] = "5",
+                ["OvertimeAfterMinutes"] = "15",
+                ["IsFlexible"] = "false",
+                ["EffectiveFrom"] = "2026-02-01",
+                ["EffectiveTo"] = "",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = scheduleToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, scheduleUpdate.StatusCode);
+        Assert.Contains($"Flexible Schedule {tag}", await adminClient.GetStringAsync("/HRM/ShiftSchedule/List"));
+
+        // Create an employee to assign to a shift.
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeNo = $"ATT-{tag}";
+        var employeeEmail = $"attendance.{tag.ToLowerInvariant()}@acme.example";
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Attendance",
+                ["LastName"] = $"Tester {tag}",
+                ["Email"] = employeeEmail,
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        // Employee shift assignment.
+        var assignmentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeShiftAssignment");
+        var assignmentCreate = await adminClient.PostAsync("/HRM/EmployeeShiftAssignment/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["ShiftId"] = dayShiftId.ToString(),
+                ["ShiftScheduleId"] = scheduleId.ToString(),
+                ["EffectiveFrom"] = "2026-02-01",
+                ["EffectiveTo"] = "2026-02-28",
+                ["Remarks"] = "Initial assignment",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = assignmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, assignmentCreate.StatusCode);
+        Guid assignmentId;
+        using (var assignmentJson = JsonDocument.Parse(await assignmentCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(assignmentJson.RootElement.GetProperty("success").GetBoolean());
+            var data = assignmentJson.RootElement.GetProperty("data");
+            assignmentId = data.GetProperty("id").GetGuid();
+            Assert.Contains("Tester", data.GetProperty("employeeName").GetString());
+            Assert.Equal($"Flexible Schedule {tag}", data.GetProperty("shiftScheduleTitle").GetString());
+        }
+
+        var overlappingAssignment = await adminClient.PostAsync("/HRM/EmployeeShiftAssignment/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["ShiftId"] = dayShiftId.ToString(),
+                ["EffectiveFrom"] = "2026-02-15",
+                ["EffectiveTo"] = "2026-03-15",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = assignmentToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, overlappingAssignment.StatusCode);
+        Assert.Contains("already has an active shift assignment", await overlappingAssignment.Content.ReadAsStringAsync());
+
+        // Shift rotation with child items.
+        var rotationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ShiftRotation");
+        var rotationName = $"Two Shift Rotation {tag}";
+        var rotationCode = $"ROT{tag}";
+        var rotationCreate = await adminClient.PostAsync("/HRM/ShiftRotation/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = rotationName,
+                ["Code"] = rotationCode,
+                ["StartDate"] = "2026-01-01",
+                ["Description"] = "Two week rotation",
+                ["IsActive"] = "true",
+                ["Items[0].ShiftId"] = dayShiftId.ToString(),
+                ["Items[0].Sequence"] = "1",
+                ["Items[0].Days"] = "5",
+                ["Items[1].ShiftId"] = nightShiftId.ToString(),
+                ["Items[1].Sequence"] = "2",
+                ["Items[1].Days"] = "2",
+                ["__RequestVerificationToken"] = rotationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, rotationCreate.StatusCode);
+        Guid rotationId;
+        using (var rotationJson = JsonDocument.Parse(await rotationCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(rotationJson.RootElement.GetProperty("success").GetBoolean());
+            var data = rotationJson.RootElement.GetProperty("data");
+            rotationId = data.GetProperty("id").GetGuid();
+            Assert.Equal(7, data.GetProperty("cycleDays").GetInt32());
+            Assert.Equal(2, data.GetProperty("items").GetArrayLength());
+        }
+
+        var rotationUpdate = await adminClient.PostAsync($"/HRM/ShiftRotation/Update/{rotationId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Rotation {tag}",
+                ["Code"] = rotationCode,
+                ["StartDate"] = "2026-02-01",
+                ["IsActive"] = "true",
+                ["Items[0].ShiftId"] = nightShiftId.ToString(),
+                ["Items[0].Sequence"] = "1",
+                ["Items[0].Days"] = "3",
+                ["__RequestVerificationToken"] = rotationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, rotationUpdate.StatusCode);
+        var rotationList = await adminClient.GetStringAsync("/HRM/ShiftRotation/List");
+        Assert.Contains($"Updated Rotation {tag}", rotationList);
+        Assert.Contains("\"cycleDays\":3", rotationList);
+
+        // Weekly off setup.
+        var weeklyOffToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/WeeklyOffSetup");
+        var weeklyOffName = $"Weekend Setup {tag}";
+        var weeklyOffCreate = await adminClient.PostAsync("/HRM/WeeklyOffSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = weeklyOffName,
+                ["Code"] = $"WK{tag}",
+                ["Days[0]"] = "Sunday",
+                ["Days[1]"] = "Saturday",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = weeklyOffToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, weeklyOffCreate.StatusCode);
+        Guid weeklyOffId;
+        using (var weeklyOffJson = JsonDocument.Parse(await weeklyOffCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(weeklyOffJson.RootElement.GetProperty("success").GetBoolean());
+            var data = weeklyOffJson.RootElement.GetProperty("data");
+            weeklyOffId = data.GetProperty("id").GetGuid();
+            Assert.Equal(2, data.GetProperty("days").GetArrayLength());
+        }
+
+        var weeklyOffUpdate = await adminClient.PostAsync($"/HRM/WeeklyOffSetup/Update/{weeklyOffId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = weeklyOffName,
+                ["Code"] = $"WK{tag}",
+                ["Days[0]"] = "Friday",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = weeklyOffToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, weeklyOffUpdate.StatusCode);
+        var weeklyOffList = await adminClient.GetStringAsync("/HRM/WeeklyOffSetup/List");
+        Assert.Contains(weeklyOffName, weeklyOffList);
+        Assert.Contains("Friday", weeklyOffList);
+
+        // Holiday calendar.
+        var holidayToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/HolidayCalendar");
+        var holidayName = $"Festival Holiday {tag}";
+        var holidayCreate = await adminClient.PostAsync("/HRM/HolidayCalendar/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = holidayName,
+                ["HolidayType"] = "Festival",
+                ["HolidayDate"] = "2026-03-20",
+                ["Description"] = "Annual festival",
+                ["IsRecurringAnnually"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = holidayToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, holidayCreate.StatusCode);
+        Guid holidayId;
+        using (var holidayJson = JsonDocument.Parse(await holidayCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(holidayJson.RootElement.GetProperty("success").GetBoolean());
+            holidayId = holidayJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var holidayDuplicate = await adminClient.PostAsync("/HRM/HolidayCalendar/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = holidayName,
+                ["HolidayType"] = "Festival",
+                ["HolidayDate"] = "2026-03-20",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = holidayToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, holidayDuplicate.StatusCode);
+
+        var holidayUpdate = await adminClient.PostAsync($"/HRM/HolidayCalendar/Update/{holidayId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Holiday {tag}",
+                ["HolidayType"] = "National",
+                ["HolidayDate"] = "2026-03-21",
+                ["IsRecurringAnnually"] = "false",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = holidayToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, holidayUpdate.StatusCode);
+        var holidayList = await adminClient.GetStringAsync("/HRM/HolidayCalendar/List");
+        Assert.Contains($"Updated Holiday {tag}", holidayList);
+        Assert.Contains("National", holidayList);
+
+        // Tenant isolation: Globex does not see Acme attendance configuration.
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendancePolicy/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/ShiftSchedule/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/EmployeeShiftAssignment/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/ShiftRotation/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/WeeklyOffSetup/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/HolidayCalendar/List"));
+
+        // Standard user can view every attendance page but cannot write.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var route in new[]
+                 {
+                     "/HRM/AttendancePolicy",
+                     "/HRM/ShiftSchedule",
+                     "/HRM/EmployeeShiftAssignment",
+                     "/HRM/ShiftRotation",
+                     "/HRM/WeeklyOffSetup",
+                     "/HRM/HolidayCalendar"
+                 })
+        {
+            var userPage = await userClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+            Assert.Contains("data-can-create=\"false\"", await userPage.Content.ReadAsStringAsync());
+        }
+        Assert.Contains($"Updated Policy {tag}", await userClient.GetStringAsync("/HRM/AttendancePolicy/List"));
+
+        var userPolicyToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/AttendancePolicy");
+        var forbidden = await userClient.PostAsync("/HRM/AttendancePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Policy",
+                ["Code"] = $"NO{tag}",
+                ["StandardWorkHours"] = "8",
+                ["HalfDayHours"] = "4",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = userPolicyToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        // Cleanup.
+        await adminClient.PostAsync($"/HRM/EmployeeShiftAssignment/Delete/{assignmentId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = assignmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/ShiftRotation/Delete/{rotationId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = rotationToken
+                }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/ShiftSchedule/Delete/{scheduleId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = scheduleToken
+                }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/WeeklyOffSetup/Delete/{weeklyOffId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = weeklyOffToken
+                }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/HolidayCalendar/Delete/{holidayId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = holidayToken
+                }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/AttendancePolicy/Delete/{policyId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = policyToken
+                }))).StatusCode);
+        await adminClient.PostAsync($"/HRM/EmployeeInformation/Delete/{employeeId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+
+        Assert.DoesNotContain($"Updated Policy {tag}", await adminClient.GetStringAsync("/HRM/AttendancePolicy/List"));
+        Assert.DoesNotContain($"Updated Rotation {tag}", await adminClient.GetStringAsync("/HRM/ShiftRotation/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_crud_attendance_rule_and_device_setup_and_standard_user_is_read_only()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminLoginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminLoginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+
+        foreach (var route in new[]
+                 {
+                     "/HRM/GraceTimeSetup",
+                     "/HRM/LateEarlyOutPolicy",
+                     "/HRM/OvertimePolicy",
+                     "/HRM/AttendanceDeviceSetup",
+                     "/HRM/AttendanceLocationSetup"
+                 })
+        {
+            var page = await adminClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            var html = await page.Content.ReadAsStringAsync();
+            Assert.Contains("__RequestVerificationToken", html);
+            Assert.Contains("data-list-url", html);
+        }
+
+        // Grace time setup.
+        var graceToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/GraceTimeSetup");
+        var graceCode = $"GRT{tag}";
+        var graceName = $"Late Grace {tag}";
+        var graceCreate = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = graceName,
+                ["Code"] = graceCode.ToLowerInvariant(),
+                ["GraceType"] = "LateArrival",
+                ["GraceMinutes"] = "10",
+                ["MaxOccurrencesPerMonth"] = "3",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["Description"] = "Allow brief late arrival",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = graceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, graceCreate.StatusCode);
+        Guid graceId;
+        using (var graceJson = JsonDocument.Parse(await graceCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(graceJson.RootElement.GetProperty("success").GetBoolean());
+            var data = graceJson.RootElement.GetProperty("data");
+            graceId = data.GetProperty("id").GetGuid();
+            Assert.Equal(graceCode, data.GetProperty("code").GetString());
+            Assert.Equal(10, data.GetProperty("graceMinutes").GetInt32());
+            Assert.Equal(3, data.GetProperty("maxOccurrencesPerMonth").GetInt32());
+        }
+
+        var graceDuplicate = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Grace",
+                ["Code"] = graceCode,
+                ["GraceType"] = "Both",
+                ["GraceMinutes"] = "5",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = graceToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, graceDuplicate.StatusCode);
+        Assert.Contains("already exists", await graceDuplicate.Content.ReadAsStringAsync());
+
+        var graceInvalid = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Invalid Grace",
+                ["Code"] = $"BAD{tag}",
+                ["GraceType"] = "LateArrival",
+                ["GraceMinutes"] = "0",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = graceToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, graceInvalid.StatusCode);
+
+        var graceUpdate = await adminClient.PostAsync($"/HRM/GraceTimeSetup/Update/{graceId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Grace {tag}",
+                ["Code"] = graceCode,
+                ["GraceType"] = "Both",
+                ["GraceMinutes"] = "15",
+                ["MaxOccurrencesPerMonth"] = "0",
+                ["EffectiveFrom"] = "2026-02-01",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = graceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, graceUpdate.StatusCode);
+        var graceList = await adminClient.GetStringAsync("/HRM/GraceTimeSetup/List");
+        Assert.Contains($"Updated Grace {tag}", graceList);
+        Assert.Contains("\"graceMinutes\":15", graceList);
+
+        // Late & early out policy.
+        var lateToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LateEarlyOutPolicy");
+        var lateCode = $"LEO{tag}";
+        var lateCreate = await adminClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Strict Late Policy {tag}",
+                ["Code"] = lateCode,
+                ["LateAfterMinutes"] = "10",
+                ["EarlyOutBeforeMinutes"] = "15",
+                ["LateMarksForHalfDay"] = "3",
+                ["LateMarksForFullDay"] = "6",
+                ["EarlyOutMarksForHalfDay"] = "2",
+                ["EarlyOutMarksForFullDay"] = "4",
+                ["DeductionEnabled"] = "true",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["Description"] = "Late and early-out thresholds",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = lateToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, lateCreate.StatusCode);
+        Guid lateId;
+        using (var lateJson = JsonDocument.Parse(await lateCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(lateJson.RootElement.GetProperty("success").GetBoolean());
+            var data = lateJson.RootElement.GetProperty("data");
+            lateId = data.GetProperty("id").GetGuid();
+            Assert.Equal(10, data.GetProperty("lateAfterMinutes").GetInt32());
+            Assert.Equal(4, data.GetProperty("earlyOutMarksForFullDay").GetInt32());
+        }
+
+        var lateInvalid = await adminClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Invalid Thresholds",
+                ["Code"] = $"BAD{tag}",
+                ["LateAfterMinutes"] = "10",
+                ["EarlyOutBeforeMinutes"] = "10",
+                ["LateMarksForHalfDay"] = "5",
+                ["LateMarksForFullDay"] = "3",
+                ["EarlyOutMarksForHalfDay"] = "2",
+                ["EarlyOutMarksForFullDay"] = "4",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = lateToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, lateInvalid.StatusCode);
+
+        var lateUpdate = await adminClient.PostAsync($"/HRM/LateEarlyOutPolicy/Update/{lateId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Late Policy {tag}",
+                ["Code"] = lateCode,
+                ["LateAfterMinutes"] = "5",
+                ["EarlyOutBeforeMinutes"] = "20",
+                ["LateMarksForHalfDay"] = "2",
+                ["LateMarksForFullDay"] = "5",
+                ["EarlyOutMarksForHalfDay"] = "2",
+                ["EarlyOutMarksForFullDay"] = "6",
+                ["DeductionEnabled"] = "false",
+                ["EffectiveFrom"] = "2026-02-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = lateToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, lateUpdate.StatusCode);
+        var lateList = await adminClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List");
+        Assert.Contains($"Updated Late Policy {tag}", lateList);
+        Assert.Contains("\"lateMarksForFullDay\":5", lateList);
+
+        // Overtime policy.
+        var overtimeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimePolicy");
+        var overtimeCode = $"OTP{tag}";
+        var overtimeCreate = await adminClient.PostAsync("/HRM/OvertimePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Weekend Overtime {tag}",
+                ["Code"] = overtimeCode,
+                ["OvertimeType"] = "Weekend",
+                ["MinimumMinutes"] = "30",
+                ["RoundingMinutes"] = "15",
+                ["RateMultiplier"] = "1.75",
+                ["MaxMinutesPerDay"] = "480",
+                ["RequireApproval"] = "true",
+                ["IsDefault"] = "true",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["Description"] = "Weekend overtime rules",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = overtimeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, overtimeCreate.StatusCode);
+        Guid overtimeId;
+        using (var overtimeJson = JsonDocument.Parse(await overtimeCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(overtimeJson.RootElement.GetProperty("success").GetBoolean());
+            var data = overtimeJson.RootElement.GetProperty("data");
+            overtimeId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Weekend", data.GetProperty("overtimeType").GetString());
+            Assert.Equal(1.75m, data.GetProperty("rateMultiplier").GetDecimal());
+            Assert.True(data.GetProperty("isDefault").GetBoolean());
+        }
+
+        var overtimeDuplicate = await adminClient.PostAsync("/HRM/OvertimePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Overtime",
+                ["Code"] = overtimeCode,
+                ["OvertimeType"] = "All",
+                ["MinimumMinutes"] = "30",
+                ["RoundingMinutes"] = "15",
+                ["RateMultiplier"] = "1.5",
+                ["MaxMinutesPerDay"] = "240",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = overtimeToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, overtimeDuplicate.StatusCode);
+
+        var overtimeInvalid = await adminClient.PostAsync("/HRM/OvertimePolicy/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Invalid Overtime",
+                ["Code"] = $"BAD{tag}",
+                ["OvertimeType"] = "Weekday",
+                ["MinimumMinutes"] = "30",
+                ["RoundingMinutes"] = "0",
+                ["RateMultiplier"] = "1.5",
+                ["MaxMinutesPerDay"] = "240",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = overtimeToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, overtimeInvalid.StatusCode);
+
+        var overtimeUpdate = await adminClient.PostAsync($"/HRM/OvertimePolicy/Update/{overtimeId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Overtime {tag}",
+                ["Code"] = overtimeCode,
+                ["OvertimeType"] = "Holiday",
+                ["MinimumMinutes"] = "45",
+                ["RoundingMinutes"] = "30",
+                ["RateMultiplier"] = "2.0",
+                ["MaxMinutesPerDay"] = "0",
+                ["RequireApproval"] = "false",
+                ["IsDefault"] = "true",
+                ["EffectiveFrom"] = "2026-02-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = overtimeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, overtimeUpdate.StatusCode);
+        using (var overtimeList = JsonDocument.Parse(await adminClient.GetStringAsync("/HRM/OvertimePolicy/List")))
+        {
+            var updated = overtimeList.RootElement.EnumerateArray()
+                .First(x => x.GetProperty("id").GetGuid() == overtimeId);
+            Assert.Equal($"Updated Overtime {tag}", updated.GetProperty("name").GetString());
+            Assert.Equal("Holiday", updated.GetProperty("overtimeType").GetString());
+            Assert.Equal(2m, updated.GetProperty("rateMultiplier").GetDecimal());
+        }
+
+        // Attendance device setup.
+        var deviceToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceDeviceSetup");
+        var deviceCode = $"DEV{tag}";
+        var serial = $"SN-{tag}";
+        var deviceCreate = await adminClient.PostAsync("/HRM/AttendanceDeviceSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Main Gate Biometric {tag}",
+                ["Code"] = deviceCode,
+                ["DeviceType"] = "Biometric",
+                ["SerialNumber"] = serial,
+                ["IpAddress"] = "192.168.1.50",
+                ["Port"] = "4370",
+                ["Location"] = "Main Gate",
+                ["Description"] = "Entry device",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = deviceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deviceCreate.StatusCode);
+        Guid deviceId;
+        using (var deviceJson = JsonDocument.Parse(await deviceCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(deviceJson.RootElement.GetProperty("success").GetBoolean());
+            var data = deviceJson.RootElement.GetProperty("data");
+            deviceId = data.GetProperty("id").GetGuid();
+            Assert.Equal(serial, data.GetProperty("serialNumber").GetString());
+            Assert.Equal(4370, data.GetProperty("port").GetInt32());
+        }
+
+        var deviceDuplicate = await adminClient.PostAsync("/HRM/AttendanceDeviceSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Serial",
+                ["Code"] = $"DUP{tag}",
+                ["DeviceType"] = "Card",
+                ["SerialNumber"] = serial,
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = deviceToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, deviceDuplicate.StatusCode);
+        Assert.Contains("serial number", await deviceDuplicate.Content.ReadAsStringAsync());
+
+        var deviceUpdate = await adminClient.PostAsync($"/HRM/AttendanceDeviceSetup/Update/{deviceId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Device {tag}",
+                ["Code"] = deviceCode,
+                ["DeviceType"] = "FaceRecognition",
+                ["SerialNumber"] = serial,
+                ["IpAddress"] = "192.168.1.51",
+                ["Port"] = "4371",
+                ["Location"] = "Reception",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = deviceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deviceUpdate.StatusCode);
+        var deviceList = await adminClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List");
+        Assert.Contains($"Updated Device {tag}", deviceList);
+        Assert.Contains(serial, deviceList);
+
+        // Attendance location setup.
+        var locationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceLocationSetup");
+        var locationCode = $"LOC{tag}";
+        var locationCreate = await adminClient.PostAsync("/HRM/AttendanceLocationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Head Office {tag}",
+                ["Code"] = locationCode,
+                ["Address"] = "MG Road, Bengaluru",
+                ["Latitude"] = "12.971599",
+                ["Longitude"] = "77.594566",
+                ["GeofenceRadiusMeters"] = "150",
+                ["Description"] = "Main office campus",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = locationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, locationCreate.StatusCode);
+        Guid locationId;
+        using (var locationJson = JsonDocument.Parse(await locationCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(locationJson.RootElement.GetProperty("success").GetBoolean());
+            var data = locationJson.RootElement.GetProperty("data");
+            locationId = data.GetProperty("id").GetGuid();
+            Assert.Equal(150, data.GetProperty("geofenceRadiusMeters").GetInt32());
+        }
+
+        var locationInvalid = await adminClient.PostAsync("/HRM/AttendanceLocationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Invalid Location",
+                ["Code"] = $"BAD{tag}",
+                ["Latitude"] = "91",
+                ["Longitude"] = "77.594566",
+                ["GeofenceRadiusMeters"] = "100",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = locationToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, locationInvalid.StatusCode);
+
+        var locationDuplicate = await adminClient.PostAsync("/HRM/AttendanceLocationSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Duplicate Location",
+                ["Code"] = locationCode,
+                ["Latitude"] = "12.971599",
+                ["Longitude"] = "77.594566",
+                ["GeofenceRadiusMeters"] = "100",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = locationToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, locationDuplicate.StatusCode);
+
+        var locationUpdate = await adminClient.PostAsync($"/HRM/AttendanceLocationSetup/Update/{locationId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Location {tag}",
+                ["Code"] = locationCode,
+                ["Address"] = "Brigade Road, Bengaluru",
+                ["Latitude"] = "12.971599",
+                ["Longitude"] = "77.594566",
+                ["GeofenceRadiusMeters"] = "250",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = locationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, locationUpdate.StatusCode);
+        var locationList = await adminClient.GetStringAsync("/HRM/AttendanceLocationSetup/List");
+        Assert.Contains($"Updated Location {tag}", locationList);
+        Assert.Contains("\"geofenceRadiusMeters\":250", locationList);
+
+        // Tenant isolation.
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/OvertimePolicy/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendanceLocationSetup/List"));
+
+        // Standard user can view every page but cannot write.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var route in new[]
+                 {
+                     "/HRM/GraceTimeSetup",
+                     "/HRM/LateEarlyOutPolicy",
+                     "/HRM/OvertimePolicy",
+                     "/HRM/AttendanceDeviceSetup",
+                     "/HRM/AttendanceLocationSetup"
+                 })
+        {
+            var userPage = await userClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
+            Assert.Contains("data-can-create=\"false\"", await userPage.Content.ReadAsStringAsync());
+        }
+        Assert.Contains($"Updated Grace {tag}", await userClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
+
+        var userGraceToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/GraceTimeSetup");
+        var forbidden = await userClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Grace",
+                ["Code"] = $"NO{tag}",
+                ["GraceType"] = "LateArrival",
+                ["GraceMinutes"] = "5",
+                ["EffectiveFrom"] = "2026-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = userGraceToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+
+        // Cleanup.
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/GraceTimeSetup/Delete/{graceId}",
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = graceToken }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/LateEarlyOutPolicy/Delete/{lateId}",
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = lateToken }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/OvertimePolicy/Delete/{overtimeId}",
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = overtimeToken }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/AttendanceDeviceSetup/Delete/{deviceId}",
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = deviceToken }))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await adminClient.PostAsync($"/HRM/AttendanceLocationSetup/Delete/{locationId}",
+                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = locationToken }))).StatusCode);
+
+        Assert.DoesNotContain($"Updated Grace {tag}", await adminClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
+        Assert.DoesNotContain($"Updated Device {tag}", await adminClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
     }
 
     [Fact]

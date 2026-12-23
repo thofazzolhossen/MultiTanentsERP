@@ -15,24 +15,24 @@ namespace MultiTERP.Web.Areas.HRM.Controllers;
 [Area("HRM")]
 [Authorize]
 [RequireModule(ModuleKeys.Hrm)]
-public sealed class ShiftSetupController : BaseController
+public sealed class AttendanceDeviceSetupController : BaseController
 {
-    private readonly IShiftService _shifts;
+    private readonly IAttendanceDeviceSetupService _devices;
     private readonly IPermissionService _permissions;
-    private readonly IValidator<ShiftRequest> _validator;
+    private readonly IValidator<AttendanceDeviceSetupRequest> _validator;
 
-    public ShiftSetupController(
-        IShiftService shifts,
+    public AttendanceDeviceSetupController(
+        IAttendanceDeviceSetupService devices,
         IPermissionService permissions,
-        IValidator<ShiftRequest> validator)
+        IValidator<AttendanceDeviceSetupRequest> validator)
     {
-        _shifts = shifts;
+        _devices = devices;
         _permissions = permissions;
         _validator = validator;
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmShiftSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Read)]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         await SetActionFlagsAsync(cancellationToken);
@@ -40,48 +40,38 @@ public sealed class ShiftSetupController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmShiftSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Read)]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {
-        var shifts = await _shifts.GetAllAsync(cancellationToken);
-        return Json(shifts);
+        var rows = await _devices.GetAllAsync(cancellationToken);
+        return Json(rows);
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmShiftSetup, CrudAction.Create)]
-    public async Task<IActionResult> Create(
-        ShiftRequest request,
-        CancellationToken cancellationToken)
+    [RequirePermission(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Create)]
+    public async Task<IActionResult> Create(AttendanceDeviceSetupRequest request, CancellationToken cancellationToken)
     {
         if (!await ValidateAsync(_validator, request, cancellationToken))
         {
             return ValidationError();
         }
 
-        ShiftDto created;
+        AttendanceDeviceSetupDto created;
         try
         {
-            created = await _shifts.CreateAsync(request, cancellationToken);
+            created = await _devices.CreateAsync(request, cancellationToken);
         }
         catch (ValidationAppException exception)
         {
             return ActionError(string.Join(" ", exception.Errors));
         }
 
-        return Json(new
-        {
-            success = true,
-            message = "Shift created.",
-            data = created
-        });
+        return Json(new { success = true, message = "Attendance device created.", data = created });
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmShiftSetup, CrudAction.Update)]
-    public async Task<IActionResult> Update(
-        Guid id,
-        ShiftRequest request,
-        CancellationToken cancellationToken)
+    [RequirePermission(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Update)]
+    public async Task<IActionResult> Update(Guid id, AttendanceDeviceSetupRequest request, CancellationToken cancellationToken)
     {
         if (!await ValidateAsync(_validator, request, cancellationToken))
         {
@@ -90,30 +80,30 @@ public sealed class ShiftSetupController : BaseController
 
         try
         {
-            await _shifts.UpdateAsync(id, request, cancellationToken);
+            await _devices.UpdateAsync(id, request, cancellationToken);
         }
         catch (ValidationAppException exception)
         {
             return ActionError(string.Join(" ", exception.Errors));
         }
 
-        return Json(new { success = true, message = "Shift updated." });
+        return Json(new { success = true, message = "Attendance device updated." });
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmShiftSetup, CrudAction.Delete)]
+    [RequirePermission(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Delete)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         try
         {
-            await _shifts.DeleteAsync(id, cancellationToken);
+            await _devices.DeleteAsync(id, cancellationToken);
         }
         catch (ValidationAppException exception)
         {
             return ActionError(string.Join(" ", exception.Errors));
         }
 
-        return Json(new { success = true, message = "Shift deleted." });
+        return Json(new { success = true, message = "Attendance device deleted." });
     }
 
     private IActionResult ActionError(string message) =>
@@ -132,19 +122,14 @@ public sealed class ShiftSetupController : BaseController
                 entry => entry.Key,
                 entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray());
 
-        return BadRequest(new
-        {
-            success = false,
-            message = "Please fix the highlighted fields.",
-            errors
-        });
+        return BadRequest(new { success = false, message = "Please fix the highlighted fields.", errors });
     }
 
     private async Task SetActionFlagsAsync(CancellationToken cancellationToken)
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
-        ViewBag.CanCreate = snapshot.Can(PageKeys.HrmShiftSetup, CrudAction.Create);
-        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmShiftSetup, CrudAction.Update);
-        ViewBag.CanDelete = snapshot.Can(PageKeys.HrmShiftSetup, CrudAction.Delete);
+        ViewBag.CanCreate = snapshot.Can(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Create);
+        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Update);
+        ViewBag.CanDelete = snapshot.Can(PageKeys.HrmAttendanceDeviceSetup, CrudAction.Delete);
     }
 }

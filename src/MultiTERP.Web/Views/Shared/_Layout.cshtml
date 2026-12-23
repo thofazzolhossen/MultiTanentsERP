@@ -201,12 +201,55 @@
                                         </button>
                                         <div class="nav-subgroup-panel" id="@subgroupId">
                                             <div class="nav-subgroup-inner">
-                                                @foreach (var item in group)
+                                                @{
+                                                    var subsectionGroups = group
+                                                        .GroupBy(
+                                                            item => string.IsNullOrWhiteSpace(item.Subsection) ? string.Empty : item.Subsection.Trim(),
+                                                            StringComparer.OrdinalIgnoreCase)
+                                                        .ToList();
+                                                }
+                                                @foreach (var subGroup in subsectionGroups)
                                                 {
-                                                    var active = IsNavActive(currentPath, item.Url);
-                                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                        <span class="nav-text">@item.Text</span>
-                                                    </a>
+                                                    if (subGroup.Key.Length == 0)
+                                                    {
+                                                        foreach (var item in subGroup)
+                                                        {
+                                                            var active = IsNavActive(currentPath, item.Url);
+                                                            <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                                <span class="nav-text">@item.Text</span>
+                                                            </a>
+                                                        }
+                                                        continue;
+                                                    }
+
+                                                    var nestedActive = subGroup.Any(item => IsNavActive(currentPath, item.Url));
+                                                    var nestedId = $"navSubgroup{sectionIndex}_{subgroupIndex}";
+                                                    var nestedKey = $"{group.Key} / {subGroup.Key}";
+                                                    subgroupIndex++;
+                                                    <div class="nav-subgroup @(nestedActive ? "is-open has-active" : "")"
+                                                         data-nav-subgroup
+                                                         data-subgroup-key="@nestedKey">
+                                                        <button type="button" class="nav-subgroup-toggle"
+                                                                data-nav-subgroup-toggle
+                                                                aria-expanded="@(nestedActive ? "true" : "false")"
+                                                                aria-controls="@nestedId">
+                                                            <span class="nav-subgroup-title">@subGroup.Key</span>
+                                                            <svg class="nav-subgroup-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                                                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                                            </svg>
+                                                        </button>
+                                                        <div class="nav-subgroup-panel" id="@nestedId">
+                                                            <div class="nav-subgroup-inner">
+                                                                @foreach (var item in subGroup)
+                                                                {
+                                                                    var active = IsNavActive(currentPath, item.Url);
+                                                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                                        <span class="nav-text">@item.Text</span>
+                                                                    </a>
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 }
                                             </div>
                                         </div>

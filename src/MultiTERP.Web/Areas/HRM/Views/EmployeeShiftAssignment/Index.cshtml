@@ -1,0 +1,111 @@
+@{
+    ViewData["Title"] = "Employee Shift Assignment";
+    ViewData["Subtitle"] = "Assign employees to shifts and schedules with effective dates.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeeShiftAssignmentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeShiftAssignmentGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="employeeShiftAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="employeeShiftAssignmentModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="employeeShiftAssignmentModalTitle">New shift assignment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="employeeShiftAssignmentForm" novalidate>
+            <input type="hidden" id="employeeShiftAssignmentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="employeeShiftAssignmentFormError" hidden></div>
+                <h3 class="form-section-title">Assignment details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="assignmentEmployee" data-placeholder="Search employee...">
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Shift</span>
+                        <select id="assignmentShift" data-placeholder="Select shift...">
+                            <option value="">Select shift</option>
+                        </select>
+                        <span class="field-error" data-field-error="ShiftId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Shift schedule (optional)</span>
+                        <select id="assignmentSchedule" data-placeholder="Use default shift timings...">
+                            <option value="">Use default shift timings</option>
+                        </select>
+                        <span class="field-error" data-field-error="ShiftScheduleId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="assignmentEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective to</span>
+                        <input id="assignmentEffectiveTo" name="EffectiveTo" type="date" />
+                        <span class="field-error" data-field-error="EffectiveTo"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="assignmentRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="assignmentIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active assignment</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="employeeShiftAssignmentSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="employeeShiftAssignmentSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteEmployeeShiftAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteEmployeeShiftAssignmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteEmployeeShiftAssignmentTitle">Delete shift assignment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteEmployeeShiftAssignmentError" hidden></div>
+            <p>Are you sure you want to delete the shift assignment for <strong id="deleteEmployeeShiftAssignmentName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteEmployeeShiftAssignment">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeShiftAssignment.js" asp-append-version="true"></script>
+}

@@ -121,5 +121,6 @@ public sealed class ImageStorageService : IImageStorageService
     private static bool IsAllowedFolder(string folder) =>
         string.Equals(folder, "user", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(folder, "tenant", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(folder, "employee", StringComparison.OrdinalIgnoreCase);
+        string.Equals(folder, "employee", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(folder, "nominee", StringComparison.OrdinalIgnoreCase);
 }

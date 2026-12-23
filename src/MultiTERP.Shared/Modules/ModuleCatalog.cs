@@ -7,7 +7,8 @@ public sealed record PageDefinition(
     string Route,
     string Description = "",
     bool AdminOnly = false,
-    string Section = "");
+    string Section = "",
+    string Subsection = "");
 
 /// <summary>
 /// A module is a self-contained vertical slice (Area) that can be enabled per tenant by the host.
@@ -74,9 +75,25 @@ public static class PageKeys
     public const string HrmDesignationSetup = "HRM.DesignationSetup";
     public const string HrmJobGradeSetup = "HRM.JobGradeSetup";
     public const string HrmEmployeeTypeSetup = "HRM.EmployeeTypeSetup";
-    public const string HrmShiftSetup = "HRM.ShiftSetup";
+    public const string HrmShiftManagement = "HRM.ShiftManagement";
     public const string HrmEmployeeEntry = "HRM.EmployeeEntry";
     public const string HrmEmployeeInformation = "HRM.EmployeeInformation";
+    public const string HrmEmployeeTransfer = "HRM.EmployeeTransfer";
+    public const string HrmEmployeePromotion = "HRM.EmployeePromotion";
+    public const string HrmEmployeeTermination = "HRM.EmployeeTermination";
+    public const string HrmEmployeeNominee = "HRM.EmployeeNominee";
+
+    public const string HrmAttendancePolicy = "HRM.AttendancePolicy";
+    public const string HrmShiftSchedule = "HRM.ShiftSchedule";
+    public const string HrmEmployeeShiftAssignment = "HRM.EmployeeShiftAssignment";
+    public const string HrmShiftRotation = "HRM.ShiftRotation";
+    public const string HrmWeeklyOffSetup = "HRM.WeeklyOffSetup";
+    public const string HrmHolidayCalendar = "HRM.HolidayCalendar";
+    public const string HrmGraceTimeSetup = "HRM.GraceTimeSetup";
+    public const string HrmLateEarlyOutPolicy = "HRM.LateEarlyOutPolicy";
+    public const string HrmOvertimePolicy = "HRM.OvertimePolicy";
+    public const string HrmAttendanceDeviceSetup = "HRM.AttendanceDeviceSetup";
+    public const string HrmAttendanceLocationSetup = "HRM.AttendanceLocationSetup";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -225,12 +242,6 @@ public static class ModuleCatalog
                     "Define employee types and maintain their names, codes and descriptions.",
                     Section: "Organization"),
                 new PageDefinition(
-                    PageKeys.HrmShiftSetup,
-                    "Shift Setup",
-                    "/HRM/ShiftSetup",
-                    "Define working shifts and maintain their schedules, codes and descriptions.",
-                    Section: "Organization"),
-                new PageDefinition(
                     PageKeys.HrmEmployeeEntry,
                     "Employee Entry",
                     "/HRM/EmployeeEntry",
@@ -241,7 +252,115 @@ public static class ModuleCatalog
                     "Employee Information",
                     "/HRM/EmployeeInformation",
                     "Review complete employee profiles in a read-only smart-card view.",
-                    Section: "Employee Management")
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeTransfer,
+                    "Employee Transfer",
+                    "/HRM/EmployeeTransfer",
+                    "Record employee transfers across branches, departments, sections and designations.",
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeePromotion,
+                    "Employee Promotion",
+                    "/HRM/EmployeePromotion",
+                    "Record employee promotions, designation and job grade changes and salary revisions.",
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeTermination,
+                    "Employee Termination",
+                    "/HRM/EmployeeTermination",
+                    "Record employee resignations, terminations and retirements with exit details.",
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeNominee,
+                    "Employee Nominee",
+                    "/HRM/EmployeeNominee",
+                    "Maintain employee nominees and beneficiaries with nominee photos and share percentages.",
+                    Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendancePolicy,
+                    "Attendance Policy",
+                    "/HRM/AttendancePolicy",
+                    "Define company attendance rules including grace periods, working hours and overtime.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmShiftManagement,
+                    "Shift Management",
+                    "/HRM/ShiftManagement",
+                    "Create and manage working shifts with their timings, codes and descriptions.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmShiftSchedule,
+                    "Shift Schedule",
+                    "/HRM/ShiftSchedule",
+                    "Define shift working hours, breaks, grace periods and overtime thresholds.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeShiftAssignment,
+                    "Employee Shift Assignment",
+                    "/HRM/EmployeeShiftAssignment",
+                    "Assign employees to shifts and schedules with effective dates.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmShiftRotation,
+                    "Shift Rotation",
+                    "/HRM/ShiftRotation",
+                    "Define shift rotation patterns and the sequence of shifts in each cycle.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmWeeklyOffSetup,
+                    "Weekly Off Setup",
+                    "/HRM/WeeklyOffSetup",
+                    "Configure weekly off days for the company.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmHolidayCalendar,
+                    "Holiday Calendar",
+                    "/HRM/HolidayCalendar",
+                    "Maintain company, festival, national and optional holidays.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmGraceTimeSetup,
+                    "Grace Time Setup",
+                    "/HRM/GraceTimeSetup",
+                    "Configure late arrival grace periods and monthly allowances.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmLateEarlyOutPolicy,
+                    "Late & Early Out Policy",
+                    "/HRM/LateEarlyOutPolicy",
+                    "Configure late arrival and early-out thresholds and deduction rules.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimePolicy,
+                    "Overtime Policy",
+                    "/HRM/OvertimePolicy",
+                    "Define overtime eligibility, rounding, multipliers and approval rules.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceDeviceSetup,
+                    "Attendance Device Setup",
+                    "/HRM/AttendanceDeviceSetup",
+                    "Configure biometric and attendance capture devices.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceLocationSetup,
+                    "Attendance Location Setup",
+                    "/HRM/AttendanceLocationSetup",
+                    "Define attendance locations and geofence boundaries.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration")
             ]),
 
         new ModuleDefinition(

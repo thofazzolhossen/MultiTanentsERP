@@ -40,6 +40,7 @@ public sealed class PermissionsController : BaseController
             {
                 ModuleName = row.ModuleName,
                 Section = row.Section,
+                Subsection = row.Subsection,
                 PageKey = row.PageKey,
                 PageName = row.PageName,
                 IsAdminOnly = row.IsAdminOnly,

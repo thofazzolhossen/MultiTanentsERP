@@ -1,0 +1,126 @@
+@{
+    ViewData["Title"] = "Attendance Device Setup";
+    ViewData["Subtitle"] = "Configure biometric and attendance capture devices.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="attendanceDeviceSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="AttendanceDeviceSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="attendanceDeviceSetupModal" role="dialog" aria-modal="true" aria-labelledby="attendanceDeviceSetupModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="attendanceDeviceSetupModalTitle">New attendance device</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="attendanceDeviceSetupForm" novalidate>
+            <input type="hidden" id="attendanceDeviceSetupId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="attendanceDeviceSetupFormError" hidden></div>
+                <h3 class="form-section-title">Device details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Device name</span>
+                        <input id="attendanceDeviceSetupName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Device code</span>
+                        <input id="attendanceDeviceSetupCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. BIO-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Device type</span>
+                        <select id="attendanceDeviceSetupType" name="DeviceType" required>
+                            <option value="Biometric">Biometric</option>
+                            <option value="FaceRecognition">Face recognition</option>
+                            <option value="Card">Card</option>
+                            <option value="Mobile">Mobile</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="DeviceType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Serial number</span>
+                        <input id="attendanceDeviceSetupSerial" name="SerialNumber" type="text" maxlength="80" autocomplete="off" required />
+                        <span class="field-error" data-field-error="SerialNumber"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Connectivity &amp; placement</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>IP address</span>
+                        <input id="attendanceDeviceSetupIp" name="IpAddress" type="text" maxlength="64" autocomplete="off" placeholder="e.g. 192.168.1.20" />
+                        <span class="field-error" data-field-error="IpAddress"></span>
+                    </label>
+                    <label class="field">
+                        <span>Port</span>
+                        <input id="attendanceDeviceSetupPort" name="Port" type="number" min="1" max="65535" step="1" />
+                        <span class="field-error" data-field-error="Port"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Location / placement</span>
+                        <input id="attendanceDeviceSetupLocation" name="Location" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Main gate" />
+                        <span class="field-error" data-field-error="Location"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="attendanceDeviceSetupDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="attendanceDeviceSetupIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active device</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="attendanceDeviceSetupSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="attendanceDeviceSetupSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteAttendanceDeviceSetupModal" role="dialog" aria-modal="true" aria-labelledby="deleteAttendanceDeviceSetupTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteAttendanceDeviceSetupTitle">Delete attendance device</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteAttendanceDeviceSetupError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteAttendanceDeviceSetupName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteAttendanceDeviceSetup">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceDeviceSetup.js" asp-append-version="true"></script>
+}

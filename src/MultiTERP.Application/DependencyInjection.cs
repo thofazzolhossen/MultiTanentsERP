@@ -60,6 +60,21 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeTypeService, EmployeeTypeService>();
         services.AddScoped<IShiftService, ShiftService>();
         services.AddScoped<IEmployeeInformationService, EmployeeInformationService>();
+        services.AddScoped<IEmployeeTransferService, EmployeeTransferService>();
+        services.AddScoped<IEmployeePromotionService, EmployeePromotionService>();
+        services.AddScoped<IEmployeeTerminationService, EmployeeTerminationService>();
+        services.AddScoped<IEmployeeNomineeService, EmployeeNomineeService>();
+        services.AddScoped<IAttendancePolicyService, AttendancePolicyService>();
+        services.AddScoped<IShiftScheduleService, ShiftScheduleService>();
+        services.AddScoped<IEmployeeShiftAssignmentService, EmployeeShiftAssignmentService>();
+        services.AddScoped<IShiftRotationService, ShiftRotationService>();
+        services.AddScoped<IWeeklyOffSetupService, WeeklyOffSetupService>();
+        services.AddScoped<IHolidayCalendarService, HolidayCalendarService>();
+        services.AddScoped<IGraceTimeSetupService, GraceTimeSetupService>();
+        services.AddScoped<ILateEarlyOutPolicyService, LateEarlyOutPolicyService>();
+        services.AddScoped<IOvertimePolicyService, OvertimePolicyService>();
+        services.AddScoped<IAttendanceDeviceSetupService, AttendanceDeviceSetupService>();
+        services.AddScoped<IAttendanceLocationSetupService, AttendanceLocationSetupService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

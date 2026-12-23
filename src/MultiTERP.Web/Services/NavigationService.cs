@@ -4,7 +4,7 @@ using MultiTERP.Shared.Modules;
 
 namespace MultiTERP.Web.Services;
 
-public sealed record NavItem(string Text, string Url, string Icon, string Section = "");
+public sealed record NavItem(string Text, string Url, string Icon, string Section = "", string Subsection = "");
 
 public sealed record NavSection(string Title, IReadOnlyList<NavItem> Items);
 
@@ -36,7 +36,7 @@ public sealed class NavigationService
                 var items = module.Pages
                     .Where(p => snapshot.Can(p.Key, CrudAction.Read))
                     .Where(p => !string.Equals(p.Route, "/", StringComparison.OrdinalIgnoreCase))
-                    .Select(p => new NavItem(p.Name, p.Route, module.Icon, p.Section))
+                    .Select(p => new NavItem(p.Name, p.Route, module.Icon, p.Section, p.Subsection))
                     .ToList();
 
                 if (items.Count > 0)
@@ -59,7 +59,7 @@ public sealed class NavigationService
                 .Where(p => snapshot.Can(p.Key, CrudAction.Read))
                 .GroupBy(p => p.Route, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
-                .Select(p => new NavItem(p.Name, p.Route, module.Icon, p.Section))
+                .Select(p => new NavItem(p.Name, p.Route, module.Icon, p.Section, p.Subsection))
                 .ToList();
 
             if (items.Count > 0)

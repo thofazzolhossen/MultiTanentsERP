@@ -73,6 +73,22 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<EmployeeFile> EmployeeFiles => Set<EmployeeFile>();
     public DbSet<CompanySetup> CompanySetups => Set<CompanySetup>();
     public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<EmployeeTransfer> EmployeeTransfers => Set<EmployeeTransfer>();
+    public DbSet<EmployeePromotion> EmployeePromotions => Set<EmployeePromotion>();
+    public DbSet<EmployeeTermination> EmployeeTerminations => Set<EmployeeTermination>();
+    public DbSet<EmployeeNominee> EmployeeNominees => Set<EmployeeNominee>();
+    public DbSet<AttendancePolicy> AttendancePolicies => Set<AttendancePolicy>();
+    public DbSet<ShiftSchedule> ShiftSchedules => Set<ShiftSchedule>();
+    public DbSet<EmployeeShiftAssignment> EmployeeShiftAssignments => Set<EmployeeShiftAssignment>();
+    public DbSet<ShiftRotation> ShiftRotations => Set<ShiftRotation>();
+    public DbSet<ShiftRotationItem> ShiftRotationItems => Set<ShiftRotationItem>();
+    public DbSet<WeeklyOffSetup> WeeklyOffSetups => Set<WeeklyOffSetup>();
+    public DbSet<HolidayCalendar> HolidayCalendars => Set<HolidayCalendar>();
+    public DbSet<GraceTimeSetup> GraceTimeSetups => Set<GraceTimeSetup>();
+    public DbSet<LateEarlyOutPolicy> LateEarlyOutPolicies => Set<LateEarlyOutPolicy>();
+    public DbSet<OvertimePolicy> OvertimePolicies => Set<OvertimePolicy>();
+    public DbSet<AttendanceDeviceSetup> AttendanceDevices => Set<AttendanceDeviceSetup>();
+    public DbSet<AttendanceLocationSetup> AttendanceLocations => Set<AttendanceLocationSetup>();
 
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
@@ -204,6 +220,38 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<CompanySetup>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<Branch>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeTransfer>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeePromotion>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeTermination>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeNominee>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendancePolicy>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<ShiftSchedule>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeShiftAssignment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<ShiftRotation>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<ShiftRotationItem>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<WeeklyOffSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<HolidayCalendar>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<GraceTimeSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LateEarlyOutPolicy>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<OvertimePolicy>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceDeviceSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceLocationSetup>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

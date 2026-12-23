@@ -1,0 +1,238 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using MultiTERP.Domain.HRM.Entities;
+
+namespace MultiTERP.Infrastructure.Persistence.Configurations;
+
+public sealed class AttendancePolicyConfiguration : IEntityTypeConfiguration<AttendancePolicy>
+{
+    public void Configure(EntityTypeBuilder<AttendancePolicy> builder)
+    {
+        builder.ToTable("HrmAttendancePolicies");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+        builder.Property(x => x.StandardWorkHours).HasPrecision(5, 2);
+        builder.Property(x => x.HalfDayHours).HasPrecision(5, 2);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class ShiftScheduleConfiguration : IEntityTypeConfiguration<ShiftSchedule>
+{
+    public void Configure(EntityTypeBuilder<ShiftSchedule> builder)
+    {
+        builder.ToTable("HrmShiftSchedules");
+
+        builder.Property(x => x.Title).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.WorkingHours).HasPrecision(5, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.ShiftId });
+        builder.HasIndex(x => new { x.TenantId, x.Title });
+
+        builder.HasOne(x => x.Shift)
+            .WithMany()
+            .HasForeignKey(x => x.ShiftId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class EmployeeShiftAssignmentConfiguration : IEntityTypeConfiguration<EmployeeShiftAssignment>
+{
+    public void Configure(EntityTypeBuilder<EmployeeShiftAssignment> builder)
+    {
+        builder.ToTable("HrmEmployeeShiftAssignments");
+
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId });
+        builder.HasIndex(x => new { x.TenantId, x.ShiftId });
+        builder.HasIndex(x => new { x.TenantId, x.EffectiveFrom });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Shift)
+            .WithMany()
+            .HasForeignKey(x => x.ShiftId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.ShiftSchedule)
+            .WithMany()
+            .HasForeignKey(x => x.ShiftScheduleId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class ShiftRotationConfiguration : IEntityTypeConfiguration<ShiftRotation>
+{
+    public void Configure(EntityTypeBuilder<ShiftRotation> builder)
+    {
+        builder.ToTable("HrmShiftRotations");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class ShiftRotationItemConfiguration : IEntityTypeConfiguration<ShiftRotationItem>
+{
+    public void Configure(EntityTypeBuilder<ShiftRotationItem> builder)
+    {
+        builder.ToTable("HrmShiftRotationItems");
+
+        builder.HasIndex(x => new { x.TenantId, x.ShiftRotationId });
+
+        builder.HasOne(x => x.ShiftRotation)
+            .WithMany(r => r.Items)
+            .HasForeignKey(x => x.ShiftRotationId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.Shift)
+            .WithMany()
+            .HasForeignKey(x => x.ShiftId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class WeeklyOffSetupConfiguration : IEntityTypeConfiguration<WeeklyOffSetup>
+{
+    public void Configure(EntityTypeBuilder<WeeklyOffSetup> builder)
+    {
+        builder.ToTable("HrmWeeklyOffSetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.DaysCsv).HasMaxLength(100).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class HolidayCalendarConfiguration : IEntityTypeConfiguration<HolidayCalendar>
+{
+    public void Configure(EntityTypeBuilder<HolidayCalendar> builder)
+    {
+        builder.ToTable("HrmHolidayCalendars");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.HolidayType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.HolidayDate });
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class GraceTimeSetupConfiguration : IEntityTypeConfiguration<GraceTimeSetup>
+{
+    public void Configure(EntityTypeBuilder<GraceTimeSetup> builder)
+    {
+        builder.ToTable("HrmGraceTimeSetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.GraceType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class LateEarlyOutPolicyConfiguration : IEntityTypeConfiguration<LateEarlyOutPolicy>
+{
+    public void Configure(EntityTypeBuilder<LateEarlyOutPolicy> builder)
+    {
+        builder.ToTable("HrmLateEarlyOutPolicies");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class OvertimePolicyConfiguration : IEntityTypeConfiguration<OvertimePolicy>
+{
+    public void Configure(EntityTypeBuilder<OvertimePolicy> builder)
+    {
+        builder.ToTable("HrmOvertimePolicies");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.OvertimeType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.RateMultiplier).HasPrecision(5, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class AttendanceDeviceSetupConfiguration : IEntityTypeConfiguration<AttendanceDeviceSetup>
+{
+    public void Configure(EntityTypeBuilder<AttendanceDeviceSetup> builder)
+    {
+        builder.ToTable("HrmAttendanceDevices");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.DeviceType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.SerialNumber).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.IpAddress).HasMaxLength(64);
+        builder.Property(x => x.Location).HasMaxLength(160);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.SerialNumber })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class AttendanceLocationSetupConfiguration : IEntityTypeConfiguration<AttendanceLocationSetup>
+{
+    public void Configure(EntityTypeBuilder<AttendanceLocationSetup> builder)
+    {
+        builder.ToTable("HrmAttendanceLocations");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Address).HasMaxLength(300);
+        builder.Property(x => x.Latitude).HasPrecision(9, 6);
+        builder.Property(x => x.Longitude).HasPrecision(9, 6);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}

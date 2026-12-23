@@ -1,0 +1,138 @@
+@{
+    ViewData["Title"] = "Overtime Policy";
+    ViewData["Subtitle"] = "Define overtime eligibility, rounding, multipliers and approval rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="overtimePolicyAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="OvertimePolicyGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="overtimePolicyModal" role="dialog" aria-modal="true" aria-labelledby="overtimePolicyModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="overtimePolicyModalTitle">New overtime policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="overtimePolicyForm" novalidate>
+            <input type="hidden" id="overtimePolicyId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="overtimePolicyFormError" hidden></div>
+                <h3 class="form-section-title">Policy details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Policy name</span>
+                        <input id="overtimePolicyName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Policy code</span>
+                        <input id="overtimePolicyCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. OTSTANDARD" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime type</span>
+                        <select id="overtimePolicyType" name="OvertimeType" required>
+                            <option value="Weekday">Weekday</option>
+                            <option value="Weekend">Weekend</option>
+                            <option value="Holiday">Holiday</option>
+                            <option value="All">All days</option>
+                        </select>
+                        <span class="field-error" data-field-error="OvertimeType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="overtimePolicyEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Calculation rules</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Minimum overtime (minutes)</span>
+                        <input id="overtimePolicyMinimum" name="MinimumMinutes" type="number" min="0" max="720" step="1" required />
+                        <span class="field-error" data-field-error="MinimumMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Rounding increment (minutes)</span>
+                        <input id="overtimePolicyRounding" name="RoundingMinutes" type="number" min="1" max="120" step="1" required />
+                        <span class="field-error" data-field-error="RoundingMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Rate multiplier</span>
+                        <input id="overtimePolicyMultiplier" name="RateMultiplier" type="number" min="1" max="5" step="0.05" required />
+                        <span class="field-error" data-field-error="RateMultiplier"></span>
+                    </label>
+                    <label class="field">
+                        <span>Max overtime per day (minutes, 0 = unlimited)</span>
+                        <input id="overtimePolicyMaxPerDay" name="MaxMinutesPerDay" type="number" min="0" max="1440" step="1" required />
+                        <span class="field-error" data-field-error="MaxMinutesPerDay"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="overtimePolicyDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="overtimePolicyRequireApproval" name="RequireApproval" type="checkbox" />
+                        <span>Require approval</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="overtimePolicyIsDefault" name="IsDefault" type="checkbox" />
+                        <span>Default policy</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="overtimePolicyIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active policy</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="overtimePolicySave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="overtimePolicySaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteOvertimePolicyModal" role="dialog" aria-modal="true" aria-labelledby="deleteOvertimePolicyTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteOvertimePolicyTitle">Delete overtime policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteOvertimePolicyError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteOvertimePolicyName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteOvertimePolicy">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/OvertimePolicy.js" asp-append-version="true"></script>
+}

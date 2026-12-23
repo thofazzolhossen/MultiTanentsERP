@@ -1,0 +1,169 @@
+@{
+    ViewData["Title"] = "Employee Nominee";
+    ViewData["Subtitle"] = "Maintain employee nominees and beneficiaries with nominee photos and share percentages.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeeNomineeAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeNomineeGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="nomineeModal" role="dialog" aria-modal="true" aria-labelledby="nomineeModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="nomineeModalTitle">New employee nominee</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="nomineeForm" novalidate>
+            <input type="hidden" id="nomineeId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="nomineeFormError" hidden></div>
+
+                <div class="emp-photo-card">
+                    <div class="emp-avatar emp-avatar-lg" id="nomineePhotoPreview" aria-hidden="true">
+                        <span class="emp-avatar-initials">--</span>
+                    </div>
+                    <div class="emp-photo-body">
+                        <h3 class="form-section-title">Nominee photo</h3>
+                        <label class="field">
+                            <span>Choose image</span>
+                            <input id="nomineePhotoInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" />
+                        </label>
+                        <label class="checkline" id="nomineeRemovePhotoWrap" hidden>
+                            <input id="nomineeRemovePhoto" type="checkbox" />
+                            <span>Remove existing photo</span>
+                        </label>
+                        <p class="hint">PNG, JPG, GIF or WEBP up to 5 MB.</p>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Nominee details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="nomineeEmployee" data-placeholder="Search employee...">
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Nominee name</span>
+                        <input id="nomineeName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Relationship</span>
+                        <select id="nomineeRelationship" name="Relationship" data-placeholder="Select relationship">
+                            <option value="Spouse">Spouse</option>
+                            <option value="Father">Father</option>
+                            <option value="Mother">Mother</option>
+                            <option value="Son">Son</option>
+                            <option value="Daughter">Daughter</option>
+                            <option value="Brother">Brother</option>
+                            <option value="Sister">Sister</option>
+                            <option value="Guardian">Guardian</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="Relationship"></span>
+                    </label>
+                    <label class="field">
+                        <span>Date of birth</span>
+                        <input id="nomineeDob" name="DateOfBirth" type="date" />
+                        <span class="field-error" data-field-error="DateOfBirth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Gender</span>
+                        <select id="nomineeGender" name="Gender" data-placeholder="Select gender" data-allow-clear="true">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="Gender"></span>
+                    </label>
+                    <label class="field">
+                        <span>National ID</span>
+                        <input id="nomineeNationalId" name="NationalId" type="text" maxlength="60" autocomplete="off" />
+                        <span class="field-error" data-field-error="NationalId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Phone</span>
+                        <input id="nomineePhone" name="Phone" type="text" maxlength="40" autocomplete="off" />
+                        <span class="field-error" data-field-error="Phone"></span>
+                    </label>
+                    <label class="field">
+                        <span>E-mail</span>
+                        <input id="nomineeEmail" name="Email" type="email" maxlength="200" autocomplete="off" />
+                        <span class="field-error" data-field-error="Email"></span>
+                    </label>
+                    <label class="field">
+                        <span>Share percentage</span>
+                        <input id="nomineeShare" name="SharePercentage" type="number" min="0" max="100" step="0.01" autocomplete="off" placeholder="e.g. 50" />
+                        <span class="field-error" data-field-error="SharePercentage"></span>
+                    </label>
+                    <div class="field">
+                        <span>Primary nominee</span>
+                        <label class="checkline">
+                            <input id="nomineeIsPrimary" name="IsPrimary" type="checkbox" />
+                            <span>Mark as primary nominee</span>
+                        </label>
+                    </div>
+                    <label class="field full">
+                        <span>Address</span>
+                        <textarea id="nomineeAddress" name="Address" maxlength="300" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Address"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="nomineeRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="nomineeSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="nomineeSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteNomineeModal" role="dialog" aria-modal="true" aria-labelledby="deleteNomineeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteNomineeTitle">Delete nominee</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete nominee <strong id="deleteNomineeName"></strong>?</p>
+            <p class="muted">The nominee photo will also be removed. This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteNominee">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeNominee.js" asp-append-version="true"></script>
+}

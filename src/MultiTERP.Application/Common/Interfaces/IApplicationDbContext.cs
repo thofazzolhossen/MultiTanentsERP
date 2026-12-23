@@ -61,6 +61,22 @@ public interface IApplicationDbContext
     DbSet<EmployeeFile> EmployeeFiles { get; }
     DbSet<CompanySetup> CompanySetups { get; }
     DbSet<Branch> Branches { get; }
+    DbSet<EmployeeTransfer> EmployeeTransfers { get; }
+    DbSet<EmployeePromotion> EmployeePromotions { get; }
+    DbSet<EmployeeTermination> EmployeeTerminations { get; }
+    DbSet<EmployeeNominee> EmployeeNominees { get; }
+    DbSet<AttendancePolicy> AttendancePolicies { get; }
+    DbSet<ShiftSchedule> ShiftSchedules { get; }
+    DbSet<EmployeeShiftAssignment> EmployeeShiftAssignments { get; }
+    DbSet<ShiftRotation> ShiftRotations { get; }
+    DbSet<ShiftRotationItem> ShiftRotationItems { get; }
+    DbSet<WeeklyOffSetup> WeeklyOffSetups { get; }
+    DbSet<HolidayCalendar> HolidayCalendars { get; }
+    DbSet<GraceTimeSetup> GraceTimeSetups { get; }
+    DbSet<LateEarlyOutPolicy> LateEarlyOutPolicies { get; }
+    DbSet<OvertimePolicy> OvertimePolicies { get; }
+    DbSet<AttendanceDeviceSetup> AttendanceDevices { get; }
+    DbSet<AttendanceLocationSetup> AttendanceLocations { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

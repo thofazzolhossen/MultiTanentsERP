@@ -1,0 +1,150 @@
+@{
+    ViewData["Title"] = "Employee Transfer";
+    ViewData["Subtitle"] = "Record employee transfers across branches, departments, sections and designations.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeeTransferAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeTransferGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="transferModal" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="transferModalTitle">New employee transfer</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="transferForm" novalidate>
+            <input type="hidden" id="transferId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="transferFormError" hidden></div>
+                <h3 class="form-section-title">Transfer details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="transferEmployee" data-placeholder="Search employee...">
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Transfer date</span>
+                        <input id="transferDate" name="TransferDate" type="date" required />
+                        <span class="field-error" data-field-error="TransferDate"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Branch</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>From branch</span>
+                        <select id="transferFromBranch" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromBranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To branch</span>
+                        <select id="transferToBranch" data-placeholder="No change"></select>
+                        <span class="field-error" data-field-error="ToBranchId"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Department &amp; section</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>From department</span>
+                        <select id="transferFromDepartment" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromDepartmentId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To department</span>
+                        <select id="transferToDepartment" data-placeholder="No change"></select>
+                        <span class="field-error" data-field-error="ToDepartmentId"></span>
+                    </label>
+                    <label class="field">
+                        <span>From section</span>
+                        <select id="transferFromSection" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromSectionId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To section</span>
+                        <select id="transferToSection" data-placeholder="No change"></select>
+                        <span class="field-error" data-field-error="ToSectionId"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Designation</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>From designation</span>
+                        <select id="transferFromDesignation" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromDesignationId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To designation</span>
+                        <select id="transferToDesignation" data-placeholder="No change"></select>
+                        <span class="field-error" data-field-error="ToDesignationId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="transferReason" name="Reason" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="transferRemarks" name="Remarks" maxlength="2000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="transferSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="transferSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteTransferModal" role="dialog" aria-modal="true" aria-labelledby="deleteTransferTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteTransferTitle">Delete transfer</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete the transfer record for <strong id="deleteTransferName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteTransfer">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeTransfer.js" asp-append-version="true"></script>
+}

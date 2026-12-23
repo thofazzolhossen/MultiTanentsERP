@@ -47,17 +47,22 @@
                     </thead>
                     <tbody>
                     @{
-                        string? lastSection = null;
+                        string? lastGroup = null;
                     }
                     @for (var i = 0; i < Model.Rows.Count; i++)
                     {
                         var row = Model.Rows[i];
-                        if (!string.IsNullOrWhiteSpace(row.Section) &&
-                            !string.Equals(lastSection, row.Section, StringComparison.OrdinalIgnoreCase))
+                        var groupTitle = string.IsNullOrWhiteSpace(row.Section)
+                            ? string.Empty
+                            : string.IsNullOrWhiteSpace(row.Subsection)
+                                ? row.Section
+                                : $"{row.Section} / {row.Subsection}";
+                        if (!string.IsNullOrWhiteSpace(groupTitle) &&
+                            !string.Equals(lastGroup, groupTitle, StringComparison.OrdinalIgnoreCase))
                         {
-                            lastSection = row.Section;
+                            lastGroup = groupTitle;
                             <tr class="group-row">
-                                <td colspan="8">@row.Section</td>
+                                <td colspan="8">@groupTitle</td>
                             </tr>
                         }
                         <tr>

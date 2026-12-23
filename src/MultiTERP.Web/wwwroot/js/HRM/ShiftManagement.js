@@ -1,17 +1,17 @@
 /* =========================================================
- * HRM Shift Setup
+ * HRM Shift Management
  * Single-page CRUD with jQuery AJAX, AG Grid and modals.
  * ========================================================= */
 (function ($) {
     "use strict";
 
     if (!$) {
-        console.error("ShiftSetup.js requires jQuery.");
+        console.error("ShiftManagement.js requires jQuery.");
         return;
     }
 
     $(function () {
-        const gridElement = document.getElementById("ShiftSetupGrid");
+        const gridElement = document.getElementById("ShiftManagementGrid");
         if (!gridElement) {
             return;
         }
@@ -166,7 +166,7 @@
             });
         }
 
-        grid = window.initGrid("ShiftSetupGrid", {
+        grid = window.initGrid("ShiftManagementGrid", {
             title: "Shifts",
             exportFileName: "shifts.csv",
             rowData: loadData,

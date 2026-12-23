@@ -308,7 +308,7 @@ public sealed class TenantManagementService : ITenantManagementService
                     ?.IsEnabled ?? false;
 
                 return new PageAccessDto(page.Key, page.Name, page.Route, page.Description, page.Section,
-                    moduleEnabled && pageEnabled);
+                    page.Subsection, moduleEnabled && pageEnabled);
             }).ToList();
 
             return new ModuleAccessDto(module.Key, module.Name, module.Description, module.Icon,

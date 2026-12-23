@@ -1,6 +1,6 @@
 @{
-    ViewData["Title"] = "Shift Setup";
-    ViewData["Subtitle"] = "Define working shifts and maintain their schedules, codes and descriptions.";
+    ViewData["Title"] = "Shift Management";
+    ViewData["Subtitle"] = "Create and manage working shifts with their timings, codes and descriptions.";
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
@@ -10,7 +10,7 @@
     @Html.AntiForgeryToken()
 </form>
 
-<div id="ShiftSetupGrid"
+<div id="ShiftManagementGrid"
      data-list-url="@Url.Action("List")"
      data-create-url="@Url.Action("Create")"
      data-update-url="@Url.Action("Update", new { id = "__id__" })"
@@ -92,5 +92,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/HRM/ShiftSetup.js" asp-append-version="true"></script>
+    <script src="~/js/HRM/ShiftManagement.js" asp-append-version="true"></script>
 }

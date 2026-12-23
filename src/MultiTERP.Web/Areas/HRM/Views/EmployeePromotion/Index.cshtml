@@ -1,0 +1,122 @@
+@{
+    ViewData["Title"] = "Employee Promotion";
+    ViewData["Subtitle"] = "Record employee promotions, designation and job grade changes and salary revisions.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeePromotionAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeePromotionGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="promotionModal" role="dialog" aria-modal="true" aria-labelledby="promotionModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="promotionModalTitle">New employee promotion</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="promotionForm" novalidate>
+            <input type="hidden" id="promotionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="promotionFormError" hidden></div>
+                <h3 class="form-section-title">Promotion details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="promotionEmployee" data-placeholder="Search employee...">
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective date</span>
+                        <input id="promotionEffectiveDate" name="EffectiveDate" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>From designation</span>
+                        <select id="promotionFromDesignation" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromDesignationId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To designation</span>
+                        <select id="promotionToDesignation" data-placeholder="Select designation"></select>
+                        <span class="field-error" data-field-error="ToDesignationId"></span>
+                    </label>
+                    <label class="field">
+                        <span>From job grade</span>
+                        <select id="promotionFromJobGrade" data-placeholder="Not set"></select>
+                        <span class="field-error" data-field-error="FromJobGradeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>To job grade</span>
+                        <select id="promotionToJobGrade" data-placeholder="Select job grade"></select>
+                        <span class="field-error" data-field-error="ToJobGradeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Previous salary</span>
+                        <input id="promotionPreviousSalary" name="PreviousSalary" type="number" min="0" step="0.01" autocomplete="off" />
+                        <span class="field-error" data-field-error="PreviousSalary"></span>
+                    </label>
+                    <label class="field">
+                        <span>New salary</span>
+                        <input id="promotionNewSalary" name="NewSalary" type="number" min="0" step="0.01" autocomplete="off" />
+                        <span class="field-error" data-field-error="NewSalary"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="promotionReason" name="Reason" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="promotionRemarks" name="Remarks" maxlength="2000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="promotionSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="promotionSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deletePromotionModal" role="dialog" aria-modal="true" aria-labelledby="deletePromotionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePromotionTitle">Delete promotion</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete the promotion record for <strong id="deletePromotionName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePromotion">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeePromotion.js" asp-append-version="true"></script>
+}

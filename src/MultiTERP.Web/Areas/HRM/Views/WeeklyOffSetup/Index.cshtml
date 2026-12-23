@@ -1,0 +1,112 @@
+@{
+    ViewData["Title"] = "Weekly Off Setup";
+    ViewData["Subtitle"] = "Configure weekly off days for the company.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="weeklyOffSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="WeeklyOffSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="weeklyOffSetupModal" role="dialog" aria-modal="true" aria-labelledby="weeklyOffSetupModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="weeklyOffSetupModalTitle">New weekly off setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="weeklyOffSetupForm" novalidate>
+            <input type="hidden" id="weeklyOffSetupId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="weeklyOffSetupFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Setup name</span>
+                        <input id="weeklyOffSetupName" name="Name" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Standard weekend" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Setup code</span>
+                        <input id="weeklyOffSetupCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. WKND" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Weekly off days</h3>
+                <div class="weekday-grid">
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Sunday" /><span>Sunday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Monday" /><span>Monday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Tuesday" /><span>Tuesday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Wednesday" /><span>Wednesday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Thursday" /><span>Thursday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Friday" /><span>Friday</span></label>
+                    <label class="checkline"><input type="checkbox" class="weekly-off-day" value="Saturday" /><span>Saturday</span></label>
+                </div>
+                <span class="field-error" data-field-error="Days"></span>
+
+                <div class="divider"></div>
+
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Effective from (optional)</span>
+                        <input id="weeklyOffSetupEffectiveFrom" name="EffectiveFrom" type="date" />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="weeklyOffSetupDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="weeklyOffSetupIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active setup</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="weeklyOffSetupSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="weeklyOffSetupSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteWeeklyOffSetupModal" role="dialog" aria-modal="true" aria-labelledby="deleteWeeklyOffSetupTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteWeeklyOffSetupTitle">Delete weekly off setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteWeeklyOffSetupError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteWeeklyOffSetupName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteWeeklyOffSetup">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/WeeklyOffSetup.js" asp-append-version="true"></script>
+}

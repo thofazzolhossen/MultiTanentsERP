@@ -1,0 +1,112 @@
+@{
+    ViewData["Title"] = "Grace Time Setup";
+    ViewData["Subtitle"] = "Configure late arrival grace periods and monthly allowances.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="graceTimeSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="GraceTimeSetupGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="graceTimeSetupModal" role="dialog" aria-modal="true" aria-labelledby="graceTimeSetupModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="graceTimeSetupModalTitle">New grace time setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="graceTimeSetupForm" novalidate>
+            <input type="hidden" id="graceTimeSetupId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="graceTimeSetupFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Setup name</span>
+                        <input id="graceTimeSetupName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Setup code</span>
+                        <input id="graceTimeSetupCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. LATEGRACE" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Grace type</span>
+                        <select id="graceTimeSetupType" name="GraceType" required>
+                            <option value="LateArrival">Late arrival</option>
+                            <option value="EarlyLeaving">Early leaving</option>
+                            <option value="Both">Both</option>
+                        </select>
+                        <span class="field-error" data-field-error="GraceType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Grace minutes</span>
+                        <input id="graceTimeSetupMinutes" name="GraceMinutes" type="number" min="1" max="240" step="1" required />
+                        <span class="field-error" data-field-error="GraceMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Max occurrences per month (0 = unlimited)</span>
+                        <input id="graceTimeSetupMaxOccurrences" name="MaxOccurrencesPerMonth" type="number" min="0" max="31" step="1" required />
+                        <span class="field-error" data-field-error="MaxOccurrencesPerMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="graceTimeSetupEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="graceTimeSetupDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="graceTimeSetupIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active setup</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="graceTimeSetupSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="graceTimeSetupSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteGraceTimeSetupModal" role="dialog" aria-modal="true" aria-labelledby="deleteGraceTimeSetupTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteGraceTimeSetupTitle">Delete grace time setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteGraceTimeSetupError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteGraceTimeSetupName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteGraceTimeSetup">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/GraceTimeSetup.js" asp-append-version="true"></script>
+}

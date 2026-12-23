@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Shift Schedule";
+    ViewData["Subtitle"] = "Define shift working hours, breaks, grace periods and overtime thresholds.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="shiftScheduleAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="ShiftScheduleGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="shiftScheduleModal" role="dialog" aria-modal="true" aria-labelledby="shiftScheduleModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="shiftScheduleModalTitle">New shift schedule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="shiftScheduleForm" novalidate>
+            <input type="hidden" id="shiftScheduleId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="shiftScheduleFormError" hidden></div>
+                <h3 class="form-section-title">Schedule details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Shift</span>
+                        <select id="shiftScheduleShift" data-placeholder="Select shift...">
+                            <option value="">Select shift</option>
+                        </select>
+                        <span class="field-error" data-field-error="ShiftId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Schedule title</span>
+                        <input id="shiftScheduleTitle" name="Title" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Day shift standard hours" required />
+                        <span class="field-error" data-field-error="Title"></span>
+                    </label>
+                    <label class="field">
+                        <span>Working hours</span>
+                        <input id="shiftScheduleWorkingHours" name="WorkingHours" type="number" min="0.5" max="24" step="0.25" required />
+                        <span class="field-error" data-field-error="WorkingHours"></span>
+                    </label>
+                    <label class="field">
+                        <span>Break (minutes)</span>
+                        <input id="shiftScheduleBreak" name="BreakMinutes" type="number" min="0" max="480" step="1" />
+                        <span class="field-error" data-field-error="BreakMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Grace (minutes)</span>
+                        <input id="shiftScheduleGrace" name="GraceMinutes" type="number" min="0" max="240" step="1" />
+                        <span class="field-error" data-field-error="GraceMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime after (minutes)</span>
+                        <input id="shiftScheduleOvertimeAfter" name="OvertimeAfterMinutes" type="number" min="0" max="720" step="1" />
+                        <span class="field-error" data-field-error="OvertimeAfterMinutes"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Effective period</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="shiftScheduleEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective to</span>
+                        <input id="shiftScheduleEffectiveTo" name="EffectiveTo" type="date" />
+                        <span class="field-error" data-field-error="EffectiveTo"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="shiftScheduleDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="shiftScheduleIsFlexible" name="IsFlexible" type="checkbox" />
+                        <span>Flexible timings</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="shiftScheduleIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active schedule</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="shiftScheduleSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="shiftScheduleSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteShiftScheduleModal" role="dialog" aria-modal="true" aria-labelledby="deleteShiftScheduleTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteShiftScheduleTitle">Delete shift schedule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteShiftScheduleError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteShiftScheduleName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteShiftSchedule">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/ShiftSchedule.js" asp-append-version="true"></script>
+}

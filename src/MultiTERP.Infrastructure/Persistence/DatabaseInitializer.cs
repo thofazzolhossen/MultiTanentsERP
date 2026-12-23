@@ -32,8 +32,16 @@ public static class DatabaseInitializer
         PageKeys.AccountsFinancialStatements,
         PageKeys.HrmCompanySetup, PageKeys.HrmBranchSetup, PageKeys.HrmDepartmentSetup,
         PageKeys.HrmSectionSetup, PageKeys.HrmDesignationSetup,
-        PageKeys.HrmJobGradeSetup, PageKeys.HrmEmployeeTypeSetup, PageKeys.HrmShiftSetup,
+        PageKeys.HrmJobGradeSetup, PageKeys.HrmEmployeeTypeSetup,
         PageKeys.HrmEmployeeEntry, PageKeys.HrmEmployeeInformation,
+        PageKeys.HrmEmployeeTransfer, PageKeys.HrmEmployeePromotion,
+        PageKeys.HrmEmployeeTermination, PageKeys.HrmEmployeeNominee,
+        PageKeys.HrmAttendancePolicy, PageKeys.HrmShiftManagement,
+        PageKeys.HrmShiftSchedule, PageKeys.HrmEmployeeShiftAssignment,
+        PageKeys.HrmShiftRotation, PageKeys.HrmWeeklyOffSetup,
+        PageKeys.HrmHolidayCalendar, PageKeys.HrmGraceTimeSetup,
+        PageKeys.HrmLateEarlyOutPolicy, PageKeys.HrmOvertimePolicy,
+        PageKeys.HrmAttendanceDeviceSetup, PageKeys.HrmAttendanceLocationSetup,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

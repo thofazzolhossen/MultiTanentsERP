@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Shift Rotation";
+    ViewData["Subtitle"] = "Define shift rotation patterns and the sequence of shifts in each cycle.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="shiftRotationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="ShiftRotationGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="shiftRotationModal" role="dialog" aria-modal="true" aria-labelledby="shiftRotationModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="shiftRotationModalTitle">New shift rotation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="shiftRotationForm" novalidate>
+            <input type="hidden" id="shiftRotationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="shiftRotationFormError" hidden></div>
+                <h3 class="form-section-title">Rotation details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Rotation name</span>
+                        <input id="shiftRotationName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Rotation code</span>
+                        <input id="shiftRotationCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. ROT-2W" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Start date</span>
+                        <input id="shiftRotationStartDate" name="StartDate" type="date" required />
+                        <span class="field-error" data-field-error="StartDate"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="shiftRotationIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active rotation</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="shiftRotationDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="section-head">
+                    <h3 class="form-section-title">Rotation shifts</h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="addRotationItem">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add shift</span>
+                    </button>
+                </div>
+                <p class="hint">Add shifts in the order they rotate and specify how many days each shift lasts.</p>
+                <div class="alert alert-error" id="shiftRotationItemsError" hidden></div>
+                <div class="repeat-table-wrap">
+                    <table class="repeat-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 90px;">Sequence</th>
+                                <th>Shift</th>
+                                <th style="width: 110px;">Days</th>
+                                <th style="width: 60px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="rotationItems"></tbody>
+                    </table>
+                </div>
+                <span class="field-error" data-field-error="Items"></span>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="shiftRotationSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="shiftRotationSaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteShiftRotationModal" role="dialog" aria-modal="true" aria-labelledby="deleteShiftRotationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteShiftRotationTitle">Delete shift rotation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteShiftRotationError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteShiftRotationName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteShiftRotation">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/ShiftRotation.js" asp-append-version="true"></script>
+}

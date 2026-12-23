@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "Late & Early Out Policy";
+    ViewData["Subtitle"] = "Configure late arrival and early-out thresholds and deduction rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="lateEarlyOutPolicyAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LateEarlyOutPolicyGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="lateEarlyOutPolicyModal" role="dialog" aria-modal="true" aria-labelledby="lateEarlyOutPolicyModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="lateEarlyOutPolicyModalTitle">New late &amp; early out policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="lateEarlyOutPolicyForm" novalidate>
+            <input type="hidden" id="lateEarlyOutPolicyId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="lateEarlyOutPolicyFormError" hidden></div>
+                <h3 class="form-section-title">Policy details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Policy name</span>
+                        <input id="lateEarlyOutPolicyName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Policy code</span>
+                        <input id="lateEarlyOutPolicyCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. STRICT" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="form-section-title">Thresholds</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Late after (minutes past shift start)</span>
+                        <input id="lateEarlyOutPolicyLateAfter" name="LateAfterMinutes" type="number" min="0" max="240" step="1" required />
+                        <span class="field-error" data-field-error="LateAfterMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Early out before (minutes before shift end)</span>
+                        <input id="lateEarlyOutPolicyEarlyBefore" name="EarlyOutBeforeMinutes" type="number" min="0" max="240" step="1" required />
+                        <span class="field-error" data-field-error="EarlyOutBeforeMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Late marks for half day</span>
+                        <input id="lateEarlyOutPolicyLateHalfDay" name="LateMarksForHalfDay" type="number" min="1" max="31" step="1" required />
+                        <span class="field-error" data-field-error="LateMarksForHalfDay"></span>
+                    </label>
+                    <label class="field">
+                        <span>Late marks for full day</span>
+                        <input id="lateEarlyOutPolicyLateFullDay" name="LateMarksForFullDay" type="number" min="1" max="31" step="1" required />
+                        <span class="field-error" data-field-error="LateMarksForFullDay"></span>
+                    </label>
+                    <label class="field">
+                        <span>Early-out marks for half day</span>
+                        <input id="lateEarlyOutPolicyEarlyHalfDay" name="EarlyOutMarksForHalfDay" type="number" min="1" max="31" step="1" required />
+                        <span class="field-error" data-field-error="EarlyOutMarksForHalfDay"></span>
+                    </label>
+                    <label class="field">
+                        <span>Early-out marks for full day</span>
+                        <input id="lateEarlyOutPolicyEarlyFullDay" name="EarlyOutMarksForFullDay" type="number" min="1" max="31" step="1" required />
+                        <span class="field-error" data-field-error="EarlyOutMarksForFullDay"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="lateEarlyOutPolicyEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="lateEarlyOutPolicyDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="lateEarlyOutPolicyDeductionEnabled" name="DeductionEnabled" type="checkbox" />
+                        <span>Enable salary/leave deduction after thresholds</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="lateEarlyOutPolicyIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active policy</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="lateEarlyOutPolicySave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="lateEarlyOutPolicySaveText">Save</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLateEarlyOutPolicyModal" role="dialog" aria-modal="true" aria-labelledby="deleteLateEarlyOutPolicyTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLateEarlyOutPolicyTitle">Delete policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLateEarlyOutPolicyError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLateEarlyOutPolicyName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLateEarlyOutPolicy">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LateEarlyOutPolicy.js" asp-append-version="true"></script>
+}

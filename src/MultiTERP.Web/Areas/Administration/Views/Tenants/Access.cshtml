@@ -35,6 +35,7 @@
                     <div class="matrix-pages">
                         @{
                             string? lastSection = null;
+                            string? lastSubsection = null;
                         }
                         @foreach (var pageDef in module.Pages)
                         {
@@ -42,7 +43,14 @@
                                 !string.Equals(lastSection, pageDef.Section, StringComparison.OrdinalIgnoreCase))
                             {
                                 lastSection = pageDef.Section;
+                                lastSubsection = null;
                                 <div class="matrix-section-title">@pageDef.Section</div>
+                            }
+                            if (!string.IsNullOrWhiteSpace(pageDef.Subsection) &&
+                                !string.Equals(lastSubsection, pageDef.Subsection, StringComparison.OrdinalIgnoreCase))
+                            {
+                                lastSubsection = pageDef.Subsection;
+                                <div class="matrix-subsection-title">@pageDef.Subsection</div>
                             }
                             <div class="matrix-page">
                                 <div class="matrix-page-meta">

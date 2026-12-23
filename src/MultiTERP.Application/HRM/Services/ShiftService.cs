@@ -98,6 +98,21 @@ public sealed class ShiftService : IShiftService
         var shift = await _db.Shifts.FirstOrDefaultAsync(s => s.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(Shift), id);
 
+        if (await _db.ShiftSchedules.AnyAsync(s => s.ShiftId == id, cancellationToken))
+        {
+            throw new ValidationAppException("Delete the shift schedules linked to this shift first.");
+        }
+
+        if (await _db.EmployeeShiftAssignments.AnyAsync(a => a.ShiftId == id, cancellationToken))
+        {
+            throw new ValidationAppException("This shift is assigned to employees and cannot be deleted.");
+        }
+
+        if (await _db.ShiftRotationItems.AnyAsync(i => i.ShiftId == id, cancellationToken))
+        {
+            throw new ValidationAppException("This shift is used in a shift rotation and cannot be deleted.");
+        }
+
         _db.Shifts.Remove(shift);
         await _db.SaveChangesAsync(cancellationToken);
     }

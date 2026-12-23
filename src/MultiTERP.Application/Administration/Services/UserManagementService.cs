@@ -461,6 +461,7 @@ public sealed class UserManagementService : IUserManagementService
                     module.Key,
                     module.Name,
                     page.Section,
+                    page.Subsection,
                     page.Key,
                     page.Name,
                     CrudPermission.From(page.AdminOnly ? CrudAction.None : direct.GetValueOrDefault(page.Key)),
