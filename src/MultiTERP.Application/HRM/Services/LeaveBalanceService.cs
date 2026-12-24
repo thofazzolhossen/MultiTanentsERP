@@ -88,6 +88,16 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             .Where(x => x.LeaveYear == year)
             .ToListAsync(cancellationToken);
 
+        var balanceAdjustments = await _db.LeaveBalanceAdjustments
+            .AsNoTracking()
+            .Where(x => x.LeaveYear == year)
+            .ToListAsync(cancellationToken);
+
+        var manualCorrections = await _db.LeaveManualCorrections
+            .AsNoTracking()
+            .Where(x => x.LeaveYear == year)
+            .ToListAsync(cancellationToken);
+
         var entitlementLookup = entitlements
             .Where(x => employeeIds.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
             .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
@@ -103,10 +113,37 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalDays));
 
-        var adjustmentLookup = adjustments
-            .Where(x => employeeIds.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
-            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.AdjustmentDays));
+        var adjustmentLookup = new Dictionary<(Guid EmployeeId, Guid LeaveTypeId), decimal>();
+        void AddAdjustment(Guid adjustmentEmployeeId, Guid adjustmentLeaveTypeId, decimal delta)
+        {
+            if (!employeeIds.Contains(adjustmentEmployeeId) || !leaveTypeIds.Contains(adjustmentLeaveTypeId))
+            {
+                return;
+            }
+
+            var adjustmentKey = (adjustmentEmployeeId, adjustmentLeaveTypeId);
+            adjustmentLookup[adjustmentKey] = adjustmentLookup.TryGetValue(adjustmentKey, out var existing)
+                ? existing + delta
+                : delta;
+        }
+
+        foreach (var adjustmentRow in adjustments)
+        {
+            AddAdjustment(adjustmentRow.EmployeeId, adjustmentRow.LeaveTypeId, adjustmentRow.AdjustmentDays);
+        }
+
+        foreach (var balanceAdjustmentRow in balanceAdjustments)
+        {
+            var delta = balanceAdjustmentRow.AdjustmentType == LeaveAdjustmentTypeValues.Deduct
+                ? -balanceAdjustmentRow.Days
+                : balanceAdjustmentRow.Days;
+            AddAdjustment(balanceAdjustmentRow.EmployeeId, balanceAdjustmentRow.LeaveTypeId, delta);
+        }
+
+        foreach (var correctionRow in manualCorrections)
+        {
+            AddAdjustment(correctionRow.EmployeeId, correctionRow.LeaveTypeId, correctionRow.AdjustmentDays);
+        }
 
         var rows = new List<LeaveBalanceDto>();
         foreach (var employee in employees)

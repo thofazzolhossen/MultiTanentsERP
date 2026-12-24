@@ -1,0 +1,94 @@
+@{
+    ViewData["Title"] = "Adjustment Reason";
+    ViewData["Subtitle"] = "Maintain reusable reasons for leave balance adjustments and corrections.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveAdjustmentReasonAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveAdjustmentReasonGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveAdjustmentReasonModal" role="dialog" aria-modal="true" aria-labelledby="leaveAdjustmentReasonModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveAdjustmentReasonModalTitle">New adjustment reason</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveAdjustmentReasonForm" novalidate>
+            <input type="hidden" id="leaveAdjustmentReasonId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveAdjustmentReasonFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Reason name</span>
+                        <input id="leaveAdjustmentReasonName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Reason code</span>
+                        <input id="leaveAdjustmentReasonCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. ADJ" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Adjustment type</span>
+                        <select id="leaveAdjustmentReasonType" name="AdjustmentType" required>
+                            <option value="Both">Both</option>
+                            <option value="Add">Add</option>
+                            <option value="Deduct">Deduct</option>
+                        </select>
+                        <span class="field-error" data-field-error="AdjustmentType"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveAdjustmentReasonDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveAdjustmentReasonRequiresDetails" name="RequiresDetails" type="checkbox" />
+                        <span>Requires additional details</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveAdjustmentReasonIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveAdjustmentReasonSave">Create reason</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveAdjustmentReasonModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveAdjustmentReasonTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveAdjustmentReasonTitle">Delete adjustment reason</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveAdjustmentReasonError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveAdjustmentReasonName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveAdjustmentReason">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveAdjustmentReason.js" asp-append-version="true"></script>
+}

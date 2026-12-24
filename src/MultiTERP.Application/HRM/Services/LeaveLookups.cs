@@ -91,6 +91,20 @@ internal static class LeaveBalanceCalculator
             .Where(x => x.EmployeeId == employeeId && x.LeaveTypeId == leaveTypeId && x.LeaveYear == leaveYear)
             .SumAsync(x => (decimal?)x.AdjustmentDays, cancellationToken) ?? 0m;
 
-        return entitlement + opening + adjustments - availed;
+        var balanceAdjustments = await db.LeaveBalanceAdjustments
+            .AsNoTracking()
+            .Where(x => x.EmployeeId == employeeId && x.LeaveTypeId == leaveTypeId && x.LeaveYear == leaveYear)
+            .Select(x => new { x.AdjustmentType, x.Days })
+            .ToListAsync(cancellationToken);
+
+        var balanceAdjustmentDelta = balanceAdjustments.Sum(x =>
+            x.AdjustmentType == LeaveAdjustmentTypeValues.Deduct ? -x.Days : x.Days);
+
+        var manualCorrections = await db.LeaveManualCorrections
+            .AsNoTracking()
+            .Where(x => x.EmployeeId == employeeId && x.LeaveTypeId == leaveTypeId && x.LeaveYear == leaveYear)
+            .SumAsync(x => (decimal?)x.AdjustmentDays, cancellationToken) ?? 0m;
+
+        return entitlement + opening + adjustments + balanceAdjustmentDelta + manualCorrections - availed;
     }
 }

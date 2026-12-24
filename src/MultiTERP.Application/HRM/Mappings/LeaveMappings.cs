@@ -337,6 +337,89 @@ public static class LeaveMappings
         entity.IsActive = request.IsActive;
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
     }
+
+    public static LeaveBalanceAdjustmentDto ToDto(this LeaveBalanceAdjustment entity) =>
+        new(
+            entity.Id,
+            entity.EmployeeId,
+            entity.Employee?.EmployeeNo ?? string.Empty,
+            EmployeeName(entity.Employee),
+            entity.Employee?.Department?.Name,
+            entity.LeaveTypeId,
+            entity.LeaveType?.Name ?? string.Empty,
+            entity.LeaveYear,
+            entity.AdjustmentType,
+            entity.Days,
+            entity.PreviousBalance,
+            entity.NewBalance,
+            entity.Reason,
+            entity.AdjustmentDate,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveBalanceAdjustment entity, LeaveBalanceAdjustmentRequest request)
+    {
+        entity.EmployeeId = request.EmployeeId;
+        entity.LeaveTypeId = request.LeaveTypeId;
+        entity.LeaveYear = request.LeaveYear;
+        entity.AdjustmentType = LeaveAdjustmentTypeValues.TryCanonicalize(request.AdjustmentType, out var type)
+            ? type
+            : LeaveAdjustmentTypeValues.Add;
+        entity.Days = request.Days;
+        entity.Reason = request.Reason.Trim();
+        entity.AdjustmentDate = request.AdjustmentDate.Date;
+    }
+
+    public static LeaveManualCorrectionDto ToDto(this LeaveManualCorrection entity) =>
+        new(
+            entity.Id,
+            entity.EmployeeId,
+            entity.Employee?.EmployeeNo ?? string.Empty,
+            EmployeeName(entity.Employee),
+            entity.Employee?.Department?.Name,
+            entity.LeaveTypeId,
+            entity.LeaveType?.Name ?? string.Empty,
+            entity.LeaveYear,
+            entity.PreviousBalance,
+            entity.CorrectedBalance,
+            entity.AdjustmentDays,
+            entity.Reason,
+            entity.CorrectionDate,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveManualCorrection entity, LeaveManualCorrectionRequest request)
+    {
+        entity.EmployeeId = request.EmployeeId;
+        entity.LeaveTypeId = request.LeaveTypeId;
+        entity.LeaveYear = request.LeaveYear;
+        entity.Reason = request.Reason.Trim();
+        entity.CorrectionDate = request.CorrectionDate.Date;
+    }
+
+    public static LeaveAdjustmentReasonDto ToDto(this LeaveAdjustmentReason entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.AdjustmentType,
+            entity.RequiresDetails,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveAdjustmentReason entity, LeaveAdjustmentReasonRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.AdjustmentType = LeaveAdjustmentTypeValues.TryCanonicalize(request.AdjustmentType, out var type)
+            ? type
+            : LeaveAdjustmentTypeValues.Both;
+        entity.RequiresDetails = request.RequiresDetails;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
 }
 
 internal static class LeaveRequestGuards

@@ -313,3 +313,72 @@ public sealed class LeaveApprovalLevelConfiguration : IEntityTypeConfiguration<L
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public sealed class LeaveBalanceAdjustmentConfiguration : IEntityTypeConfiguration<LeaveBalanceAdjustment>
+{
+    public void Configure(EntityTypeBuilder<LeaveBalanceAdjustment> builder)
+    {
+        builder.ToTable("HrmLeaveBalanceAdjustments");
+
+        builder.Property(x => x.AdjustmentType).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Days).HasPrecision(8, 2);
+        builder.Property(x => x.PreviousBalance).HasPrecision(8, 2);
+        builder.Property(x => x.NewBalance).HasPrecision(8, 2);
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.LeaveYear });
+        builder.HasIndex(x => new { x.TenantId, x.LeaveTypeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.LeaveType)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class LeaveManualCorrectionConfiguration : IEntityTypeConfiguration<LeaveManualCorrection>
+{
+    public void Configure(EntityTypeBuilder<LeaveManualCorrection> builder)
+    {
+        builder.ToTable("HrmLeaveManualCorrections");
+
+        builder.Property(x => x.PreviousBalance).HasPrecision(8, 2);
+        builder.Property(x => x.CorrectedBalance).HasPrecision(8, 2);
+        builder.Property(x => x.AdjustmentDays).HasPrecision(8, 2);
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.LeaveYear });
+        builder.HasIndex(x => new { x.TenantId, x.LeaveTypeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.LeaveType)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class LeaveAdjustmentReasonConfiguration : IEntityTypeConfiguration<LeaveAdjustmentReason>
+{
+    public void Configure(EntityTypeBuilder<LeaveAdjustmentReason> builder)
+    {
+        builder.ToTable("HrmLeaveAdjustmentReasons");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.AdjustmentType).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}

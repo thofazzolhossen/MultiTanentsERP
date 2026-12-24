@@ -111,6 +111,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<LeaveReason> LeaveReasons => Set<LeaveReason>();
     public DbSet<LeaveSupportingDocument> LeaveSupportingDocuments => Set<LeaveSupportingDocument>();
     public DbSet<LeaveApprovalLevel> LeaveApprovalLevels => Set<LeaveApprovalLevel>();
+    public DbSet<LeaveBalanceAdjustment> LeaveBalanceAdjustments => Set<LeaveBalanceAdjustment>();
+    public DbSet<LeaveManualCorrection> LeaveManualCorrections => Set<LeaveManualCorrection>();
+    public DbSet<LeaveAdjustmentReason> LeaveAdjustmentReasons => Set<LeaveAdjustmentReason>();
 
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
@@ -318,6 +321,12 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<LeaveSupportingDocument>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<LeaveApprovalLevel>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveBalanceAdjustment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveManualCorrection>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveAdjustmentReason>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

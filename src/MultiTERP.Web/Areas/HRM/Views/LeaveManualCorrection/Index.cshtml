@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Manual Correction";
+    ViewData["Subtitle"] = "Correct an employee's leave balance to an adjusted value with an audit reason.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveManualCorrectionAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveManualCorrectionPage">
+    <section class="card filter-card">
+        <form id="leaveManualCorrectionFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Leave year</span>
+                <select id="leaveManualCorrectionFilterYear">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveManualCorrectionFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveManualCorrectionFilterType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveManualCorrectionReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveManualCorrectionGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="leaveManualCorrectionModal" role="dialog" aria-modal="true" aria-labelledby="leaveManualCorrectionModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveManualCorrectionModalTitle">New manual correction</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveManualCorrectionForm" novalidate>
+            <input type="hidden" id="leaveManualCorrectionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveManualCorrectionFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Employee</span>
+                        <select id="leaveManualCorrectionEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type</span>
+                        <select id="leaveManualCorrectionLeaveType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave year</span>
+                        <input id="leaveManualCorrectionYear" name="LeaveYear" type="number" min="2000" max="2100" step="1" required />
+                        <span class="field-error" data-field-error="LeaveYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Corrected balance (days)</span>
+                        <input id="leaveManualCorrectionBalance" name="CorrectedBalance" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="CorrectedBalance"></span>
+                    </label>
+                    <label class="field">
+                        <span>Correction date</span>
+                        <input id="leaveManualCorrectionDate" name="CorrectionDate" type="date" required />
+                        <span class="field-error" data-field-error="CorrectionDate"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="leaveManualCorrectionReason" name="Reason" maxlength="1000" rows="2" required placeholder="Explain why the leave balance is being corrected"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveManualCorrectionSave">Save correction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveManualCorrectionModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveManualCorrectionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveManualCorrectionTitle">Delete manual correction</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveManualCorrectionError" hidden></div>
+            <p>Are you sure you want to delete the manual correction for <strong id="deleteLeaveManualCorrectionName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveManualCorrection">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveManualCorrection.js" asp-append-version="true"></script>
+}

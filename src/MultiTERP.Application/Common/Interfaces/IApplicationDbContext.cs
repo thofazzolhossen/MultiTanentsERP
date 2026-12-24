@@ -99,6 +99,9 @@ public interface IApplicationDbContext
     DbSet<LeaveReason> LeaveReasons { get; }
     DbSet<LeaveSupportingDocument> LeaveSupportingDocuments { get; }
     DbSet<LeaveApprovalLevel> LeaveApprovalLevels { get; }
+    DbSet<LeaveBalanceAdjustment> LeaveBalanceAdjustments { get; }
+    DbSet<LeaveManualCorrection> LeaveManualCorrections { get; }
+    DbSet<LeaveAdjustmentReason> LeaveAdjustmentReasons { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

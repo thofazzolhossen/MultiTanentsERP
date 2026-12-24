@@ -221,3 +221,53 @@ public interface ILeaveHistoryService
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
+
+public interface ILeaveBalanceAdjustmentService
+{
+    Task<IReadOnlyList<LeaveBalanceAdjustmentDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        string? adjustmentType,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveBalanceAdjustmentDto> CreateAsync(
+        LeaveBalanceAdjustmentRequest request,
+        CancellationToken cancellationToken = default);
+    Task UpdateAsync(
+        Guid id,
+        LeaveBalanceAdjustmentRequest request,
+        CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveManualCorrectionService
+{
+    Task<IReadOnlyList<LeaveManualCorrectionDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveManualCorrectionDto> CreateAsync(
+        LeaveManualCorrectionRequest request,
+        CancellationToken cancellationToken = default);
+    Task UpdateAsync(
+        Guid id,
+        LeaveManualCorrectionRequest request,
+        CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveAdjustmentReasonService
+{
+    Task<IReadOnlyList<LeaveAdjustmentReasonDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveAdjustmentReasonDto> CreateAsync(
+        LeaveAdjustmentReasonRequest request,
+        CancellationToken cancellationToken = default);
+    Task UpdateAsync(
+        Guid id,
+        LeaveAdjustmentReasonRequest request,
+        CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}

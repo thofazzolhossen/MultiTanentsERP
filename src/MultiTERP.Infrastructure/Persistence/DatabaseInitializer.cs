@@ -63,6 +63,8 @@ public static class DatabaseInitializer
         PageKeys.HrmLeaveReason, PageKeys.HrmLeaveSupportingDocument,
         PageKeys.HrmLeavePendingApplication, PageKeys.HrmLeaveApproveReject,
         PageKeys.HrmLeaveApprovalLevel,
+        PageKeys.HrmLeaveBalanceAdjustment, PageKeys.HrmLeaveManualCorrection,
+        PageKeys.HrmLeaveAdjustmentReason,
         PageKeys.HrmLeaveAdjustment, PageKeys.HrmLeaveBalance,
         PageKeys.HrmLeaveHistory,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger

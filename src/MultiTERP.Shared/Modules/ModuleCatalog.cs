@@ -139,6 +139,9 @@ public static class PageKeys
     public const string HrmLeavePendingApplication = "HRM.LeavePendingApplication";
     public const string HrmLeaveApproveReject = "HRM.LeaveApproveReject";
     public const string HrmLeaveApprovalLevel = "HRM.LeaveApprovalLevel";
+    public const string HrmLeaveBalanceAdjustment = "HRM.LeaveBalanceAdjustment";
+    public const string HrmLeaveManualCorrection = "HRM.LeaveManualCorrection";
+    public const string HrmLeaveAdjustmentReason = "HRM.LeaveAdjustmentReason";
     public const string HrmLeaveApproval = "HRM.LeaveApproval";
     public const string HrmLeaveAdjustment = "HRM.LeaveAdjustment";
     public const string HrmLeaveBalance = "HRM.LeaveBalance";
@@ -697,6 +700,27 @@ public static class ModuleCatalog
                     "Configure multiple approval levels and approver roles per leave policy.",
                     Section: "Leave Management",
                     Subsection: "Leave Approval"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveBalanceAdjustment,
+                    "Add / Deduct Leave Balance",
+                    "/HRM/LeaveBalanceAdjustment",
+                    "Add or deduct leave balance for an employee with before/after balance tracking.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Adjustment"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveManualCorrection,
+                    "Manual Correction",
+                    "/HRM/LeaveManualCorrection",
+                    "Correct an employee's leave balance to an adjusted value with an audit reason.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Adjustment"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveAdjustmentReason,
+                    "Adjustment Reason",
+                    "/HRM/LeaveAdjustmentReason",
+                    "Maintain reusable reasons for leave balance adjustments and corrections.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Adjustment"),
                 new PageDefinition(
                     PageKeys.HrmLeaveAdjustment,
                     "Leave Adjustment",

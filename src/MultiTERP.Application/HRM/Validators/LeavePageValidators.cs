@@ -106,3 +106,48 @@ public sealed class LeaveDecisionRequestValidator : AbstractValidator<LeaveDecis
         RuleFor(x => x.Remarks).MaximumLength(1000);
     }
 }
+
+public sealed class LeaveBalanceAdjustmentRequestValidator : AbstractValidator<LeaveBalanceAdjustmentRequest>
+{
+    public LeaveBalanceAdjustmentRequestValidator()
+    {
+        RuleFor(x => x.EmployeeId).NotEmpty().WithMessage("Select an employee.");
+        RuleFor(x => x.LeaveTypeId).NotEmpty().WithMessage("Select a leave type.");
+        RuleFor(x => x.LeaveYear).InclusiveBetween(2000, 2100);
+        RuleFor(x => x.AdjustmentType)
+            .Must(type => LeaveAdjustmentTypeValues.TryCanonicalize(type, out var canonical) &&
+                          LeaveAdjustmentTypeValues.BalanceTypes.Contains(canonical))
+            .WithMessage("Select Add or Deduct.");
+        RuleFor(x => x.Days)
+            .GreaterThan(0m).WithMessage("Enter adjustment days greater than zero.")
+            .InclusiveBetween(0m, 365m);
+        RuleFor(x => x.Reason).NotEmpty().MaximumLength(1000).WithMessage("Enter the adjustment reason.");
+        RuleFor(x => x.AdjustmentDate).NotEmpty().WithMessage("Select the adjustment date.");
+    }
+}
+
+public sealed class LeaveManualCorrectionRequestValidator : AbstractValidator<LeaveManualCorrectionRequest>
+{
+    public LeaveManualCorrectionRequestValidator()
+    {
+        RuleFor(x => x.EmployeeId).NotEmpty().WithMessage("Select an employee.");
+        RuleFor(x => x.LeaveTypeId).NotEmpty().WithMessage("Select a leave type.");
+        RuleFor(x => x.LeaveYear).InclusiveBetween(2000, 2100);
+        RuleFor(x => x.CorrectedBalance).InclusiveBetween(0m, 365m);
+        RuleFor(x => x.Reason).NotEmpty().MaximumLength(1000).WithMessage("Enter the correction reason.");
+        RuleFor(x => x.CorrectionDate).NotEmpty().WithMessage("Select the correction date.");
+    }
+}
+
+public sealed class LeaveAdjustmentReasonRequestValidator : AbstractValidator<LeaveAdjustmentReasonRequest>
+{
+    public LeaveAdjustmentReasonRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
+        RuleFor(x => x.Code).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.AdjustmentType)
+            .Must(type => LeaveAdjustmentTypeValues.TryCanonicalize(type, out _))
+            .WithMessage("Select Add, Deduct or Both.");
+        RuleFor(x => x.Description).MaximumLength(1000);
+    }
+}

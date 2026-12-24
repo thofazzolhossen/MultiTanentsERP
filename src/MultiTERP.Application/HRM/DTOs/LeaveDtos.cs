@@ -68,6 +68,37 @@ public static class LeaveHalfDaySessionValues
         TryCanonicalize(value, out var canonical) ? canonical : fallback;
 }
 
+public static class LeaveAdjustmentTypeValues
+{
+    public const string Add = "Add";
+    public const string Deduct = "Deduct";
+    public const string Both = "Both";
+
+    public static readonly string[] BalanceTypes = [Add, Deduct];
+    public static readonly string[] ReasonTypes = [Add, Deduct, Both];
+
+    public static bool TryCanonicalize(string? value, out string canonical)
+    {
+        canonical = string.Empty;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var key = value.Trim().Replace("-", string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty);
+        foreach (var option in ReasonTypes)
+        {
+            if (string.Equals(option, key, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = option;
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
 public sealed record LeaveTypeDto(
     Guid Id,
     string Name,
@@ -448,4 +479,81 @@ public sealed class LeaveApprovalLevelRequest
 public sealed class LeaveDecisionRequest
 {
     public string? Remarks { get; set; }
+}
+
+public sealed record LeaveBalanceAdjustmentDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    string AdjustmentType,
+    decimal Days,
+    decimal PreviousBalance,
+    decimal NewBalance,
+    string Reason,
+    DateTime AdjustmentDate,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveBalanceAdjustmentRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public string AdjustmentType { get; set; } = LeaveAdjustmentTypeValues.Add;
+    public decimal Days { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime AdjustmentDate { get; set; } = DateTime.UtcNow.Date;
+}
+
+public sealed record LeaveManualCorrectionDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    decimal PreviousBalance,
+    decimal CorrectedBalance,
+    decimal AdjustmentDays,
+    string Reason,
+    DateTime CorrectionDate,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveManualCorrectionRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public decimal CorrectedBalance { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime CorrectionDate { get; set; } = DateTime.UtcNow.Date;
+}
+
+public sealed record LeaveAdjustmentReasonDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string AdjustmentType,
+    bool RequiresDetails,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveAdjustmentReasonRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string AdjustmentType { get; set; } = LeaveAdjustmentTypeValues.Both;
+    public bool RequiresDetails { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
 }

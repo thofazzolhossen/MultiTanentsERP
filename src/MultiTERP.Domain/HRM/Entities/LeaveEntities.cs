@@ -233,3 +233,51 @@ public sealed class LeaveApprovalLevel : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
     public string? Description { get; set; }
 }
+
+/// <summary>Standalone add or deduct leave balance transaction with before/after balance.</summary>
+public sealed class LeaveBalanceAdjustment : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public Guid EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public LeaveType? LeaveType { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public string AdjustmentType { get; set; } = "Add";
+    public decimal Days { get; set; }
+    public decimal PreviousBalance { get; set; }
+    public decimal NewBalance { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime AdjustmentDate { get; set; } = DateTime.UtcNow.Date;
+}
+
+/// <summary>Manual correction that sets an employee's leave balance to a corrected value.</summary>
+public sealed class LeaveManualCorrection : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public Guid EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public LeaveType? LeaveType { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public decimal PreviousBalance { get; set; }
+    public decimal CorrectedBalance { get; set; }
+    public decimal AdjustmentDays { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime CorrectionDate { get; set; } = DateTime.UtcNow.Date;
+}
+
+/// <summary>Reusable reason master for leave balance adjustments and corrections.</summary>
+public sealed class LeaveAdjustmentReason : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string AdjustmentType { get; set; } = "Both";
+    public bool RequiresDetails { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
