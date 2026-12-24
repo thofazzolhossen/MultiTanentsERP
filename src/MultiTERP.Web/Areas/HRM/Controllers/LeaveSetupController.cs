@@ -38,7 +38,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         await SetActionFlagsAsync(cancellationToken);
@@ -46,27 +46,27 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> ListTypes(CancellationToken cancellationToken) =>
         Json(await _setup.GetTypesAsync(cancellationToken));
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> ListPolicies(CancellationToken cancellationToken) =>
         Json(await _setup.GetPoliciesAsync(cancellationToken));
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> ListCarryForwardRules(CancellationToken cancellationToken) =>
         Json(await _setup.GetCarryForwardRulesAsync(cancellationToken));
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> ListEncashmentRules(CancellationToken cancellationToken) =>
         Json(await _setup.GetEncashmentRulesAsync(cancellationToken));
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> ListEntitlements(
         int? leaveYear,
         Guid? employeeId,
@@ -75,12 +75,12 @@ public sealed class LeaveSetupController : BaseController
         Json(await _setup.GetEntitlementsAsync(leaveYear, employeeId, leaveTypeId, cancellationToken));
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
     public async Task<IActionResult> Lookups(CancellationToken cancellationToken) =>
         Json(await _setup.GetLookupsAsync(cancellationToken));
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Create)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Create)]
     public async Task<IActionResult> CreateType(
         LeaveTypeRequest request,
         CancellationToken cancellationToken)
@@ -104,7 +104,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Update)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Update)]
     public async Task<IActionResult> UpdateType(
         Guid id,
         LeaveTypeRequest request,
@@ -128,7 +128,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Delete)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Delete)]
     public async Task<IActionResult> DeleteType(Guid id, CancellationToken cancellationToken)
     {
         try
@@ -144,7 +144,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Create)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Create)]
     public async Task<IActionResult> CreatePolicy(
         LeavePolicyRequest request,
         CancellationToken cancellationToken)
@@ -168,7 +168,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Update)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Update)]
     public async Task<IActionResult> UpdatePolicy(
         Guid id,
         LeavePolicyRequest request,
@@ -192,7 +192,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Delete)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Delete)]
     public async Task<IActionResult> DeletePolicy(Guid id, CancellationToken cancellationToken)
     {
         try
@@ -208,7 +208,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Create)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Create)]
     public async Task<IActionResult> CreateEntitlement(
         LeaveEntitlementRequest request,
         CancellationToken cancellationToken)
@@ -232,7 +232,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Update)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Update)]
     public async Task<IActionResult> UpdateEntitlement(
         Guid id,
         LeaveEntitlementRequest request,
@@ -256,7 +256,7 @@ public sealed class LeaveSetupController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveSetup, CrudAction.Delete)]
+    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Delete)]
     public async Task<IActionResult> DeleteEntitlement(Guid id, CancellationToken cancellationToken)
     {
         try
@@ -293,8 +293,8 @@ public sealed class LeaveSetupController : BaseController
     private async Task SetActionFlagsAsync(CancellationToken cancellationToken)
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
-        ViewBag.CanCreate = snapshot.Can(PageKeys.HrmLeaveSetup, CrudAction.Create);
-        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmLeaveSetup, CrudAction.Update);
-        ViewBag.CanDelete = snapshot.Can(PageKeys.HrmLeaveSetup, CrudAction.Delete);
+        ViewBag.CanCreate = snapshot.Can(PageKeys.HrmLeaveType, CrudAction.Create);
+        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmLeaveType, CrudAction.Update);
+        ViewBag.CanDelete = snapshot.Can(PageKeys.HrmLeaveType, CrudAction.Delete);
     }
 }

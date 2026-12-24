@@ -1,0 +1,99 @@
+@{
+    ViewData["Title"] = "Encashment Rules";
+    ViewData["Subtitle"] = "Configure leave encashment limits and minimum balance requirements.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveEncashmentRuleAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveEncashmentRuleGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveEncashmentRuleModal" role="dialog" aria-modal="true" aria-labelledby="leaveEncashmentRuleModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveEncashmentRuleModalTitle">New encashment rule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveEncashmentRuleForm" novalidate>
+            <input type="hidden" id="leaveEncashmentRuleId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveEncashmentRuleFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Rule name</span>
+                        <input id="leaveEncashmentRuleName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Rule code</span>
+                        <input id="leaveEncashmentRuleCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. ENC-AL" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Leave type</span>
+                        <select id="leaveEncashmentRuleLeaveType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Maximum encashment days</span>
+                        <input id="leaveEncashmentRuleMaxDays" name="MaxEncashmentDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="MaxEncashmentDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Minimum balance after encashment</span>
+                        <input id="leaveEncashmentRuleMinBalance" name="MinimumBalanceAfterEncashment" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="MinimumBalanceAfterEncashment"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveEncashmentRuleDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveEncashmentRuleIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveEncashmentRuleSave">Create rule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveEncashmentRuleModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveEncashmentRuleTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveEncashmentRuleTitle">Delete encashment rule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveEncashmentRuleError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveEncashmentRuleName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveEncashmentRule">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveEncashmentRule.js" asp-append-version="true"></script>
+}

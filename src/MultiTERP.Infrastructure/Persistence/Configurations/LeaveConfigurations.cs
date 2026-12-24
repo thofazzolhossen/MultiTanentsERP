@@ -173,3 +173,143 @@ public sealed class LeaveAdjustmentConfiguration : IEntityTypeConfiguration<Leav
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class LeaveCarryForwardRuleConfiguration : IEntityTypeConfiguration<LeaveCarryForwardRule>
+{
+    public void Configure(EntityTypeBuilder<LeaveCarryForwardRule> builder)
+    {
+        builder.ToTable("HrmLeaveCarryForwardRules");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.MaxCarryForwardDays).HasPrecision(8, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+        builder.HasIndex(x => new { x.TenantId, x.LeaveTypeId });
+
+        builder.HasOne(x => x.LeaveType)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class LeaveEncashmentRuleConfiguration : IEntityTypeConfiguration<LeaveEncashmentRule>
+{
+    public void Configure(EntityTypeBuilder<LeaveEncashmentRule> builder)
+    {
+        builder.ToTable("HrmLeaveEncashmentRules");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.MaxEncashmentDays).HasPrecision(8, 2);
+        builder.Property(x => x.MinimumBalanceAfterEncashment).HasPrecision(8, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+        builder.HasIndex(x => new { x.TenantId, x.LeaveTypeId });
+
+        builder.HasOne(x => x.LeaveType)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class LeaveYearSettingConfiguration : IEntityTypeConfiguration<LeaveYearSetting>
+{
+    public void Configure(EntityTypeBuilder<LeaveYearSetting> builder)
+    {
+        builder.ToTable("HrmLeaveYearSettings");
+
+        builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Year })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+    }
+}
+
+public sealed class LeaveDayTypeConfiguration : IEntityTypeConfiguration<LeaveDayType>
+{
+    public void Configure(EntityTypeBuilder<LeaveDayType> builder)
+    {
+        builder.ToTable("HrmLeaveDayTypes");
+
+        builder.Property(x => x.Name).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Session).HasMaxLength(20);
+        builder.Property(x => x.DayValue).HasPrecision(8, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class LeaveReasonConfiguration : IEntityTypeConfiguration<LeaveReason>
+{
+    public void Configure(EntityTypeBuilder<LeaveReason> builder)
+    {
+        builder.ToTable("HrmLeaveReasons");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class LeaveSupportingDocumentConfiguration : IEntityTypeConfiguration<LeaveSupportingDocument>
+{
+    public void Configure(EntityTypeBuilder<LeaveSupportingDocument> builder)
+    {
+        builder.ToTable("HrmLeaveSupportingDocuments");
+
+        builder.Property(x => x.DocumentName).HasMaxLength(260).IsRequired();
+        builder.Property(x => x.DocumentPath).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.Notes).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.LeaveApplicationId });
+        builder.HasIndex(x => new { x.TenantId, x.DocumentPath });
+
+        builder.HasOne(x => x.LeaveApplication)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveApplicationId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class LeaveApprovalLevelConfiguration : IEntityTypeConfiguration<LeaveApprovalLevel>
+{
+    public void Configure(EntityTypeBuilder<LeaveApprovalLevel> builder)
+    {
+        builder.ToTable("HrmLeaveApprovalLevels");
+
+        builder.Property(x => x.ApproverRole).HasMaxLength(120).IsRequired();
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.LeavePolicyId, x.LevelNumber })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+
+        builder.HasOne(x => x.LeavePolicy)
+            .WithMany()
+            .HasForeignKey(x => x.LeavePolicyId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -125,8 +125,20 @@ public static class PageKeys
     public const string HrmOvertimeAdjustment = "HRM.OvertimeAdjustment";
 
     public const string HrmLeaveSetup = "HRM.LeaveSetup";
+    public const string HrmLeaveType = "HRM.LeaveType";
+    public const string HrmLeavePolicy = "HRM.LeavePolicy";
+    public const string HrmLeaveEntitlement = "HRM.LeaveEntitlement";
+    public const string HrmLeaveCarryForwardRule = "HRM.LeaveCarryForwardRule";
+    public const string HrmLeaveEncashmentRule = "HRM.LeaveEncashmentRule";
     public const string HrmLeaveOpeningBalance = "HRM.LeaveOpeningBalance";
+    public const string HrmLeaveYearSelection = "HRM.LeaveYearSelection";
     public const string HrmLeaveApplication = "HRM.LeaveApplication";
+    public const string HrmLeaveHalfDayFullDay = "HRM.LeaveHalfDayFullDay";
+    public const string HrmLeaveReason = "HRM.LeaveReason";
+    public const string HrmLeaveSupportingDocument = "HRM.LeaveSupportingDocument";
+    public const string HrmLeavePendingApplication = "HRM.LeavePendingApplication";
+    public const string HrmLeaveApproveReject = "HRM.LeaveApproveReject";
+    public const string HrmLeaveApprovalLevel = "HRM.LeaveApprovalLevel";
     public const string HrmLeaveApproval = "HRM.LeaveApproval";
     public const string HrmLeaveAdjustment = "HRM.LeaveAdjustment";
     public const string HrmLeaveBalance = "HRM.LeaveBalance";
@@ -588,47 +600,124 @@ public static class ModuleCatalog
                     Section: "Attendance Management",
                     Subsection: "Overtime Management"),
                 new PageDefinition(
-                    PageKeys.HrmLeaveSetup,
-                    "Leave Setup",
-                    "/HRM/LeaveSetup",
-                    "Configure leave types, policies, entitlements, carry-forward rules and encashment rules.",
-                    Section: "Leave Management"),
+                    PageKeys.HrmLeaveType,
+                    "Leave Type",
+                    "/HRM/LeaveType",
+                    "Define leave categories, codes, paid status and document requirements.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Setup"),
+                new PageDefinition(
+                    PageKeys.HrmLeavePolicy,
+                    "Leave Policy",
+                    "/HRM/LeavePolicy",
+                    "Configure eligibility, entitlement, approval levels and policy options per leave type.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Setup"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveEntitlement,
+                    "Leave Entitlement",
+                    "/HRM/LeaveEntitlement",
+                    "Allocate employee-wise annual leave entitlements by leave type and year.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Setup"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveCarryForwardRule,
+                    "Carry Forward Rules",
+                    "/HRM/LeaveCarryForwardRule",
+                    "Define maximum carry-forward days and expiry for each leave type.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Setup"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveEncashmentRule,
+                    "Encashment Rules",
+                    "/HRM/LeaveEncashmentRule",
+                    "Configure leave encashment limits and minimum balance requirements.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Setup"),
                 new PageDefinition(
                     PageKeys.HrmLeaveOpeningBalance,
-                    "Leave Opening Balance",
+                    "Employee-wise Opening Balance",
                     "/HRM/LeaveOpeningBalance",
                     "Maintain employee-wise opening leave balances for a leave year.",
-                    Section: "Leave Management"),
+                    Section: "Leave Management",
+                    Subsection: "Leave Opening Balance"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveYearSelection,
+                    "Leave Year Selection",
+                    "/HRM/LeaveYearSelection",
+                    "Maintain leave year periods, current year and closed year settings.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Opening Balance"),
                 new PageDefinition(
                     PageKeys.HrmLeaveApplication,
-                    "Leave Application",
+                    "Apply for Leave",
                     "/HRM/LeaveApplication",
-                    "Apply for employee leave with half-day or full-day options and supporting documents.",
-                    Section: "Leave Management"),
+                    "Apply for leave with employee, leave type, dates, reason and supporting document.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Application"),
                 new PageDefinition(
-                    PageKeys.HrmLeaveApproval,
-                    "Leave Approval",
-                    "/HRM/LeaveApproval",
-                    "Review pending leave applications with multi-level approve or reject decisions.",
-                    Section: "Leave Management"),
+                    PageKeys.HrmLeaveHalfDayFullDay,
+                    "Half-Day / Full-Day",
+                    "/HRM/LeaveHalfDayFullDay",
+                    "Define half-day and full-day leave options with session and day value.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Application"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveReason,
+                    "Leave Reason",
+                    "/HRM/LeaveReason",
+                    "Maintain reusable leave reasons and detail requirements.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Application"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveSupportingDocument,
+                    "Supporting Document",
+                    "/HRM/LeaveSupportingDocument",
+                    "Manage supporting documents uploaded against leave applications.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Application"),
+                new PageDefinition(
+                    PageKeys.HrmLeavePendingApplication,
+                    "Pending Applications",
+                    "/HRM/LeavePendingApplication",
+                    "Review pending leave applications waiting for approval.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Approval"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveApproveReject,
+                    "Approve / Reject",
+                    "/HRM/LeaveApproveReject",
+                    "Approve or reject leave applications with remarks and audit history.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Approval"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveApprovalLevel,
+                    "Multi-level Approval",
+                    "/HRM/LeaveApprovalLevel",
+                    "Configure multiple approval levels and approver roles per leave policy.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Approval"),
                 new PageDefinition(
                     PageKeys.HrmLeaveAdjustment,
                     "Leave Adjustment",
                     "/HRM/LeaveAdjustment",
                     "Add or deduct leave balance with a manual correction reason.",
-                    Section: "Leave Management"),
+                    Section: "Leave Management",
+                    Subsection: "Leave Adjustment"),
                 new PageDefinition(
                     PageKeys.HrmLeaveBalance,
                     "Leave Balance",
                     "/HRM/LeaveBalance",
                     "Employee-wise allocated, availed and remaining leave balances with company filters.",
-                    Section: "Leave Management"),
+                    Section: "Leave Management",
+                    Subsection: "Leave Balance"),
                 new PageDefinition(
                     PageKeys.HrmLeaveHistory,
                     "Leave History",
                     "/HRM/LeaveHistory",
                     "Employee-wise leave history of approved, rejected and cancelled records.",
-                    Section: "Leave Management")
+                    Section: "Leave Management",
+                    Subsection: "Leave History")
             ]),
 
         new ModuleDefinition(

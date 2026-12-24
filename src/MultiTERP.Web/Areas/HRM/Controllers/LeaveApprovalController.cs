@@ -32,7 +32,7 @@ public sealed class LeaveApprovalController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveApproval, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveApproveReject, CrudAction.Read)]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         await SetActionFlagsAsync(cancellationToken);
@@ -40,7 +40,7 @@ public sealed class LeaveApprovalController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveApproval, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveApproveReject, CrudAction.Read)]
     public async Task<IActionResult> List(
         string? status,
         Guid? employeeId,
@@ -52,7 +52,7 @@ public sealed class LeaveApprovalController : BaseController
     }
 
     [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveApproval, CrudAction.Read)]
+    [RequirePermission(PageKeys.HrmLeaveApproveReject, CrudAction.Read)]
     public async Task<IActionResult> Lookups(CancellationToken cancellationToken)
     {
         var lookups = await _approvals.GetLookupsAsync(cancellationToken);
@@ -60,7 +60,7 @@ public sealed class LeaveApprovalController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveApproval, CrudAction.Update)]
+    [RequirePermission(PageKeys.HrmLeaveApproveReject, CrudAction.Update)]
     public async Task<IActionResult> Approve(
         Guid id,
         AttendanceDecisionRequest request,
@@ -88,7 +88,7 @@ public sealed class LeaveApprovalController : BaseController
     }
 
     [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveApproval, CrudAction.Update)]
+    [RequirePermission(PageKeys.HrmLeaveApproveReject, CrudAction.Update)]
     public async Task<IActionResult> Reject(
         Guid id,
         AttendanceDecisionRequest request,
@@ -134,6 +134,6 @@ public sealed class LeaveApprovalController : BaseController
     private async Task SetActionFlagsAsync(CancellationToken cancellationToken)
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
-        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmLeaveApproval, CrudAction.Update);
+        ViewBag.CanUpdate = snapshot.Can(PageKeys.HrmLeaveApproveReject, CrudAction.Update);
     }
 }

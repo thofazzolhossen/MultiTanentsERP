@@ -28,6 +28,66 @@ public interface ILeaveSetupService
     Task DeleteEntitlementAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
+public interface ILeaveApprovalService
+{
+    Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        string? status,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveApplicationDto> ApproveAsync(Guid id, AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
+    Task<LeaveApplicationDto> RejectAsync(Guid id, AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveTypeService
+{
+    Task<IReadOnlyList<LeaveTypeDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveTypeDto> CreateAsync(LeaveTypeRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveTypeRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeavePolicyService
+{
+    Task<IReadOnlyList<LeavePolicyDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeavePolicyDto> CreateAsync(LeavePolicyRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeavePolicyRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveEntitlementService
+{
+    Task<IReadOnlyList<LeaveEntitlementDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveEntitlementDto> CreateAsync(LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveCarryForwardRuleService
+{
+    Task<IReadOnlyList<LeaveCarryForwardRuleDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveCarryForwardRuleDto> CreateAsync(LeaveCarryForwardRuleRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveCarryForwardRuleRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveEncashmentRuleService
+{
+    Task<IReadOnlyList<LeaveEncashmentRuleDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveEncashmentRuleDto> CreateAsync(LeaveEncashmentRuleRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveEncashmentRuleRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
 public interface ILeaveOpeningBalanceService
 {
     Task<IReadOnlyList<LeaveOpeningBalanceDto>> GetAllAsync(
@@ -38,6 +98,14 @@ public interface ILeaveOpeningBalanceService
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveOpeningBalanceDto> CreateAsync(LeaveOpeningBalanceRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveOpeningBalanceRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveYearSettingService
+{
+    Task<IReadOnlyList<LeaveYearSettingDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveYearSettingDto> CreateAsync(LeaveYearSettingRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveYearSettingRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
@@ -58,7 +126,46 @@ public interface ILeaveApplicationService
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
-public interface ILeaveApprovalService
+public interface ILeaveDayTypeService
+{
+    Task<IReadOnlyList<LeaveDayTypeDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveDayTypeDto> CreateAsync(LeaveDayTypeRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveDayTypeRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveReasonService
+{
+    Task<IReadOnlyList<LeaveReasonDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveReasonDto> CreateAsync(LeaveReasonRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveReasonRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveSupportingDocumentService
+{
+    Task<IReadOnlyList<LeaveSupportingDocumentDto>> GetAllAsync(
+        Guid? leaveApplicationId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveSupportingDocumentDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<LeaveSupportingDocumentLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveSupportingDocumentDto> CreateAsync(LeaveSupportingDocumentRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveSupportingDocumentRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeavePendingApplicationService
+{
+    Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveApplicationDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveApproveRejectService
 {
     Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
         string? status,
@@ -66,8 +173,17 @@ public interface ILeaveApprovalService
         Guid? leaveTypeId,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
-    Task<LeaveApplicationDto> ApproveAsync(Guid id, AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
-    Task<LeaveApplicationDto> RejectAsync(Guid id, AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
+    Task<LeaveApplicationDto> ApproveAsync(Guid id, LeaveDecisionRequest request, CancellationToken cancellationToken = default);
+    Task<LeaveApplicationDto> RejectAsync(Guid id, LeaveDecisionRequest request, CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveApprovalLevelService
+{
+    Task<IReadOnlyList<LeaveApprovalLevelDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveApprovalLevelDto> CreateAsync(LeaveApprovalLevelRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, LeaveApprovalLevelRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
 public interface ILeaveAdjustmentService

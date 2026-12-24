@@ -1,0 +1,93 @@
+@{
+    ViewData["Title"] = "Multi-level Approval";
+    ViewData["Subtitle"] = "Configure multiple approval levels and approver roles per leave policy.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveApprovalLevelAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveApprovalLevelGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveApprovalLevelModal" role="dialog" aria-modal="true" aria-labelledby="leaveApprovalLevelModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveApprovalLevelModalTitle">New approval level</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveApprovalLevelForm" novalidate>
+            <input type="hidden" id="leaveApprovalLevelId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveApprovalLevelFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Leave policy</span>
+                        <select id="leaveApprovalLevelPolicy" name="LeavePolicyId" data-placeholder="Select leave policy" required>
+                            <option value="">Select leave policy</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeavePolicyId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Level number</span>
+                        <input id="leaveApprovalLevelNumber" name="LevelNumber" type="number" min="1" max="10" step="1" required />
+                        <span class="field-error" data-field-error="LevelNumber"></span>
+                    </label>
+                    <label class="field">
+                        <span>Approver role</span>
+                        <input id="leaveApprovalLevelRole" name="ApproverRole" type="text" maxlength="120" autocomplete="off" placeholder="e.g. HR Manager" required />
+                        <span class="field-error" data-field-error="ApproverRole"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveApprovalLevelDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveApprovalLevelIsMandatory" name="IsMandatory" type="checkbox" checked />
+                        <span>Mandatory level</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveApprovalLevelIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveApprovalLevelSave">Create level</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveApprovalLevelModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveApprovalLevelTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveApprovalLevelTitle">Delete approval level</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveApprovalLevelError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveApprovalLevelName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveApprovalLevel">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveApprovalLevel.js" asp-append-version="true"></script>
+}

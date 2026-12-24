@@ -1,0 +1,99 @@
+@{
+    ViewData["Title"] = "Leave Year Selection";
+    ViewData["Subtitle"] = "Maintain leave year periods, current year and closed year settings.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveYearSelectionAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveYearSelectionGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveYearSelectionModal" role="dialog" aria-modal="true" aria-labelledby="leaveYearSelectionModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveYearSelectionModalTitle">New leave year</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveYearSelectionForm" novalidate>
+            <input type="hidden" id="leaveYearSelectionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveYearSelectionFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Year</span>
+                        <input id="leaveYearSelectionYear" name="Year" type="number" min="2000" max="2100" step="1" required />
+                        <span class="field-error" data-field-error="Year"></span>
+                    </label>
+                    <label class="field">
+                        <span>Year name</span>
+                        <input id="leaveYearSelectionName" name="Name" type="text" maxlength="120" autocomplete="off" placeholder="e.g. 2026" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Start date</span>
+                        <input id="leaveYearSelectionStartDate" name="StartDate" type="date" required />
+                        <span class="field-error" data-field-error="StartDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>End date</span>
+                        <input id="leaveYearSelectionEndDate" name="EndDate" type="date" required />
+                        <span class="field-error" data-field-error="EndDate"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveYearSelectionDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveYearSelectionIsCurrent" name="IsCurrent" type="checkbox" />
+                        <span>Current leave year</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveYearSelectionIsClosed" name="IsClosed" type="checkbox" />
+                        <span>Closed year</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveYearSelectionIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveYearSelectionSave">Create leave year</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveYearSelectionModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveYearSelectionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveYearSelectionTitle">Delete leave year</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveYearSelectionError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveYearSelectionName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveYearSelection">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveYearSelection.js" asp-append-version="true"></script>
+}

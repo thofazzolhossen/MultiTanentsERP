@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Leave Type";
+    ViewData["Subtitle"] = "Define leave categories, codes, paid status and document requirements.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveTypeAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveTypeGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveTypeModal" role="dialog" aria-modal="true" aria-labelledby="leaveTypeModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveTypeModalTitle">New leave type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveTypeForm" novalidate>
+            <input type="hidden" id="leaveTypeId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveTypeFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Leave type name</span>
+                        <input id="leaveTypeName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type code</span>
+                        <input id="leaveTypeCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. AL" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Annual entitlement days</span>
+                        <input id="leaveTypeAnnualEntitlement" name="AnnualEntitlementDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="AnnualEntitlementDays"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveTypeDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveTypeIsPaid" name="IsPaid" type="checkbox" checked />
+                        <span>Paid leave</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveTypeRequiresDocument" name="RequiresDocument" type="checkbox" />
+                        <span>Supporting document required</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveTypeAllowsHalfDay" name="AllowsHalfDay" type="checkbox" checked />
+                        <span>Allows half-day</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveTypeIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveTypeSave">Create leave type</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveTypeModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveTypeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveTypeTitle">Delete leave type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveTypeError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveTypeName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveType">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveType.js" asp-append-version="true"></script>
+}

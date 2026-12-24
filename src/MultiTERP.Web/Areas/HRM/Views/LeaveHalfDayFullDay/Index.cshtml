@@ -1,0 +1,99 @@
+@{
+    ViewData["Title"] = "Half-Day / Full-Day";
+    ViewData["Subtitle"] = "Define half-day and full-day leave options with session and day value.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveHalfDayFullDayAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveHalfDayFullDayGrid"
+     data-list-url="@Url.Action("List")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveHalfDayFullDayModal" role="dialog" aria-modal="true" aria-labelledby="leaveHalfDayFullDayModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveHalfDayFullDayModalTitle">New leave day type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveHalfDayFullDayForm" novalidate>
+            <input type="hidden" id="leaveHalfDayFullDayId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveHalfDayFullDayFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Option name</span>
+                        <input id="leaveHalfDayFullDayName" name="Name" type="text" maxlength="120" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Option code</span>
+                        <input id="leaveHalfDayFullDayCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. HD-AM" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Half-day session</span>
+                        <select id="leaveHalfDayFullDaySession" name="Session">
+                            <option value="">Not applicable</option>
+                            <option value="FirstHalf">First half</option>
+                            <option value="SecondHalf">Second half</option>
+                        </select>
+                        <span class="field-error" data-field-error="Session"></span>
+                    </label>
+                    <label class="field">
+                        <span>Day value</span>
+                        <input id="leaveHalfDayFullDayValue" name="DayValue" type="number" min="0.25" max="1" step="0.25" required />
+                        <span class="field-error" data-field-error="DayValue"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveHalfDayFullDayDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveHalfDayFullDayIsHalfDay" name="IsHalfDay" type="checkbox" />
+                        <span>Half-day option</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveHalfDayFullDayIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveHalfDayFullDaySave">Create option</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveHalfDayFullDayModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveHalfDayFullDayTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveHalfDayFullDayTitle">Delete leave day type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveHalfDayFullDayError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveHalfDayFullDayName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveHalfDayFullDay">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveHalfDayFullDay.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "Approve / Reject Leave";
+    ViewData["Subtitle"] = "Approve or reject leave applications with remarks and audit history.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="leaveApproveRejectAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveApproveRejectPage">
+    <section class="card filter-card">
+        <form id="leaveApproveRejectFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="leaveApproveRejectFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveApproveRejectFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveApproveRejectFilterType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveApproveRejectReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveApproveRejectGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-approve-url="@Url.Action("Approve", new { id = "__id__" })"
+         data-reject-url="@Url.Action("Reject", new { id = "__id__" })"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="leaveDecisionModal" role="dialog" aria-modal="true" aria-labelledby="leaveDecisionModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="leaveDecisionModalTitle">Leave decision</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveDecisionForm" novalidate>
+            <input type="hidden" id="leaveDecisionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveDecisionError" hidden></div>
+                <p id="leaveDecisionSummary" class="muted"></p>
+                <label class="field full">
+                    <span>Remarks</span>
+                    <textarea id="leaveDecisionRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional remarks for this decision"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="button" class="btn btn-danger" id="leaveDecisionReject">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    <span>Reject</span>
+                </button>
+                <button type="button" class="btn btn-primary" id="leaveDecisionApprove">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    <span>Approve</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveApproveReject.js" asp-append-version="true"></script>
+}

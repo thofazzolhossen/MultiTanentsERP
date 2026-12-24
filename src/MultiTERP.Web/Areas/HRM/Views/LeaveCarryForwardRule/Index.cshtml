@@ -1,0 +1,99 @@
+@{
+    ViewData["Title"] = "Carry Forward Rules";
+    ViewData["Subtitle"] = "Define maximum carry-forward days and expiry for each leave type.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveCarryForwardRuleAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="LeaveCarryForwardRuleGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="leaveCarryForwardRuleModal" role="dialog" aria-modal="true" aria-labelledby="leaveCarryForwardRuleModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveCarryForwardRuleModalTitle">New carry-forward rule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveCarryForwardRuleForm" novalidate>
+            <input type="hidden" id="leaveCarryForwardRuleId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveCarryForwardRuleFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Rule name</span>
+                        <input id="leaveCarryForwardRuleName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Rule code</span>
+                        <input id="leaveCarryForwardRuleCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. CF-AL" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Leave type</span>
+                        <select id="leaveCarryForwardRuleLeaveType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Maximum carry-forward days</span>
+                        <input id="leaveCarryForwardRuleMaxDays" name="MaxCarryForwardDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="MaxCarryForwardDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Expiry months</span>
+                        <input id="leaveCarryForwardRuleExpiryMonths" name="ExpiryMonths" type="number" min="0" max="60" step="1" required />
+                        <span class="field-error" data-field-error="ExpiryMonths"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveCarryForwardRuleDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="leaveCarryForwardRuleIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveCarryForwardRuleSave">Create rule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveCarryForwardRuleModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveCarryForwardRuleTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveCarryForwardRuleTitle">Delete carry-forward rule</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveCarryForwardRuleError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveCarryForwardRuleName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveCarryForwardRule">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveCarryForwardRule.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "Pending Applications";
+    ViewData["Subtitle"] = "Review pending leave applications waiting for approval.";
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leavePendingApplicationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leavePendingApplicationPage">
+    <section class="card filter-card">
+        <form id="leavePendingApplicationFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leavePendingApplicationFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leavePendingApplicationFilterType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leavePendingApplicationReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeavePendingApplicationGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="deleteLeavePendingApplicationModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeavePendingApplicationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeavePendingApplicationTitle">Withdraw pending application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeavePendingApplicationError" hidden></div>
+            <p>Are you sure you want to withdraw the leave application for <strong id="deleteLeavePendingApplicationName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeavePendingApplication">Withdraw</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeavePendingApplication.js" asp-append-version="true"></script>
+}

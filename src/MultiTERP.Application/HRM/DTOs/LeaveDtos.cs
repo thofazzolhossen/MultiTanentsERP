@@ -280,3 +280,172 @@ public sealed record LeaveLookupsDto(
     IReadOnlyList<HrmOptionDto> Departments,
     IReadOnlyList<HrmOptionDto> Branches,
     IReadOnlyList<int> Years);
+
+public sealed record LeaveSupportingDocumentLookupsDto(
+    IReadOnlyList<HrmOptionDto> Applications);
+
+public sealed record LeaveCarryForwardRuleDto(
+    Guid Id,
+    string Name,
+    string Code,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    decimal MaxCarryForwardDays,
+    int ExpiryMonths,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveCarryForwardRuleRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid LeaveTypeId { get; set; }
+    public decimal MaxCarryForwardDays { get; set; } = 5m;
+    public int ExpiryMonths { get; set; } = 6;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveEncashmentRuleDto(
+    Guid Id,
+    string Name,
+    string Code,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    decimal MaxEncashmentDays,
+    decimal MinimumBalanceAfterEncashment,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveEncashmentRuleRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid LeaveTypeId { get; set; }
+    public decimal MaxEncashmentDays { get; set; } = 5m;
+    public decimal MinimumBalanceAfterEncashment { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveYearSettingDto(
+    Guid Id,
+    int Year,
+    string Name,
+    DateTime StartDate,
+    DateTime EndDate,
+    bool IsCurrent,
+    bool IsClosed,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveYearSettingRequest
+{
+    public int Year { get; set; } = DateTime.UtcNow.Year;
+    public string Name { get; set; } = string.Empty;
+    public DateTime StartDate { get; set; } = new(DateTime.UtcNow.Year, 1, 1);
+    public DateTime EndDate { get; set; } = new(DateTime.UtcNow.Year, 12, 31);
+    public bool IsCurrent { get; set; }
+    public bool IsClosed { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveDayTypeDto(
+    Guid Id,
+    string Name,
+    string Code,
+    bool IsHalfDay,
+    string? Session,
+    decimal DayValue,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveDayTypeRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public bool IsHalfDay { get; set; }
+    public string? Session { get; set; }
+    public decimal DayValue { get; set; } = 1m;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveReasonDto(
+    Guid Id,
+    string Name,
+    string Code,
+    bool RequiresDetails,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveReasonRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public bool RequiresDetails { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveSupportingDocumentDto(
+    Guid Id,
+    Guid? LeaveApplicationId,
+    string EmployeeNo,
+    string EmployeeName,
+    string LeaveTypeName,
+    string DocumentName,
+    string DocumentPath,
+    long FileSizeBytes,
+    string? Notes,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveSupportingDocumentRequest
+{
+    public Guid? LeaveApplicationId { get; set; }
+    public string DocumentName { get; set; } = string.Empty;
+    public string DocumentPath { get; set; } = string.Empty;
+    public long FileSizeBytes { get; set; }
+    public string? Notes { get; set; }
+}
+
+public sealed record LeaveApprovalLevelDto(
+    Guid Id,
+    Guid LeavePolicyId,
+    string LeavePolicyName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LevelNumber,
+    string ApproverRole,
+    bool IsMandatory,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveApprovalLevelRequest
+{
+    public Guid LeavePolicyId { get; set; }
+    public int LevelNumber { get; set; } = 1;
+    public string ApproverRole { get; set; } = string.Empty;
+    public bool IsMandatory { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed class LeaveDecisionRequest
+{
+    public string? Remarks { get; set; }
+}

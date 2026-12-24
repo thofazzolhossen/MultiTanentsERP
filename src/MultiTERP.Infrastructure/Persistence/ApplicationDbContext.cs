@@ -104,6 +104,13 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
     public DbSet<LeaveApproval> LeaveApprovals => Set<LeaveApproval>();
     public DbSet<LeaveAdjustment> LeaveAdjustments => Set<LeaveAdjustment>();
+    public DbSet<LeaveCarryForwardRule> LeaveCarryForwardRules => Set<LeaveCarryForwardRule>();
+    public DbSet<LeaveEncashmentRule> LeaveEncashmentRules => Set<LeaveEncashmentRule>();
+    public DbSet<LeaveYearSetting> LeaveYearSettings => Set<LeaveYearSetting>();
+    public DbSet<LeaveDayType> LeaveDayTypes => Set<LeaveDayType>();
+    public DbSet<LeaveReason> LeaveReasons => Set<LeaveReason>();
+    public DbSet<LeaveSupportingDocument> LeaveSupportingDocuments => Set<LeaveSupportingDocument>();
+    public DbSet<LeaveApprovalLevel> LeaveApprovalLevels => Set<LeaveApprovalLevel>();
 
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
@@ -297,6 +304,20 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<LeaveApproval>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<LeaveAdjustment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveCarryForwardRule>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveEncashmentRule>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveYearSetting>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveDayType>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveReason>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveSupportingDocument>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveApprovalLevel>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

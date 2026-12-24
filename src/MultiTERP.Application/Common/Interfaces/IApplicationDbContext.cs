@@ -92,6 +92,13 @@ public interface IApplicationDbContext
     DbSet<LeaveApplication> LeaveApplications { get; }
     DbSet<LeaveApproval> LeaveApprovals { get; }
     DbSet<LeaveAdjustment> LeaveAdjustments { get; }
+    DbSet<LeaveCarryForwardRule> LeaveCarryForwardRules { get; }
+    DbSet<LeaveEncashmentRule> LeaveEncashmentRules { get; }
+    DbSet<LeaveYearSetting> LeaveYearSettings { get; }
+    DbSet<LeaveDayType> LeaveDayTypes { get; }
+    DbSet<LeaveReason> LeaveReasons { get; }
+    DbSet<LeaveSupportingDocument> LeaveSupportingDocuments { get; }
+    DbSet<LeaveApprovalLevel> LeaveApprovalLevels { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

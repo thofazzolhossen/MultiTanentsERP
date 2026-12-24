@@ -165,6 +165,178 @@ public static class LeaveMappings
                 " ",
                 new[] { employee.FirstName, employee.MiddleName, employee.LastName }
                     .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+    public static LeaveCarryForwardRuleDto ToDto(this LeaveCarryForwardRule entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.LeaveTypeId,
+            entity.LeaveType?.Name ?? string.Empty,
+            entity.MaxCarryForwardDays,
+            entity.ExpiryMonths,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveCarryForwardRule entity, LeaveCarryForwardRuleRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.LeaveTypeId = request.LeaveTypeId;
+        entity.MaxCarryForwardDays = request.MaxCarryForwardDays;
+        entity.ExpiryMonths = request.ExpiryMonths;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
+
+    public static LeaveEncashmentRuleDto ToDto(this LeaveEncashmentRule entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.LeaveTypeId,
+            entity.LeaveType?.Name ?? string.Empty,
+            entity.MaxEncashmentDays,
+            entity.MinimumBalanceAfterEncashment,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveEncashmentRule entity, LeaveEncashmentRuleRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.LeaveTypeId = request.LeaveTypeId;
+        entity.MaxEncashmentDays = request.MaxEncashmentDays;
+        entity.MinimumBalanceAfterEncashment = request.MinimumBalanceAfterEncashment;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
+
+    public static LeaveYearSettingDto ToDto(this LeaveYearSetting entity) =>
+        new(
+            entity.Id,
+            entity.Year,
+            entity.Name,
+            entity.StartDate,
+            entity.EndDate,
+            entity.IsCurrent,
+            entity.IsClosed,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveYearSetting entity, LeaveYearSettingRequest request)
+    {
+        entity.Year = request.Year;
+        entity.Name = request.Name.Trim();
+        entity.StartDate = request.StartDate.Date;
+        entity.EndDate = request.EndDate.Date;
+        entity.IsCurrent = request.IsCurrent;
+        entity.IsClosed = request.IsClosed;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
+
+    public static LeaveDayTypeDto ToDto(this LeaveDayType entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.IsHalfDay,
+            entity.Session,
+            entity.DayValue,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveDayType entity, LeaveDayTypeRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.IsHalfDay = request.IsHalfDay;
+        entity.Session = request.IsHalfDay
+            ? LeaveHalfDaySessionValues.CanonicalOr(request.Session, LeaveHalfDaySessionValues.FirstHalf)
+            : null;
+        entity.DayValue = request.DayValue;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
+
+    public static LeaveReasonDto ToDto(this LeaveReason entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.RequiresDetails,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveReason entity, LeaveReasonRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.RequiresDetails = request.RequiresDetails;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
+
+    public static LeaveSupportingDocumentDto ToDto(this LeaveSupportingDocument entity) =>
+        new(
+            entity.Id,
+            entity.LeaveApplicationId,
+            entity.LeaveApplication?.Employee?.EmployeeNo ?? string.Empty,
+            EmployeeName(entity.LeaveApplication?.Employee),
+            entity.LeaveApplication?.LeaveType?.Name ?? string.Empty,
+            entity.DocumentName,
+            entity.DocumentPath,
+            entity.FileSizeBytes,
+            entity.Notes,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveSupportingDocument entity, LeaveSupportingDocumentRequest request)
+    {
+        entity.LeaveApplicationId = request.LeaveApplicationId is { } applicationId && applicationId != Guid.Empty
+            ? applicationId
+            : null;
+        entity.DocumentName = request.DocumentName.Trim();
+        entity.DocumentPath = request.DocumentPath.Trim();
+        entity.FileSizeBytes = request.FileSizeBytes;
+        entity.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+    }
+
+    public static LeaveApprovalLevelDto ToDto(this LeaveApprovalLevel entity) =>
+        new(
+            entity.Id,
+            entity.LeavePolicyId,
+            entity.LeavePolicy?.Name ?? string.Empty,
+            entity.LeavePolicy?.LeaveTypeId ?? Guid.Empty,
+            entity.LeavePolicy?.LeaveType?.Name ?? string.Empty,
+            entity.LevelNumber,
+            entity.ApproverRole,
+            entity.IsMandatory,
+            entity.IsActive,
+            entity.Description,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this LeaveApprovalLevel entity, LeaveApprovalLevelRequest request)
+    {
+        entity.LeavePolicyId = request.LeavePolicyId;
+        entity.LevelNumber = request.LevelNumber;
+        entity.ApproverRole = request.ApproverRole.Trim();
+        entity.IsMandatory = request.IsMandatory;
+        entity.IsActive = request.IsActive;
+        entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+    }
 }
 
 internal static class LeaveRequestGuards

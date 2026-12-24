@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "Leave Entitlement";
+    ViewData["Subtitle"] = "Allocate employee-wise annual leave entitlements by leave type and year.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveEntitlementAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveEntitlementPage">
+    <section class="card filter-card">
+        <form id="leaveEntitlementFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Leave year</span>
+                <select id="leaveEntitlementFilterYear">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveEntitlementFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveEntitlementFilterType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveEntitlementReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveEntitlementGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="leaveEntitlementModal" role="dialog" aria-modal="true" aria-labelledby="leaveEntitlementModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="leaveEntitlementModalTitle">New leave entitlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveEntitlementForm" novalidate>
+            <input type="hidden" id="leaveEntitlementId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveEntitlementFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Employee</span>
+                        <select id="leaveEntitlementEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type</span>
+                        <select id="leaveEntitlementType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave year</span>
+                        <select id="leaveEntitlementYear" name="LeaveYear" required>
+                            <option value="">Select year</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Entitled days</span>
+                        <input id="leaveEntitlementDays" name="EntitledDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="EntitledDays"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="leaveEntitlementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveEntitlementSave">Create entitlement</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveEntitlementModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveEntitlementTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveEntitlementTitle">Delete leave entitlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveEntitlementError" hidden></div>
+            <p>Are you sure you want to delete the entitlement for <strong id="deleteLeaveEntitlementName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveEntitlement">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveEntitlement.js" asp-append-version="true"></script>
+}

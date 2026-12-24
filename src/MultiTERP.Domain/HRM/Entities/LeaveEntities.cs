@@ -135,3 +135,101 @@ public sealed class LeaveAdjustment : AuditableEntity, ITenantEntity
     public decimal NewBalance { get; set; }
     public string Reason { get; set; } = string.Empty;
 }
+
+/// <summary>Standalone carry-forward rule configured for a leave type.</summary>
+public sealed class LeaveCarryForwardRule : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid LeaveTypeId { get; set; }
+    public LeaveType? LeaveType { get; set; }
+    public decimal MaxCarryForwardDays { get; set; }
+    public int ExpiryMonths { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+/// <summary>Standalone leave encashment rule configured for a leave type.</summary>
+public sealed class LeaveEncashmentRule : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid LeaveTypeId { get; set; }
+    public LeaveType? LeaveType { get; set; }
+    public decimal MaxEncashmentDays { get; set; }
+    public decimal MinimumBalanceAfterEncashment { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+/// <summary>Leave year configuration used for opening balances, applications and reporting.</summary>
+public sealed class LeaveYearSetting : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public int Year { get; set; } = DateTime.UtcNow.Year;
+    public string Name { get; set; } = string.Empty;
+    public DateTime StartDate { get; set; } = new(DateTime.UtcNow.Year, 1, 1);
+    public DateTime EndDate { get; set; } = new(DateTime.UtcNow.Year, 12, 31);
+    public bool IsCurrent { get; set; }
+    public bool IsClosed { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+/// <summary>Half-day or full-day option available while applying for leave.</summary>
+public sealed class LeaveDayType : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public bool IsHalfDay { get; set; }
+    public string? Session { get; set; }
+    public decimal DayValue { get; set; } = 1m;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+/// <summary>Reusable leave reason master data.</summary>
+public sealed class LeaveReason : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public bool RequiresDetails { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+/// <summary>Supporting document uploaded against a leave application or kept in the document library.</summary>
+public sealed class LeaveSupportingDocument : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public Guid? LeaveApplicationId { get; set; }
+    public LeaveApplication? LeaveApplication { get; set; }
+    public string DocumentName { get; set; } = string.Empty;
+    public string DocumentPath { get; set; } = string.Empty;
+    public long FileSizeBytes { get; set; }
+    public string? Notes { get; set; }
+}
+
+/// <summary>One configured approval level for a leave policy.</summary>
+public sealed class LeaveApprovalLevel : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; set; }
+
+    public Guid LeavePolicyId { get; set; }
+    public LeavePolicy? LeavePolicy { get; set; }
+    public int LevelNumber { get; set; } = 1;
+    public string ApproverRole { get; set; } = string.Empty;
+    public bool IsMandatory { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}

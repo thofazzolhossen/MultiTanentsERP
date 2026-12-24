@@ -1,0 +1,105 @@
+@{
+    ViewData["Title"] = "Supporting Document";
+    ViewData["Subtitle"] = "Upload and manage supporting documents attached to leave applications.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveSupportingDocumentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveSupportingDocumentPage">
+    <section class="card filter-card">
+        <form id="leaveSupportingDocumentFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field full">
+                <span>Leave application</span>
+                <select id="leaveSupportingDocumentFilterApplication" data-placeholder="All leave applications">
+                    <option value="">All leave applications</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filter</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveSupportingDocumentReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveSupportingDocumentGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-download-url="@Url.Action("DownloadDocument", new { id = "__id__" })"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="leaveSupportingDocumentModal" role="dialog" aria-modal="true" aria-labelledby="leaveSupportingDocumentModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="leaveSupportingDocumentModalTitle">Upload supporting document</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveSupportingDocumentForm" enctype="multipart/form-data" novalidate>
+            <input type="hidden" id="leaveSupportingDocumentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveSupportingDocumentFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Leave application (optional)</span>
+                        <select id="leaveSupportingDocumentApplication" name="LeaveApplicationId" data-placeholder="Select leave application">
+                            <option value="">Not linked to an application</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveApplicationId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Document file</span>
+                        <input id="leaveSupportingDocumentFile" name="documentFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg" />
+                        <span class="muted" id="leaveSupportingDocumentFileHint">PDF, Office, text, CSV or image up to 10 MB.</span>
+                        <span class="field-error" data-field-error="DocumentPath"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Notes</span>
+                        <textarea id="leaveSupportingDocumentNotes" name="Notes" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Notes"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveSupportingDocumentSave">Upload document</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveSupportingDocumentModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveSupportingDocumentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveSupportingDocumentTitle">Delete supporting document</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveSupportingDocumentError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLeaveSupportingDocumentName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveSupportingDocument">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveSupportingDocument.js" asp-append-version="true"></script>
+}
