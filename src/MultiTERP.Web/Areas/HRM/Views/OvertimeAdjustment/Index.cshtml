@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Overtime Adjustment";
+    ViewData["Subtitle"] = "Adjust recorded overtime entries with a reason and an auditable adjustment history.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="overtimeAdjustmentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="overtimeAdjustmentPage">
+    <section class="card filter-card">
+        <form id="overtimeAdjustmentFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Employee</span>
+                <select id="overtimeAdjustmentEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="overtimeAdjustmentFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="overtimeAdjustmentToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="overtimeAdjustmentApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="overtimeAdjustmentReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="OvertimeAdjustmentGrid"
+         data-list-url="@Url.Action("List")"
+         data-entries-url="@Url.Action("Entries")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="overtimeAdjustmentModal" role="dialog" aria-modal="true" aria-labelledby="overtimeAdjustmentModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="overtimeAdjustmentModalTitle">New overtime adjustment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="overtimeAdjustmentForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="overtimeAdjustmentFormError" hidden></div>
+                <h3 class="form-section-title">Adjustment details</h3>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Overtime entry</span>
+                        <select id="overtimeAdjustmentEntry" name="OvertimeEntryId" data-placeholder="Select overtime entry" required>
+                            <option value="">Select overtime entry</option>
+                        </select>
+                        <span class="field-error" data-field-error="OvertimeEntryId"></span>
+                    </label>
+                    <div class="field full">
+                        <div class="alert alert-info" id="overtimeAdjustmentEntrySummary">
+                            Select an overtime entry to see its current minutes.
+                        </div>
+                    </div>
+                    <label class="field">
+                        <span>Adjustment minutes (+/-)</span>
+                        <input id="overtimeAdjustmentMinutes" name="AdjustmentMinutes" type="number" min="-1440" max="1440" step="1" required />
+                        <span class="field-error" data-field-error="AdjustmentMinutes"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="overtimeAdjustmentReason" name="Reason" maxlength="1000" rows="2" required placeholder="Explain why the overtime entry is being adjusted"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="overtimeAdjustmentSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="overtimeAdjustmentSaveText">Apply adjustment</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteOvertimeAdjustmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteOvertimeAdjustmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteOvertimeAdjustmentTitle">Reverse overtime adjustment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteOvertimeAdjustmentError" hidden></div>
+            <p>Are you sure you want to reverse the adjustment for <strong id="deleteOvertimeAdjustmentName"></strong>?</p>
+            <p class="muted">The overtime entry will return to its previous minutes.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteOvertimeAdjustment">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Reverse</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/OvertimeAdjustment.js" asp-append-version="true"></script>
+}

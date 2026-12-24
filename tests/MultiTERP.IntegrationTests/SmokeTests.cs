@@ -141,6 +141,12 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/AttendanceMonitoring/OutOfOffice",
             "/HRM/AttendanceMonitoring/Live",
             "/HRM/AttendanceMonitoring/History",
+            "/HRM/OvertimeRequest",
+            "/HRM/OvertimeEntry",
+            "/HRM/OvertimeApproval",
+            "/HRM/OvertimeCalculation",
+            "/HRM/OvertimeSummary",
+            "/HRM/OvertimeAdjustment",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
             "/Administration/Users"
@@ -230,9 +236,16 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.OutOfOffice", matrixHtml);
         Assert.Contains("HRM.LiveAttendance", matrixHtml);
         Assert.Contains("HRM.EmployeeAttendanceHistory", matrixHtml);
+        Assert.Contains("HRM.OvertimeRequest", matrixHtml);
+        Assert.Contains("HRM.OvertimeEntry", matrixHtml);
+        Assert.Contains("HRM.OvertimeApproval", matrixHtml);
+        Assert.Contains("HRM.OvertimeCalculation", matrixHtml);
+        Assert.Contains("HRM.OvertimeSummary", matrixHtml);
+        Assert.Contains("HRM.OvertimeAdjustment", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Configuration", matrixHtml);
         Assert.Contains("Attendance Management / Daily Attendance Management", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Monitoring", matrixHtml);
+        Assert.Contains("Attendance Management / Overtime Management", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
@@ -3692,6 +3705,331 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["EmployeeId"] = employeeId.ToString(),
                 ["ProcessPendingLogs"] = "false",
                 ["__RequestVerificationToken"] = userPunchToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_run_overtime_request_approval_calculation_summary_and_adjustment_workflow()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var employeeNo = $"OT-{tag}";
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Overtime",
+                ["LastName"] = $"Tester {tag}",
+                ["Email"] = $"overtime.tester.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        // Policy: 30 minute minimum, 15 minute rounding, 1.5 multiplier, max 300 per day.
+        var policyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimePolicy");
+        var policyCreate = await adminClient.PostAsync("/HRM/OvertimePolicy/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Weekday Overtime {tag}",
+                ["Code"] = $"OW{tag}",
+                ["OvertimeType"] = "Weekday",
+                ["MinimumMinutes"] = "30",
+                ["RoundingMinutes"] = "15",
+                ["RateMultiplier"] = "1.5",
+                ["MaxMinutesPerDay"] = "300",
+                ["RequireApproval"] = "true",
+                ["IsDefault"] = "true",
+                ["EffectiveFrom"] = "2020-01-01",
+                ["Description"] = "Overtime workflow policy",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = policyToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyCreate.StatusCode);
+
+        // Request 1: 95 minutes on 2032-07-01 -> approved -> creates an overtime entry.
+        var requestToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimeRequest");
+        var requestCreate = await adminClient.PostAsync("/HRM/OvertimeRequest/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-01",
+                ["OvertimeType"] = "Weekday",
+                ["RequestedMinutes"] = "95",
+                ["Reason"] = "Month-end closing",
+                ["__RequestVerificationToken"] = requestToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, requestCreate.StatusCode);
+        Guid requestId;
+        using (var requestJson = JsonDocument.Parse(await requestCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(requestJson.RootElement.GetProperty("success").GetBoolean());
+            var data = requestJson.RootElement.GetProperty("data");
+            requestId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Pending", data.GetProperty("status").GetString());
+            Assert.Equal(95, data.GetProperty("requestedMinutes").GetInt32());
+        }
+
+        // Duplicate pending request for the same employee/date is rejected.
+        var duplicateRequest = await adminClient.PostAsync("/HRM/OvertimeRequest/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-01",
+                ["OvertimeType"] = "Weekday",
+                ["RequestedMinutes"] = "30",
+                ["Reason"] = "Duplicate",
+                ["__RequestVerificationToken"] = requestToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateRequest.StatusCode);
+
+        var pendingList = await adminClient.GetStringAsync(
+            $"/HRM/OvertimeRequest/List?status=Pending&employeeId={employeeId}");
+        Assert.Contains(employeeNo, pendingList);
+        Assert.Contains("Month-end closing", pendingList);
+
+        // Approval creates the linked entry.
+        var approvalToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimeApproval");
+        var approve = await adminClient.PostAsync($"/HRM/OvertimeApproval/Approve?id={requestId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Approved for payroll",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        var approvedList = await adminClient.GetStringAsync(
+            $"/HRM/OvertimeApproval/List?status=Approved&employeeId={employeeId}");
+        Assert.Contains("Approved", approvedList);
+        Assert.Contains("Approved for payroll", approvedList);
+
+        // Second request gets rejected and must not create an entry.
+        var request2 = await adminClient.PostAsync("/HRM/OvertimeRequest/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-02",
+                ["OvertimeType"] = "Holiday",
+                ["RequestedMinutes"] = "120",
+                ["Reason"] = "Holiday work",
+                ["__RequestVerificationToken"] = requestToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, request2.StatusCode);
+        Guid request2Id;
+        using (var request2Json = JsonDocument.Parse(await request2.Content.ReadAsStringAsync()))
+        {
+            request2Id = request2Json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var reject = await adminClient.PostAsync($"/HRM/OvertimeApproval/Reject?id={request2Id}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Not required",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+
+        // Manual entry of 50 minutes on 2032-07-03.
+        var entryToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimeEntry");
+        var entryCreate = await adminClient.PostAsync("/HRM/OvertimeEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-03",
+                ["OvertimeType"] = "Weekday",
+                ["Minutes"] = "50",
+                ["Remarks"] = "Stock take",
+                ["__RequestVerificationToken"] = entryToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, entryCreate.StatusCode);
+        Guid manualEntryId;
+        using (var entryJson = JsonDocument.Parse(await entryCreate.Content.ReadAsStringAsync()))
+        {
+            manualEntryId = entryJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var entriesList = await adminClient.GetStringAsync(
+            $"/HRM/OvertimeEntry/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}");
+        Assert.Contains("\"source\":\"Request\"", entriesList);
+        Assert.Contains("\"source\":\"Manual\"", entriesList);
+        Assert.DoesNotContain("\"overtimeDate\":\"2032-07-02", entriesList);
+
+        // Duplicate manual entry is rejected.
+        var duplicateEntry = await adminClient.PostAsync("/HRM/OvertimeEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-03",
+                ["OvertimeType"] = "Weekday",
+                ["Minutes"] = "20",
+                ["__RequestVerificationToken"] = entryToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateEntry.StatusCode);
+
+        // Calculation: 95 -> 90, 50 -> 45, total payable 135 (2.25 h) out of 145 raw minutes.
+        var calculationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimeCalculation");
+        var calculate = await adminClient.PostAsync("/HRM/OvertimeCalculation/Calculate",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = "2032-07-01",
+                ["ToDate"] = "2032-07-03",
+                ["EmployeeId"] = employeeId.ToString(),
+                ["__RequestVerificationToken"] = calculationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, calculate.StatusCode);
+        using (var calcJson = JsonDocument.Parse(await calculate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(calcJson.RootElement.GetProperty("success").GetBoolean());
+            var data = calcJson.RootElement.GetProperty("data");
+            Assert.Equal(2, data.GetProperty("entriesProcessed").GetInt32());
+            Assert.Equal(2, data.GetProperty("entriesUpdated").GetInt32());
+            Assert.Equal(145, data.GetProperty("totalMinutes").GetInt32());
+            Assert.Equal(135, data.GetProperty("totalPayableMinutes").GetInt32());
+            Assert.Equal(2.25m, data.GetProperty("totalPayableHours").GetDecimal());
+        }
+
+        using (var calcList = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/OvertimeCalculation/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}")))
+        {
+            var rows = calcList.RootElement.EnumerateArray().ToList();
+            Assert.Equal(2, rows.Count);
+            Assert.All(rows, row => Assert.True(row.GetProperty("isCalculated").GetBoolean()));
+            Assert.Contains(rows, row =>
+                row.GetProperty("overtimeDate").GetString()!.StartsWith("2032-07-01") &&
+                row.GetProperty("payableMinutes").GetInt32() == 90 &&
+                row.GetProperty("rateMultiplier").GetDecimal() == 1.5m);
+            Assert.Contains(rows, row =>
+                row.GetProperty("overtimeDate").GetString()!.StartsWith("2032-07-03") &&
+                row.GetProperty("payableMinutes").GetInt32() == 45);
+        }
+
+        // Summary before adjustment.
+        using (var summaryJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/OvertimeSummary/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}")))
+        {
+            var summary = Assert.Single(summaryJson.RootElement.EnumerateArray().ToList());
+            Assert.Equal(employeeNo, summary.GetProperty("employeeNo").GetString());
+            Assert.Equal(2, summary.GetProperty("entryCount").GetInt32());
+            Assert.Equal(145, summary.GetProperty("totalMinutes").GetInt32());
+            Assert.Equal(0, summary.GetProperty("totalAdjustmentMinutes").GetInt32());
+            Assert.Equal(135, summary.GetProperty("totalPayableMinutes").GetInt32());
+            Assert.Equal(2.25m, summary.GetProperty("totalPayableHours").GetDecimal());
+            Assert.Equal(0, summary.GetProperty("uncalculatedCount").GetInt32());
+        }
+
+        // Adjustment: -10 minutes on the manual entry resets its calculation state.
+        var adjustmentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimeAdjustment");
+        var adjustmentEntries = await adminClient.GetStringAsync(
+            $"/HRM/OvertimeAdjustment/Entries?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}");
+        Assert.Contains(manualEntryId.ToString(), adjustmentEntries);
+
+        var adjustmentCreate = await adminClient.PostAsync("/HRM/OvertimeAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["OvertimeEntryId"] = manualEntryId.ToString(),
+                ["AdjustmentMinutes"] = "-10",
+                ["Reason"] = "Overstated duration",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, adjustmentCreate.StatusCode);
+        Guid adjustmentId;
+        using (var adjustmentJson = JsonDocument.Parse(await adjustmentCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(adjustmentJson.RootElement.GetProperty("success").GetBoolean());
+            var data = adjustmentJson.RootElement.GetProperty("data");
+            adjustmentId = data.GetProperty("id").GetGuid();
+            Assert.Equal(-10, data.GetProperty("adjustmentMinutes").GetInt32());
+            Assert.Equal(50, data.GetProperty("previousMinutes").GetInt32());
+            Assert.Equal(40, data.GetProperty("newMinutes").GetInt32());
+        }
+
+        var adjustmentList = await adminClient.GetStringAsync(
+            $"/HRM/OvertimeAdjustment/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}");
+        Assert.Contains("Overstated duration", adjustmentList);
+
+        using (var summaryAfter = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/OvertimeSummary/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}")))
+        {
+            var summary = Assert.Single(summaryAfter.RootElement.EnumerateArray().ToList());
+            Assert.Equal(135, summary.GetProperty("totalMinutes").GetInt32());
+            Assert.Equal(-10, summary.GetProperty("totalAdjustmentMinutes").GetInt32());
+            Assert.Equal(90, summary.GetProperty("totalPayableMinutes").GetInt32());
+            Assert.Equal(1, summary.GetProperty("uncalculatedCount").GetInt32());
+        }
+
+        // Zero adjustment is rejected.
+        var invalidAdjustment = await adminClient.PostAsync("/HRM/OvertimeAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["OvertimeEntryId"] = manualEntryId.ToString(),
+                ["AdjustmentMinutes"] = "0",
+                ["Reason"] = "Nothing",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidAdjustment.StatusCode);
+
+        // Reversing the adjustment restores the entry to 50 minutes and recalculates cleanly.
+        var reverse = await adminClient.PostAsync($"/HRM/OvertimeAdjustment/Delete/{adjustmentId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, reverse.StatusCode);
+        Assert.DoesNotContain("Overstated duration", await adminClient.GetStringAsync(
+            $"/HRM/OvertimeAdjustment/List?fromDate=2032-07-01&toDate=2032-07-03&employeeId={employeeId}"));
+
+        var recalc = await adminClient.PostAsync("/HRM/OvertimeCalculation/Calculate",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = "2032-07-03",
+                ["ToDate"] = "2032-07-03",
+                ["EmployeeId"] = employeeId.ToString(),
+                ["__RequestVerificationToken"] = calculationToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, recalc.StatusCode);
+        using (var calcAgain = JsonDocument.Parse(await recalc.Content.ReadAsStringAsync()))
+        {
+            var data = calcAgain.RootElement.GetProperty("data");
+            Assert.Equal(1, data.GetProperty("entriesProcessed").GetInt32());
+            Assert.Equal(45, data.GetProperty("totalPayableMinutes").GetInt32());
+        }
+
+        // Standard user can read overtime pages but cannot create requests.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync("/HRM/OvertimeSummary")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync($"/HRM/OvertimeEntry/List?employeeId={employeeId}")).StatusCode);
+        var userRequestToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/OvertimeRequest");
+        var forbidden = await userClient.PostAsync("/HRM/OvertimeRequest/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["OvertimeDate"] = "2032-07-04",
+                ["OvertimeType"] = "Weekday",
+                ["RequestedMinutes"] = "30",
+                ["Reason"] = "Not allowed",
+                ["__RequestVerificationToken"] = userRequestToken
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);

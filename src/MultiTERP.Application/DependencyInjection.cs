@@ -88,6 +88,12 @@ public static class DependencyInjection
         services.AddScoped<IAttendanceDeviceLogService, AttendanceDeviceLogService>();
         services.AddScoped<IPunchMachineAttendanceService, PunchMachineAttendanceService>();
         services.AddScoped<IAttendanceMonitoringService, AttendanceMonitoringService>();
+        services.AddScoped<IOvertimeRequestService, OvertimeRequestService>();
+        services.AddScoped<IOvertimeEntryService, OvertimeEntryService>();
+        services.AddScoped<IOvertimeApprovalService, OvertimeApprovalService>();
+        services.AddScoped<IOvertimeCalculationService, OvertimeCalculationService>();
+        services.AddScoped<IOvertimeSummaryService, OvertimeSummaryService>();
+        services.AddScoped<IOvertimeAdjustmentService, OvertimeAdjustmentService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

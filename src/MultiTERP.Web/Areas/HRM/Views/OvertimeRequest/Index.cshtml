@@ -1,0 +1,152 @@
+@{
+    ViewData["Title"] = "Overtime Request";
+    ViewData["Subtitle"] = "Raise and manage employee overtime requests before manager approval.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="overtimeRequestAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="overtimeRequestPage">
+    <section class="card filter-card">
+        <form id="overtimeRequestFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="overtimeRequestStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="overtimeRequestEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="overtimeRequestFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="overtimeRequestToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="overtimeRequestApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="overtimeRequestReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="OvertimeRequestGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="overtimeRequestModal" role="dialog" aria-modal="true" aria-labelledby="overtimeRequestModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="overtimeRequestModalTitle">New overtime request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="overtimeRequestForm" novalidate>
+            <input type="hidden" id="overtimeRequestId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="overtimeRequestFormError" hidden></div>
+                <h3 class="form-section-title">Overtime request details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="overtimeRequestFormEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime date</span>
+                        <input id="overtimeRequestDate" name="OvertimeDate" type="date" required />
+                        <span class="field-error" data-field-error="OvertimeDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime type</span>
+                        <select id="overtimeRequestType" name="OvertimeType" required>
+                            <option value="Weekday">Weekday</option>
+                            <option value="Weekend">Weekend</option>
+                            <option value="Holiday">Holiday</option>
+                        </select>
+                        <span class="field-error" data-field-error="OvertimeType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Requested minutes</span>
+                        <input id="overtimeRequestMinutes" name="RequestedMinutes" type="number" min="1" max="1440" step="1" required />
+                        <span class="field-error" data-field-error="RequestedMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Start time (optional)</span>
+                        <input id="overtimeRequestStartTime" name="StartTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="StartTime"></span>
+                    </label>
+                    <label class="field">
+                        <span>End time (optional)</span>
+                        <input id="overtimeRequestEndTime" name="EndTime" type="datetime-local" />
+                        <span class="field-error" data-field-error="EndTime"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="overtimeRequestReason" name="Reason" maxlength="1000" rows="2" required placeholder="Explain why overtime is required"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="overtimeRequestSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="overtimeRequestSaveText">Submit request</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteOvertimeRequestModal" role="dialog" aria-modal="true" aria-labelledby="deleteOvertimeRequestTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteOvertimeRequestTitle">Delete overtime request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteOvertimeRequestError" hidden></div>
+            <p>Are you sure you want to delete the overtime request for <strong id="deleteOvertimeRequestName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteOvertimeRequest">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/OvertimeRequest.js" asp-append-version="true"></script>
+}

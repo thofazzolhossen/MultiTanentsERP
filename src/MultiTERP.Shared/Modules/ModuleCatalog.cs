@@ -117,6 +117,13 @@ public static class PageKeys
     public const string HrmLiveAttendance = "HRM.LiveAttendance";
     public const string HrmEmployeeAttendanceHistory = "HRM.EmployeeAttendanceHistory";
 
+    public const string HrmOvertimeRequest = "HRM.OvertimeRequest";
+    public const string HrmOvertimeEntry = "HRM.OvertimeEntry";
+    public const string HrmOvertimeApproval = "HRM.OvertimeApproval";
+    public const string HrmOvertimeCalculation = "HRM.OvertimeCalculation";
+    public const string HrmOvertimeSummary = "HRM.OvertimeSummary";
+    public const string HrmOvertimeAdjustment = "HRM.OvertimeAdjustment";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -529,7 +536,49 @@ public static class ModuleCatalog
                     "/HRM/AttendanceMonitoring/History",
                     "Individual employee attendance history with summary totals.",
                     Section: "Attendance Management",
-                    Subsection: "Attendance Monitoring")
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeRequest,
+                    "Overtime Request",
+                    "/HRM/OvertimeRequest",
+                    "Raise and manage employee overtime requests.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeEntry,
+                    "Overtime Entry",
+                    "/HRM/OvertimeEntry",
+                    "Manually record employee overtime entries.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeApproval,
+                    "Overtime Approval",
+                    "/HRM/OvertimeApproval",
+                    "Review and approve or reject pending overtime requests.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeCalculation,
+                    "Overtime Calculation",
+                    "/HRM/OvertimeCalculation",
+                    "Calculate payable overtime using the configured overtime policies.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeSummary,
+                    "Overtime Summary",
+                    "/HRM/OvertimeSummary",
+                    "Employee-wise overtime totals, adjustments and payable hours.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeAdjustment,
+                    "Overtime Adjustment",
+                    "/HRM/OvertimeAdjustment",
+                    "Adjust overtime entries with an auditable reason and history.",
+                    Section: "Attendance Management",
+                    Subsection: "Overtime Management")
             ]),
 
         new ModuleDefinition(

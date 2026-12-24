@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Overtime Approval";
+    ViewData["Subtitle"] = "Review pending overtime requests and approve or reject them.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="overtimeApprovalAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="overtimeApprovalPage">
+    <section class="card filter-card">
+        <form id="overtimeApprovalFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Request status</span>
+                <select id="overtimeApprovalStatus">
+                    <option value="">All requests</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="overtimeApprovalEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="overtimeApprovalApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filter</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="overtimeApprovalReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="OvertimeApprovalGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-approve-url="@Url.Action("Approve")"
+         data-reject-url="@Url.Action("Reject")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="overtimeApprovalModal" role="dialog" aria-modal="true" aria-labelledby="overtimeApprovalModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="overtimeApprovalModalTitle">Review overtime request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="overtimeApprovalForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="overtimeApprovalFormError" hidden></div>
+                <div class="alert alert-info" id="overtimeApprovalSummary"></div>
+                <label class="field">
+                    <span>Approver remarks</span>
+                    <textarea id="overtimeApprovalRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional remarks for the employee"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="overtimeApprovalConfirm">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    <span id="overtimeApprovalConfirmText">Confirm</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/OvertimeApproval.js" asp-append-version="true"></script>
+}

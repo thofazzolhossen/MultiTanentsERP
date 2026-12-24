@@ -355,3 +355,73 @@ public sealed class AttendanceImportBatchConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => new { x.TenantId, x.ImportedAt });
     }
 }
+
+public sealed class OvertimeRequestConfiguration : IEntityTypeConfiguration<OvertimeRequest>
+{
+    public void Configure(EntityTypeBuilder<OvertimeRequest> builder)
+    {
+        builder.ToTable("HrmOvertimeRequests");
+
+        builder.Property(x => x.OvertimeType).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ApproverRemarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.OvertimeDate });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class OvertimeEntryConfiguration : IEntityTypeConfiguration<OvertimeEntry>
+{
+    public void Configure(EntityTypeBuilder<OvertimeEntry> builder)
+    {
+        builder.ToTable("HrmOvertimeEntries");
+
+        builder.Property(x => x.OvertimeType).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Source).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+        builder.Property(x => x.RateMultiplier).HasPrecision(5, 2);
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.OvertimeDate })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.OvertimeDate });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Policy)
+            .WithMany()
+            .HasForeignKey(x => x.PolicyId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class OvertimeAdjustmentConfiguration : IEntityTypeConfiguration<OvertimeAdjustment>
+{
+    public void Configure(EntityTypeBuilder<OvertimeAdjustment> builder)
+    {
+        builder.ToTable("HrmOvertimeAdjustments");
+
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.OvertimeDate });
+        builder.HasIndex(x => new { x.TenantId, x.OvertimeEntryId });
+
+        builder.HasOne(x => x.OvertimeEntry)
+            .WithMany()
+            .HasForeignKey(x => x.OvertimeEntryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

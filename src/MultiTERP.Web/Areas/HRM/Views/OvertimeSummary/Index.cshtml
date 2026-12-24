@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Overtime Summary";
+    ViewData["Subtitle"] = "Employee-wise overtime totals, adjustments and payable hours for a date range.";
+}
+
+<div id="overtimeSummaryPage">
+    <section class="card filter-card">
+        <form id="overtimeSummaryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="overtimeSummaryFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="overtimeSummaryToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="overtimeSummaryEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="overtimeSummaryApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="overtimeSummaryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="OvertimeSummaryGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/OvertimeSummary.js" asp-append-version="true"></script>
+}
