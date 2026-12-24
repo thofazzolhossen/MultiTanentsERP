@@ -142,6 +142,12 @@ public static class PageKeys
     public const string HrmLeaveBalanceAdjustment = "HRM.LeaveBalanceAdjustment";
     public const string HrmLeaveManualCorrection = "HRM.LeaveManualCorrection";
     public const string HrmLeaveAdjustmentReason = "HRM.LeaveAdjustmentReason";
+    public const string HrmLeaveEmployeeBalance = "HRM.LeaveEmployeeBalance";
+    public const string HrmLeaveBalanceSummary = "HRM.LeaveBalanceSummary";
+    public const string HrmLeaveCompanyDepartmentBalance = "HRM.LeaveCompanyDepartmentBalance";
+    public const string HrmLeaveEmployeeHistory = "HRM.LeaveEmployeeHistory";
+    public const string HrmLeaveHistoryStatus = "HRM.LeaveHistoryStatus";
+    public const string HrmLeavePreviousRecords = "HRM.LeavePreviousRecords";
     public const string HrmLeaveApproval = "HRM.LeaveApproval";
     public const string HrmLeaveAdjustment = "HRM.LeaveAdjustment";
     public const string HrmLeaveBalance = "HRM.LeaveBalance";
@@ -729,12 +735,54 @@ public static class ModuleCatalog
                     Section: "Leave Management",
                     Subsection: "Leave Adjustment"),
                 new PageDefinition(
+                    PageKeys.HrmLeaveEmployeeBalance,
+                    "Employee-wise Leave Balance",
+                    "/HRM/LeaveEmployeeBalance",
+                    "View employee-wise allocated, availed, adjusted and remaining leave balances for a leave year.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Balance"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveBalanceSummary,
+                    "Allocated / Availed / Remaining",
+                    "/HRM/LeaveBalanceSummary",
+                    "Analyse allocated, availed, adjusted and remaining leave days by employee and leave type.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Balance"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveCompanyDepartmentBalance,
+                    "Company / Department-wise Filter",
+                    "/HRM/LeaveCompanyDepartmentBalance",
+                    "Summarise leave balances by company branch and department with organisation filters.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Balance"),
+                new PageDefinition(
                     PageKeys.HrmLeaveBalance,
                     "Leave Balance",
                     "/HRM/LeaveBalance",
                     "Employee-wise allocated, availed and remaining leave balances with company filters.",
                     Section: "Leave Management",
                     Subsection: "Leave Balance"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveEmployeeHistory,
+                    "Employee-wise Leave History",
+                    "/HRM/LeaveEmployeeHistory",
+                    "Review an employee's complete leave application history with leave type and date filters.",
+                    Section: "Leave Management",
+                    Subsection: "Leave History"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveHistoryStatus,
+                    "Approved / Rejected / Cancelled",
+                    "/HRM/LeaveHistoryStatus",
+                    "Focus on approved, rejected and cancelled leave applications with status summary totals.",
+                    Section: "Leave Management",
+                    Subsection: "Leave History"),
+                new PageDefinition(
+                    PageKeys.HrmLeavePreviousRecords,
+                    "Previous Leave Records",
+                    "/HRM/LeavePreviousRecords",
+                    "Review leave applications from previous leave years and archived records.",
+                    Section: "Leave Management",
+                    Subsection: "Leave History"),
                 new PageDefinition(
                     PageKeys.HrmLeaveHistory,
                     "Leave History",

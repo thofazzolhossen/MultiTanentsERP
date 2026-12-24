@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Approved / Rejected / Cancelled";
+    ViewData["Subtitle"] = "Focus on approved, rejected and cancelled leave applications with status summary totals.";
+}
+
+<div id="leaveHistoryStatusPage">
+    <section class="card filter-card">
+        <form id="leaveHistoryStatusFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="leaveHistoryStatusOption">
+                    <option value="">All closed records</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveHistoryStatusEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveHistoryStatusType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="leaveHistoryStatusFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="leaveHistoryStatusToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveHistoryStatusReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div class="attendance-stat-grid">
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Approved</span>
+                <strong class="stat-value" id="leaveHistoryStatusApprovedCount">0</strong>
+                <span class="stat-foot"><span id="leaveHistoryStatusApprovedDays">0</span> day(s)</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Rejected</span>
+                <strong class="stat-value" id="leaveHistoryStatusRejectedCount">0</strong>
+                <span class="stat-foot"><span id="leaveHistoryStatusRejectedDays">0</span> day(s)</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Cancelled</span>
+                <strong class="stat-value" id="leaveHistoryStatusCancelledCount">0</strong>
+                <span class="stat-foot"><span id="leaveHistoryStatusCancelledDays">0</span> day(s)</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="LeaveHistoryStatusGrid"
+         data-list-url="@Url.Action("List")"
+         data-summary-url="@Url.Action("Summary")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveHistoryStatus.js" asp-append-version="true"></script>
+}

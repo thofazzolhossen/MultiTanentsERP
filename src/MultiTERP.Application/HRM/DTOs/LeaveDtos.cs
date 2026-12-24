@@ -304,6 +304,45 @@ public sealed record LeaveBalanceDto(
     decimal AdjustmentDays,
     decimal RemainingDays);
 
+public sealed record EmployeeLeaveBalanceDto(
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    string? BranchName,
+    int LeaveYear,
+    int LeaveTypeCount,
+    decimal AllocatedDays,
+    decimal AvailedDays,
+    decimal AdjustmentDays,
+    decimal RemainingDays);
+
+public sealed record LeaveBalanceTotalsDto(
+    int EmployeeCount,
+    int RowCount,
+    decimal AllocatedDays,
+    decimal AvailedDays,
+    decimal AdjustmentDays,
+    decimal RemainingDays);
+
+public sealed record CompanyDepartmentLeaveBalanceDto(
+    string CompanyName,
+    string? DepartmentName,
+    int EmployeeCount,
+    int LeaveTypeCount,
+    decimal AllocatedDays,
+    decimal AvailedDays,
+    decimal AdjustmentDays,
+    decimal RemainingDays);
+
+public sealed record LeaveHistoryStatusSummaryDto(
+    int ApprovedCount,
+    int RejectedCount,
+    int CancelledCount,
+    decimal ApprovedDays,
+    decimal RejectedDays,
+    decimal CancelledDays);
+
 public sealed record LeaveLookupsDto(
     IReadOnlyList<EmployeeMovementEmployeeDto> Employees,
     IReadOnlyList<HrmOptionDto> LeaveTypes,

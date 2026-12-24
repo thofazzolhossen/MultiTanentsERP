@@ -116,6 +116,12 @@ public static class DependencyInjection
         services.AddScoped<ILeaveBalanceAdjustmentService, LeaveBalanceAdjustmentService>();
         services.AddScoped<ILeaveManualCorrectionService, LeaveManualCorrectionService>();
         services.AddScoped<ILeaveAdjustmentReasonService, LeaveAdjustmentReasonService>();
+        services.AddScoped<ILeaveEmployeeBalanceService, LeaveEmployeeBalanceService>();
+        services.AddScoped<ILeaveBalanceSummaryService, LeaveBalanceSummaryService>();
+        services.AddScoped<ILeaveCompanyDepartmentBalanceService, LeaveCompanyDepartmentBalanceService>();
+        services.AddScoped<ILeaveEmployeeHistoryService, LeaveEmployeeHistoryService>();
+        services.AddScoped<ILeaveHistoryStatusService, LeaveHistoryStatusService>();
+        services.AddScoped<ILeavePreviousRecordsService, LeavePreviousRecordsService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

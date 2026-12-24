@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Allocated / Availed / Remaining";
+    ViewData["Subtitle"] = "Analyse allocated, availed, adjusted and remaining leave days by employee and leave type.";
+}
+
+<div id="leaveBalanceSummaryPage">
+    <section class="card filter-card">
+        <form id="leaveBalanceSummaryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Leave year</span>
+                <select id="leaveBalanceSummaryYear"></select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveBalanceSummaryEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveBalanceSummaryType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Department</span>
+                <select id="leaveBalanceSummaryDepartment" data-placeholder="All departments">
+                    <option value="">All departments</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="leaveBalanceSummaryBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveBalanceSummaryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div class="attendance-stat-grid">
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Employees</span>
+                <strong class="stat-value" id="leaveBalanceSummaryEmployees">0</strong>
+                <span class="stat-foot">Employees with balance rows</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Allocated</span>
+                <strong class="stat-value" id="leaveBalanceSummaryAllocated">0</strong>
+                <span class="stat-foot">Entitlement and opening days</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Availed</span>
+                <strong class="stat-value" id="leaveBalanceSummaryAvailed">0</strong>
+                <span class="stat-foot">Approved leave days</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Adjustments</span>
+                <strong class="stat-value" id="leaveBalanceSummaryAdjustment">0</strong>
+                <span class="stat-foot">Net adjustments and corrections</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Remaining</span>
+                <strong class="stat-value" id="leaveBalanceSummaryRemaining">0</strong>
+                <span class="stat-foot">Available leave days</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="LeaveBalanceSummaryGrid"
+         data-list-url="@Url.Action("List")"
+         data-summary-url="@Url.Action("Summary")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveBalanceSummary.js" asp-append-version="true"></script>
+}

@@ -210,9 +210,93 @@ public interface ILeaveBalanceService
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
 
+public interface ILeaveEmployeeBalanceService
+{
+    Task<IReadOnlyList<EmployeeLeaveBalanceDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? departmentId,
+        Guid? branchId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveBalanceSummaryService
+{
+    Task<IReadOnlyList<LeaveBalanceDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        Guid? departmentId,
+        Guid? branchId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveBalanceTotalsDto> GetTotalsAsync(
+        int? leaveYear,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        Guid? departmentId,
+        Guid? branchId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveCompanyDepartmentBalanceService
+{
+    Task<IReadOnlyList<CompanyDepartmentLeaveBalanceDto>> GetAllAsync(
+        int? leaveYear,
+        Guid? branchId,
+        Guid? departmentId,
+        Guid? leaveTypeId,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
 public interface ILeaveHistoryService
 {
     Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        string? status,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        DateTime? fromDate,
+        DateTime? toDate,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveEmployeeHistoryService
+{
+    Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        string? status,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        DateTime? fromDate,
+        DateTime? toDate,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ILeaveHistoryStatusService
+{
+    Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        string? status,
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        DateTime? fromDate,
+        DateTime? toDate,
+        CancellationToken cancellationToken = default);
+    Task<LeaveHistoryStatusSummaryDto> GetSummaryAsync(
+        Guid? employeeId,
+        Guid? leaveTypeId,
+        DateTime? fromDate,
+        DateTime? toDate,
+        CancellationToken cancellationToken = default);
+    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+}
+
+public interface ILeavePreviousRecordsService
+{
+    Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
+        int? leaveYear,
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
