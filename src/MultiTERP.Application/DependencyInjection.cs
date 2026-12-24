@@ -94,6 +94,13 @@ public static class DependencyInjection
         services.AddScoped<IOvertimeCalculationService, OvertimeCalculationService>();
         services.AddScoped<IOvertimeSummaryService, OvertimeSummaryService>();
         services.AddScoped<IOvertimeAdjustmentService, OvertimeAdjustmentService>();
+        services.AddScoped<ILeaveSetupService, LeaveSetupService>();
+        services.AddScoped<ILeaveOpeningBalanceService, LeaveOpeningBalanceService>();
+        services.AddScoped<ILeaveApplicationService, LeaveApplicationService>();
+        services.AddScoped<ILeaveApprovalService, LeaveApprovalService>();
+        services.AddScoped<ILeaveAdjustmentService, LeaveAdjustmentService>();
+        services.AddScoped<ILeaveBalanceService, LeaveBalanceService>();
+        services.AddScoped<ILeaveHistoryService, LeaveHistoryService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

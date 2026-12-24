@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Leave Balance";
+    ViewData["Subtitle"] = "Employee-wise allocated, availed and remaining leave balances with company filters.";
+}
+
+<div id="leaveBalancePage">
+    <section class="card filter-card">
+        <form id="leaveBalanceFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Leave year</span>
+                <select id="leaveBalanceYear">
+                    <option value="">Current year</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveBalanceEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveBalanceType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Department</span>
+                <select id="leaveBalanceDepartment" data-placeholder="All departments">
+                    <option value="">All departments</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Branch / company</span>
+                <select id="leaveBalanceBranch" data-placeholder="All branches">
+                    <option value="">All branches</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveBalanceReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveBalanceGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveBalance.js" asp-append-version="true"></script>
+}

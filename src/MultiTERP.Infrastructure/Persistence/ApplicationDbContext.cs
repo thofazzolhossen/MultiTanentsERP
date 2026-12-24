@@ -97,6 +97,13 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<OvertimeRequest> OvertimeRequests => Set<OvertimeRequest>();
     public DbSet<OvertimeEntry> OvertimeEntries => Set<OvertimeEntry>();
     public DbSet<OvertimeAdjustment> OvertimeAdjustments => Set<OvertimeAdjustment>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<LeavePolicy> LeavePolicies => Set<LeavePolicy>();
+    public DbSet<LeaveEntitlement> LeaveEntitlements => Set<LeaveEntitlement>();
+    public DbSet<LeaveOpeningBalance> LeaveOpeningBalances => Set<LeaveOpeningBalance>();
+    public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+    public DbSet<LeaveApproval> LeaveApprovals => Set<LeaveApproval>();
+    public DbSet<LeaveAdjustment> LeaveAdjustments => Set<LeaveAdjustment>();
 
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
@@ -276,6 +283,20 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<OvertimeEntry>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<OvertimeAdjustment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveType>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeavePolicy>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveEntitlement>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveOpeningBalance>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveApplication>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveApproval>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<LeaveAdjustment>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

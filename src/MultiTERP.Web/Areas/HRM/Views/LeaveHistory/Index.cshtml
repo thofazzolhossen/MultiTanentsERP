@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Leave History";
+    ViewData["Subtitle"] = "Employee-wise leave history of approved, rejected and cancelled records.";
+}
+
+<div id="leaveHistoryPage">
+    <section class="card filter-card">
+        <form id="leaveHistoryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="leaveHistoryStatus">
+                    <option value="">All records</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Pending">Pending</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveHistoryEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveHistoryType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="leaveHistoryFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="leaveHistoryToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveHistoryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveHistoryGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveHistory.js" asp-append-version="true"></script>
+}

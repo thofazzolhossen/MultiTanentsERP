@@ -85,6 +85,13 @@ public interface IApplicationDbContext
     DbSet<OvertimeRequest> OvertimeRequests { get; }
     DbSet<OvertimeEntry> OvertimeEntries { get; }
     DbSet<OvertimeAdjustment> OvertimeAdjustments { get; }
+    DbSet<LeaveType> LeaveTypes { get; }
+    DbSet<LeavePolicy> LeavePolicies { get; }
+    DbSet<LeaveEntitlement> LeaveEntitlements { get; }
+    DbSet<LeaveOpeningBalance> LeaveOpeningBalances { get; }
+    DbSet<LeaveApplication> LeaveApplications { get; }
+    DbSet<LeaveApproval> LeaveApprovals { get; }
+    DbSet<LeaveAdjustment> LeaveAdjustments { get; }
 
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }

@@ -1,0 +1,282 @@
+using MultiTERP.Application.HRM.DTOs;
+
+namespace MultiTERP.Application.HRM.DTOs;
+
+public static class LeaveStatusValues
+{
+    public const string Pending = "Pending";
+    public const string Approved = "Approved";
+    public const string Rejected = "Rejected";
+    public const string Cancelled = "Cancelled";
+
+    public static readonly string[] All = [Pending, Approved, Rejected, Cancelled];
+
+    public static bool TryCanonicalize(string? value, out string canonical)
+    {
+        canonical = string.Empty;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var key = value.Trim().Replace("-", string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty);
+        foreach (var status in All)
+        {
+            if (string.Equals(status, key, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = status;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static string CanonicalOr(string? value, string fallback) =>
+        TryCanonicalize(value, out var canonical) ? canonical : fallback;
+}
+
+public static class LeaveHalfDaySessionValues
+{
+    public const string FirstHalf = "FirstHalf";
+    public const string SecondHalf = "SecondHalf";
+
+    public static readonly string[] All = [FirstHalf, SecondHalf];
+
+    public static bool TryCanonicalize(string? value, out string canonical)
+    {
+        canonical = string.Empty;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var key = value.Trim().Replace("-", string.Empty).Replace("_", string.Empty).Replace(" ", string.Empty);
+        foreach (var session in All)
+        {
+            if (string.Equals(session, key, StringComparison.OrdinalIgnoreCase))
+            {
+                canonical = session;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static string CanonicalOr(string? value, string fallback) =>
+        TryCanonicalize(value, out var canonical) ? canonical : fallback;
+}
+
+public sealed record LeaveTypeDto(
+    Guid Id,
+    string Name,
+    string Code,
+    string? Description,
+    decimal AnnualEntitlementDays,
+    bool IsPaid,
+    bool RequiresDocument,
+    bool AllowsHalfDay,
+    bool IsActive,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveTypeRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public decimal AnnualEntitlementDays { get; set; } = 12m;
+    public bool IsPaid { get; set; } = true;
+    public bool RequiresDocument { get; set; }
+    public bool AllowsHalfDay { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed record LeavePolicyDto(
+    Guid Id,
+    string Name,
+    string Code,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    DateTime EffectiveFrom,
+    decimal AnnualEntitlementDays,
+    int MaxConsecutiveDays,
+    bool AllowsHalfDay,
+    bool RequiresDocument,
+    int ApprovalLevels,
+    bool CarryForwardEnabled,
+    decimal MaxCarryForwardDays,
+    int CarryForwardExpiryMonths,
+    bool EncashmentEnabled,
+    decimal MaxEncashmentDays,
+    decimal MinimumBalanceAfterEncashment,
+    bool IsDefault,
+    bool IsActive,
+    string? Description,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeavePolicyRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public Guid LeaveTypeId { get; set; }
+    public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
+    public decimal AnnualEntitlementDays { get; set; } = 12m;
+    public int MaxConsecutiveDays { get; set; }
+    public bool AllowsHalfDay { get; set; } = true;
+    public bool RequiresDocument { get; set; }
+    public int ApprovalLevels { get; set; } = 1;
+    public bool CarryForwardEnabled { get; set; }
+    public decimal MaxCarryForwardDays { get; set; }
+    public int CarryForwardExpiryMonths { get; set; }
+    public bool EncashmentEnabled { get; set; }
+    public decimal MaxEncashmentDays { get; set; }
+    public decimal MinimumBalanceAfterEncashment { get; set; }
+    public bool IsDefault { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+}
+
+public sealed record LeaveEntitlementDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    decimal EntitledDays,
+    string? Remarks,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveEntitlementRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public decimal EntitledDays { get; set; } = 12m;
+    public string? Remarks { get; set; }
+}
+
+public sealed record LeaveOpeningBalanceDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    decimal OpeningDays,
+    string? Remarks,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveOpeningBalanceRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public decimal OpeningDays { get; set; }
+    public string? Remarks { get; set; }
+}
+
+public sealed record LeaveApprovalDto(
+    Guid Id,
+    int Level,
+    Guid? ApproverUserId,
+    string Decision,
+    string? Remarks,
+    DateTime DecidedAt);
+
+public sealed record LeaveApplicationDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    string? BranchName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    Guid? LeavePolicyId,
+    string? LeavePolicyName,
+    DateTime FromDate,
+    DateTime ToDate,
+    bool IsHalfDay,
+    string? HalfDaySession,
+    decimal TotalDays,
+    string Reason,
+    string? SupportingDocumentName,
+    string? SupportingDocumentPath,
+    string Status,
+    int CurrentApprovalLevel,
+    int RequiredApprovalLevels,
+    Guid? ApprovedBy,
+    DateTime? ApprovedAt,
+    string? ApproverRemarks,
+    IReadOnlyList<LeaveApprovalDto> Approvals,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class LeaveApplicationRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public Guid? LeavePolicyId { get; set; }
+    public DateTime FromDate { get; set; } = DateTime.UtcNow.Date;
+    public DateTime ToDate { get; set; } = DateTime.UtcNow.Date;
+    public bool IsHalfDay { get; set; }
+    public string? HalfDaySession { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public string? SupportingDocumentName { get; set; }
+    public string? SupportingDocumentPath { get; set; }
+}
+
+public sealed record LeaveAdjustmentDto(
+    Guid Id,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    decimal AdjustmentDays,
+    decimal PreviousBalance,
+    decimal NewBalance,
+    string Reason,
+    DateTime CreationTime);
+
+public sealed class LeaveAdjustmentRequest
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public decimal AdjustmentDays { get; set; }
+    public string Reason { get; set; } = string.Empty;
+}
+
+public sealed record LeaveBalanceDto(
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? DepartmentName,
+    string? BranchName,
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    int LeaveYear,
+    decimal AllocatedDays,
+    decimal AvailedDays,
+    decimal AdjustmentDays,
+    decimal RemainingDays);
+
+public sealed record LeaveLookupsDto(
+    IReadOnlyList<EmployeeMovementEmployeeDto> Employees,
+    IReadOnlyList<HrmOptionDto> LeaveTypes,
+    IReadOnlyList<HrmOptionDto> LeavePolicies,
+    IReadOnlyList<HrmOptionDto> Departments,
+    IReadOnlyList<HrmOptionDto> Branches,
+    IReadOnlyList<int> Years);

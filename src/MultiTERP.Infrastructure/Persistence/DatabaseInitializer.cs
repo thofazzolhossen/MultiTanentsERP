@@ -56,6 +56,10 @@ public static class DatabaseInitializer
         PageKeys.HrmOvertimeRequest, PageKeys.HrmOvertimeEntry,
         PageKeys.HrmOvertimeApproval, PageKeys.HrmOvertimeCalculation,
         PageKeys.HrmOvertimeSummary, PageKeys.HrmOvertimeAdjustment,
+        PageKeys.HrmLeaveSetup, PageKeys.HrmLeaveOpeningBalance,
+        PageKeys.HrmLeaveApplication, PageKeys.HrmLeaveApproval,
+        PageKeys.HrmLeaveAdjustment, PageKeys.HrmLeaveBalance,
+        PageKeys.HrmLeaveHistory,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

@@ -147,6 +147,13 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/OvertimeCalculation",
             "/HRM/OvertimeSummary",
             "/HRM/OvertimeAdjustment",
+            "/HRM/LeaveSetup",
+            "/HRM/LeaveOpeningBalance",
+            "/HRM/LeaveApplication",
+            "/HRM/LeaveApproval",
+            "/HRM/LeaveAdjustment",
+            "/HRM/LeaveBalance",
+            "/HRM/LeaveHistory",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
             "/Administration/Users"
@@ -246,6 +253,14 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Attendance Management / Daily Attendance Management", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Monitoring", matrixHtml);
         Assert.Contains("Attendance Management / Overtime Management", matrixHtml);
+        Assert.Contains("HRM.LeaveSetup", matrixHtml);
+        Assert.Contains("HRM.LeaveOpeningBalance", matrixHtml);
+        Assert.Contains("HRM.LeaveApplication", matrixHtml);
+        Assert.Contains("HRM.LeaveApproval", matrixHtml);
+        Assert.Contains("HRM.LeaveAdjustment", matrixHtml);
+        Assert.Contains("HRM.LeaveBalance", matrixHtml);
+        Assert.Contains("HRM.LeaveHistory", matrixHtml);
+        Assert.Contains("Leave Management", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
@@ -4033,6 +4048,585 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_run_leave_setup_application_approval_balance_adjustment_and_history_workflow()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var employeeNo = $"LV-{tag}";
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Leave",
+                ["LastName"] = $"Tester {tag}",
+                ["Email"] = $"leave.tester.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        // --- Leave Setup: type, policy, carry-forward/encashment rules, entitlement ---
+        var setupToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveSetup");
+        var typeCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Medical Leave {tag}",
+                ["Code"] = $"ML{tag}",
+                ["Description"] = "Medical leave requiring a supporting document",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "true",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, typeCreate.StatusCode);
+        Guid leaveTypeId;
+        using (var typeJson = JsonDocument.Parse(await typeCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(typeJson.RootElement.GetProperty("success").GetBoolean());
+            var data = typeJson.RootElement.GetProperty("data");
+            leaveTypeId = data.GetProperty("id").GetGuid();
+            Assert.Equal($"ML{tag}", data.GetProperty("code").GetString());
+            Assert.True(data.GetProperty("requiresDocument").GetBoolean());
+        }
+
+        var policyCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreatePolicy",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Medical Policy {tag}",
+                ["Code"] = $"MP{tag}",
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["EffectiveFrom"] = "2020-01-01",
+                ["AnnualEntitlementDays"] = "10",
+                ["MaxConsecutiveDays"] = "3",
+                ["AllowsHalfDay"] = "true",
+                ["RequiresDocument"] = "false",
+                ["ApprovalLevels"] = "2",
+                ["CarryForwardEnabled"] = "true",
+                ["MaxCarryForwardDays"] = "5",
+                ["CarryForwardExpiryMonths"] = "6",
+                ["EncashmentEnabled"] = "true",
+                ["MaxEncashmentDays"] = "4",
+                ["MinimumBalanceAfterEncashment"] = "2",
+                ["IsDefault"] = "true",
+                ["IsActive"] = "true",
+                ["Description"] = "Two-level medical leave policy",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyCreate.StatusCode);
+        Guid policyId;
+        using (var policyJson = JsonDocument.Parse(await policyCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(policyJson.RootElement.GetProperty("success").GetBoolean());
+            var data = policyJson.RootElement.GetProperty("data");
+            policyId = data.GetProperty("id").GetGuid();
+            Assert.Equal(2, data.GetProperty("approvalLevels").GetInt32());
+            Assert.Equal(3, data.GetProperty("maxConsecutiveDays").GetInt32());
+            Assert.True(data.GetProperty("carryForwardEnabled").GetBoolean());
+            Assert.True(data.GetProperty("encashmentEnabled").GetBoolean());
+        }
+
+        Assert.Contains(leaveTypeId.ToString(), await adminClient.GetStringAsync("/HRM/LeaveSetup/ListTypes"));
+        var policiesJson = await adminClient.GetStringAsync("/HRM/LeaveSetup/ListPolicies");
+        Assert.Contains(policyId.ToString(), policiesJson);
+        var carryForwardJson = await adminClient.GetStringAsync("/HRM/LeaveSetup/ListCarryForwardRules");
+        Assert.Contains(policyId.ToString(), carryForwardJson);
+        Assert.Contains("\"carryForwardEnabled\":true", carryForwardJson);
+        var encashmentJson = await adminClient.GetStringAsync("/HRM/LeaveSetup/ListEncashmentRules");
+        Assert.Contains(policyId.ToString(), encashmentJson);
+        Assert.Contains("\"encashmentEnabled\":true", encashmentJson);
+
+        var entitlementCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateEntitlement",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["EntitledDays"] = "10",
+                ["Remarks"] = "Annual entitlement",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
+        var entitlementList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveSetup/ListEntitlements?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}");
+        Assert.Contains(employeeNo, entitlementList);
+        Assert.Contains("\"entitledDays\":10", entitlementList);
+
+        var duplicateEntitlement = await adminClient.PostAsync("/HRM/LeaveSetup/CreateEntitlement",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["EntitledDays"] = "5",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateEntitlement.StatusCode);
+
+        // --- Opening balance: create, update, duplicate guard ---
+        var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
+        var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["OpeningDays"] = "2",
+                ["Remarks"] = "Opening carry",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, openingCreate.StatusCode);
+        Guid openingId;
+        using (var openingJson = JsonDocument.Parse(await openingCreate.Content.ReadAsStringAsync()))
+        {
+            openingId = openingJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var openingUpdate = await adminClient.PostAsync($"/HRM/LeaveOpeningBalance/Update/{openingId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["OpeningDays"] = "3",
+                ["Remarks"] = "Corrected opening carry",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, openingUpdate.StatusCode);
+        Assert.Contains("\"openingDays\":3", await adminClient.GetStringAsync(
+            $"/HRM/LeaveOpeningBalance/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
+
+        var duplicateOpening = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["OpeningDays"] = "1",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateOpening.StatusCode);
+
+        // --- Leave Application: document required, overlap and max consecutive guards ---
+        var leaveToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApplication");
+
+        static MultipartFormDataContent BuildLeaveForm(
+            Guid employeeId,
+            Guid leaveTypeId,
+            string fromDate,
+            string toDate,
+            bool isHalfDay,
+            string? halfDaySession,
+            string reason,
+            string token,
+            string? fileName = null,
+            string? fileText = null)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new StringContent(employeeId.ToString()), "EmployeeId");
+            form.Add(new StringContent(leaveTypeId.ToString()), "LeaveTypeId");
+            form.Add(new StringContent(fromDate), "FromDate");
+            form.Add(new StringContent(toDate), "ToDate");
+            form.Add(new StringContent(isHalfDay ? "true" : "false"), "IsHalfDay");
+            if (!string.IsNullOrWhiteSpace(halfDaySession))
+            {
+                form.Add(new StringContent(halfDaySession), "HalfDaySession");
+            }
+            form.Add(new StringContent(reason), "Reason");
+            form.Add(new StringContent(token), "__RequestVerificationToken");
+            if (fileName is not null)
+            {
+                var fileContent = new ByteArrayContent(
+                    System.Text.Encoding.UTF8.GetBytes(fileText ?? "supporting document"));
+                fileContent.Headers.ContentType =
+                    new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain");
+                form.Add(fileContent, "supportingDocument", fileName);
+            }
+
+            return form;
+        }
+
+        var missingDocument = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-10", "2032-03-12", false, null,
+                "Medical treatment", leaveToken));
+        Assert.Equal(HttpStatusCode.BadRequest, missingDocument.StatusCode);
+        Assert.Contains("supporting document", await missingDocument.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
+        var applicationCreate = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-10", "2032-03-12", false, null,
+                "Medical treatment", leaveToken, "medical-note.txt", "Medical certificate for integration test"));
+        Assert.Equal(HttpStatusCode.OK, applicationCreate.StatusCode);
+        Guid applicationId;
+        using (var applicationJson = JsonDocument.Parse(await applicationCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(applicationJson.RootElement.GetProperty("success").GetBoolean());
+            var data = applicationJson.RootElement.GetProperty("data");
+            applicationId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Pending", data.GetProperty("status").GetString());
+            Assert.Equal(3m, data.GetProperty("totalDays").GetDecimal());
+            Assert.Equal(2, data.GetProperty("requiredApprovalLevels").GetInt32());
+            Assert.Equal(0, data.GetProperty("currentApprovalLevel").GetInt32());
+            Assert.Equal("medical-note.txt", data.GetProperty("supportingDocumentName").GetString());
+            Assert.Equal($"Medical Policy {tag}", data.GetProperty("leavePolicyName").GetString());
+        }
+
+        var download = await adminClient.GetAsync($"/HRM/LeaveApplication/DownloadDocument/{applicationId}");
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal("Medical certificate for integration test", await download.Content.ReadAsStringAsync());
+        Assert.Equal("medical-note.txt", download.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+
+        var applicationList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveApplication/List?employeeId={employeeId}&status=Pending");
+        Assert.Contains(employeeNo, applicationList);
+        Assert.Contains("medical-note.txt", applicationList);
+        Assert.Contains("\"status\":\"Pending\"", applicationList);
+
+        var tooLong = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-15", "2032-03-18", false, null,
+                "Too many consecutive days", leaveToken, "long.txt", "Long leave"));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Contains("at most 3", await tooLong.Content.ReadAsStringAsync());
+
+        var overlap = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-11", "2032-03-11", false, null,
+                "Overlapping leave", leaveToken, "overlap.txt", "Overlap"));
+        Assert.Equal(HttpStatusCode.BadRequest, overlap.StatusCode);
+        Assert.Contains("overlapping", await overlap.Content.ReadAsStringAsync(),
+            StringComparison.OrdinalIgnoreCase);
+
+        // Half-day application with session.
+        var halfDayCreate = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-20", "2032-03-20", true, "SecondHalf",
+                "Medical check-up", leaveToken, "half-day.txt", "Half day note"));
+        Assert.Equal(HttpStatusCode.OK, halfDayCreate.StatusCode);
+        Guid halfDayId;
+        using (var halfDayJson = JsonDocument.Parse(await halfDayCreate.Content.ReadAsStringAsync()))
+        {
+            var data = halfDayJson.RootElement.GetProperty("data");
+            halfDayId = data.GetProperty("id").GetGuid();
+            Assert.True(data.GetProperty("isHalfDay").GetBoolean());
+            Assert.Equal("SecondHalf", data.GetProperty("halfDaySession").GetString());
+            Assert.Equal(0.5m, data.GetProperty("totalDays").GetDecimal());
+        }
+
+        // --- Leave Approval: two-level approval, rejection, processed guard ---
+        var approvalToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApproval");
+        var firstApprove = await adminClient.PostAsync($"/HRM/LeaveApproval/Approve?id={applicationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "First level approved",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, firstApprove.StatusCode);
+        using (var firstJson = JsonDocument.Parse(await firstApprove.Content.ReadAsStringAsync()))
+        {
+            var data = firstJson.RootElement.GetProperty("data");
+            Assert.Equal("Pending", data.GetProperty("status").GetString());
+            Assert.Equal(1, data.GetProperty("currentApprovalLevel").GetInt32());
+            Assert.Equal(1, data.GetProperty("approvals").GetArrayLength());
+            Assert.Equal("Approved", data.GetProperty("approvals")[0].GetProperty("decision").GetString());
+        }
+
+        var secondApprove = await adminClient.PostAsync($"/HRM/LeaveApproval/Approve?id={applicationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Second level approved",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondApprove.StatusCode);
+        using (var secondJson = JsonDocument.Parse(await secondApprove.Content.ReadAsStringAsync()))
+        {
+            var data = secondJson.RootElement.GetProperty("data");
+            Assert.Equal("Approved", data.GetProperty("status").GetString());
+            Assert.Equal(2, data.GetProperty("currentApprovalLevel").GetInt32());
+            Assert.Equal(2, data.GetProperty("approvals").GetArrayLength());
+            Assert.Equal("Approved", data.GetProperty("approvals")[1].GetProperty("decision").GetString());
+            Assert.Equal("Second level approved", data.GetProperty("approverRemarks").GetString());
+        }
+
+        var approveAgain = await adminClient.PostAsync($"/HRM/LeaveApproval/Approve?id={applicationId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Already processed",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, approveAgain.StatusCode);
+
+        var reject = await adminClient.PostAsync($"/HRM/LeaveApproval/Reject?id={halfDayId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Insufficient notice",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, reject.StatusCode);
+        using (var rejectJson = JsonDocument.Parse(await reject.Content.ReadAsStringAsync()))
+        {
+            var data = rejectJson.RootElement.GetProperty("data");
+            Assert.Equal("Rejected", data.GetProperty("status").GetString());
+            Assert.Equal(1, data.GetProperty("approvals").GetArrayLength());
+            Assert.Equal("Rejected", data.GetProperty("approvals")[0].GetProperty("decision").GetString());
+        }
+
+        var approvalList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveApproval/List?employeeId={employeeId}");
+        Assert.Contains("\"status\":\"Approved\"", approvalList);
+        Assert.Contains("\"status\":\"Rejected\"", approvalList);
+        Assert.Contains("First level approved", approvalList);
+        Assert.Contains("Insufficient notice", approvalList);
+
+        // --- Application update/delete/cancel lifecycle ---
+        var editableCreate = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-27", "2032-03-27", false, null,
+                "Editable leave", leaveToken, "editable.txt", "Editable note"));
+        Assert.Equal(HttpStatusCode.OK, editableCreate.StatusCode);
+        Guid editableId;
+        using (var editableJson = JsonDocument.Parse(await editableCreate.Content.ReadAsStringAsync()))
+        {
+            editableId = editableJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var updateResponse = await adminClient.PostAsync($"/HRM/LeaveApplication/Update/{editableId}",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-28", "2032-03-28", false, null,
+                "Edited leave reason", leaveToken));
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        var pendingList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveApplication/List?employeeId={employeeId}&status=Pending");
+        Assert.Contains("Edited leave reason", pendingList);
+        Assert.Contains("editable.txt", pendingList);
+
+        var deleteResponse = await adminClient.PostAsync($"/HRM/LeaveApplication/Delete/{editableId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = leaveToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+        Assert.DoesNotContain("Edited leave reason", await adminClient.GetStringAsync(
+            $"/HRM/LeaveApplication/List?employeeId={employeeId}"));
+
+        var cancellableCreate = await adminClient.PostAsync("/HRM/LeaveApplication/Create",
+            BuildLeaveForm(employeeId, leaveTypeId, "2032-03-25", "2032-03-25", false, null,
+                "Leave to cancel", leaveToken, "cancel.txt", "Cancel note"));
+        Assert.Equal(HttpStatusCode.OK, cancellableCreate.StatusCode);
+        Guid cancellableId;
+        using (var cancellableJson = JsonDocument.Parse(await cancellableCreate.Content.ReadAsStringAsync()))
+        {
+            cancellableId = cancellableJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var cancelResponse = await adminClient.PostAsync($"/HRM/LeaveApplication/Cancel/{cancellableId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = leaveToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, cancelResponse.StatusCode);
+        var cancelledList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveApplication/List?employeeId={employeeId}&status=Cancelled");
+        Assert.Contains(cancellableId.ToString(), cancelledList);
+        Assert.Contains("Leave to cancel", cancelledList);
+
+        var cancelAgain = await adminClient.PostAsync($"/HRM/LeaveApplication/Cancel/{cancellableId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = leaveToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, cancelAgain.StatusCode);
+
+        // --- Leave Balance before adjustments: 10 entitlement + 3 opening - 3 approved = 10 ---
+        using (var balanceJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveBalance/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}")))
+        {
+            var balance = Assert.Single(balanceJson.RootElement.EnumerateArray().ToList());
+            Assert.Equal(employeeNo, balance.GetProperty("employeeNo").GetString());
+            Assert.Equal(2032, balance.GetProperty("leaveYear").GetInt32());
+            Assert.Equal(13m, balance.GetProperty("allocatedDays").GetDecimal());
+            Assert.Equal(3m, balance.GetProperty("availedDays").GetDecimal());
+            Assert.Equal(0m, balance.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(10m, balance.GetProperty("remainingDays").GetDecimal());
+        }
+
+        // --- Leave Adjustment: add, deduct, insufficient guard, reversal ---
+        var adjustmentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveAdjustment");
+        var creditCreate = await adminClient.PostAsync("/HRM/LeaveAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["AdjustmentDays"] = "1.5",
+                ["Reason"] = "Manual correction credit",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, creditCreate.StatusCode);
+        using (var creditJson = JsonDocument.Parse(await creditCreate.Content.ReadAsStringAsync()))
+        {
+            var data = creditJson.RootElement.GetProperty("data");
+            Assert.Equal(1.5m, data.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(10m, data.GetProperty("previousBalance").GetDecimal());
+            Assert.Equal(11.5m, data.GetProperty("newBalance").GetDecimal());
+        }
+
+        var debitCreate = await adminClient.PostAsync("/HRM/LeaveAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["AdjustmentDays"] = "-0.5",
+                ["Reason"] = "Manual correction debit",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, debitCreate.StatusCode);
+        Guid debitId;
+        using (var debitJson = JsonDocument.Parse(await debitCreate.Content.ReadAsStringAsync()))
+        {
+            var data = debitJson.RootElement.GetProperty("data");
+            debitId = data.GetProperty("id").GetGuid();
+            Assert.Equal(-0.5m, data.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(11.5m, data.GetProperty("previousBalance").GetDecimal());
+            Assert.Equal(11m, data.GetProperty("newBalance").GetDecimal());
+        }
+
+        var excessiveDebit = await adminClient.PostAsync("/HRM/LeaveAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["AdjustmentDays"] = "-100",
+                ["Reason"] = "Excessive deduction",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, excessiveDebit.StatusCode);
+
+        var adjustmentList = await adminClient.GetStringAsync(
+            $"/HRM/LeaveAdjustment/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}");
+        Assert.Contains("Manual correction credit", adjustmentList);
+        Assert.Contains("Manual correction debit", adjustmentList);
+
+        using (var afterAdjustJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveBalance/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}")))
+        {
+            var balance = Assert.Single(afterAdjustJson.RootElement.EnumerateArray().ToList());
+            Assert.Equal(13m, balance.GetProperty("allocatedDays").GetDecimal());
+            Assert.Equal(3m, balance.GetProperty("availedDays").GetDecimal());
+            Assert.Equal(1m, balance.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(11m, balance.GetProperty("remainingDays").GetDecimal());
+        }
+
+        var reverseDebit = await adminClient.PostAsync($"/HRM/LeaveAdjustment/Delete/{debitId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, reverseDebit.StatusCode);
+        Assert.DoesNotContain("Manual correction debit", await adminClient.GetStringAsync(
+            $"/HRM/LeaveAdjustment/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
+
+        using (var restoredJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveBalance/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}")))
+        {
+            var balance = Assert.Single(restoredJson.RootElement.EnumerateArray().ToList());
+            Assert.Equal(1.5m, balance.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(11.5m, balance.GetProperty("remainingDays").GetDecimal());
+        }
+
+        // --- Leave History: all statuses and filtered records ---
+        using (var historyJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveHistory/List?employeeId={employeeId}")))
+        {
+            var history = historyJson.RootElement.EnumerateArray().ToList();
+            Assert.Contains(history, row =>
+                row.GetProperty("id").GetGuid() == applicationId &&
+                row.GetProperty("status").GetString() == "Approved" &&
+                row.GetProperty("approvals").GetArrayLength() == 2);
+            Assert.Contains(history, row =>
+                row.GetProperty("id").GetGuid() == halfDayId &&
+                row.GetProperty("status").GetString() == "Rejected");
+            Assert.Contains(history, row =>
+                row.GetProperty("id").GetGuid() == cancellableId &&
+                row.GetProperty("status").GetString() == "Cancelled");
+            Assert.DoesNotContain(history, row => row.GetProperty("id").GetGuid() == editableId);
+        }
+
+        using (var approvedHistory = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveHistory/List?employeeId={employeeId}&status=Approved")))
+        {
+            var history = approvedHistory.RootElement.EnumerateArray().ToList();
+            var approvedRow = Assert.Single(history);
+            Assert.Equal(applicationId, approvedRow.GetProperty("id").GetGuid());
+            Assert.Equal("Approved", approvedRow.GetProperty("status").GetString());
+        }
+
+        // --- Standard user: all leave pages are readable but mutations are forbidden ---
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var leavePage in new[]
+                 {
+                     "/HRM/LeaveSetup",
+                     "/HRM/LeaveOpeningBalance",
+                     "/HRM/LeaveApplication",
+                     "/HRM/LeaveApproval",
+                     "/HRM/LeaveAdjustment",
+                     "/HRM/LeaveBalance",
+                     "/HRM/LeaveHistory"
+                 })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync(leavePage)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync("/HRM/LeaveBalance/List?leaveYear=2032")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync(
+            $"/HRM/LeaveHistory/List?employeeId={employeeId}")).StatusCode);
+
+        var userSetupToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LeaveSetup");
+        var forbiddenType = await userClient.PostAsync("/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Forbidden Leave {tag}",
+                ["Code"] = $"FL{tag}",
+                ["AnnualEntitlementDays"] = "5",
+                ["__RequestVerificationToken"] = userSetupToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenType.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenType.Headers.Location?.OriginalString ?? string.Empty);
+
+        var userLeaveToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LeaveApplication");
+        var forbiddenApplication = await userClient.PostAsync("/HRM/LeaveApplication/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["FromDate"] = "2032-04-01",
+                ["ToDate"] = "2032-04-01",
+                ["Reason"] = "Not allowed",
+                ["__RequestVerificationToken"] = userLeaveToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenApplication.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenApplication.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

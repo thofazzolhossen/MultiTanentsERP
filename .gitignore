@@ -13,3 +13,6 @@ devops/.env
 .sonarqube/
 .scannerwork/
 artifacts/
+
+# Runtime file uploads
+src/MultiTERP.Web/wwwroot/uploads/

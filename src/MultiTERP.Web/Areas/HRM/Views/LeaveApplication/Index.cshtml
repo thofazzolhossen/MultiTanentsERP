@@ -1,0 +1,184 @@
+@{
+    ViewData["Title"] = "Leave Application";
+    ViewData["Subtitle"] = "Apply for employee leave with half-day or full-day options, reasons and supporting documents.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveApplicationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveApplicationPage">
+    <section class="card filter-card">
+        <form id="leaveApplicationFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="leaveApplicationStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="leaveApplicationEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Leave type</span>
+                <select id="leaveApplicationType" data-placeholder="All leave types">
+                    <option value="">All leave types</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="leaveApplicationFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="leaveApplicationToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="leaveApplicationReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LeaveApplicationGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-cancel-url="@Url.Action("Cancel", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-download-url="@Url.Action("DownloadDocument", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="leaveApplicationModal" role="dialog" aria-modal="true" aria-labelledby="leaveApplicationModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveApplicationModalTitle">New leave application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveApplicationForm" novalidate>
+            <input type="hidden" id="leaveApplicationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveApplicationFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="leaveApplicationFormEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type</span>
+                        <select id="leaveApplicationFormType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave policy (optional)</span>
+                        <select id="leaveApplicationFormPolicy" name="LeavePolicyId" data-placeholder="Use policy by date">
+                            <option value="">Use policy by date</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeavePolicyId"></span>
+                    </label>
+                    <div class="field">
+                        <span>Leave duration</span>
+                        <label class="check-row"><input type="checkbox" id="leaveApplicationHalfDay" name="IsHalfDay" /> Half day</label>
+                    </div>
+                    <label class="field">
+                        <span>From date</span>
+                        <input id="leaveApplicationFormFromDate" name="FromDate" type="date" required />
+                        <span class="field-error" data-field-error="FromDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>To date</span>
+                        <input id="leaveApplicationFormToDate" name="ToDate" type="date" required />
+                        <span class="field-error" data-field-error="ToDate"></span>
+                    </label>
+                    <label class="field" id="leaveApplicationHalfDaySessionField" hidden>
+                        <span>Half-day session</span>
+                        <select id="leaveApplicationHalfDaySession" name="HalfDaySession">
+                            <option value="FirstHalf">First half</option>
+                            <option value="SecondHalf">Second half</option>
+                        </select>
+                        <span class="field-error" data-field-error="HalfDaySession"></span>
+                    </label>
+                    <label class="field">
+                        <span>Supporting document</span>
+                        <input id="leaveApplicationDocument" name="SupportingDocument" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg" />
+                        <span class="field-error" data-field-error="SupportingDocument"></span>
+                        <span class="muted" id="leaveApplicationDocumentHint">PDF, Office, text, CSV or image up to 10 MB.</span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="leaveApplicationReason" name="Reason" maxlength="1000" rows="2" required placeholder="Explain the reason for leave"></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveApplicationSave">Submit application</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="cancelLeaveApplicationModal" role="dialog" aria-modal="true" aria-labelledby="cancelLeaveApplicationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="cancelLeaveApplicationTitle">Cancel leave application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="cancelLeaveApplicationError" hidden></div>
+            <p>Are you sure you want to cancel the leave application for <strong id="cancelLeaveApplicationName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Keep application</button>
+            <button type="button" class="btn btn-danger" id="confirmCancelLeaveApplication">Cancel leave</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteLeaveApplicationModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveApplicationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLeaveApplicationTitle">Delete leave application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLeaveApplicationError" hidden></div>
+            <p>Are you sure you want to delete the leave application for <strong id="deleteLeaveApplicationName"></strong>?</p>
+            <p class="muted">Only pending applications can be deleted.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveApplication">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveApplication.js" asp-append-version="true"></script>
+}

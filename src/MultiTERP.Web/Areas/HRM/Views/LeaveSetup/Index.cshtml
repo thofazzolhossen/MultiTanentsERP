@@ -1,0 +1,322 @@
+@{
+    ViewData["Title"] = "Leave Setup";
+    ViewData["Subtitle"] = "Configure leave types, policies, entitlements, carry-forward rules and encashment rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="leaveSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="leaveSetupPage">
+    <div class="ld-tabbar" role="tablist" aria-label="Leave setup sections">
+        <button type="button" class="ld-tab is-active" data-leave-tab="types" role="tab">Leave Type</button>
+        <button type="button" class="ld-tab" data-leave-tab="policies" role="tab">Leave Policy</button>
+        <button type="button" class="ld-tab" data-leave-tab="entitlements" role="tab">Leave Entitlement</button>
+        <button type="button" class="ld-tab" data-leave-tab="carryforward" role="tab">Carry Forward Rules</button>
+        <button type="button" class="ld-tab" data-leave-tab="encashment" role="tab">Encashment Rules</button>
+    </div>
+
+    <section class="leave-tab-panel" data-leave-panel="types">
+        <div id="LeaveTypeGrid"
+             data-list-url="@Url.Action("ListTypes")"
+             data-lookups-url="@Url.Action("Lookups")"
+             data-create-url="@Url.Action("CreateType")"
+             data-update-url="@Url.Action("UpdateType", new { id = "__id__" })"
+             data-delete-url="@Url.Action("DeleteType", new { id = "__id__" })"
+             data-can-create="@(canCreate ? "true" : "false")"
+             data-can-update="@(canUpdate ? "true" : "false")"
+             data-can-delete="@(canDelete ? "true" : "false")"></div>
+    </section>
+
+    <section class="leave-tab-panel" data-leave-panel="policies" hidden>
+        <div id="LeavePolicyGrid"
+             data-list-url="@Url.Action("ListPolicies")"
+             data-lookups-url="@Url.Action("Lookups")"
+             data-create-url="@Url.Action("CreatePolicy")"
+             data-update-url="@Url.Action("UpdatePolicy", new { id = "__id__" })"
+             data-delete-url="@Url.Action("DeletePolicy", new { id = "__id__" })"
+             data-can-create="@(canCreate ? "true" : "false")"
+             data-can-update="@(canUpdate ? "true" : "false")"
+             data-can-delete="@(canDelete ? "true" : "false")"></div>
+    </section>
+
+    <section class="leave-tab-panel" data-leave-panel="entitlements" hidden>
+        <section class="card filter-card">
+            <form id="leaveEntitlementFilterForm" class="form-grid filter-grid" novalidate>
+                <label class="field">
+                    <span>Leave year</span>
+                    <select id="leaveEntitlementFilterYear">
+                        <option value="">All years</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Employee</span>
+                    <select id="leaveEntitlementFilterEmployee" data-placeholder="All employees">
+                        <option value="">All employees</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Leave type</span>
+                    <select id="leaveEntitlementFilterType" data-placeholder="All leave types">
+                        <option value="">All leave types</option>
+                    </select>
+                </label>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                        <span>Apply filters</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="leaveEntitlementFilterReset">
+                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+        <div id="LeaveEntitlementGrid"
+             data-list-url="@Url.Action("ListEntitlements")"
+             data-lookups-url="@Url.Action("Lookups")"
+             data-create-url="@Url.Action("CreateEntitlement")"
+             data-update-url="@Url.Action("UpdateEntitlement", new { id = "__id__" })"
+             data-delete-url="@Url.Action("DeleteEntitlement", new { id = "__id__" })"
+             data-can-create="@(canCreate ? "true" : "false")"
+             data-can-update="@(canUpdate ? "true" : "false")"
+             data-can-delete="@(canDelete ? "true" : "false")"></div>
+    </section>
+
+    <section class="leave-tab-panel" data-leave-panel="carryforward" hidden>
+        <div id="LeaveCarryForwardGrid"
+             data-list-url="@Url.Action("ListCarryForwardRules")"></div>
+    </section>
+
+    <section class="leave-tab-panel" data-leave-panel="encashment" hidden>
+        <div id="LeaveEncashmentGrid"
+             data-list-url="@Url.Action("ListEncashmentRules")"></div>
+    </section>
+</div>
+
+<div class="modal" id="leaveTypeModal" role="dialog" aria-modal="true" aria-labelledby="leaveTypeModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leaveTypeModalTitle">New leave type</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveTypeForm" novalidate>
+            <input type="hidden" id="leaveTypeId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveTypeFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Name</span>
+                        <input id="leaveTypeName" name="Name" maxlength="160" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Code</span>
+                        <input id="leaveTypeCode" name="Code" maxlength="30" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Annual entitlement (days)</span>
+                        <input id="leaveTypeEntitlement" name="AnnualEntitlementDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="AnnualEntitlementDays"></span>
+                    </label>
+                    <div class="field">
+                        <span>Options</span>
+                        <label class="check-row"><input type="checkbox" id="leaveTypeIsPaid" /> Paid leave</label>
+                        <label class="check-row"><input type="checkbox" id="leaveTypeAllowsHalfDay" /> Allows half day</label>
+                        <label class="check-row"><input type="checkbox" id="leaveTypeRequiresDocument" /> Requires document</label>
+                        <label class="check-row"><input type="checkbox" id="leaveTypeIsActive" /> Active</label>
+                    </div>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leaveTypeDescription" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveTypeSave">Save leave type</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="leavePolicyModal" role="dialog" aria-modal="true" aria-labelledby="leavePolicyModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="leavePolicyModalTitle">New leave policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leavePolicyForm" novalidate>
+            <input type="hidden" id="leavePolicyId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leavePolicyFormError" hidden></div>
+                <h3 class="form-section-title">Policy details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Name</span>
+                        <input id="leavePolicyName" name="Name" maxlength="160" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Code</span>
+                        <input id="leavePolicyCode" name="Code" maxlength="30" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type</span>
+                        <select id="leavePolicyLeaveType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="leavePolicyEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Annual entitlement (days)</span>
+                        <input id="leavePolicyEntitlement" name="AnnualEntitlementDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="AnnualEntitlementDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Max consecutive days</span>
+                        <input id="leavePolicyMaxConsecutive" name="MaxConsecutiveDays" type="number" min="0" max="365" step="1" />
+                        <span class="field-error" data-field-error="MaxConsecutiveDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Approval levels</span>
+                        <input id="leavePolicyApprovalLevels" name="ApprovalLevels" type="number" min="1" max="5" step="1" required />
+                        <span class="field-error" data-field-error="ApprovalLevels"></span>
+                    </label>
+                    <div class="field">
+                        <span>Options</span>
+                        <label class="check-row"><input type="checkbox" id="leavePolicyAllowsHalfDay" /> Allows half day</label>
+                        <label class="check-row"><input type="checkbox" id="leavePolicyRequiresDocument" /> Requires document</label>
+                        <label class="check-row"><input type="checkbox" id="leavePolicyIsDefault" /> Default policy</label>
+                        <label class="check-row"><input type="checkbox" id="leavePolicyIsActive" /> Active</label>
+                    </div>
+                </div>
+                <h3 class="form-section-title">Carry forward rules</h3>
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="check-row"><input type="checkbox" id="leavePolicyCarryForwardEnabled" /> Enable carry forward</label>
+                    </div>
+                    <label class="field">
+                        <span>Max carry-forward days</span>
+                        <input id="leavePolicyMaxCarryForward" name="MaxCarryForwardDays" type="number" min="0" max="365" step="0.5" />
+                        <span class="field-error" data-field-error="MaxCarryForwardDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Expiry (months)</span>
+                        <input id="leavePolicyCarryForwardExpiry" name="CarryForwardExpiryMonths" type="number" min="0" max="60" step="1" />
+                        <span class="field-error" data-field-error="CarryForwardExpiryMonths"></span>
+                    </label>
+                </div>
+                <h3 class="form-section-title">Encashment rules</h3>
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="check-row"><input type="checkbox" id="leavePolicyEncashmentEnabled" /> Enable encashment</label>
+                    </div>
+                    <label class="field">
+                        <span>Max encashment days</span>
+                        <input id="leavePolicyMaxEncashment" name="MaxEncashmentDays" type="number" min="0" max="365" step="0.5" />
+                        <span class="field-error" data-field-error="MaxEncashmentDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Minimum balance after encashment</span>
+                        <input id="leavePolicyMinimumBalance" name="MinimumBalanceAfterEncashment" type="number" min="0" max="365" step="0.5" />
+                        <span class="field-error" data-field-error="MinimumBalanceAfterEncashment"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="leavePolicyDescription" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leavePolicySave">Save leave policy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="leaveEntitlementModal" role="dialog" aria-modal="true" aria-labelledby="leaveEntitlementModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="leaveEntitlementModalTitle">New leave entitlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="leaveEntitlementForm" novalidate>
+            <input type="hidden" id="leaveEntitlementId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="leaveEntitlementFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Employee</span>
+                        <select id="leaveEntitlementEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave type</span>
+                        <select id="leaveEntitlementType" name="LeaveTypeId" data-placeholder="Select leave type" required>
+                            <option value="">Select leave type</option>
+                        </select>
+                        <span class="field-error" data-field-error="LeaveTypeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Leave year</span>
+                        <input id="leaveEntitlementYear" name="LeaveYear" type="number" min="2000" max="2100" step="1" required />
+                        <span class="field-error" data-field-error="LeaveYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Entitled days</span>
+                        <input id="leaveEntitlementDays" name="EntitledDays" type="number" min="0" max="365" step="0.5" required />
+                        <span class="field-error" data-field-error="EntitledDays"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="leaveEntitlementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="leaveEntitlementSave">Save entitlement</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="leaveSetupDeleteModal" role="dialog" aria-modal="true" aria-labelledby="leaveSetupDeleteTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="leaveSetupDeleteTitle">Delete record</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="leaveSetupDeleteError" hidden></div>
+            <p>Are you sure you want to delete <strong id="leaveSetupDeleteName"></strong>?</p>
+            <p class="muted">This action cannot be undone.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmLeaveSetupDelete">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/LeaveSetup.js" asp-append-version="true"></script>
+}

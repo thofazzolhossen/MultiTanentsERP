@@ -124,6 +124,14 @@ public static class PageKeys
     public const string HrmOvertimeSummary = "HRM.OvertimeSummary";
     public const string HrmOvertimeAdjustment = "HRM.OvertimeAdjustment";
 
+    public const string HrmLeaveSetup = "HRM.LeaveSetup";
+    public const string HrmLeaveOpeningBalance = "HRM.LeaveOpeningBalance";
+    public const string HrmLeaveApplication = "HRM.LeaveApplication";
+    public const string HrmLeaveApproval = "HRM.LeaveApproval";
+    public const string HrmLeaveAdjustment = "HRM.LeaveAdjustment";
+    public const string HrmLeaveBalance = "HRM.LeaveBalance";
+    public const string HrmLeaveHistory = "HRM.LeaveHistory";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -578,7 +586,49 @@ public static class ModuleCatalog
                     "/HRM/OvertimeAdjustment",
                     "Adjust overtime entries with an auditable reason and history.",
                     Section: "Attendance Management",
-                    Subsection: "Overtime Management")
+                    Subsection: "Overtime Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveSetup,
+                    "Leave Setup",
+                    "/HRM/LeaveSetup",
+                    "Configure leave types, policies, entitlements, carry-forward rules and encashment rules.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveOpeningBalance,
+                    "Leave Opening Balance",
+                    "/HRM/LeaveOpeningBalance",
+                    "Maintain employee-wise opening leave balances for a leave year.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveApplication,
+                    "Leave Application",
+                    "/HRM/LeaveApplication",
+                    "Apply for employee leave with half-day or full-day options and supporting documents.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveApproval,
+                    "Leave Approval",
+                    "/HRM/LeaveApproval",
+                    "Review pending leave applications with multi-level approve or reject decisions.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveAdjustment,
+                    "Leave Adjustment",
+                    "/HRM/LeaveAdjustment",
+                    "Add or deduct leave balance with a manual correction reason.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveBalance,
+                    "Leave Balance",
+                    "/HRM/LeaveBalance",
+                    "Employee-wise allocated, availed and remaining leave balances with company filters.",
+                    Section: "Leave Management"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveHistory,
+                    "Leave History",
+                    "/HRM/LeaveHistory",
+                    "Employee-wise leave history of approved, rejected and cancelled records.",
+                    Section: "Leave Management")
             ]),
 
         new ModuleDefinition(
