@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Absent Employee";
+    ViewData["Subtitle"] = "Employees marked absent or without an attendance record for the selected date.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "absent",
+        "AttendanceMonitoringGrid",
+        "Absent Employees",
+        "absent-employees.csv",
+        Url.Action("AbsentEmployeesList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

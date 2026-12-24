@@ -104,6 +104,18 @@ public static class PageKeys
     public const string HrmBulkAttendanceProcessing = "HRM.BulkAttendanceProcessing";
     public const string HrmAttendanceImport = "HRM.AttendanceImport";
     public const string HrmAttendanceDeviceLogs = "HRM.AttendanceDeviceLogs";
+    public const string HrmPunchMachineAttendance = "HRM.PunchMachineAttendance";
+
+    public const string HrmAttendanceDashboard = "HRM.AttendanceDashboard";
+    public const string HrmPresentEmployees = "HRM.PresentEmployees";
+    public const string HrmAbsentEmployees = "HRM.AbsentEmployees";
+    public const string HrmLateEmployees = "HRM.LateEmployees";
+    public const string HrmEarlyOutEmployees = "HRM.EarlyOutEmployees";
+    public const string HrmMissingPunch = "HRM.MissingPunch";
+    public const string HrmOnLeaveEmployees = "HRM.OnLeaveEmployees";
+    public const string HrmOutOfOffice = "HRM.OutOfOffice";
+    public const string HrmLiveAttendance = "HRM.LiveAttendance";
+    public const string HrmEmployeeAttendanceHistory = "HRM.EmployeeAttendanceHistory";
 
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
@@ -440,7 +452,84 @@ public static class ModuleCatalog
                     "/HRM/AttendanceDeviceLogs",
                     "View raw biometric punch records and process pending device logs.",
                     Section: "Attendance Management",
-                    Subsection: "Daily Attendance Management")
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmPunchMachineAttendance,
+                    "Punch Machine Attendance",
+                    "/HRM/PunchMachineAttendance",
+                    "Automatically mark Present attendance from punch machine data and skip records already marked Present.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmAttendanceDashboard,
+                    "Attendance Dashboard",
+                    "/HRM/AttendanceMonitoring/Dashboard",
+                    "Overall attendance overview with daily totals, attendance rate and department breakdown.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmPresentEmployees,
+                    "Present Employee",
+                    "/HRM/AttendanceMonitoring/PresentEmployees",
+                    "Currently present employees with check-in and check-out details.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmAbsentEmployees,
+                    "Absent Employee",
+                    "/HRM/AttendanceMonitoring/AbsentEmployees",
+                    "Employees absent today or without an attendance record.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmLateEmployees,
+                    "Late Employee",
+                    "/HRM/AttendanceMonitoring/LateEmployees",
+                    "Employees who arrived late according to attendance rules.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmEarlyOutEmployees,
+                    "Early Out Employee",
+                    "/HRM/AttendanceMonitoring/EarlyOutEmployees",
+                    "Employees who left early before the end of their shift.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmMissingPunch,
+                    "Missing Punch",
+                    "/HRM/AttendanceMonitoring/MissingPunch",
+                    "Employees with incomplete check-in or check-out punches.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmOnLeaveEmployees,
+                    "On Leave Employee",
+                    "/HRM/AttendanceMonitoring/OnLeaveEmployees",
+                    "Employees who are currently on leave.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmOutOfOffice,
+                    "Out of Office",
+                    "/HRM/AttendanceMonitoring/OutOfOffice",
+                    "Employees outside the office with approved permission.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmLiveAttendance,
+                    "Live Attendance",
+                    "/HRM/AttendanceMonitoring/Live",
+                    "Real-time attendance monitoring with live punch activity.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeAttendanceHistory,
+                    "Employee Attendance History",
+                    "/HRM/AttendanceMonitoring/History",
+                    "Individual employee attendance history with summary totals.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Monitoring")
             ]),
 
         new ModuleDefinition(

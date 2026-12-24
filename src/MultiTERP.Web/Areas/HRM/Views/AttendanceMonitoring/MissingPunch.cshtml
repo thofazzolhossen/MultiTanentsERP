@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Missing Punch";
+    ViewData["Subtitle"] = "Employees with incomplete attendance punches for the selected date.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "missingpunch",
+        "AttendanceMonitoringGrid",
+        "Missing Punch",
+        "missing-punch.csv",
+        Url.Action("MissingPunchList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

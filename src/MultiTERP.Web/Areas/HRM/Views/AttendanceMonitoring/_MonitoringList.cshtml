@@ -1,0 +1,36 @@
+@model MultiTERP.Web.Models.AttendanceMonitoringListModel
+
+<div id="attendanceMonitoringPage"
+     data-mode="@Model.Mode"
+     data-grid-id="@Model.GridId"
+     data-grid-title="@Model.GridTitle"
+     data-export-file="@Model.ExportFileName"
+     data-list-url="@Model.ListUrl"
+     data-lookups-url="@Model.LookupsUrl">
+    <section class="card filter-card">
+        <form id="attendanceMonitoringFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Date</span>
+                <input id="attendanceMonitoringDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="attendanceMonitoringEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="attendanceMonitoringApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="attendanceMonitoringReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="@Model.GridId"></div>
+</div>

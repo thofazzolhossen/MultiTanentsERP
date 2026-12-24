@@ -130,6 +130,17 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/BulkAttendanceProcessing",
             "/HRM/AttendanceImport",
             "/HRM/AttendanceDeviceLogs",
+            "/HRM/PunchMachineAttendance",
+            "/HRM/AttendanceMonitoring/Dashboard",
+            "/HRM/AttendanceMonitoring/PresentEmployees",
+            "/HRM/AttendanceMonitoring/AbsentEmployees",
+            "/HRM/AttendanceMonitoring/LateEmployees",
+            "/HRM/AttendanceMonitoring/EarlyOutEmployees",
+            "/HRM/AttendanceMonitoring/MissingPunch",
+            "/HRM/AttendanceMonitoring/OnLeaveEmployees",
+            "/HRM/AttendanceMonitoring/OutOfOffice",
+            "/HRM/AttendanceMonitoring/Live",
+            "/HRM/AttendanceMonitoring/History",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
             "/Administration/Users"
@@ -208,8 +219,20 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.BulkAttendanceProcessing", matrixHtml);
         Assert.Contains("HRM.AttendanceImport", matrixHtml);
         Assert.Contains("HRM.AttendanceDeviceLogs", matrixHtml);
+        Assert.Contains("HRM.PunchMachineAttendance", matrixHtml);
+        Assert.Contains("HRM.AttendanceDashboard", matrixHtml);
+        Assert.Contains("HRM.PresentEmployees", matrixHtml);
+        Assert.Contains("HRM.AbsentEmployees", matrixHtml);
+        Assert.Contains("HRM.LateEmployees", matrixHtml);
+        Assert.Contains("HRM.EarlyOutEmployees", matrixHtml);
+        Assert.Contains("HRM.MissingPunch", matrixHtml);
+        Assert.Contains("HRM.OnLeaveEmployees", matrixHtml);
+        Assert.Contains("HRM.OutOfOffice", matrixHtml);
+        Assert.Contains("HRM.LiveAttendance", matrixHtml);
+        Assert.Contains("HRM.EmployeeAttendanceHistory", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Configuration", matrixHtml);
         Assert.Contains("Attendance Management / Daily Attendance Management", matrixHtml);
+        Assert.Contains("Attendance Management / Attendance Monitoring", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
@@ -3502,6 +3525,176 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var crmArea = await tenantClient.GetAsync("/CRM");
         Assert.Equal(HttpStatusCode.Redirect, crmArea.StatusCode);
         Assert.Contains("/CRM/Dashboard", crmArea.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_auto_mark_punch_machine_attendance_and_view_monitoring()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var employeeNo = $"PM-{tag}";
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Punch",
+                ["LastName"] = $"Machine {tag}",
+                ["Email"] = $"punch.machine.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        const string punchDate = "2032-06-01";
+
+        // Pending device logs are converted to punches and then to a Present attendance record.
+        var deviceLogToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceDeviceLogs");
+        foreach (var entry in new[]
+                 {
+                     (punchDate + "T09:00:00", "CheckIn"),
+                     (punchDate + "T18:00:00", "CheckOut")
+                 })
+        {
+            var logCreate = await adminClient.PostAsync("/HRM/AttendanceDeviceLogs/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeId"] = employeeId.ToString(),
+                    ["PunchTime"] = entry.Item1,
+                    ["PunchType"] = entry.Item2,
+                    ["Remarks"] = "Punch machine test",
+                    ["__RequestVerificationToken"] = deviceLogToken
+                }));
+            Assert.Equal(HttpStatusCode.OK, logCreate.StatusCode);
+        }
+
+        var punchToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PunchMachineAttendance");
+        var process = await adminClient.PostAsync("/HRM/PunchMachineAttendance/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = punchDate,
+                ["ToDate"] = punchDate,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["ProcessPendingLogs"] = "true",
+                ["__RequestVerificationToken"] = punchToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, process.StatusCode);
+        using (var processJson = JsonDocument.Parse(await process.Content.ReadAsStringAsync()))
+        {
+            Assert.True(processJson.RootElement.GetProperty("success").GetBoolean());
+            var data = processJson.RootElement.GetProperty("data");
+            Assert.Equal(2, data.GetProperty("logsProcessed").GetInt32());
+            Assert.Equal(2, data.GetProperty("punchesFound").GetInt32());
+            Assert.Equal(1, data.GetProperty("recordsCreated").GetInt32());
+            Assert.Equal(0, data.GetProperty("recordsSkipped").GetInt32());
+        }
+
+        // Re-running skips the already Present record instead of duplicating or overwriting it.
+        var processAgain = await adminClient.PostAsync("/HRM/PunchMachineAttendance/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = punchDate,
+                ["ToDate"] = punchDate,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["ProcessPendingLogs"] = "true",
+                ["__RequestVerificationToken"] = punchToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, processAgain.StatusCode);
+        using (var processJson = JsonDocument.Parse(await processAgain.Content.ReadAsStringAsync()))
+        {
+            Assert.True(processJson.RootElement.GetProperty("success").GetBoolean());
+            var data = processJson.RootElement.GetProperty("data");
+            Assert.Equal(2, data.GetProperty("punchesFound").GetInt32());
+            Assert.Equal(0, data.GetProperty("recordsCreated").GetInt32());
+            Assert.Equal(0, data.GetProperty("recordsUpdated").GetInt32());
+            Assert.Equal(1, data.GetProperty("recordsSkipped").GetInt32());
+        }
+
+        var preview = await adminClient.GetStringAsync(
+            $"/HRM/PunchMachineAttendance/Preview?fromDate={punchDate}&toDate={punchDate}&employeeId={employeeId}");
+        Assert.Contains(employeeNo, preview);
+        Assert.Contains("Skip (already present)", preview);
+
+        // Monitoring endpoints reflect the generated Present record.
+        var dashboard = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/DashboardData?date={punchDate}");
+        Assert.Contains(employeeNo, await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/PresentEmployeesList?date={punchDate}&employeeId={employeeId}"));
+        Assert.Contains("Present", dashboard);
+        Assert.Contains("departments", dashboard);
+
+        var history = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/HistoryData?employeeId={employeeId}&fromDate={punchDate}&toDate={punchDate}");
+        Assert.Contains(employeeNo, history);
+        Assert.Contains("\"presentDays\":1", history);
+
+        var live = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/LiveData?date={punchDate}");
+        Assert.Contains(employeeNo, live);
+        Assert.Contains("\"totalPunches\":2", live);
+
+        var late = await adminClient.GetAsync(
+            $"/HRM/AttendanceMonitoring/LateEmployeesList?date={punchDate}&employeeId={employeeId}");
+        Assert.Equal(HttpStatusCode.OK, late.StatusCode);
+        var missingPunch = await adminClient.GetAsync(
+            $"/HRM/AttendanceMonitoring/MissingPunchList?date={punchDate}&employeeId={employeeId}");
+        Assert.Equal(HttpStatusCode.OK, missingPunch.StatusCode);
+
+        // OutOfOffice is an accepted attendance status and surfaces in monitoring.
+        const string oooDate = "2032-06-02";
+        var manualToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/ManualAttendanceEntry");
+        var oooCreate = await adminClient.PostAsync("/HRM/ManualAttendanceEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["AttendanceDate"] = oooDate,
+                ["Status"] = "OutOfOffice",
+                ["Source"] = "Manual",
+                ["Remarks"] = "Client visit",
+                ["__RequestVerificationToken"] = manualToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, oooCreate.StatusCode);
+        var oooList = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/OutOfOfficeList?date={oooDate}&employeeId={employeeId}");
+        Assert.Contains(employeeNo, oooList);
+        Assert.Contains("OutOfOffice", oooList);
+
+        // Standard user can read monitoring pages but cannot process punch machine attendance.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync($"/HRM/AttendanceMonitoring/PresentEmployeesList?date={punchDate}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync("/HRM/PunchMachineAttendance/Preview?fromDate=2032-06-01&toDate=2032-06-01")).StatusCode);
+        var userPunchToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/PunchMachineAttendance");
+        var forbidden = await userClient.PostAsync("/HRM/PunchMachineAttendance/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = punchDate,
+                ["ToDate"] = punchDate,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["ProcessPendingLogs"] = "false",
+                ["__RequestVerificationToken"] = userPunchToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "Live Attendance";
+    ViewData["Subtitle"] = "Real-time attendance monitoring with the latest employee punch activity.";
+}
+
+<div id="attendanceMonitoringPage"
+     data-mode="live"
+     data-data-url="@Url.Action("LiveData")">
+    <section class="card filter-card">
+        <form id="attendanceLiveFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Date</span>
+                <input id="attendanceLiveDate" type="date" />
+            </label>
+            <label class="checkline" style="flex:0 0 auto; margin:0 0 12px;">
+                <input id="attendanceLiveAutoRefresh" type="checkbox" checked />
+                <span>Auto refresh every 15 seconds</span>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="attendanceLiveRefresh">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <span>Refresh now</span>
+                </button>
+            </div>
+        </form>
+        <p class="muted" style="margin:12px 0 0;">
+            Last updated: <span id="attendanceLiveAsOf">-</span>
+            <span class="badge badge-success" style="margin-left:8px;">Live</span>
+        </p>
+    </section>
+
+    <div class="attendance-stat-grid">
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Present today</span>
+                <strong class="stat-value" id="attendanceLivePresentToday">0</strong>
+                <span class="stat-foot">Attendance marked present</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Currently in</span>
+                <strong class="stat-value" id="attendanceLiveCurrentlyIn">0</strong>
+                <span class="stat-foot">Latest punch is check-in</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Total punches</span>
+                <strong class="stat-value" id="attendanceLiveTotalPunches">0</strong>
+                <span class="stat-foot">For <span id="attendanceLiveDateLabel">today</span></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="AttendanceLiveGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

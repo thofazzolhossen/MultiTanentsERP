@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Out of Office";
+    ViewData["Subtitle"] = "Employees outside the office with approved permission for the selected date.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "outofoffice",
+        "AttendanceMonitoringGrid",
+        "Out of Office Employees",
+        "out-of-office.csv",
+        Url.Action("OutOfOfficeList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

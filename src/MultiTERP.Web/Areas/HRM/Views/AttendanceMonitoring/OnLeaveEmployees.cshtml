@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "On Leave Employee";
+    ViewData["Subtitle"] = "Employees currently on approved leave for the selected date.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "onleave",
+        "AttendanceMonitoringGrid",
+        "On Leave Employees",
+        "on-leave-employees.csv",
+        Url.Action("OnLeaveEmployeesList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

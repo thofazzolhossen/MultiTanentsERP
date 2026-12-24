@@ -9,8 +9,8 @@
 </form>
 
 <div id="attendanceCorrectionPage">
-    <section class="card">
-        <form id="attendanceCorrectionFilterForm" class="form-grid" novalidate>
+    <section class="card filter-card">
+        <form id="attendanceCorrectionFilterForm" class="form-grid filter-grid" novalidate>
             <label class="field">
                 <span>From date</span>
                 <input id="attendanceCorrectionFromDate" type="date" />
@@ -34,23 +34,22 @@
                     <option value="Late">Late</option>
                     <option value="HalfDay">Half day</option>
                     <option value="Leave">Leave</option>
+                    <option value="OutOfOffice">Out of office</option>
                     <option value="Holiday">Holiday</option>
                     <option value="WeeklyOff">Weekly off</option>
                     <option value="MissingCheckIn">Missing check-in</option>
                     <option value="MissingCheckOut">Missing check-out</option>
                 </select>
             </label>
-            <div class="field full">
-                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <button type="submit" class="btn btn-primary" id="attendanceCorrectionApply">
-                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                        <span>Apply filters</span>
-                    </button>
-                    <button type="button" class="btn btn-outline" id="attendanceCorrectionReset">
-                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                        <span>Reset</span>
-                    </button>
-                </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="attendanceCorrectionApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="attendanceCorrectionReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
             </div>
         </form>
     </section>
@@ -92,6 +91,7 @@
                             <option value="Late">Late</option>
                             <option value="HalfDay">Half day</option>
                             <option value="Leave">Leave</option>
+                    <option value="OutOfOffice">Out of office</option>
                             <option value="Holiday">Holiday</option>
                             <option value="WeeklyOff">Weekly off</option>
                             <option value="MissingCheckIn">Missing check-in</option>

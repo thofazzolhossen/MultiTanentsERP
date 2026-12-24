@@ -47,6 +47,12 @@ public static class DatabaseInitializer
         PageKeys.HrmAttendanceRegularization, PageKeys.HrmAttendanceApproval,
         PageKeys.HrmEmployeeCheckInOut, PageKeys.HrmBulkAttendanceProcessing,
         PageKeys.HrmAttendanceImport, PageKeys.HrmAttendanceDeviceLogs,
+        PageKeys.HrmPunchMachineAttendance,
+        PageKeys.HrmAttendanceDashboard, PageKeys.HrmPresentEmployees,
+        PageKeys.HrmAbsentEmployees, PageKeys.HrmLateEmployees,
+        PageKeys.HrmEarlyOutEmployees, PageKeys.HrmMissingPunch,
+        PageKeys.HrmOnLeaveEmployees, PageKeys.HrmOutOfOffice,
+        PageKeys.HrmLiveAttendance, PageKeys.HrmEmployeeAttendanceHistory,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

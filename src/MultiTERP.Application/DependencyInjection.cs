@@ -86,6 +86,8 @@ public static class DependencyInjection
         services.AddScoped<IBulkAttendanceService, BulkAttendanceService>();
         services.AddScoped<IAttendanceImportService, AttendanceImportService>();
         services.AddScoped<IAttendanceDeviceLogService, AttendanceDeviceLogService>();
+        services.AddScoped<IPunchMachineAttendanceService, PunchMachineAttendanceService>();
+        services.AddScoped<IAttendanceMonitoringService, AttendanceMonitoringService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

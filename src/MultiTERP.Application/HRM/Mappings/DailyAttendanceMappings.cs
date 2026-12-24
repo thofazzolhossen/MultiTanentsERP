@@ -71,6 +71,14 @@ public static class DailyAttendanceMappings
             return true;
         }
 
+        if (string.Equals(key, "OutOfOffice", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "Permission", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "OutsideOffice", StringComparison.OrdinalIgnoreCase))
+        {
+            canonical = "OutOfOffice";
+            return true;
+        }
+
         return false;
     }
 

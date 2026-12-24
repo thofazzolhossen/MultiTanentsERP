@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Early Out Employee";
+    ViewData["Subtitle"] = "Employees who checked out before the end of their scheduled shift.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "earlyout",
+        "AttendanceMonitoringGrid",
+        "Early Out Employees",
+        "early-out-employees.csv",
+        Url.Action("EarlyOutEmployeesList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

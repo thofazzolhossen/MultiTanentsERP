@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Employee Attendance History";
+    ViewData["Subtitle"] = "Individual attendance history with check-in, check-out and summary totals.";
+}
+
+<div id="attendanceMonitoringPage"
+     data-mode="history"
+     data-data-url="@Url.Action("HistoryData")"
+     data-lookups-url="@Url.Action("Lookups")">
+    <section class="card filter-card">
+        <form id="attendanceHistoryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Employee</span>
+                <select id="attendanceHistoryEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="attendanceHistoryFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="attendanceHistoryToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="attendanceHistoryStatus">
+                    <option value="">All statuses</option>
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                    <option value="HalfDay">Half day</option>
+                    <option value="Leave">Leave</option>
+                    <option value="OutOfOffice">Out of office</option>
+                    <option value="Holiday">Holiday</option>
+                    <option value="WeeklyOff">Weekly off</option>
+                    <option value="MissingCheckIn">Missing check-in</option>
+                    <option value="MissingCheckOut">Missing check-out</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="attendanceHistoryApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="attendanceHistoryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Attendance summary</h2>
+                <p id="attendanceHistoryScope">All employees for the selected date range.</p>
+            </div>
+        </div>
+        <div class="grid grid-4" style="margin:0;">
+            <div class="stat">
+                <span class="stat-label">Total records</span>
+                <strong class="stat-value" id="attendanceHistoryTotal">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Present</span>
+                <strong class="stat-value" id="attendanceHistoryPresent">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Absent</span>
+                <strong class="stat-value" id="attendanceHistoryAbsent">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Late</span>
+                <strong class="stat-value" id="attendanceHistoryLate">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Half day</span>
+                <strong class="stat-value" id="attendanceHistoryHalfDay">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Leave</span>
+                <strong class="stat-value" id="attendanceHistoryLeave">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Missing punch</span>
+                <strong class="stat-value" id="attendanceHistoryMissingPunch">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Total worked</span>
+                <strong class="stat-value" id="attendanceHistoryWorked">0m</strong>
+            </div>
+        </div>
+    </section>
+
+    <div id="AttendanceHistoryGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

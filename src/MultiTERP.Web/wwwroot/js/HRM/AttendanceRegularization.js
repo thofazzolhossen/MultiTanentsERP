@@ -120,7 +120,8 @@
         const typeLabels = {
             Correction: "Correction",
             MissingPunch: "Missing punch",
-            Regularization: "Regularization"
+            Regularization: "Regularization",
+            OutOfOffice: "Out of office"
         };
 
         const attendanceStatusLabels = {
@@ -129,6 +130,7 @@
             Late: "Late",
             HalfDay: "Half day",
             Leave: "Leave",
+            OutOfOffice: "Out of office",
             Holiday: "Holiday",
             WeeklyOff: "Weekly off",
             MissingCheckIn: "Missing check-in",

@@ -8,6 +8,7 @@ public static class AttendanceStatusValues
     public const string Late = "Late";
     public const string HalfDay = "HalfDay";
     public const string Leave = "Leave";
+    public const string OutOfOffice = "OutOfOffice";
     public const string Holiday = "Holiday";
     public const string WeeklyOff = "WeeklyOff";
     public const string MissingCheckIn = "MissingCheckIn";
@@ -15,7 +16,7 @@ public static class AttendanceStatusValues
 
     public static readonly string[] All =
     [
-        Present, Absent, Late, HalfDay, Leave, Holiday, WeeklyOff,
+        Present, Absent, Late, HalfDay, Leave, OutOfOffice, Holiday, WeeklyOff,
         MissingCheckIn, MissingCheckOut
     ];
 
@@ -65,6 +66,13 @@ public static class AttendanceStatusValues
         if (string.Equals(key, "H", StringComparison.OrdinalIgnoreCase))
         {
             canonical = Holiday;
+            return true;
+        }
+        if (string.Equals(key, "OutOfOffice", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "OOO", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key, "OutsideOffice", StringComparison.OrdinalIgnoreCase))
+        {
+            canonical = OutOfOffice;
             return true;
         }
 

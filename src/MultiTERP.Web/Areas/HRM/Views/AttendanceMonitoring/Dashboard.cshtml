@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Attendance Dashboard";
+    ViewData["Subtitle"] = "Overall attendance overview with daily totals, attendance rate and department breakdown.";
+}
+
+<div id="attendanceMonitoringPage"
+     data-mode="dashboard"
+     data-data-url="@Url.Action("DashboardData")">
+    <section class="card filter-card">
+        <form id="attendanceDashboardFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Date</span>
+                <input id="attendanceDashboardDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="attendanceDashboardRefresh">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div class="attendance-stat-grid">
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Total employees</span>
+                <strong class="stat-value" id="attendanceDashboardTotal">0</strong>
+                <span class="stat-foot">Active workforce</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Present</span>
+                <strong class="stat-value" id="attendanceDashboardPresent">0</strong>
+                <span class="stat-foot">Present, late and half day</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Absent</span>
+                <strong class="stat-value" id="attendanceDashboardAbsent">0</strong>
+                <span class="stat-foot">Marked absent</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Not marked</span>
+                <strong class="stat-value" id="attendanceDashboardNotMarked">0</strong>
+                <span class="stat-foot">No record for this date</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Attendance rate</span>
+                <strong class="stat-value" id="attendanceDashboardRate">0%</strong>
+                <span class="stat-foot">Present vs active employees</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Late</span>
+                <strong class="stat-value" id="attendanceDashboardLate">0</strong>
+                <span class="stat-foot">Late arrivals</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Early out</span>
+                <strong class="stat-value" id="attendanceDashboardEarlyOut">0</strong>
+                <span class="stat-foot">Left before shift end</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Missing punch</span>
+                <strong class="stat-value" id="attendanceDashboardMissingPunch">0</strong>
+                <span class="stat-foot">Incomplete punches</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">On leave</span>
+                <strong class="stat-value" id="attendanceDashboardOnLeave">0</strong>
+                <span class="stat-foot">Approved leave</span>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Out of office</span>
+                <strong class="stat-value" id="attendanceDashboardOutOfOffice">0</strong>
+                <span class="stat-foot">Outside office with permission</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-2">
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Department breakdown</h2>
+                    <p>Attendance totals by department for <span id="attendanceDashboardDateLabel">today</span>.</p>
+                </div>
+            </div>
+            <div id="AttendanceMonitoringDepartmentGrid"></div>
+        </section>
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Status breakdown</h2>
+                    <p>Distribution of attendance statuses for the selected date.</p>
+                </div>
+            </div>
+            <div id="AttendanceMonitoringStatusGrid"></div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

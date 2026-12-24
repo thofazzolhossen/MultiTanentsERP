@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Present Employee";
+    ViewData["Subtitle"] = "Employees currently present for the selected date with check-in and check-out details.";
+    var model = new MultiTERP.Web.Models.AttendanceMonitoringListModel(
+        "present",
+        "AttendanceMonitoringGrid",
+        "Present Employees",
+        "present-employees.csv",
+        Url.Action("PresentEmployeesList")!,
+        Url.Action("Lookups")!);
+}
+
+@await Html.PartialAsync("_MonitoringList", model)
+
+@section Scripts {
+    <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
+}

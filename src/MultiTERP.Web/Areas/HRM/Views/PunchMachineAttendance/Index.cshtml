@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Punch Machine Attendance";
+    ViewData["Subtitle"] = "Automatically mark Present attendance from punch machine data and skip records already marked Present.";
+    var canProcess = ViewBag.CanProcess == true;
+}
+
+<form id="punchMachineAttendanceAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="punchMachineAttendancePage"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-preview-url="@Url.Action("Preview")"
+     data-process-url="@Url.Action("Process")"
+     data-can-process="@(canProcess ? "true" : "false")">
+    <section class="card filter-card">
+        <form id="punchMachineAttendanceFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>From date</span>
+                <input id="punchMachineAttendanceFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="punchMachineAttendanceToDate" type="date" />
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="punchMachineAttendanceEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Device</span>
+                <select id="punchMachineAttendanceDevice" data-placeholder="All devices">
+                    <option value="">All devices</option>
+                </select>
+            </label>
+            <label class="checkline" style="flex-basis:100%; margin:0;">
+                <input id="punchMachineAttendanceProcessLogs" type="checkbox" checked />
+                <span>Process pending device logs before marking attendance</span>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-outline" id="punchMachineAttendancePreview">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Preview punches</span>
+                </button>
+                <button type="button" class="btn btn-primary" id="punchMachineAttendanceProcess"
+                        disabled="@(!canProcess)">
+                    <i class="fa-solid fa-play" aria-hidden="true"></i>
+                    <span id="punchMachineAttendanceProcessText">Mark Present attendance</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="punchMachineAttendanceReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+        <p class="muted" style="margin:12px 0 0;">
+            Punch machine days are converted into Present attendance. Employees already marked Present for a date are skipped,
+            so repeated processing never creates duplicates or overwrites an existing Present record.
+        </p>
+    </section>
+
+    <section class="card" id="punchMachineAttendanceResultCard" hidden>
+        <div class="alert" id="punchMachineAttendanceResult" hidden></div>
+        <div class="attendance-stat-grid" style="margin:0;">
+            <div class="stat">
+                <span class="stat-label">Logs processed</span>
+                <strong class="stat-value" id="punchMachineAttendanceLogsProcessed">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Logs failed</span>
+                <strong class="stat-value" id="punchMachineAttendanceLogsFailed">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Logs skipped</span>
+                <strong class="stat-value" id="punchMachineAttendanceLogsSkipped">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Punches found</span>
+                <strong class="stat-value" id="punchMachineAttendancePunchesFound">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Records inserted</span>
+                <strong class="stat-value" id="punchMachineAttendanceCreated">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Records updated</span>
+                <strong class="stat-value" id="punchMachineAttendanceUpdated">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">Already present skipped</span>
+                <strong class="stat-value" id="punchMachineAttendanceRecordsSkipped">0</strong>
+            </div>
+        </div>
+    </section>
+
+    <div id="PunchMachineAttendanceGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PunchMachineAttendance.js" asp-append-version="true"></script>
+}

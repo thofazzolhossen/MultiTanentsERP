@@ -57,6 +57,12 @@
             }
         }
 
+        function setDateValue(selector, value) {
+            const $input = $(selector);
+            $input.val(value || "");
+            $input.trigger("input").trigger("change");
+        }
+
         function setDateTimeValue(selector, value) {
             $(selector).val(value ? String(value).slice(0, 16) : "");
         }
@@ -120,6 +126,7 @@
             Late: "Late",
             HalfDay: "Half day",
             Leave: "Leave",
+            OutOfOffice: "Out of office",
             Holiday: "Holiday",
             WeeklyOff: "Weekly off",
             MissingCheckIn: "Missing check-in",
@@ -132,6 +139,7 @@
             Late: "warning",
             HalfDay: "info",
             Leave: "info",
+            OutOfOffice: "info",
             Holiday: "info",
             WeeklyOff: "muted",
             MissingCheckIn: "warning",
