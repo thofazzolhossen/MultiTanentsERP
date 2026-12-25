@@ -189,6 +189,28 @@ small { font-size: .78rem; }
 .nav-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-dashboard { margin-bottom: 4px; font-weight: 600; }
 
+/* Module-only sidebar: one link per module with a page-count badge. */
+.nav-caption {
+    margin: 14px 10px 5px;
+    color: #7FA8A3;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.nav-module { font-weight: 600; }
+.nav-module .nav-icon { font-size: 1rem; }
+.nav-module-arrow {
+    flex: 0 0 auto;
+    margin-left: 1px;
+    color: #7FA8A3;
+    opacity: .55;
+    transition: transform .15s ease, opacity .15s ease, color .15s ease;
+}
+.nav-module:hover .nav-module-arrow { opacity: 1; transform: translateX(2px); color: #fff; }
+.nav-module.active .nav-module-arrow { opacity: 1; color: #5EEAD4; }
+.nav-module.active .nav-count { background: rgba(94, 234, 212, .16); color: #99F6E4; }
+
 /* Collapsible module groups */
 .nav-group { display: flex; flex-direction: column; }
 .nav-group-toggle {
@@ -422,6 +444,8 @@ small { font-size: .78rem; }
 .app-shell.sidebar-collapsed .nav-text,
 .app-shell.sidebar-collapsed .nav-count,
 .app-shell.sidebar-collapsed .nav-chevron,
+.app-shell.sidebar-collapsed .nav-caption,
+.app-shell.sidebar-collapsed .nav-module-arrow,
 .app-shell.sidebar-collapsed .user-meta,
 .app-shell.sidebar-collapsed .btn-text { display: none; }
 .app-shell.sidebar-collapsed .console-chip { justify-content: center; margin: 0 0 14px; padding: 9px 0; }
@@ -963,6 +987,8 @@ input[type=file]:hover::file-selector-button { background: #F5FAF8; }
     .app-shell.sidebar-collapsed .console-text { display: inline; }
     .app-shell.sidebar-collapsed .nav-count { display: inline-block; }
     .app-shell.sidebar-collapsed .nav-chevron { display: block; }
+    .app-shell.sidebar-collapsed .nav-caption { display: block; }
+    .app-shell.sidebar-collapsed .nav-module-arrow { display: block; }
     .app-shell.sidebar-collapsed .user-meta { display: block; }
     .app-shell.sidebar-collapsed .console-chip { justify-content: flex-start; margin: 0 8px 16px; padding: 8px 11px; }
     .app-shell.sidebar-collapsed .nav-group-toggle,

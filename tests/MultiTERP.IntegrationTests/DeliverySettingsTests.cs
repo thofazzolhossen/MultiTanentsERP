@@ -31,7 +31,7 @@ public sealed class DeliverySettingsTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Contains("id=\"DeliverySettingsPage\"", pageHtml);
         Assert.Contains("DeliverySettings.js", pageHtml);
-        Assert.Contains("href=\"/Administration/DeliverySettings\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Administration\"", pageHtml);
 
         using (var initial = JsonDocument.Parse(
                    await client.GetStringAsync("/Administration/DeliverySettings/Settings")))

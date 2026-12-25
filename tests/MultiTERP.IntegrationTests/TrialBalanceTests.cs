@@ -32,7 +32,7 @@ public sealed class TrialBalanceTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("id=\"TrialBalanceGrid\"", pageHtml);
         Assert.Contains("TrialBalance.js", pageHtml);
         Assert.Contains("id=\"trialBalanceAsOf\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/TrialBalance\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("data-rows-url=\"/Accounts/TrialBalance/Rows\"", pageHtml);
         Assert.Contains("data-summary-url=\"/Accounts/TrialBalance/Summary\"", pageHtml);
         Assert.Contains("id=\"trialBalanceTotalDebitBalances\"", pageHtml);
@@ -182,7 +182,7 @@ public sealed class TrialBalanceTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("id=\"TrialBalanceGrid\"", pageHtml);
         Assert.Contains("TrialBalance.js", pageHtml);
         Assert.Contains("id=\"trialBalanceAsOf\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/TrialBalance\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
 
         var rows = await GetRowsAsync(client, "/Accounts/TrialBalance/Rows");
         Assert.Equal(2, rows.Count);

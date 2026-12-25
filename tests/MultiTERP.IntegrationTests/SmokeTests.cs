@@ -6432,7 +6432,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
-    public async Task Sidebar_shows_HRM_sections_as_compact_tabs_and_keeps_inactive_pages_hidden()
+    public async Task Sidebar_lists_only_module_links_and_pages_hub_shows_sections_with_module_dropdown()
     {
         using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -6442,19 +6442,43 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
 
         var html = await adminClient.GetStringAsync("/HRM/SalarySheet");
+        var sidebarStart = html.IndexOf("<aside class=\"sidebar\"", StringComparison.Ordinal);
+        Assert.True(sidebarStart >= 0);
+        var sidebarEnd = html.IndexOf("</aside>", sidebarStart, StringComparison.Ordinal);
+        Assert.True(sidebarEnd > sidebarStart);
+        var sidebarHtml = html[sidebarStart..sidebarEnd];
 
-        // The active section is open while the other HRM sections stay collapsed.
-        Assert.Contains("data-section-key=\"Payroll Management\"", html);
-        Assert.Contains("nav-section is-open has-active\" data-nav-section data-section-key=\"Payroll Management\"", html);
-        Assert.DoesNotContain("nav-section is-open has-active\" data-nav-section data-section-key=\"Attendance Management\"", html);
-        Assert.DoesNotContain("nav-section is-open has-active\" data-nav-section data-section-key=\"Leave Management\"", html);
-        Assert.Contains("role=\"tablist\" aria-label=\"Payroll Management pages\"", html);
+        // Left bar is a clean module launcher: module names only, no nested page menus.
+        Assert.Contains("href=\"/Pages?module=CRM\"", sidebarHtml);
+        Assert.Contains("href=\"/Pages?module=HRM\"", sidebarHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", sidebarHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", sidebarHtml);
+        Assert.Contains("class=\"nav-link nav-module active\"", sidebarHtml);
+        Assert.Contains("aria-current=\"page\"", sidebarHtml);
+        Assert.DoesNotContain("/HRM/SalarySheet", sidebarHtml);
+        Assert.DoesNotContain("data-nav-group", sidebarHtml);
+        Assert.DoesNotContain("data-nav-section", sidebarHtml);
+        Assert.DoesNotContain("data-nav-tab", sidebarHtml);
 
-        var payrollStart = html.IndexOf("data-section-key=\"Payroll Management\"", StringComparison.Ordinal);
-        Assert.True(payrollStart >= 0);
-        var payrollNav = html[payrollStart..];
+        // Every module name opens the Pages hub for that module.
+        var pagesHtml = await adminClient.GetStringAsync("/Pages?module=HRM");
+        Assert.Contains("<title>Pages - MultiTERP</title>", pagesHtml);
+        Assert.Contains("data-pages-hub", pagesHtml);
+        Assert.Contains("data-selected-module=\"HRM\"", pagesHtml);
+        Assert.Contains("data-module-toggle", pagesHtml);
+        Assert.Contains("aria-haspopup=\"listbox\"", pagesHtml);
+        Assert.Contains("role=\"listbox\"", pagesHtml);
+        Assert.Contains("<div class=\"ph-dropdown-menu\" id=\"phModuleMenu\"", pagesHtml);
+        Assert.DoesNotContain("data-module-key=\"Host\"", pagesHtml);
+        Assert.Contains("data-module-key=\"CRM\"", pagesHtml);
+        Assert.Contains("data-module-key=\"HRM\"", pagesHtml);
 
-        // All payroll links remain rendered so every subsection is reachable in one click.
+        // HRM pages are grouped by section and subsection with searchable page cards.
+        Assert.Contains("data-pages-search", pagesHtml);
+        Assert.Contains("data-section-key=\"Payroll Management\"", pagesHtml);
+        Assert.Contains("data-section-key=\"Attendance Management\"", pagesHtml);
+        Assert.Contains("data-subsection-key=\"Payroll Reports\"", pagesHtml);
+        Assert.Contains("data-subsection-key=\"Payroll Setup\"", pagesHtml);
         foreach (var route in new[]
                  {
                      "/HRM/SalaryComponent", "/HRM/PayrollPolicyRule", "/HRM/BonusIncentive",
@@ -6462,38 +6486,41 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                      "/HRM/SalarySheet", "/HRM/EmployeePayslip", "/HRM/PayrollSummary"
                  })
         {
-            Assert.Contains($"href=\"{route}\"", payrollNav);
+            Assert.Contains($"href=\"{route}\"", pagesHtml);
         }
 
-        // Payroll Reports is the selected tab because Salary Sheet lives under it.
-        var reportsTab = Regex.Match(payrollNav, "<button[^>]*data-tab-key=\"Payroll Reports\"[^>]*>", RegexOptions.Singleline);
-        Assert.True(reportsTab.Success);
-        Assert.Matches("class=\"nav-tab is-active\"", reportsTab.Value);
-        Assert.Contains("aria-selected=\"true\"", reportsTab.Value);
-        var reportsControls = Regex.Match(reportsTab.Value, "aria-controls=\"(?<id>[^\"]+)\"");
-        Assert.True(reportsControls.Success);
-        var reportsPanelId = Regex.Escape(reportsControls.Groups["id"].Value);
-        var reportsPanel = Regex.Match(
-            payrollNav,
-            $"<div[^>]*class=\"nav-tab-panel is-active\"[^>]*id=\"{reportsPanelId}\"[^>]*>",
-            RegexOptions.Singleline);
-        Assert.True(reportsPanel.Success);
-        Assert.DoesNotContain("hidden", reportsPanel.Value);
+        // Breadcrumbs and active sidebar state reflect the Pages hub and selected module.
+        Assert.Contains("<a href=\"/Pages\">Pages</a>", pagesHtml);
+        Assert.Contains("<span class=\"crumb-current\">HRM</span>", pagesHtml);
+        var pagesSidebarStart = pagesHtml.IndexOf("<aside class=\"sidebar\"", StringComparison.Ordinal);
+        var pagesSidebarEnd = pagesHtml.IndexOf("</aside>", pagesSidebarStart, StringComparison.Ordinal);
+        Assert.Contains("class=\"nav-link nav-module active\"", pagesHtml[pagesSidebarStart..pagesSidebarEnd]);
+    }
 
-        // Inactive subsection tabs stay in the DOM but their panels are hidden.
-        var setupTab = Regex.Match(payrollNav, "<button[^>]*data-tab-key=\"Payroll Setup\"[^>]*>", RegexOptions.Singleline);
-        Assert.True(setupTab.Success);
-        Assert.DoesNotContain("is-active", setupTab.Value);
-        Assert.Contains("aria-selected=\"false\"", setupTab.Value);
-        var setupControls = Regex.Match(setupTab.Value, "aria-controls=\"(?<id>[^\"]+)\"");
-        Assert.True(setupControls.Success);
-        var setupPanelId = Regex.Escape(setupControls.Groups["id"].Value);
-        var setupPanel = Regex.Match(
-            payrollNav,
-            $"<div[^>]*id=\"{setupPanelId}\"[^>]*>",
-            RegexOptions.Singleline);
-        Assert.True(setupPanel.Success);
-        Assert.Contains("hidden", setupPanel.Value);
+    [Fact]
+    public async Task Pages_hub_switches_modules_by_query_and_remembers_the_last_selection()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var crmHtml = await adminClient.GetStringAsync("/Pages?module=CRM");
+        Assert.Contains("data-selected-module=\"CRM\"", crmHtml);
+        Assert.Contains("data-section-key=\"All pages\"", crmHtml);
+        Assert.Contains("href=\"/CRM/Leads\"", crmHtml);
+        Assert.DoesNotContain("data-section-key=\"Payroll Management\"", crmHtml);
+        Assert.DoesNotContain("href=\"/HRM/SalarySheet\"", crmHtml);
+
+        // The selected module is stored in a cookie, so plain /Pages restores it.
+        var rememberedHtml = await adminClient.GetStringAsync("/Pages");
+        Assert.Contains("data-selected-module=\"CRM\"", rememberedHtml);
+
+        var salesHtml = await adminClient.GetStringAsync("/Pages?module=Sales");
+        Assert.Contains("data-selected-module=\"Sales\"", salesHtml);
+        Assert.Contains("href=\"/Sales/Quotations\"", salesHtml);
     }
 
     [Fact]

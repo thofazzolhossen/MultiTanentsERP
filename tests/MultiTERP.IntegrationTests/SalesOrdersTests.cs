@@ -32,7 +32,7 @@ public sealed class SalesOrdersTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("SalesOrdersGrid", ordersHtml);
         Assert.Contains("SalesOrders.js", ordersHtml);
         Assert.Contains("data-can-create=\"true\"", ordersHtml);
-        Assert.Contains("href=\"/Sales/SalesOrders\"", ordersHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", ordersHtml);
         Assert.Contains("Implementation services quotation", ordersHtml);
         Assert.Contains("data-create-url=\"/Sales/SalesOrders/Create\"", ordersHtml);
 

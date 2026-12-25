@@ -34,7 +34,7 @@ public sealed class GeneralLedgerTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("id=\"ledgerAccountFilter\"", pageHtml);
         Assert.Contains("id=\"ledgerFromDate\"", pageHtml);
         Assert.Contains("id=\"ledgerToDate\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/GeneralLedger\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("data-entries-url=\"/Accounts/GeneralLedger/Entries\"", pageHtml);
         Assert.Contains("data-summary-url=\"/Accounts/GeneralLedger/Summary\"", pageHtml);
         Assert.Contains("1100 - Cash and Cash Equivalents", pageHtml);
@@ -187,7 +187,7 @@ public sealed class GeneralLedgerTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
         Assert.Contains("id=\"GeneralLedgerGrid\"", pageHtml);
         Assert.Contains("GeneralLedger.js", pageHtml);
-        Assert.Contains("href=\"/Accounts/GeneralLedger\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("id=\"ledgerAccountFilter\"", pageHtml);
 
         var entries = await GetEntriesAsync(client, "/Accounts/GeneralLedger/Entries");

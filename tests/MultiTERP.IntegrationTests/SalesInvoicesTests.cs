@@ -35,7 +35,7 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("data-can-create=\"true\"", pageHtml);
         Assert.Contains("data-can-send=\"true\"", pageHtml);
         Assert.Contains("data-can-delete=\"true\"", pageHtml);
-        Assert.Contains("href=\"/Sales/SalesInvoices\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", pageHtml);
         Assert.Contains("Sales Invoice", pageHtml);
         Assert.Contains("data-list-url=\"/Sales/SalesInvoices/List\"", pageHtml);
         Assert.Contains("data-create-url=\"/Sales/SalesInvoices/Create/__id__\"", pageHtml);
@@ -432,7 +432,7 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         var globexHtml = await globexPage.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, globexPage.StatusCode);
         Assert.Contains("id=\"SalesInvoicesPage\"", globexHtml);
-        Assert.Contains("href=\"/Sales/SalesInvoices\"", globexHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", globexHtml);
         Assert.Contains("data-can-create=\"true\"", globexHtml);
         var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Sales/SalesInvoices");
 
@@ -488,7 +488,7 @@ public sealed class SalesInvoicesTests : IClassFixture<MultiTerpAppFactory>
         var readOnlyHtml = await readOnlyPage.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, readOnlyPage.StatusCode);
         Assert.Contains("id=\"SalesInvoicesPage\"", readOnlyHtml);
-        Assert.Contains("href=\"/Sales/SalesInvoices\"", readOnlyHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", readOnlyHtml);
         Assert.Contains("data-can-create=\"false\"", readOnlyHtml);
         Assert.Contains("data-can-delete=\"false\"", readOnlyHtml);
         Assert.DoesNotContain("id=\"siAddInvoice\"", readOnlyHtml);

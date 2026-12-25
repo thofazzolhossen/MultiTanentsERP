@@ -34,7 +34,7 @@ public sealed class ChartOfAccountsTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("data-can-create=\"true\"", pageHtml);
         Assert.Contains("data-can-update=\"true\"", pageHtml);
         Assert.Contains("data-can-delete=\"true\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/ChartOfAccounts\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("data-list-url=\"/Accounts/ChartOfAccounts/List\"", pageHtml);
         Assert.Contains("data-create-url=\"/Accounts/ChartOfAccounts/Create\"", pageHtml);
         Assert.Contains("data-update-url=\"/Accounts/ChartOfAccounts/Update/__id__\"", pageHtml);

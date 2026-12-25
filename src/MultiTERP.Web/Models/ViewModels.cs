@@ -1,7 +1,14 @@
 using MultiTERP.Application.Administration.DTOs;
 using MultiTERP.Application.Common.Models;
+using MultiTERP.Web.Services;
 
 namespace MultiTERP.Web.Models;
+
+public sealed class PagesIndexViewModel
+{
+    public required IReadOnlyList<NavModule> Modules { get; init; }
+    public NavModule? SelectedModule { get; init; }
+}
 
 public sealed class LoginViewModel
 {

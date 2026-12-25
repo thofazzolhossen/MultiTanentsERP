@@ -37,7 +37,7 @@ public sealed class VoucherEntriesTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("data-can-create=\"true\"", pageHtml);
         Assert.Contains("data-can-update=\"true\"", pageHtml);
         Assert.Contains("data-can-delete=\"true\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/VoucherEntries\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("data-list-url=\"/Accounts/VoucherEntries/List\"", pageHtml);
         Assert.Contains("data-accounts-url=\"/Accounts/VoucherEntries/Accounts\"", pageHtml);
         Assert.Contains("data-create-url=\"/Accounts/VoucherEntries/Create\"", pageHtml);

@@ -40,7 +40,7 @@ public sealed class SalesDocumentsTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("id=\"SalesDocumentsPage\"", quotationsHtml);
         Assert.Contains("data-document-type=\"Quotation\"", quotationsHtml);
         Assert.Contains("data-list-url=\"/Sales/Quotations/List\"", quotationsHtml);
-        Assert.Contains("href=\"/Sales/Quotations\"", quotationsHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", quotationsHtml);
 
         var proposalsList = await client.GetStringAsync("/CRM/Proposals/List");
         Assert.Contains("PROP-", proposalsList);
@@ -321,7 +321,7 @@ public sealed class SalesDocumentsTests : IClassFixture<MultiTerpAppFactory>
         var quotationsPage = await client.GetAsync("/Sales/Quotations");
         Assert.Equal(HttpStatusCode.OK, quotationsPage.StatusCode);
         var quotationsHtml = await quotationsPage.Content.ReadAsStringAsync();
-        Assert.Contains("href=\"/Sales/Quotations\"", quotationsHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", quotationsHtml);
         Assert.Contains("SalesDocumentsGrid", quotationsHtml);
         Assert.Contains("data-can-create=\"false\"", quotationsHtml);
 

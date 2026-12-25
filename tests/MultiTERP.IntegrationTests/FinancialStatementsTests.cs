@@ -35,7 +35,7 @@ public sealed class FinancialStatementsTests : IClassFixture<MultiTerpAppFactory
         Assert.Contains("FinancialStatements.js", pageHtml);
         Assert.Contains("id=\"fsFromDate\"", pageHtml);
         Assert.Contains("id=\"fsToDate\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/FinancialStatements\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
         Assert.Contains("data-income-statement-url=\"/Accounts/FinancialStatements/IncomeStatement\"", pageHtml);
         Assert.Contains("data-balance-sheet-url=\"/Accounts/FinancialStatements/BalanceSheet\"", pageHtml);
         Assert.Contains("data-summary-url=\"/Accounts/FinancialStatements/Summary\"", pageHtml);
@@ -300,7 +300,7 @@ public sealed class FinancialStatementsTests : IClassFixture<MultiTerpAppFactory
         Assert.Contains("FinancialStatements.js", pageHtml);
         Assert.Contains("id=\"fsFromDate\"", pageHtml);
         Assert.Contains("id=\"fsToDate\"", pageHtml);
-        Assert.Contains("href=\"/Accounts/FinancialStatements\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Accounts\"", pageHtml);
 
         using var incomeDoc = JsonDocument.Parse(
             await client.GetStringAsync("/Accounts/FinancialStatements/IncomeStatement"));

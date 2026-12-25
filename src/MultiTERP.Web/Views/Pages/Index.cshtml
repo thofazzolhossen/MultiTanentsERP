@@ -1,0 +1,251 @@
+@model PagesIndexViewModel
+@{
+    ViewData["Title"] = "Pages";
+    var selected = Model.SelectedModule;
+    ViewData["ActiveModuleKey"] = selected?.Key;
+    ViewData["PagesSelectedModuleName"] = selected?.Name;
+    ViewData["Subtitle"] = selected is null
+        ? "Module directory"
+        : $"{selected.Name} · {selected.Pages.Count} {(selected.Pages.Count == 1 ? "page" : "pages")}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages-hub.css" asp-append-version="true" />
+}
+
+@if (selected is null)
+{
+    <div class="card empty-state pages-empty-page">
+        <div class="empty-icon" aria-hidden="true">🗂️</div>
+        <h2>No pages available yet</h2>
+        <p>No modules are enabled for your account. Contact your administrator to request access.</p>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index" asp-area="">Back to dashboard</a>
+    </div>
+}
+else
+{
+    var sectionGroups = selected.Pages
+        .GroupBy(p => string.IsNullOrWhiteSpace(p.Section) ? string.Empty : p.Section.Trim(), StringComparer.OrdinalIgnoreCase)
+        .ToList();
+    var namedSectionCount = sectionGroups.Count(g => g.Key.Length > 0);
+    var summaryLabel = namedSectionCount > 0
+        ? $"{selected.Pages.Count} {(selected.Pages.Count == 1 ? "page" : "pages")} in {namedSectionCount} {(namedSectionCount == 1 ? "section" : "sections")}"
+        : $"{selected.Pages.Count} {(selected.Pages.Count == 1 ? "page" : "pages")}";
+    var heroMeta = namedSectionCount > 1
+        ? $"{selected.Pages.Count} pages organised into {namedSectionCount} clear sections."
+        : selected.Pages.Count == 1
+            ? "One page ready to open."
+            : $"{selected.Pages.Count} pages ready to open.";
+
+    <div class="pages-hub" data-pages-hub data-selected-module="@selected.Key">
+        <section class="ph-hero" aria-labelledby="phHeroTitle">
+            <div class="ph-hero-copy">
+                <span class="ph-eyebrow">
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                    Module directory
+                </span>
+                <h2 id="phHeroTitle">Find any page in <span>@selected.Name</span>, faster.</h2>
+                <p>@heroMeta</p>
+            </div>
+
+            <div class="ph-switcher">
+                <span class="ph-switcher-label" id="phModuleLabel">Selected module</span>
+                <div class="ph-dropdown" data-module-switcher>
+                    <button type="button"
+                            class="ph-dropdown-btn"
+                            data-module-toggle
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="phModuleMenu"
+                            aria-labelledby="phModuleLabel phModuleButtonText">
+                        <span class="ph-dropdown-module-icon" aria-hidden="true">@selected.Icon</span>
+                        <span class="ph-dropdown-btn-copy" id="phModuleButtonText">
+                            <strong>@selected.Name</strong>
+                            <small>@selected.Pages.Count @(selected.Pages.Count == 1 ? "page" : "pages")</small>
+                        </span>
+                        <svg class="ph-dropdown-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m4 6 4 4 4-4" />
+                        </svg>
+                    </button>
+
+                    <div class="ph-dropdown-menu" id="phModuleMenu" role="listbox" aria-labelledby="phModuleLabel" hidden>
+                        <div class="ph-dropdown-menu-label">Switch module</div>
+                        @foreach (var module in Model.Modules)
+                        {
+                            var isSelected = string.Equals(module.Key, selected.Key, StringComparison.OrdinalIgnoreCase);
+                            var moduleUrl = Url.Action("Index", "Pages", new { area = "", module = module.Key })
+                                            ?? $"/Pages?module={Uri.EscapeDataString(module.Key)}";
+                            <button type="button"
+                                    class="ph-dropdown-item @(isSelected ? "is-selected" : "")"
+                                    role="option"
+                                    aria-selected="@(isSelected ? "true" : "false")"
+                                    data-module-option
+                                    data-module-key="@module.Key"
+                                    data-module-url="@moduleUrl"
+                                    tabindex="-1">
+                                <span class="ph-dropdown-item-icon" aria-hidden="true">@module.Icon</span>
+                                <span class="ph-dropdown-item-copy">
+                                    <strong>@module.Name</strong>
+                                    <small>@module.Description</small>
+                                </span>
+                                <span class="ph-dropdown-item-count" aria-label="@module.Pages.Count pages">@module.Pages.Count</span>
+                                @if (isSelected)
+                                {
+                                    <svg class="ph-dropdown-check" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m3.2 8.4 3.1 3.1 6.5-7" />
+                                    </svg>
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ph-toolbar" aria-label="@selected.Name quick search">
+            <div class="ph-module-identity">
+                <span class="ph-module-icon" aria-hidden="true">@selected.Icon</span>
+                <div class="ph-module-copy">
+                    <div class="ph-module-title-line">
+                        <h2>@selected.Name</h2>
+                        <span class="ph-module-pill">@selected.Pages.Count @(selected.Pages.Count == 1 ? "page" : "pages")</span>
+                    </div>
+                    <p>@selected.Description</p>
+                </div>
+            </div>
+
+            <div class="ph-search-wrap" role="search">
+                <label class="ph-sr-only" for="phPageSearch">Search pages in @selected.Name</label>
+                <div class="ph-search" data-pages-search-wrap>
+                    <svg class="ph-search-icon" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="8.75" cy="8.75" r="5.25" />
+                        <path d="m12.7 12.7 4 4" />
+                    </svg>
+                    <input id="phPageSearch"
+                           type="search"
+                           placeholder="Search @selected.Name pages…"
+                           autocomplete="off"
+                           spellcheck="false"
+                           data-pages-search
+                           aria-label="Search pages in @selected.Name" />
+                    <kbd class="ph-search-kbd" aria-hidden="true">/</kbd>
+                    <button type="button" class="ph-search-clear" data-pages-clear aria-label="Clear search" hidden>
+                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 4l8 8M12 4l-8 8" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div class="ph-result-bar">
+            <div class="ph-result-meta">
+                <span class="ph-result-dot" aria-hidden="true"></span>
+                <span data-pages-summary
+                      data-total="@selected.Pages.Count"
+                      data-default-label="@summaryLabel"
+                      aria-live="polite">@summaryLabel</span>
+            </div>
+            <button type="button" class="ph-reset-btn" data-pages-reset hidden>Clear search</button>
+        </div>
+
+        <div class="ph-sections" data-pages-content>
+            @{ var sectionNumber = 0; }
+            @foreach (var sectionGroup in sectionGroups)
+            {
+                var isNamedSection = sectionGroup.Key.Length > 0;
+                var sectionTitle = isNamedSection ? sectionGroup.Key : "All pages";
+                if (isNamedSection)
+                {
+                    sectionNumber++;
+                }
+                var subsectionGroups = sectionGroup
+                    .GroupBy(p => string.IsNullOrWhiteSpace(p.Subsection) ? string.Empty : p.Subsection.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                var showSubsectionHeadings = subsectionGroups.Any(g => g.Key.Length > 0);
+
+                <section class="ph-section @(isNamedSection ? "" : "is-flat")"
+                         data-page-section
+                         data-section-key="@sectionTitle">
+                    @if (isNamedSection)
+                    {
+                        <header class="ph-section-head">
+                            <span class="ph-section-index" aria-hidden="true">@sectionNumber.ToString("00")</span>
+                            <div class="ph-section-title-wrap">
+                                <h3>@sectionTitle</h3>
+                                <span class="ph-section-count">@sectionGroup.Count() @(sectionGroup.Count() == 1 ? "page" : "pages")</span>
+                            </div>
+                        </header>
+                    }
+
+                    @foreach (var subsectionGroup in subsectionGroups)
+                    {
+                        var subsectionTitle = subsectionGroup.Key.Length == 0 ? "General" : subsectionGroup.Key;
+                        <div class="ph-subsection" data-page-subsection data-subsection-key="@subsectionTitle">
+                            @if (showSubsectionHeadings && subsectionGroup.Key.Length > 0)
+                            {
+                                <div class="ph-subsection-head">
+                                    <h4>@subsectionTitle</h4>
+                                    <span class="ph-subsection-count">@subsectionGroup.Count()</span>
+                                </div>
+                            }
+
+                            <div class="ph-page-grid">
+                                @foreach (var pageDef in subsectionGroup)
+                                {
+                                    var searchText = $"{pageDef.Name} {pageDef.Description} {pageDef.Section} {pageDef.Subsection}".ToLowerInvariant();
+                                    <a class="ph-page-card"
+                                       href="@pageDef.Route"
+                                       data-page-card
+                                       data-search="@searchText"
+                                       title="@pageDef.Name — open page">
+                                        <span class="ph-page-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M5.5 2.75h5.7L15.5 6.8v10.45h-10z" />
+                                                <path d="M11 2.9V7h4.3M7.8 10h4.9M7.8 13h4.9" />
+                                            </svg>
+                                        </span>
+                                        <span class="ph-page-copy">
+                                            <span class="ph-page-title">
+                                                <strong>@pageDef.Name</strong>
+                                                @if (pageDef.AdminOnly)
+                                                {
+                                                    <span class="ph-page-tag">Admin</span>
+                                                }
+                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(pageDef.Description))
+                                            {
+                                                <small>@pageDef.Description</small>
+                                            }
+                                        </span>
+                                        <span class="ph-page-arrow" aria-hidden="true">
+                                            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3.5 8h8M8 4l4 4-4 4" />
+                                            </svg>
+                                        </span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+
+        <div class="ph-empty" data-pages-empty hidden>
+            <span class="ph-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="10.5" cy="10.5" r="6.5" />
+                    <path d="m15.5 15.5 4.5 4.5" />
+                </svg>
+            </span>
+            <h3>No pages match your search</h3>
+            <p>Try a different keyword, or clear the search to see every page in @selected.Name.</p>
+            <button type="button" class="btn btn-primary btn-sm" data-pages-empty-reset>Clear search</button>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/pages-hub.js" asp-append-version="true"></script>
+}

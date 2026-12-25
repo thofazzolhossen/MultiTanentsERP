@@ -34,7 +34,7 @@ public sealed class CustomerCollectionsTests : IClassFixture<MultiTerpAppFactory
         Assert.Contains("ccCollectionModal", pageHtml);
         Assert.Contains("data-can-create=\"true\"", pageHtml);
         Assert.Contains("data-can-delete=\"true\"", pageHtml);
-        Assert.Contains("href=\"/Sales/CustomerCollections\"", pageHtml);
+        Assert.Contains("href=\"/Pages?module=Sales\"", pageHtml);
         Assert.Contains("Customer Collection", pageHtml);
         Assert.Contains("data-list-url=\"/Sales/CustomerCollections/List\"", pageHtml);
         Assert.Contains("data-create-url=\"/Sales/CustomerCollections/Create\"", pageHtml);

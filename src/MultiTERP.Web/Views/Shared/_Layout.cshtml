@@ -6,12 +6,13 @@
 @inject IUserManagementService UserManagement
 @inject ITenantManagementService Tenants
 @{
-    var sections = User.Identity?.IsAuthenticated == true
-        ? await Navigation.BuildAsync(Context.RequestAborted)
-        : Array.Empty<NavSection>();
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var navModules = isAuthenticated
+        ? await Navigation.BuildModulesAsync(Context.RequestAborted)
+        : Array.Empty<NavModule>();
 
     UserAccessSnapshot? accessSnapshot = null;
-    if (User.Identity?.IsAuthenticated == true && CurrentUser.UserId is Guid accessUserId)
+    if (isAuthenticated && CurrentUser.UserId is Guid accessUserId)
     {
         accessSnapshot = await Permissions.GetSnapshotAsync(accessUserId, Context.RequestAborted);
     }
@@ -54,23 +55,28 @@
     }
 
     var areaName = ViewContext.RouteData.Values["area"] as string;
+    var controllerName = ViewContext.RouteData.Values["controller"] as string;
     var pageTitle = ViewData["Title"] as string ?? "Dashboard";
     var pageSubtitle = ViewData["Subtitle"] as string;
+    var isPagesPage = string.Equals(controllerName, "Pages", StringComparison.OrdinalIgnoreCase);
+    var pagesSelectedModuleName = ViewData["PagesSelectedModuleName"] as string;
 
     var areaModule = string.IsNullOrWhiteSpace(areaName)
         ? null
-        : (isHost ? ModuleCatalog.HostModules : ModuleCatalog.TenantModules)
-            .FirstOrDefault(m => string.Equals(m.Area, areaName, StringComparison.OrdinalIgnoreCase));
+        : navModules.FirstOrDefault(m => string.Equals(m.Area, areaName, StringComparison.OrdinalIgnoreCase));
 
     var areaLabel = areaModule?.Name ?? areaName ?? "Workspace";
-    var areaHome = areaModule?.Pages.FirstOrDefault(p => p.Route != "/")?.Route
-                   ?? (isHost ? "/Administration/Tenants" : "/");
 
-    // Exact path or a true sub-route (/CRM/Leads/Edit), not a sibling prefix
-    // (/CRM/LeadSources must not match /CRM/Leads under OrdinalIgnoreCase).
-    bool IsNavActive(string path, string url) =>
-        string.Equals(path, url, StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith(url.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+    var activeModuleKey = ViewData["ActiveModuleKey"] as string;
+    if (string.IsNullOrWhiteSpace(activeModuleKey))
+    {
+        activeModuleKey = areaModule?.Key;
+    }
+
+    string PagesUrl(string? moduleKey) =>
+        string.IsNullOrWhiteSpace(moduleKey)
+            ? (Url.Action("Index", "Pages", new { area = "" }) ?? "/Pages")
+            : (Url.Action("Index", "Pages", new { area = "", module = moduleKey }) ?? $"/Pages?module={Uri.EscapeDataString(moduleKey)}");
 
     // Global Messenger widget: tenant users with Automation module + page read access.
     var showMessenger = false;
@@ -138,146 +144,31 @@
                 </button>
             </div>
 
-            <nav class="nav">
+            <nav class="nav" aria-label="Modules">
                 <a class="nav-link nav-dashboard @(currentPath == "/" ? "active" : "")" asp-controller="Home" asp-action="Index" asp-area="" title="Dashboard">
                     <span class="nav-icon">◉</span>
                     <span class="nav-text">Dashboard</span>
                 </a>
 
-                @for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
+                @if (navModules.Count > 0)
                 {
-                    var navSection = sections[sectionIndex];
-                    var sectionActive = navSection.Items.Any(item => IsNavActive(currentPath, item.Url));
-                    var sectionIcon = navSection.Items.Count > 0 ? navSection.Items[0].Icon : "•";
-                    var panelId = $"navGroup{sectionIndex}";
-
-                    <div class="nav-group @(sectionActive ? "is-open has-active" : "")" data-nav-group data-index="@sectionIndex">
-                        <button type="button" class="nav-group-toggle" data-nav-toggle aria-expanded="@(sectionActive ? "true" : "false")" aria-controls="@panelId" title="@navSection.Title">
-                            <span class="nav-icon" aria-hidden="true">@sectionIcon</span>
-                            <span class="nav-text nav-group-title">@navSection.Title</span>
-                            <span class="nav-count">@navSection.Items.Count</span>
-                            <svg class="nav-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <div class="nav-caption">Modules</div>
+                    foreach (var module in navModules)
+                    {
+                        var moduleActive = string.Equals(activeModuleKey, module.Key, StringComparison.OrdinalIgnoreCase);
+                        var moduleUrl = PagesUrl(module.Key);
+                        <a class="nav-link nav-module @(moduleActive ? "active" : "")"
+                           href="@moduleUrl"
+                           title="@module.Name — @module.Pages.Count @(module.Pages.Count == 1 ? "page" : "pages")"
+                           aria-current="@(moduleActive ? "page" : null)">
+                            <span class="nav-icon" aria-hidden="true">@module.Icon</span>
+                            <span class="nav-text">@module.Name</span>
+                            <span class="nav-count" aria-label="@module.Pages.Count pages">@module.Pages.Count</span>
+                            <svg class="nav-module-arrow" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                                <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
-                        </button>
-                        <div class="nav-group-panel" id="@panelId">
-                            <div class="nav-group-inner">
-                                @{
-                                    var sectionGroups = navSection.Items
-                                        .GroupBy(
-                                            item => string.IsNullOrWhiteSpace(item.Section) ? string.Empty : item.Section.Trim(),
-                                            StringComparer.OrdinalIgnoreCase)
-                                        .ToList();
-                                    var sectionGroupIndex = 0;
-                                }
-                                @foreach (var group in sectionGroups)
-                                {
-                                    if (group.Key.Length == 0)
-                                    {
-                                        foreach (var item in group)
-                                        {
-                                            var active = IsNavActive(currentPath, item.Url);
-                                            <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                <span class="nav-text">@item.Text</span>
-                                            </a>
-                                        }
-                                        continue;
-                                    }
-
-                                    var groupActive = group.Any(item => IsNavActive(currentPath, item.Url));
-                                    var groupIndex = sectionGroupIndex++;
-                                    var groupPanelId = $"navSection{sectionIndex}_{groupIndex}";
-                                    var subsectionGroups = group
-                                        .GroupBy(
-                                            item => string.IsNullOrWhiteSpace(item.Subsection) ? string.Empty : item.Subsection.Trim(),
-                                            StringComparer.OrdinalIgnoreCase)
-                                        .ToList();
-                                    var useTabs = subsectionGroups.Count > 1;
-                                    var activeTabIndex = 0;
-                                    if (useTabs)
-                                    {
-                                        var matchedIndex = subsectionGroups.FindIndex(subGroup => subGroup.Any(item => IsNavActive(currentPath, item.Url)));
-                                        activeTabIndex = matchedIndex >= 0 ? matchedIndex : 0;
-                                    }
-
-                                    <div class="nav-section @(groupActive ? "is-open has-active" : "")" data-nav-section data-section-key="@group.Key">
-                                        <button type="button" class="nav-section-toggle"
-                                                data-nav-section-toggle
-                                                aria-expanded="@(groupActive ? "true" : "false")"
-                                                aria-controls="@groupPanelId">
-                                            <span class="nav-section-title">@group.Key</span>
-                                            <span class="nav-section-count">@group.Count()</span>
-                                            <svg class="nav-section-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                                            </svg>
-                                        </button>
-                                        <div class="nav-section-panel" id="@groupPanelId">
-                                            <div class="nav-section-inner">
-                                                @if (!useTabs)
-                                                {
-                                                    foreach (var item in group)
-                                                    {
-                                                        var active = IsNavActive(currentPath, item.Url);
-                                                        <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                            <span class="nav-text">@item.Text</span>
-                                                        </a>
-                                                    }
-                                                }
-                                                else
-                                                {
-                                                    <div class="nav-tabs" data-nav-tabs>
-                                                        <div class="nav-tablist" role="tablist" aria-label="@group.Key pages">
-                                                            @for (var tabIndex = 0; tabIndex < subsectionGroups.Count; tabIndex++)
-                                                            {
-                                                                var subGroup = subsectionGroups[tabIndex];
-                                                                var tabActive = tabIndex == activeTabIndex;
-                                                                var tabId = $"navTab{sectionIndex}_{groupIndex}_{tabIndex}";
-                                                                var tabPanelId = $"{tabId}_panel";
-                                                                <button type="button"
-                                                                        class="nav-tab @(tabActive ? "is-active" : "")"
-                                                                        id="@tabId"
-                                                                        role="tab"
-                                                                        data-nav-tab
-                                                                        data-tab-key="@(subGroup.Key.Length == 0 ? "General" : subGroup.Key)"
-                                                                        aria-selected="@(tabActive ? "true" : "false")"
-                                                                        aria-controls="@tabPanelId">
-                                                                    @(subGroup.Key.Length == 0 ? "General" : subGroup.Key)
-                                                                </button>
-                                                            }
-                                                        </div>
-                                                        @for (var tabIndex = 0; tabIndex < subsectionGroups.Count; tabIndex++)
-                                                        {
-                                                            var subGroup = subsectionGroups[tabIndex];
-                                                            var tabActive = tabIndex == activeTabIndex;
-                                                            var tabId = $"navTab{sectionIndex}_{groupIndex}_{tabIndex}";
-                                                            var tabPanelId = $"{tabId}_panel";
-                                                            <div class="nav-tab-panel @(tabActive ? "is-active" : "")"
-                                                                 id="@tabPanelId"
-                                                                 role="tabpanel"
-                                                                 aria-labelledby="@tabId"
-                                                                 data-tab-panel-key="@(subGroup.Key.Length == 0 ? "General" : subGroup.Key)"
-                                                                 tabindex="0"
-                                                                 hidden="@(tabActive ? null : "hidden")">
-                                                                <div class="nav-tab-panel-inner">
-                                                                    @foreach (var item in subGroup)
-                                                                    {
-                                                                        var active = IsNavActive(currentPath, item.Url);
-                                                                        <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                                            <span class="nav-text">@item.Text</span>
-                                                                        </a>
-                                                                    }
-                                                                </div>
-                                                            </div>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    </div>
+                        </a>
+                    }
                 }
             </nav>
 
@@ -321,13 +212,24 @@
                         <div class="topbar-heading">
                             <nav class="breadcrumbs" aria-label="Breadcrumb">
                                 <a asp-controller="Home" asp-action="Index" asp-area="">Dashboard</a>
-                                @if (!string.IsNullOrWhiteSpace(areaName))
+                                @if (isPagesPage)
                                 {
                                     <span class="crumb-sep">/</span>
-                                    <a href="@areaHome">@areaLabel</a>
+                                    <a href="@PagesUrl(null)">Pages</a>
+                                    @if (!string.IsNullOrWhiteSpace(pagesSelectedModuleName))
+                                    {
+                                        <span class="crumb-sep">/</span>
+                                        <span class="crumb-current">@pagesSelectedModuleName</span>
+                                    }
                                 }
-                                @if (!string.IsNullOrWhiteSpace(areaName) ||
-                                     !string.Equals(pageTitle, "Dashboard", StringComparison.OrdinalIgnoreCase))
+                                else if (!string.IsNullOrWhiteSpace(areaName))
+                                {
+                                    <span class="crumb-sep">/</span>
+                                    <a href="@PagesUrl(areaModule?.Key)" title="@areaLabel pages">@areaLabel</a>
+                                    <span class="crumb-sep">/</span>
+                                    <span class="crumb-current">@pageTitle</span>
+                                }
+                                else if (!string.Equals(pageTitle, "Dashboard", StringComparison.OrdinalIgnoreCase))
                                 {
                                     <span class="crumb-sep">/</span>
                                     <span class="crumb-current">@pageTitle</span>
