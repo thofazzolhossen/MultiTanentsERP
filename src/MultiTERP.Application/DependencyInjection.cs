@@ -113,6 +113,7 @@ public static class DependencyInjection
         services.AddScoped<ILeaveApprovalService, LeaveApprovalService>();
         services.AddScoped<ILeaveAdjustmentService, LeaveAdjustmentService>();
         services.AddScoped<ILeaveBalanceService, LeaveBalanceService>();
+        services.AddScoped<IHrmAnalyticsReportService, HrmAnalyticsReportService>();
         services.AddScoped<ILeaveHistoryService, LeaveHistoryService>();
         services.AddScoped<ILeaveBalanceAdjustmentService, LeaveBalanceAdjustmentService>();
         services.AddScoped<ILeaveManualCorrectionService, LeaveManualCorrectionService>();
@@ -181,6 +182,16 @@ public static class DependencyInjection
         services.AddScoped<IReportProvider, InsuranceReportProvider>();
         services.AddScoped<IReportProvider, MedicalClaimReportProvider>();
         services.AddScoped<IReportProvider, WelfareExpenseReportProvider>();
+
+        // Metadata-driven HRM analytics report exports (one provider per page key).
+        foreach (var definition in HrmAnalyticsReportCatalog.All)
+        {
+            var reportKey = definition.Key;
+            services.AddScoped<IReportProvider>(provider => new HrmAnalyticsReportProvider(
+                reportKey,
+                provider.GetRequiredService<IHrmAnalyticsReportService>()));
+        }
+
         services.AddScoped<IReportProviderRegistry, ReportProviderRegistry>();
         services.AddScoped<IReportExportService, ReportExportService>();
 

@@ -203,6 +203,22 @@ public static class PageKeys
     public const string HrmMedicalClaimReport = "HRM.MedicalClaimReport";
     public const string HrmWelfareExpenseReport = "HRM.WelfareExpenseReport";
 
+    public const string HrmOrganizationStructureReport = "HRM.OrganizationStructureReport";
+    public const string HrmEmployeeMasterReport = "HRM.EmployeeMasterReport";
+    public const string HrmEmployeeHeadcountReport = "HRM.EmployeeHeadcountReport";
+    public const string HrmEmployeeMovementReport = "HRM.EmployeeMovementReport";
+    public const string HrmEmployeeAttritionReport = "HRM.EmployeeAttritionReport";
+    public const string HrmDailyAttendanceRegisterReport = "HRM.DailyAttendanceRegisterReport";
+    public const string HrmMonthlyAttendanceSummaryReport = "HRM.MonthlyAttendanceSummaryReport";
+    public const string HrmAbsenteeismReport = "HRM.AbsenteeismReport";
+    public const string HrmOvertimeReport = "HRM.OvertimeReport";
+    public const string HrmLeaveUtilizationReport = "HRM.LeaveUtilizationReport";
+    public const string HrmLeaveLiabilityReport = "HRM.LeaveLiabilityReport";
+    public const string HrmMonthlyLeaveReport = "HRM.MonthlyLeaveReport";
+    public const string HrmLeaveAdjustmentReport = "HRM.LeaveAdjustmentReport";
+    public const string HrmBankTransferReport = "HRM.BankTransferReport";
+    public const string HrmPayrollCostSummaryReport = "HRM.PayrollCostSummaryReport";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -350,6 +366,13 @@ public static class ModuleCatalog
                     "Define employee types and maintain their names, codes and descriptions.",
                     Section: "Organization"),
                 new PageDefinition(
+                    PageKeys.HrmOrganizationStructureReport,
+                    "Organization Structure Report",
+                    "/HRM/OrganizationStructureReport",
+                    "Review the company, department and section structure with workforce counts and payroll cost.",
+                    Section: "Organization",
+                    Subsection: "Organization Reports"),
+                new PageDefinition(
                     PageKeys.HrmEmployeeEntry,
                     "Employee Entry",
                     "/HRM/EmployeeEntry",
@@ -385,6 +408,34 @@ public static class ModuleCatalog
                     "/HRM/EmployeeNominee",
                     "Maintain employee nominees and beneficiaries with nominee photos and share percentages.",
                     Section: "Employee Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeMasterReport,
+                    "Employee Master Report",
+                    "/HRM/EmployeeMasterReport",
+                    "Review the complete employee master with organisation, designation and salary details.",
+                    Section: "Employee Management",
+                    Subsection: "Employee Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeHeadcountReport,
+                    "Employee Headcount Report",
+                    "/HRM/EmployeeHeadcountReport",
+                    "Analyse headcount by company, department and employment status as of a date.",
+                    Section: "Employee Management",
+                    Subsection: "Employee Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeMovementReport,
+                    "Employee Movement Report",
+                    "/HRM/EmployeeMovementReport",
+                    "Review employee transfers and promotions with effective dates, movements and salary impact.",
+                    Section: "Employee Management",
+                    Subsection: "Employee Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeAttritionReport,
+                    "Employee Attrition & Termination Report",
+                    "/HRM/EmployeeAttritionReport",
+                    "Review employee terminations, resignation types, service tenure and rehire eligibility.",
+                    Section: "Employee Management",
+                    Subsection: "Employee Reports"),
                 new PageDefinition(
                     PageKeys.HrmAttendancePolicy,
                     "Attendance Policy",
@@ -659,6 +710,34 @@ public static class ModuleCatalog
                     Section: "Attendance Management",
                     Subsection: "Overtime Management"),
                 new PageDefinition(
+                    PageKeys.HrmDailyAttendanceRegisterReport,
+                    "Daily Attendance Register",
+                    "/HRM/DailyAttendanceRegisterReport",
+                    "Review day-wise attendance records across companies, departments and employees.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Reports"),
+                new PageDefinition(
+                    PageKeys.HrmMonthlyAttendanceSummaryReport,
+                    "Monthly Attendance Summary",
+                    "/HRM/MonthlyAttendanceSummaryReport",
+                    "Summarise employee-wise monthly attendance, working hours, overtime, late and absent days.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Reports"),
+                new PageDefinition(
+                    PageKeys.HrmAbsenteeismReport,
+                    "Absenteeism Report",
+                    "/HRM/AbsenteeismReport",
+                    "Analyse employee absenteeism, late arrivals, early outs and attendance rate for a period.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Reports"),
+                new PageDefinition(
+                    PageKeys.HrmOvertimeReport,
+                    "Overtime Report",
+                    "/HRM/OvertimeReport",
+                    "Review employee-wise overtime entries, payable hours and adjustments for a period.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Reports"),
+                new PageDefinition(
                     PageKeys.HrmLeaveType,
                     "Leave Type",
                     "/HRM/LeaveType",
@@ -841,6 +920,34 @@ public static class ModuleCatalog
                     Section: "Leave Management",
                     Subsection: "Leave History"),
                 new PageDefinition(
+                    PageKeys.HrmLeaveUtilizationReport,
+                    "Leave Utilization Report",
+                    "/HRM/LeaveUtilizationReport",
+                    "Compare allocated, availed, adjusted and remaining leave days by employee and leave type.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Reports"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveLiabilityReport,
+                    "Leave Liability Report",
+                    "/HRM/LeaveLiabilityReport",
+                    "Estimate outstanding leave liability from remaining leave balances and employee salaries.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Reports"),
+                new PageDefinition(
+                    PageKeys.HrmMonthlyLeaveReport,
+                    "Monthly Leave Report",
+                    "/HRM/MonthlyLeaveReport",
+                    "Review monthly leave applications and status-wise days by employee and leave type.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Reports"),
+                new PageDefinition(
+                    PageKeys.HrmLeaveAdjustmentReport,
+                    "Leave Adjustment Report",
+                    "/HRM/LeaveAdjustmentReport",
+                    "Review leave balance adjustments, manual corrections and their balance impact.",
+                    Section: "Leave Management",
+                    Subsection: "Leave Reports"),
+                new PageDefinition(
                     PageKeys.HrmSalaryComponent,
                     "Salary Component",
                     "/HRM/SalaryComponent",
@@ -943,6 +1050,20 @@ public static class ModuleCatalog
                     "Payroll Summary & History",
                     "/HRM/PayrollSummary",
                     "Review payroll run totals, approval status and disbursement history.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Reports"),
+                new PageDefinition(
+                    PageKeys.HrmBankTransferReport,
+                    "Bank Transfer Report",
+                    "/HRM/BankTransferReport",
+                    "Review employee net pay with bank account details for salary disbursement.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Reports"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollCostSummaryReport,
+                    "Payroll Cost Summary",
+                    "/HRM/PayrollCostSummaryReport",
+                    "Summarise payroll cost by company and pay period including earnings, deductions, net pay and employer cost.",
                     Section: "Payroll Management",
                     Subsection: "Payroll Reports"),
                 new PageDefinition(

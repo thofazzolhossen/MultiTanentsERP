@@ -227,6 +227,21 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/InsuranceReport",
             "/HRM/MedicalClaimReport",
             "/HRM/WelfareExpenseReport",
+            "/HRM/OrganizationStructureReport",
+            "/HRM/EmployeeMasterReport",
+            "/HRM/EmployeeHeadcountReport",
+            "/HRM/EmployeeMovementReport",
+            "/HRM/EmployeeAttritionReport",
+            "/HRM/DailyAttendanceRegisterReport",
+            "/HRM/MonthlyAttendanceSummaryReport",
+            "/HRM/AbsenteeismReport",
+            "/HRM/OvertimeReport",
+            "/HRM/LeaveUtilizationReport",
+            "/HRM/LeaveLiabilityReport",
+            "/HRM/MonthlyLeaveReport",
+            "/HRM/LeaveAdjustmentReport",
+            "/HRM/BankTransferReport",
+            "/HRM/PayrollCostSummaryReport",
             "/Administration/Users"
         };
 
@@ -412,6 +427,25 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Employee Benefits &amp; Welfare / Medical Benefits Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Employee Welfare Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Benefits &amp; Welfare Reports", matrixHtml);
+        Assert.Contains("HRM.OrganizationStructureReport", matrixHtml);
+        Assert.Contains("Organization / Organization Reports", matrixHtml);
+        Assert.Contains("HRM.EmployeeMasterReport", matrixHtml);
+        Assert.Contains("HRM.EmployeeHeadcountReport", matrixHtml);
+        Assert.Contains("HRM.EmployeeMovementReport", matrixHtml);
+        Assert.Contains("HRM.EmployeeAttritionReport", matrixHtml);
+        Assert.Contains("Employee Management / Employee Reports", matrixHtml);
+        Assert.Contains("HRM.DailyAttendanceRegisterReport", matrixHtml);
+        Assert.Contains("HRM.MonthlyAttendanceSummaryReport", matrixHtml);
+        Assert.Contains("HRM.AbsenteeismReport", matrixHtml);
+        Assert.Contains("HRM.OvertimeReport", matrixHtml);
+        Assert.Contains("Attendance Management / Attendance Reports", matrixHtml);
+        Assert.Contains("HRM.LeaveUtilizationReport", matrixHtml);
+        Assert.Contains("HRM.LeaveLiabilityReport", matrixHtml);
+        Assert.Contains("HRM.MonthlyLeaveReport", matrixHtml);
+        Assert.Contains("HRM.LeaveAdjustmentReport", matrixHtml);
+        Assert.Contains("Leave Management / Leave Reports", matrixHtml);
+        Assert.Contains("HRM.BankTransferReport", matrixHtml);
+        Assert.Contains("HRM.PayrollCostSummaryReport", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
@@ -6931,6 +6965,515 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         {
             Assert.Equal(HttpStatusCode.OK, defaultFormat.StatusCode);
             Assert.Equal("application/pdf", defaultFormat.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
+    [Fact]
+    public async Task Hrm_analytics_reports_support_filters_paging_summaries_lookups_exports_and_tenant_isolation()
+    {
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        static async Task<JsonElement> GetJsonAsync(HttpClient client, string url)
+        {
+            using var document = JsonDocument.Parse(await client.GetStringAsync(url));
+            return document.RootElement.Clone();
+        }
+
+        static JsonElement SingleMetric(JsonElement metrics, string key) =>
+            Assert.Single(metrics.EnumerateArray(), metric =>
+                string.Equals(metric.GetProperty("key").GetString(), key, StringComparison.Ordinal));
+
+        var reports = new[]
+        {
+            new { Key = "HRM.OrganizationStructureReport", Controller = "OrganizationStructureReport", Title = "Organization Structure Report" },
+            new { Key = "HRM.EmployeeMasterReport", Controller = "EmployeeMasterReport", Title = "Employee Master Report" },
+            new { Key = "HRM.EmployeeHeadcountReport", Controller = "EmployeeHeadcountReport", Title = "Employee Headcount Report" },
+            new { Key = "HRM.EmployeeMovementReport", Controller = "EmployeeMovementReport", Title = "Employee Movement Report" },
+            new { Key = "HRM.EmployeeAttritionReport", Controller = "EmployeeAttritionReport", Title = "Employee Attrition & Termination Report" },
+            new { Key = "HRM.DailyAttendanceRegisterReport", Controller = "DailyAttendanceRegisterReport", Title = "Daily Attendance Register" },
+            new { Key = "HRM.MonthlyAttendanceSummaryReport", Controller = "MonthlyAttendanceSummaryReport", Title = "Monthly Attendance Summary" },
+            new { Key = "HRM.AbsenteeismReport", Controller = "AbsenteeismReport", Title = "Absenteeism Report" },
+            new { Key = "HRM.OvertimeReport", Controller = "OvertimeReport", Title = "Overtime Report" },
+            new { Key = "HRM.LeaveUtilizationReport", Controller = "LeaveUtilizationReport", Title = "Leave Utilization Report" },
+            new { Key = "HRM.LeaveLiabilityReport", Controller = "LeaveLiabilityReport", Title = "Leave Liability Report" },
+            new { Key = "HRM.MonthlyLeaveReport", Controller = "MonthlyLeaveReport", Title = "Monthly Leave Report" },
+            new { Key = "HRM.LeaveAdjustmentReport", Controller = "LeaveAdjustmentReport", Title = "Leave Adjustment Report" },
+            new { Key = "HRM.BankTransferReport", Controller = "BankTransferReport", Title = "Bank Transfer Report" },
+            new { Key = "HRM.PayrollCostSummaryReport", Controller = "PayrollCostSummaryReport", Title = "Payroll Cost Summary" }
+        };
+
+        // --- Every shared report page renders its metadata, grid APIs and exports consistently ---
+        foreach (var report in reports)
+        {
+            var pageResponse = await acmeClient.GetAsync($"/HRM/{report.Controller}");
+            Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+            var pageHtml = await pageResponse.Content.ReadAsStringAsync();
+
+            Assert.Contains("data-hrm-report", pageHtml);
+            Assert.Contains("id=\"hrmReportPage\"", pageHtml);
+            Assert.Contains($"data-report-key=\"{report.Key}\"", pageHtml);
+            Assert.Contains("id=\"hrmReportFilterForm\"", pageHtml);
+            Assert.Contains("id=\"hrmReportSummary\"", pageHtml);
+            Assert.Contains("id=\"HrmReportGrid\"", pageHtml);
+            Assert.Contains("hrmReportDefinition", pageHtml);
+            Assert.Contains("js/HRM/HrmAnalyticsReports.js", pageHtml);
+            Assert.Contains($"data-list-url=\"/HRM/{report.Controller}/List\"", pageHtml);
+            Assert.Contains($"data-summary-url=\"/HRM/{report.Controller}/Summary\"", pageHtml);
+            Assert.Contains($"data-lookups-url=\"/HRM/{report.Controller}/Lookups\"", pageHtml);
+            Assert.Contains(System.Net.WebUtility.HtmlEncode(report.Title), pageHtml);
+
+            var definitionMatch = Regex.Match(
+                pageHtml,
+                "<script id=\"hrmReportDefinition\" type=\"application/json\">(.*?)</script>",
+                RegexOptions.Singleline);
+            Assert.True(definitionMatch.Success, $"{report.Controller} did not render the embedded definition JSON.");
+            string[] headers;
+            using (var definitionDocument = JsonDocument.Parse(definitionMatch.Groups[1].Value))
+            {
+                var definition = definitionDocument.RootElement;
+                Assert.Equal(report.Key, definition.GetProperty("key").GetString());
+                Assert.Equal(report.Key, definition.GetProperty("pageKey").GetString());
+                Assert.Equal(report.Title, definition.GetProperty("title").GetString());
+                Assert.True(definition.GetProperty("filters").GetArrayLength() > 0);
+                headers = definition.GetProperty("columns").EnumerateArray()
+                    .Select(column => column.GetProperty("header").GetString()!)
+                    .ToArray();
+                Assert.NotEmpty(headers);
+            }
+
+            var list = await GetJsonAsync(acmeClient, $"/HRM/{report.Controller}/List?pageSize=5");
+            Assert.Equal(JsonValueKind.Object, list.ValueKind);
+            var totalCount = list.GetProperty("totalCount").GetInt32();
+            var listItems = list.GetProperty("items");
+            Assert.Equal(JsonValueKind.Array, listItems.ValueKind);
+            Assert.Equal(Math.Min(totalCount, 5), listItems.GetArrayLength());
+
+            var metrics = await GetJsonAsync(acmeClient, $"/HRM/{report.Controller}/Summary");
+            Assert.True(metrics.GetArrayLength() > 0, $"{report.Controller} summary metrics were empty.");
+            foreach (var metric in metrics.EnumerateArray())
+            {
+                Assert.False(string.IsNullOrWhiteSpace(metric.GetProperty("key").GetString()));
+                Assert.False(string.IsNullOrWhiteSpace(metric.GetProperty("label").GetString()));
+                Assert.Equal(JsonValueKind.Number, metric.GetProperty("value").ValueKind);
+                Assert.False(string.IsNullOrWhiteSpace(metric.GetProperty("format").GetString()));
+            }
+
+            var lookups = await GetJsonAsync(acmeClient, $"/HRM/{report.Controller}/Lookups");
+            foreach (var property in new[] { "branches", "departments", "leaveTypes", "employees", "years" })
+            {
+                Assert.Equal(JsonValueKind.Array, lookups.GetProperty(property).ValueKind);
+            }
+            Assert.True(lookups.GetProperty("employees").GetArrayLength() <= 50);
+            Assert.Contains(
+                DateTime.UtcNow.Year,
+                lookups.GetProperty("years").EnumerateArray().Select(year => year.GetInt32()));
+
+            var csvLines = SplitCsvLines(Encoding.UTF8.GetString(
+                await DownloadReportBytesAsync(acmeClient, report.Key, "csv")));
+            Assert.Equal(string.Join(",", headers), csvLines[0]);
+            Assert.Equal(totalCount + 1, csvLines.Length);
+
+            var xlsxBytes = await DownloadReportBytesAsync(acmeClient, report.Key, "xlsx");
+            var xlsxText = ReadOpenXmlText(xlsxBytes, "xl/worksheets/sheet1.xml");
+            Assert.Contains(report.Title, xlsxText);
+            Assert.Contains(totalCount == 1 ? "1 record" : $"{totalCount} records", xlsxText);
+            Assert.Equal(totalCount, ReadXlsxDataRows(xlsxBytes).Count);
+        }
+
+        // --- Employee Master: server-side paging, sorting, search, company scope and lookups ---
+        var acmeLookups = await GetJsonAsync(acmeClient, "/HRM/EmployeeMasterReport/Lookups");
+        var acmeBranches = acmeLookups.GetProperty("branches").EnumerateArray().ToList();
+        Assert.NotEmpty(acmeBranches);
+        var acmeBranchId = acmeBranches[0].GetProperty("id").GetString()!;
+        var acmeBranchName = acmeBranches[0].GetProperty("name").GetString()!;
+
+        var globexLookups = await GetJsonAsync(globexClient, "/HRM/EmployeeMasterReport/Lookups");
+        var globexBranchId = globexLookups.GetProperty("branches").EnumerateArray().First()
+            .GetProperty("id").GetString()!;
+
+        var firstPage = await GetJsonAsync(
+            acmeClient,
+            "/HRM/EmployeeMasterReport/List?pageSize=5&skip=0&sortBy=employeeNo&sortDir=asc");
+        var totalEmployees = firstPage.GetProperty("totalCount").GetInt32();
+        Assert.True(totalEmployees >= 10, "Expected at least the 12 seeded demo employees.");
+        var firstPageItems = firstPage.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, firstPageItems.Count);
+
+        var secondPage = await GetJsonAsync(
+            acmeClient,
+            "/HRM/EmployeeMasterReport/List?pageSize=5&skip=5&sortBy=employeeNo&sortDir=asc");
+        var secondPageItems = secondPage.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(5, secondPageItems.Count);
+        Assert.Empty(firstPageItems
+            .Select(item => item.GetProperty("employeeNo").GetString())
+            .Intersect(secondPageItems.Select(item => item.GetProperty("employeeNo").GetString())));
+
+        var descendingPage = await GetJsonAsync(
+            acmeClient,
+            "/HRM/EmployeeMasterReport/List?pageSize=5&sortBy=employeeNo&sortDir=desc");
+        var descendingNos = descendingPage.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("employeeNo").GetString()!).ToList();
+        Assert.Equal(5, descendingNos.Count);
+        Assert.True(string.CompareOrdinal(descendingNos[0], descendingNos[^1]) >= 0);
+
+        var branchFiltered = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/EmployeeMasterReport/List?pageSize=50&branchId={acmeBranchId}");
+        Assert.True(branchFiltered.GetProperty("totalCount").GetInt32() > 0);
+        Assert.All(branchFiltered.GetProperty("items").EnumerateArray(), item =>
+            Assert.Equal(acmeBranchName, item.GetProperty("branch").GetString()));
+
+        var searched = await GetJsonAsync(acmeClient, "/HRM/EmployeeMasterReport/List?search=ACME-D001&pageSize=50");
+        var searchedItems = searched.GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(searchedItems, item => item.GetProperty("employeeNo").GetString() == "ACME-D001");
+
+        var lookupSearch = await GetJsonAsync(
+            acmeClient,
+            "/HRM/EmployeeMasterReport/Lookups?employeeSearch=ACME-D001");
+        var matchedEmployees = lookupSearch.GetProperty("employees").EnumerateArray().ToList();
+        Assert.Contains(matchedEmployees, employee => employee.GetProperty("employeeNo").GetString() == "ACME-D001");
+        Assert.True(matchedEmployees.Count <= 50);
+
+        var lookupByBranch = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/EmployeeMasterReport/Lookups?branchId={acmeBranchId}");
+        Assert.True(lookupByBranch.GetProperty("employees").GetArrayLength() > 0);
+
+        var foreignBranchList = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/EmployeeMasterReport/List?branchId={globexBranchId}");
+        Assert.Equal(0, foreignBranchList.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, foreignBranchList.GetProperty("items").GetArrayLength());
+
+        var foreignLookups = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/EmployeeMasterReport/Lookups?branchId={globexBranchId}");
+        Assert.Equal(0, foreignLookups.GetProperty("employees").GetArrayLength());
+
+        var foreignCsv = SplitCsvLines(Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(
+                acmeClient, "HRM.EmployeeMasterReport", "csv", $"branchId={globexBranchId}")));
+        Assert.Single(foreignCsv);
+
+        var foreignXlsxBytes = await DownloadReportBytesAsync(
+            acmeClient, "HRM.EmployeeMasterReport", "xlsx", $"branchId={globexBranchId}");
+        var foreignXlsxText = ReadOpenXmlText(foreignXlsxBytes, "xl/worksheets/sheet1.xml");
+        Assert.Contains("0 records", foreignXlsxText);
+        Assert.Empty(ReadXlsxDataRows(foreignXlsxBytes));
+
+        var acmeEmployeeId = matchedEmployees
+            .First(employee => employee.GetProperty("employeeNo").GetString() == "ACME-D001")
+            .GetProperty("id").GetString()!;
+
+        // --- Attendance reports: a manual attendance record drives filters, summaries and exports ---
+        var manualToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/ManualAttendanceEntry");
+        const string attendanceDate = "2033-01-15";
+        var attendanceCreate = await acmeClient.PostAsync(
+            "/HRM/ManualAttendanceEntry/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = acmeEmployeeId,
+                ["AttendanceDate"] = attendanceDate,
+                ["CheckInTime"] = attendanceDate + "T09:00:00",
+                ["CheckOutTime"] = attendanceDate + "T18:00:00",
+                ["Status"] = "Present",
+                ["Source"] = "Manual",
+                ["Remarks"] = "Analytics report fixture",
+                ["__RequestVerificationToken"] = manualToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, attendanceCreate.StatusCode);
+
+        var dailyFilter = $"fromDate={attendanceDate}&toDate={attendanceDate}&employeeId={acmeEmployeeId}";
+        var dailyList = await GetJsonAsync(acmeClient, "/HRM/DailyAttendanceRegisterReport/List?" + dailyFilter);
+        Assert.Equal(1, dailyList.GetProperty("totalCount").GetInt32());
+        var dailyRow = Assert.Single(dailyList.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal("ACME-D001", dailyRow.GetProperty("employeeNo").GetString());
+        Assert.Equal("Present", dailyRow.GetProperty("status").GetString());
+        Assert.True(dailyRow.GetProperty("workHours").GetDecimal() > 0m);
+
+        var dailySummary = await GetJsonAsync(acmeClient, "/HRM/DailyAttendanceRegisterReport/Summary?" + dailyFilter);
+        Assert.Equal(1m, SingleMetric(dailySummary, "records").GetProperty("value").GetDecimal());
+        Assert.Equal(1m, SingleMetric(dailySummary, "present").GetProperty("value").GetDecimal());
+        Assert.Equal(0m, SingleMetric(dailySummary, "absent").GetProperty("value").GetDecimal());
+
+        var absentFilter = await GetJsonAsync(
+            acmeClient,
+            "/HRM/DailyAttendanceRegisterReport/List?" + dailyFilter + "&status=Absent");
+        Assert.Equal(0, absentFilter.GetProperty("totalCount").GetInt32());
+
+        var monthlyAttendance = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/MonthlyAttendanceSummaryReport/List?year=2033&month=1&employeeId={acmeEmployeeId}");
+        Assert.Equal(1, monthlyAttendance.GetProperty("totalCount").GetInt32());
+        var monthlyAttendanceRow = Assert.Single(
+            monthlyAttendance.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal("ACME-D001", monthlyAttendanceRow.GetProperty("employeeNo").GetString());
+        Assert.Equal(1m, monthlyAttendanceRow.GetProperty("presentDays").GetDecimal());
+
+        var absenteeism = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/AbsenteeismReport/List?fromDate={attendanceDate}&toDate={attendanceDate}&employeeId={acmeEmployeeId}");
+        Assert.Equal(1, absenteeism.GetProperty("totalCount").GetInt32());
+        var absenteeismRow = Assert.Single(absenteeism.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal(100m, absenteeismRow.GetProperty("attendanceRate").GetDecimal());
+
+        var dailyExportLines = SplitCsvLines(Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(acmeClient, "HRM.DailyAttendanceRegisterReport", "csv", dailyFilter)));
+        Assert.Equal(2, dailyExportLines.Length);
+        Assert.Contains("ACME-D001", dailyExportLines[1]);
+
+        // --- Leave reports: entitlement, opening balance and adjustment create balance rows ---
+        var leaveTag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var leaveSetupToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveSetup");
+        var leaveTypeCreate = await acmeClient.PostAsync(
+            "/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Analytics Leave {leaveTag}",
+                ["Code"] = $"AL{leaveTag}",
+                ["Description"] = "Leave type for HRM analytics report test",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = leaveSetupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, leaveTypeCreate.StatusCode);
+        Guid leaveTypeId;
+        using (var leaveTypeJson = JsonDocument.Parse(await leaveTypeCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(leaveTypeJson.RootElement.GetProperty("success").GetBoolean());
+            leaveTypeId = leaveTypeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var leaveEmployeeLookup = await GetJsonAsync(
+            acmeClient,
+            "/HRM/EmployeeMasterReport/Lookups?employeeSearch=ACME-D002");
+        var leaveEmployeeId = leaveEmployeeLookup.GetProperty("employees").EnumerateArray()
+            .First(employee => employee.GetProperty("employeeNo").GetString() == "ACME-D002")
+            .GetProperty("id").GetString()!;
+
+        var entitlementCreate = await acmeClient.PostAsync(
+            "/HRM/LeaveSetup/CreateEntitlement",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = leaveEmployeeId,
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2033",
+                ["EntitledDays"] = "10",
+                ["Remarks"] = "Analytics report entitlement",
+                ["__RequestVerificationToken"] = leaveSetupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
+
+        var openingToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveOpeningBalance");
+        var openingCreate = await acmeClient.PostAsync(
+            "/HRM/LeaveOpeningBalance/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = leaveEmployeeId,
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2033",
+                ["OpeningDays"] = "2",
+                ["Remarks"] = "Analytics report opening balance",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, openingCreate.StatusCode);
+
+        var adjustmentToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveBalanceAdjustment");
+        var adjustmentCreate = await acmeClient.PostAsync(
+            "/HRM/LeaveBalanceAdjustment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = leaveEmployeeId,
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2033",
+                ["AdjustmentType"] = "Add",
+                ["Days"] = "3",
+                ["AdjustmentDate"] = "2033-01-20",
+                ["Reason"] = "Analytics report credit adjustment",
+                ["__RequestVerificationToken"] = adjustmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, adjustmentCreate.StatusCode);
+
+        var leaveFilter = $"leaveYear=2033&employeeId={leaveEmployeeId}&leaveTypeId={leaveTypeId}";
+        var utilization = await GetJsonAsync(acmeClient, "/HRM/LeaveUtilizationReport/List?" + leaveFilter);
+        Assert.Equal(1, utilization.GetProperty("totalCount").GetInt32());
+        var utilizationRow = Assert.Single(utilization.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal("ACME-D002", utilizationRow.GetProperty("employeeNo").GetString());
+        Assert.Equal(10m, utilizationRow.GetProperty("entitlementDays").GetDecimal());
+        Assert.Equal(2m, utilizationRow.GetProperty("openingDays").GetDecimal());
+        Assert.Equal(12m, utilizationRow.GetProperty("allocatedDays").GetDecimal());
+        Assert.Equal(3m, utilizationRow.GetProperty("adjustmentDays").GetDecimal());
+        Assert.Equal(15m, utilizationRow.GetProperty("remainingDays").GetDecimal());
+        Assert.Equal(0m, utilizationRow.GetProperty("utilizationPercent").GetDecimal());
+
+        var utilizationSummary = await GetJsonAsync(acmeClient, "/HRM/LeaveUtilizationReport/Summary?" + leaveFilter);
+        Assert.Equal(12m, SingleMetric(utilizationSummary, "allocatedDays").GetProperty("value").GetDecimal());
+        Assert.Equal(3m, SingleMetric(utilizationSummary, "adjustmentDays").GetProperty("value").GetDecimal());
+        Assert.Equal(15m, SingleMetric(utilizationSummary, "remainingDays").GetProperty("value").GetDecimal());
+
+        var liability = await GetJsonAsync(acmeClient, "/HRM/LeaveLiabilityReport/List?" + leaveFilter);
+        Assert.Equal(1, liability.GetProperty("totalCount").GetInt32());
+        var liabilityRow = Assert.Single(liability.GetProperty("items").EnumerateArray().ToList());
+        Assert.Equal("ACME-D002", liabilityRow.GetProperty("employeeNo").GetString());
+        Assert.Equal(15m, liabilityRow.GetProperty("remainingDays").GetDecimal());
+        Assert.True(liabilityRow.GetProperty("liabilityAmount").GetDecimal() >= 0m);
+
+        var leaveAdjustmentList = await GetJsonAsync(
+            acmeClient,
+            "/HRM/LeaveAdjustmentReport/List?" + leaveFilter + "&adjustmentType=Add");
+        Assert.True(leaveAdjustmentList.GetProperty("totalCount").GetInt32() >= 1);
+        Assert.Contains(leaveAdjustmentList.GetProperty("items").EnumerateArray(), row =>
+            row.GetProperty("employeeNo").GetString() == "ACME-D002" &&
+            row.GetProperty("adjustmentType").GetString() == "Add" &&
+            row.GetProperty("days").GetDecimal() == 3m &&
+            row.GetProperty("newBalance").GetDecimal() == 15m);
+
+        // --- Payroll reports: current-month seeded runs power filters, summaries and exports ---
+        var bankTransfer = await GetJsonAsync(acmeClient, "/HRM/BankTransferReport/List?pageSize=500");
+        var bankTotal = bankTransfer.GetProperty("totalCount").GetInt32();
+        Assert.True(bankTotal > 0, "Expected seeded current-month payroll run lines for the bank transfer report.");
+        var bankRows = bankTransfer.GetProperty("items").EnumerateArray().ToList();
+        var bankStatus = bankRows[0].GetProperty("status").GetString()!;
+        var bankStatusFiltered = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/BankTransferReport/List?pageSize=500&status={Uri.EscapeDataString(bankStatus)}");
+        Assert.True(bankStatusFiltered.GetProperty("totalCount").GetInt32() > 0);
+        Assert.All(bankStatusFiltered.GetProperty("items").EnumerateArray(), row =>
+            Assert.Equal(bankStatus, row.GetProperty("status").GetString()));
+
+        var bankSummary = await GetJsonAsync(acmeClient, "/HRM/BankTransferReport/Summary");
+        Assert.Equal((decimal)bankTotal, SingleMetric(bankSummary, "lines").GetProperty("value").GetDecimal());
+
+        var bankSearch = await GetJsonAsync(acmeClient, "/HRM/BankTransferReport/List?search=ACME-D001");
+        Assert.True(bankSearch.GetProperty("totalCount").GetInt32() >= 1);
+        Assert.All(bankSearch.GetProperty("items").EnumerateArray(), row =>
+            Assert.Equal("ACME-D001", row.GetProperty("employeeNo").GetString()));
+
+        var bankCsv = SplitCsvLines(Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(acmeClient, "HRM.BankTransferReport", "csv", "search=ACME-D001")));
+        Assert.Equal(bankSearch.GetProperty("totalCount").GetInt32() + 1, bankCsv.Length);
+        Assert.Contains("ACME-D001", bankCsv[1]);
+
+        var payrollCost = await GetJsonAsync(acmeClient, "/HRM/PayrollCostSummaryReport/List?pageSize=50");
+        Assert.True(payrollCost.GetProperty("totalCount").GetInt32() > 0);
+        var payrollCostRows = payrollCost.GetProperty("items").EnumerateArray().ToList();
+        Assert.True(payrollCostRows[0].GetProperty("employees").GetInt32() > 0);
+        Assert.True(payrollCostRows[0].GetProperty("employerCost").GetDecimal() > 0m);
+        var payrollCostBranch = payrollCostRows[0].GetProperty("branch").GetString()!;
+        Assert.NotEqual("Unassigned", payrollCostBranch);
+
+        var costSearch = await GetJsonAsync(
+            acmeClient,
+            $"/HRM/PayrollCostSummaryReport/List?search={Uri.EscapeDataString(payrollCostBranch)}");
+        Assert.True(costSearch.GetProperty("totalCount").GetInt32() > 0);
+        Assert.All(costSearch.GetProperty("items").EnumerateArray(), row =>
+            Assert.Equal(payrollCostBranch, row.GetProperty("branch").GetString()));
+
+        var costSummary = await GetJsonAsync(acmeClient, "/HRM/PayrollCostSummaryReport/Summary");
+        Assert.True(SingleMetric(costSummary, "employees").GetProperty("value").GetDecimal() >= 1m);
+        Assert.True(SingleMetric(costSummary, "employerCost").GetProperty("value").GetDecimal() > 0m);
+
+        // --- Tenant isolation: Globex never sees Acme rows, filters or exports ---
+        var globexEmployees = await GetJsonAsync(globexClient, "/HRM/EmployeeMasterReport/List?pageSize=50");
+        Assert.True(globexEmployees.GetProperty("totalCount").GetInt32() >= 10);
+        var globexEmployeeItems = globexEmployees.GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(globexEmployeeItems, row => row.GetProperty("employeeNo").GetString() == "GLBX-D001");
+        Assert.DoesNotContain(globexEmployeeItems, row =>
+            (row.GetProperty("employeeNo").GetString() ?? string.Empty).StartsWith("ACME-", StringComparison.Ordinal));
+
+        var globexForeignBranch = await GetJsonAsync(
+            globexClient,
+            $"/HRM/EmployeeMasterReport/List?branchId={acmeBranchId}");
+        Assert.Equal(0, globexForeignBranch.GetProperty("totalCount").GetInt32());
+
+        var globexAttendance = await GetJsonAsync(
+            globexClient,
+            $"/HRM/DailyAttendanceRegisterReport/List?fromDate={attendanceDate}&toDate={attendanceDate}&employeeId={acmeEmployeeId}");
+        Assert.Equal(0, globexAttendance.GetProperty("totalCount").GetInt32());
+
+        var globexLeave = await GetJsonAsync(
+            globexClient,
+            $"/HRM/LeaveUtilizationReport/List?leaveYear=2033&leaveTypeId={leaveTypeId}");
+        Assert.Equal(0, globexLeave.GetProperty("totalCount").GetInt32());
+
+        var globexEmployeeXlsx = ReadOpenXmlText(
+            await DownloadReportBytesAsync(globexClient, "HRM.EmployeeMasterReport", "xlsx"),
+            "xl/worksheets/sheet1.xml");
+        Assert.Contains("GLBX-D001", globexEmployeeXlsx);
+        Assert.DoesNotContain("ACME-D001", globexEmployeeXlsx);
+
+        // --- Standard tenant user has read access to report pages, APIs and downloads ---
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+        foreach (var report in reports)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync($"/HRM/{report.Controller}")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await userClient.GetAsync($"/HRM/{report.Controller}/List?pageSize=1")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await userClient.GetAsync($"/HRM/{report.Controller}/Summary")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await userClient.GetAsync($"/HRM/{report.Controller}/Lookups")).StatusCode);
+        }
+
+        var userCsv = Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(userClient, "HRM.EmployeeMasterReport", "csv"));
+        Assert.Contains("ACME-D001", userCsv);
+
+        // --- Host users and anonymous callers are kept out of tenant report pages and APIs ---
+        using var hostClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var hostToken = await GetAntiforgeryTokenAsync(hostClient, "/Account/Login");
+        await PostLoginAsync(hostClient, hostToken, "host@multiterp.local", "Host@12345", tenantSlug: null);
+        foreach (var url in new[]
+                 {
+                     "/HRM/EmployeeMasterReport",
+                     "/HRM/EmployeeMasterReport/List",
+                     "/HRM/EmployeeMasterReport/Summary",
+                     "/HRM/EmployeeMasterReport/Lookups",
+                     "/Reports/Download?report=HRM.EmployeeMasterReport&format=csv"
+                 })
+        {
+            using var forbidden = await hostClient.GetAsync(url);
+            Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+            Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        using var anonymousClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        foreach (var url in new[]
+                 {
+                     "/HRM/EmployeeMasterReport",
+                     "/HRM/EmployeeMasterReport/List",
+                     "/Reports/Download?report=HRM.EmployeeMasterReport&format=csv"
+                 })
+        {
+            using var challenge = await anonymousClient.GetAsync(url);
+            Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+            Assert.Contains("/Account/Login", challenge.Headers.Location?.OriginalString ?? string.Empty);
         }
     }
 

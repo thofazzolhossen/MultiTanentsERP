@@ -96,6 +96,14 @@ public static class DatabaseInitializer
         PageKeys.HrmGratuityReport, PageKeys.HrmEmployeeLoanReport,
         PageKeys.HrmInsuranceReport, PageKeys.HrmMedicalClaimReport,
         PageKeys.HrmWelfareExpenseReport,
+        PageKeys.HrmOrganizationStructureReport, PageKeys.HrmEmployeeMasterReport,
+        PageKeys.HrmEmployeeHeadcountReport, PageKeys.HrmEmployeeMovementReport,
+        PageKeys.HrmEmployeeAttritionReport, PageKeys.HrmDailyAttendanceRegisterReport,
+        PageKeys.HrmMonthlyAttendanceSummaryReport, PageKeys.HrmAbsenteeismReport,
+        PageKeys.HrmOvertimeReport, PageKeys.HrmLeaveUtilizationReport,
+        PageKeys.HrmLeaveLiabilityReport, PageKeys.HrmMonthlyLeaveReport,
+        PageKeys.HrmLeaveAdjustmentReport, PageKeys.HrmBankTransferReport,
+        PageKeys.HrmPayrollCostSummaryReport,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

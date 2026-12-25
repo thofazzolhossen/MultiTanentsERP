@@ -1,0 +1,97 @@
+@model MultiTERP.Application.HRM.DTOs.HrmAnalyticsReportDefinition
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Subtitle"] = Model.Subtitle;
+    var definitionJson = JsonSerializer.Serialize(Model, new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    });
+}
+
+<div id="hrmReportPage" class="hrm-report-page" data-hrm-report data-report-key="@Model.Key">
+    <section class="card filter-card">
+        <form id="hrmReportFilterForm" class="form-grid filter-grid" novalidate>
+            @foreach (var filter in Model.Filters)
+            {
+                var inputId = $"hrmFilter_{filter.Key}";
+                <label class="field" for="@inputId">
+                    <span>@filter.Label</span>
+                    @if (filter.Kind == "employee")
+                    {
+                        <select id="@inputId"
+                                class="hrm-report-filter"
+                                data-filter-key="@filter.Key"
+                                data-filter-kind="employee"
+                                data-no-select2
+                                data-placeholder="@filter.Placeholder"
+                                data-allow-clear="true">
+                            <option value="">@(filter.Placeholder ?? "All employees")</option>
+                        </select>
+                    }
+                    else if (filter.Kind == "select")
+                    {
+                        <select id="@inputId"
+                                class="hrm-report-filter"
+                                data-filter-key="@filter.Key"
+                                data-filter-kind="select"
+                                data-lookup="@filter.Lookup"
+                                data-placeholder="@filter.Placeholder">
+                            <option value="">@(filter.Placeholder ?? "All")</option>
+                            @if (filter.Options is not null)
+                            {
+                                foreach (var option in filter.Options)
+                                {
+                                    <option value="@option.Value">@option.Label</option>
+                                }
+                            }
+                        </select>
+                    }
+                    else if (filter.Kind == "date")
+                    {
+                        <input id="@inputId"
+                               class="hrm-report-filter"
+                               type="date"
+                               data-filter-key="@filter.Key"
+                               data-filter-kind="date" />
+                    }
+                    else
+                    {
+                        <input id="@inputId"
+                               class="hrm-report-filter"
+                               type="text"
+                               data-filter-key="@filter.Key"
+                               data-filter-kind="text"
+                               placeholder="@filter.Placeholder"
+                               autocomplete="off" />
+                    }
+                </label>
+            }
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="hrmReportApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="hrmReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section id="hrmReportSummary" class="attendance-stat-grid hrm-report-summary" aria-live="polite"></section>
+
+    <div id="HrmReportGrid"
+         data-report-key="@Model.Key"
+         data-list-url="@Url.Action("List")"
+         data-summary-url="@Url.Action("Summary")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-definition-id="hrmReportDefinition"></div>
+
+    <script id="hrmReportDefinition" type="application/json">@Html.Raw(definitionJson)</script>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/HrmAnalyticsReports.js" asp-append-version="true"></script>
+}
