@@ -526,10 +526,10 @@ document.addEventListener('submit', function (event) {
     const mobileQuery = window.matchMedia('(max-width: 980px)');
     const toggleButton = shell.querySelector('[data-drawer-toggle]');
     const groups = Array.from(sidebar.querySelectorAll('[data-nav-group]'));
-    const subgroups = Array.from(sidebar.querySelectorAll('[data-nav-subgroup]'));
+    const sections = Array.from(sidebar.querySelectorAll('[data-nav-section]'));
+    const tabs = Array.from(sidebar.querySelectorAll('[data-nav-tab]'));
     const STORAGE_COLLAPSED = 'mt.nav.collapsed';
     const STORAGE_OPEN = 'mt.nav.openGroup';
-    const STORAGE_SUBGROUP = 'mt.nav.openSubgroup.';
 
     function isMobile() {
         return mobileQuery.matches;
@@ -563,10 +563,27 @@ document.addEventListener('submit', function (event) {
         });
     }
 
-    function setSubgroupExpanded(subgroup, expanded) {
-        subgroup.classList.toggle('is-open', expanded);
-        const button = subgroup.querySelector('[data-nav-subgroup-toggle]');
+    function setSectionExpanded(section, expanded) {
+        section.classList.toggle('is-open', expanded);
+        const button = section.querySelector('[data-nav-section-toggle]');
         if (button) button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    function setTabActive(container, activeButton) {
+        container.querySelectorAll('[data-nav-tab]').forEach(function (button) {
+            const active = button === activeButton;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', active ? 'true' : 'false');
+            const panelId = button.getAttribute('aria-controls');
+            const panel = panelId ? document.getElementById(panelId) : null;
+            if (!panel) return;
+            panel.classList.toggle('is-active', active);
+            if (active) {
+                panel.removeAttribute('hidden');
+            } else {
+                panel.setAttribute('hidden', '');
+            }
+        });
     }
 
     function activeGroup() {
@@ -617,20 +634,48 @@ document.addEventListener('submit', function (event) {
         if (group) setExpanded(group, true);
     }
 
-    // Restore collapsible nav subsections (for example Organization Management).
-    subgroups.forEach(function (subgroup) {
-        const key = subgroup.getAttribute('data-subgroup-key') || '';
-        const stored = readStore(STORAGE_SUBGROUP + key);
-        const expanded = stored === null ? true : stored === '1';
-        setSubgroupExpanded(subgroup, expanded);
-
-        const button = subgroup.querySelector('[data-nav-subgroup-toggle]');
+    // Sections behave like a compact accordion: opening one closes the others
+    // in the same module so long modules never flood the sidebar.
+    sections.forEach(function (section) {
+        const button = section.querySelector('[data-nav-section-toggle]');
         if (!button) return;
 
         button.addEventListener('click', function () {
-            const next = !subgroup.classList.contains('is-open');
-            setSubgroupExpanded(subgroup, next);
-            writeStore(STORAGE_SUBGROUP + key, next ? '1' : '0');
+            const expanded = !section.classList.contains('is-open');
+            const moduleGroup = section.closest('[data-nav-group]');
+            if (moduleGroup) {
+                moduleGroup.querySelectorAll('[data-nav-section]').forEach(function (other) {
+                    if (other !== section) setSectionExpanded(other, false);
+                });
+            }
+            setSectionExpanded(section, expanded);
+        });
+    });
+
+    // Subsections are rendered as compact tabs; only the selected group of
+    // pages is visible, keeping each section short.
+    tabs.forEach(function (button) {
+        button.addEventListener('click', function () {
+            const container = button.closest('[data-nav-tabs]');
+            if (container) setTabActive(container, button);
+        });
+    });
+
+    sidebar.querySelectorAll('[role="tablist"]').forEach(function (list) {
+        const buttons = Array.from(list.querySelectorAll('[data-nav-tab]'));
+        list.addEventListener('keydown', function (event) {
+            const index = buttons.indexOf(document.activeElement);
+            if (index < 0) return;
+            let next = -1;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % buttons.length;
+            else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = buttons.length - 1;
+            if (next < 0) return;
+            event.preventDefault();
+            buttons[next].focus();
+            const container = buttons[next].closest('[data-nav-tabs]');
+            if (container) setTabActive(container, buttons[next]);
         });
     });
 

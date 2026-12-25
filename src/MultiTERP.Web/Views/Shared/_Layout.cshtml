@@ -168,7 +168,7 @@
                                             item => string.IsNullOrWhiteSpace(item.Section) ? string.Empty : item.Section.Trim(),
                                             StringComparer.OrdinalIgnoreCase)
                                         .ToList();
-                                    var subgroupIndex = 0;
+                                    var sectionGroupIndex = 0;
                                 }
                                 @foreach (var group in sectionGroups)
                                 {
@@ -184,71 +184,91 @@
                                         continue;
                                     }
 
-                                    var subgroupActive = group.Any(item => IsNavActive(currentPath, item.Url));
-                                    var subgroupId = $"navSubgroup{sectionIndex}_{subgroupIndex}";
-                                    subgroupIndex++;
-                                    <div class="nav-subgroup @(subgroupActive ? "is-open has-active" : "")"
-                                         data-nav-subgroup
-                                         data-subgroup-key="@group.Key">
-                                        <button type="button" class="nav-subgroup-toggle"
-                                                data-nav-subgroup-toggle
-                                                aria-expanded="@(subgroupActive ? "true" : "false")"
-                                                aria-controls="@subgroupId">
-                                            <span class="nav-subgroup-title">@group.Key</span>
-                                            <svg class="nav-subgroup-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                                    var groupActive = group.Any(item => IsNavActive(currentPath, item.Url));
+                                    var groupIndex = sectionGroupIndex++;
+                                    var groupPanelId = $"navSection{sectionIndex}_{groupIndex}";
+                                    var subsectionGroups = group
+                                        .GroupBy(
+                                            item => string.IsNullOrWhiteSpace(item.Subsection) ? string.Empty : item.Subsection.Trim(),
+                                            StringComparer.OrdinalIgnoreCase)
+                                        .ToList();
+                                    var useTabs = subsectionGroups.Count > 1;
+                                    var activeTabIndex = 0;
+                                    if (useTabs)
+                                    {
+                                        var matchedIndex = subsectionGroups.FindIndex(subGroup => subGroup.Any(item => IsNavActive(currentPath, item.Url)));
+                                        activeTabIndex = matchedIndex >= 0 ? matchedIndex : 0;
+                                    }
+
+                                    <div class="nav-section @(groupActive ? "is-open has-active" : "")" data-nav-section data-section-key="@group.Key">
+                                        <button type="button" class="nav-section-toggle"
+                                                data-nav-section-toggle
+                                                aria-expanded="@(groupActive ? "true" : "false")"
+                                                aria-controls="@groupPanelId">
+                                            <span class="nav-section-title">@group.Key</span>
+                                            <span class="nav-section-count">@group.Count()</span>
+                                            <svg class="nav-section-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
                                                 <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                                             </svg>
                                         </button>
-                                        <div class="nav-subgroup-panel" id="@subgroupId">
-                                            <div class="nav-subgroup-inner">
-                                                @{
-                                                    var subsectionGroups = group
-                                                        .GroupBy(
-                                                            item => string.IsNullOrWhiteSpace(item.Subsection) ? string.Empty : item.Subsection.Trim(),
-                                                            StringComparer.OrdinalIgnoreCase)
-                                                        .ToList();
-                                                }
-                                                @foreach (var subGroup in subsectionGroups)
+                                        <div class="nav-section-panel" id="@groupPanelId">
+                                            <div class="nav-section-inner">
+                                                @if (!useTabs)
                                                 {
-                                                    if (subGroup.Key.Length == 0)
+                                                    foreach (var item in group)
                                                     {
-                                                        foreach (var item in subGroup)
-                                                        {
-                                                            var active = IsNavActive(currentPath, item.Url);
-                                                            <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                                <span class="nav-text">@item.Text</span>
-                                                            </a>
-                                                        }
-                                                        continue;
+                                                        var active = IsNavActive(currentPath, item.Url);
+                                                        <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                            <span class="nav-text">@item.Text</span>
+                                                        </a>
                                                     }
-
-                                                    var nestedActive = subGroup.Any(item => IsNavActive(currentPath, item.Url));
-                                                    var nestedId = $"navSubgroup{sectionIndex}_{subgroupIndex}";
-                                                    var nestedKey = $"{group.Key} / {subGroup.Key}";
-                                                    subgroupIndex++;
-                                                    <div class="nav-subgroup @(nestedActive ? "is-open has-active" : "")"
-                                                         data-nav-subgroup
-                                                         data-subgroup-key="@nestedKey">
-                                                        <button type="button" class="nav-subgroup-toggle"
-                                                                data-nav-subgroup-toggle
-                                                                aria-expanded="@(nestedActive ? "true" : "false")"
-                                                                aria-controls="@nestedId">
-                                                            <span class="nav-subgroup-title">@subGroup.Key</span>
-                                                            <svg class="nav-subgroup-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                                                                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                                                            </svg>
-                                                        </button>
-                                                        <div class="nav-subgroup-panel" id="@nestedId">
-                                                            <div class="nav-subgroup-inner">
-                                                                @foreach (var item in subGroup)
-                                                                {
-                                                                    var active = IsNavActive(currentPath, item.Url);
-                                                                    <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
-                                                                        <span class="nav-text">@item.Text</span>
-                                                                    </a>
-                                                                }
-                                                            </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="nav-tabs" data-nav-tabs>
+                                                        <div class="nav-tablist" role="tablist" aria-label="@group.Key pages">
+                                                            @for (var tabIndex = 0; tabIndex < subsectionGroups.Count; tabIndex++)
+                                                            {
+                                                                var subGroup = subsectionGroups[tabIndex];
+                                                                var tabActive = tabIndex == activeTabIndex;
+                                                                var tabId = $"navTab{sectionIndex}_{groupIndex}_{tabIndex}";
+                                                                var tabPanelId = $"{tabId}_panel";
+                                                                <button type="button"
+                                                                        class="nav-tab @(tabActive ? "is-active" : "")"
+                                                                        id="@tabId"
+                                                                        role="tab"
+                                                                        data-nav-tab
+                                                                        data-tab-key="@(subGroup.Key.Length == 0 ? "General" : subGroup.Key)"
+                                                                        aria-selected="@(tabActive ? "true" : "false")"
+                                                                        aria-controls="@tabPanelId">
+                                                                    @(subGroup.Key.Length == 0 ? "General" : subGroup.Key)
+                                                                </button>
+                                                            }
                                                         </div>
+                                                        @for (var tabIndex = 0; tabIndex < subsectionGroups.Count; tabIndex++)
+                                                        {
+                                                            var subGroup = subsectionGroups[tabIndex];
+                                                            var tabActive = tabIndex == activeTabIndex;
+                                                            var tabId = $"navTab{sectionIndex}_{groupIndex}_{tabIndex}";
+                                                            var tabPanelId = $"{tabId}_panel";
+                                                            <div class="nav-tab-panel @(tabActive ? "is-active" : "")"
+                                                                 id="@tabPanelId"
+                                                                 role="tabpanel"
+                                                                 aria-labelledby="@tabId"
+                                                                 data-tab-panel-key="@(subGroup.Key.Length == 0 ? "General" : subGroup.Key)"
+                                                                 tabindex="0"
+                                                                 hidden="@(tabActive ? null : "hidden")">
+                                                                <div class="nav-tab-panel-inner">
+                                                                    @foreach (var item in subGroup)
+                                                                    {
+                                                                        var active = IsNavActive(currentPath, item.Url);
+                                                                        <a class="nav-link nav-child @(active ? "active" : "")" href="@item.Url" title="@item.Text">
+                                                                            <span class="nav-text">@item.Text</span>
+                                                                        </a>
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        }
                                                     </div>
                                                 }
                                             </div>

@@ -6357,6 +6357,71 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
+    public async Task Sidebar_shows_HRM_sections_as_compact_tabs_and_keeps_inactive_pages_hidden()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var html = await adminClient.GetStringAsync("/HRM/SalarySheet");
+
+        // The active section is open while the other HRM sections stay collapsed.
+        Assert.Contains("data-section-key=\"Payroll Management\"", html);
+        Assert.Contains("nav-section is-open has-active\" data-nav-section data-section-key=\"Payroll Management\"", html);
+        Assert.DoesNotContain("nav-section is-open has-active\" data-nav-section data-section-key=\"Attendance Management\"", html);
+        Assert.DoesNotContain("nav-section is-open has-active\" data-nav-section data-section-key=\"Leave Management\"", html);
+        Assert.Contains("role=\"tablist\" aria-label=\"Payroll Management pages\"", html);
+
+        var payrollStart = html.IndexOf("data-section-key=\"Payroll Management\"", StringComparison.Ordinal);
+        Assert.True(payrollStart >= 0);
+        var payrollNav = html[payrollStart..];
+
+        // All payroll links remain rendered so every subsection is reachable in one click.
+        foreach (var route in new[]
+                 {
+                     "/HRM/SalaryComponent", "/HRM/PayrollPolicyRule", "/HRM/BonusIncentive",
+                     "/HRM/PayrollInput", "/HRM/PayrollProcessing", "/HRM/PayrollDisbursement",
+                     "/HRM/SalarySheet", "/HRM/EmployeePayslip", "/HRM/PayrollSummary"
+                 })
+        {
+            Assert.Contains($"href=\"{route}\"", payrollNav);
+        }
+
+        // Payroll Reports is the selected tab because Salary Sheet lives under it.
+        var reportsTab = Regex.Match(payrollNav, "<button[^>]*data-tab-key=\"Payroll Reports\"[^>]*>", RegexOptions.Singleline);
+        Assert.True(reportsTab.Success);
+        Assert.Matches("class=\"nav-tab is-active\"", reportsTab.Value);
+        Assert.Contains("aria-selected=\"true\"", reportsTab.Value);
+        var reportsControls = Regex.Match(reportsTab.Value, "aria-controls=\"(?<id>[^\"]+)\"");
+        Assert.True(reportsControls.Success);
+        var reportsPanelId = Regex.Escape(reportsControls.Groups["id"].Value);
+        var reportsPanel = Regex.Match(
+            payrollNav,
+            $"<div[^>]*class=\"nav-tab-panel is-active\"[^>]*id=\"{reportsPanelId}\"[^>]*>",
+            RegexOptions.Singleline);
+        Assert.True(reportsPanel.Success);
+        Assert.DoesNotContain("hidden", reportsPanel.Value);
+
+        // Inactive subsection tabs stay in the DOM but their panels are hidden.
+        var setupTab = Regex.Match(payrollNav, "<button[^>]*data-tab-key=\"Payroll Setup\"[^>]*>", RegexOptions.Singleline);
+        Assert.True(setupTab.Success);
+        Assert.DoesNotContain("is-active", setupTab.Value);
+        Assert.Contains("aria-selected=\"false\"", setupTab.Value);
+        var setupControls = Regex.Match(setupTab.Value, "aria-controls=\"(?<id>[^\"]+)\"");
+        Assert.True(setupControls.Success);
+        var setupPanelId = Regex.Escape(setupControls.Groups["id"].Value);
+        var setupPanel = Regex.Match(
+            payrollNav,
+            $"<div[^>]*id=\"{setupPanelId}\"[^>]*>",
+            RegexOptions.Singleline);
+        Assert.True(setupPanel.Success);
+        Assert.Contains("hidden", setupPanel.Value);
+    }
+
+    [Fact]
     public async Task Payroll_demo_data_populates_every_payroll_page_with_ten_plus_rows_per_tenant()
     {
         using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
