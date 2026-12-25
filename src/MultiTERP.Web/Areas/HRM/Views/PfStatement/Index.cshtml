@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "PF Statement";
+    ViewData["Subtitle"] = "Review employee provident fund contributions, interest and totals by year and company.";
+}
+
+<div id="pfStatementPage" data-bw-page="pf-statement">
+    <section class="card filter-card">
+        <form id="pfStatementFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="pfStatementFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="pfStatementFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="pfStatementFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="pfStatementReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PfStatementGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

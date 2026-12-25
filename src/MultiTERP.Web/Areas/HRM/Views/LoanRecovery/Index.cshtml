@@ -1,0 +1,124 @@
+@{
+    ViewData["Title"] = "Loan Recovery";
+    ViewData["Subtitle"] = "Record loan installment recoveries and track outstanding employee loan balances.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="loanRecoveryAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="loanRecoveryPage" data-bw-page="loan-recovery">
+    <section class="card filter-card">
+        <form id="loanRecoveryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Loan</span>
+                <select id="loanRecoveryFilterLoan" data-placeholder="All loans">
+                    <option value="">All loans</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="loanRecoveryFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="loanRecoveryFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="loanRecoveryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LoanRecoveryGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="loanRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="loanRecoveryTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="loanRecoveryTitle">Record loan recovery</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="loanRecoveryForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="loanRecoveryFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Disbursed loan</span>
+                        <select id="loanRecoveryLoan" data-placeholder="Select disbursed loan" required></select>
+                        <span class="field-error" data-field-error="EmployeeLoanApplicationId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Recovery date</span>
+                        <input id="loanRecoveryDate" name="RecoveryDate" type="date" required />
+                        <span class="field-error" data-field-error="RecoveryDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Amount</span>
+                        <input id="loanRecoveryAmount" name="Amount" type="number" min="0.01" step="0.01" value="0" required />
+                        <span class="field-error" data-field-error="Amount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Recovery mode</span>
+                        <select id="loanRecoveryMode" name="Mode">
+                            <option value="Salary Deduction">Salary Deduction</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                        <span class="field-error" data-field-error="Mode"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="loanRecoveryRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="loanRecoverySave">Record recovery</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLoanRecoveryModal" role="dialog" aria-modal="true" aria-labelledby="deleteLoanRecoveryTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLoanRecoveryTitle">Delete loan recovery</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLoanRecoveryError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLoanRecoveryName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLoanRecovery">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

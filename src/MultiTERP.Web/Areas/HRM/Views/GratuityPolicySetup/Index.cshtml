@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "Gratuity Policy Setup";
+    ViewData["Subtitle"] = "Configure gratuity days per year, working days, eligibility and maximum payout rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="gratuityPolicyAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="gratuityPolicyPage" data-bw-page="gratuity-policy">
+    <div id="GratuityPolicySetupGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="gratuityPolicyModal" role="dialog" aria-modal="true" aria-labelledby="gratuityPolicyModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="gratuityPolicyModalTitle">New gratuity policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="gratuityPolicyForm" novalidate>
+            <input type="hidden" id="gratuityPolicyId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="gratuityPolicyFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Policy name</span>
+                        <input id="gratuityPolicyName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Policy code</span>
+                        <input id="gratuityPolicyCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. GRAT-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Gratuity days per year</span>
+                        <input id="gratuityPolicyDays" name="GratuityDaysPerYear" type="number" min="0" step="0.01" value="15" required />
+                        <span class="field-error" data-field-error="GratuityDaysPerYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Working days per month</span>
+                        <input id="gratuityPolicyWorkingDays" name="WorkingDaysPerMonth" type="number" min="1" step="0.01" value="26" required />
+                        <span class="field-error" data-field-error="WorkingDaysPerMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Eligibility (years)</span>
+                        <input id="gratuityPolicyEligibilityYears" name="EligibilityYears" type="number" min="0" step="0.01" value="5" required />
+                        <span class="field-error" data-field-error="EligibilityYears"></span>
+                    </label>
+                    <label class="field">
+                        <span>Maximum amount</span>
+                        <input id="gratuityPolicyMaxAmount" name="MaximumAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="MaximumAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Calculation base</span>
+                        <select id="gratuityPolicyBase" name="CalculationBase">
+                            <option value="Last Drawn Salary">Last Drawn Salary</option>
+                            <option value="Basic Salary">Basic Salary</option>
+                        </select>
+                        <span class="field-error" data-field-error="CalculationBase"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="gratuityPolicyEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="gratuityPolicyIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="gratuityPolicyDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="gratuityPolicySave">Create policy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteGratuityPolicyModal" role="dialog" aria-modal="true" aria-labelledby="deleteGratuityPolicyTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteGratuityPolicyTitle">Delete gratuity policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteGratuityPolicyError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteGratuityPolicyName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteGratuityPolicy">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

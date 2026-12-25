@@ -80,6 +80,13 @@ public static class DatabaseInitializer
         PageKeys.HrmPayrollApproval, PageKeys.HrmPayrollDisbursement,
         PageKeys.HrmSalarySheet, PageKeys.HrmEmployeePayslip,
         PageKeys.HrmPayrollSummary,
+        PageKeys.HrmEmployeeBenefitAssignment, PageKeys.HrmEmployeeBenefitRegister,
+        PageKeys.HrmBonusSetup, PageKeys.HrmFestivalBonus,
+        PageKeys.HrmProvidentFundSetup, PageKeys.HrmEmployeePfContribution,
+        PageKeys.HrmPfStatement, PageKeys.HrmGratuityPolicySetup,
+        PageKeys.HrmGratuityCalculation, PageKeys.HrmGratuitySettlement,
+        PageKeys.HrmLoanApplication, PageKeys.HrmLoanApproval,
+        PageKeys.HrmLoanDisbursement, PageKeys.HrmLoanRecovery,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
@@ -767,6 +774,7 @@ public static class DatabaseInitializer
                 .FirstOrDefaultAsync(cancellationToken);
 
             await SeedPayrollDemoDataForTenantAsync(db, tenant, creatorId, now, cancellationToken);
+            await SeedBenefitsWelfareDemoDataForTenantAsync(db, tenant, creatorId, now, cancellationToken);
             db.ChangeTracker.Clear();
         }
     }
@@ -1826,6 +1834,637 @@ public static class DatabaseInitializer
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Seeds 12 idempotent demo rows per Employee Benefits &amp; Welfare table for a tenant.
+    /// Reuses the payroll demo employees ({SHORTCODE}-D001..D012) and the tenant's first
+    /// active branch created by the payroll demo routine.
+    /// </summary>
+    private static async Task SeedBenefitsWelfareDemoDataForTenantAsync(
+        ApplicationDbContext db,
+        Tenant tenant,
+        Guid? creatorId,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var today = now.Date;
+        var slugUpper = tenant.Slug.Trim().ToUpperInvariant();
+        var shortCode = slugUpper == "GLOBEX" ? "GLBX" : slugUpper;
+
+        var branch = await db.Branches
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderByDescending(x => x.IsActive)
+            .ThenBy(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (branch is null)
+        {
+            return;
+        }
+
+        var employees = await db.Employees
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.EmployeeNo)
+            .ToListAsync(cancellationToken);
+        var demoEmployees = employees
+            .Where(x => x.EmployeeNo.StartsWith($"{shortCode}-D", StringComparison.OrdinalIgnoreCase))
+            .Take(12)
+            .ToList();
+        if (demoEmployees.Count == 0)
+        {
+            demoEmployees = employees.Take(12).ToList();
+        }
+
+        if (demoEmployees.Count == 0)
+        {
+            return;
+        }
+
+        var salaryAssignments = await db.EmployeeSalaryAssignments
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderByDescending(x => x.EffectiveFrom)
+            .ToListAsync(cancellationToken);
+        var basicByEmployee = salaryAssignments
+            .GroupBy(x => x.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.First().BasicSalary);
+
+        decimal BasicOf(Employee employee) =>
+            basicByEmployee.TryGetValue(employee.Id, out var basic) && basic > 0m
+                ? RoundDemoMoney(basic)
+                : RoundDemoMoney(employee.MonthlySalary is > 0m ? employee.MonthlySalary.Value : 3800m);
+
+        string Stamp() => Guid.NewGuid().ToString("N");
+
+        // 1. Employee benefit assignments.
+        var benefitDefs = new (string Name, string Code, string Type)[]
+        {
+            ("Group Health Insurance", "BEN-001", "Health Insurance"),
+            ("Group Life Insurance", "BEN-002", "Life Insurance"),
+            ("Corporate Pension Plan", "BEN-003", "Pension"),
+            ("Employee Provident Fund", "BEN-004", "Provident Fund"),
+            ("Meal Allowance", "BEN-005", "Allowance"),
+            ("Annual Wellness Checkup", "BEN-006", "Wellness"),
+            ("Higher Education Assistance", "BEN-007", "Education"),
+            ("Dental Care Plan", "BEN-008", "Health Insurance"),
+            ("Vision Care Plan", "BEN-009", "Health Insurance"),
+            ("Gym & Fitness Membership", "BEN-010", "Wellness"),
+            ("Child Education Allowance", "BEN-011", "Education"),
+            ("Travel & Accident Cover", "BEN-012", "Other")
+        };
+        var existingBenefits = await db.EmployeeBenefitAssignments
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < benefitDefs.Length; i++)
+        {
+            var employee = demoEmployees[i % demoEmployees.Count];
+            var def = benefitDefs[i];
+            if (existingBenefits.Any(x =>
+                    x.EmployeeId == employee.Id &&
+                    string.Equals(x.BenefitCode, def.Code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            db.EmployeeBenefitAssignments.Add(new EmployeeBenefitAssignment
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                BenefitName = def.Name,
+                BenefitCode = def.Code,
+                BenefitType = def.Type,
+                EnrollmentDate = today.AddMonths(-(i % 10 + 1)),
+                EffectiveFrom = today.AddMonths(-(i % 8 + 1)),
+                EffectiveTo = i % 4 == 3 ? today.AddMonths(6) : null,
+                EmployerContribution = 60m + i * 15m,
+                EmployeeContribution = 25m + i * 10m,
+                CoverageAmount = 5000m + i * 2500m,
+                Status = i % 5 == 4 ? "Inactive" : "Active",
+                Remarks = $"Demo benefit assignment for {employee.EmployeeNo}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+            existingBenefits.Add(db.EmployeeBenefitAssignments.Local.Last());
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 2. Bonus setups.
+        var bonusDefs = new (string Name, string Type, string Calculation, decimal Amount, decimal Percentage,
+            string Base, bool Taxable, bool Active)[]
+        {
+            ("Eid-ul-Fitr Festival Bonus", "Festival Bonus", "Percentage", 0m, 50m, "Basic Salary", true, true),
+            ("Eid-ul-Adha Festival Bonus", "Festival Bonus", "Percentage", 0m, 50m, "Basic Salary", true, true),
+            ("Diwali Festival Bonus", "Festival Bonus", "Fixed", 750m, 0m, "Basic Salary", true, true),
+            ("Christmas Festival Bonus", "Festival Bonus", "Fixed", 800m, 0m, "Basic Salary", true, true),
+            ("Annual Performance Bonus", "Performance Bonus", "Percentage", 0m, 10m, "Gross Salary", true, true),
+            ("Mid-Year Performance Bonus", "Performance Bonus", "Percentage", 0m, 5m, "Gross Salary", true, true),
+            ("Annual Company Bonus", "Annual Bonus", "Percentage", 0m, 8m, "Basic Salary", true, true),
+            ("Year-End Loyalty Bonus", "Annual Bonus", "Fixed", 1000m, 0m, "Basic Salary", true, true),
+            ("Perfect Attendance Bonus", "Attendance Bonus", "Fixed", 300m, 0m, "Basic Salary", true, true),
+            ("Quarterly Attendance Bonus", "Attendance Bonus", "Fixed", 150m, 0m, "Basic Salary", false, true),
+            ("Profit Sharing Plan", "Profit Sharing", "Percentage", 0m, 4m, "Gross Salary", true, true),
+            ("Leadership Profit Share", "Profit Sharing", "Percentage", 0m, 6m, "Gross Salary", true, false)
+        };
+        var bonusSetups = await db.BonusSetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < bonusDefs.Length; i++)
+        {
+            var code = $"BNS-{i + 1:000}";
+            if (bonusSetups.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var def = bonusDefs[i];
+            var setup = new BonusSetup
+            {
+                TenantId = tenant.Id,
+                Name = def.Name,
+                Code = code,
+                BonusType = def.Type,
+                CalculationType = def.Calculation,
+                Amount = def.Amount,
+                Percentage = def.Percentage,
+                PercentageBase = def.Base,
+                EligibilityMonths = (i % 4) * 3,
+                IsTaxable = def.Taxable,
+                EffectiveFrom = i < 4 ? new DateTime(today.Year, 1, 1) : today.AddMonths(-(i % 6 + 1)),
+                IsActive = def.Active,
+                Description = $"Demo bonus setup: {def.Name}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.BonusSetups.Add(setup);
+            bonusSetups.Add(setup);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 3. Festival bonus entries.
+        var festivals = new[]
+        {
+            "Eid-ul-Fitr", "Diwali", "Christmas", "Eid-ul-Adha", "New Year", "Holi",
+            "Durga Puja", "Baisakhi", "Easter", "Thanksgiving", "Independence Day", "Year-End Bonus"
+        };
+        var festivalStatuses = new[]
+        {
+            "Pending", "Approved", "Paid", "Pending", "Paid", "Approved",
+            "Rejected", "Pending", "Approved", "Paid", "Paid", "Pending"
+        };
+        var existingFestivalBonuses = await db.FestivalBonusEntries
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < festivals.Length; i++)
+        {
+            var employee = demoEmployees[i % demoEmployees.Count];
+            var festival = festivals[i];
+            if (existingFestivalBonuses.Any(x =>
+                    x.EmployeeId == employee.Id &&
+                    x.BonusYear == today.Year &&
+                    string.Equals(x.FestivalName, festival, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var status = festivalStatuses[i];
+            var basic = BasicOf(employee);
+            var amount = RoundDemoMoney(i % 2 == 0 ? basic : basic * 0.5m);
+            var setup = bonusSetups.Count > 0 ? bonusSetups[i % bonusSetups.Count] : null;
+            db.FestivalBonusEntries.Add(new FestivalBonusEntry
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                BonusSetupId = setup?.Id,
+                FestivalName = festival,
+                BonusYear = today.Year,
+                BasicSalary = basic,
+                BonusAmount = amount,
+                Status = status,
+                ApprovedAt = status is "Approved" or "Paid" ? today.AddDays(-(i + 5)) : null,
+                PaymentDate = status == "Paid" ? today.AddDays(-(i + 2)) : null,
+                Remarks = $"Demo festival bonus - {status}.",
+                CreationTime = now.AddDays(-(i + 7)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 4. Provident fund setups.
+        var pfDefs = new (string Name, decimal EmployeePercent, decimal EmployerPercent, string Base,
+            decimal Interest, int Eligibility, bool Active)[]
+        {
+            ("Standard Provident Fund", 12m, 12m, "Basic Salary", 6.5m, 0, true),
+            ("Statutory PF Scheme", 10m, 10m, "Basic Salary", 6.0m, 3, true),
+            ("Executive PF Plan", 15m, 15m, "Basic Salary", 7.0m, 6, true),
+            ("Management PF Plan", 12m, 15m, "Gross Salary", 7.5m, 6, true),
+            ("Senior Staff PF Plan", 10m, 12m, "Basic Salary", 6.75m, 3, true),
+            ("Branch Staff PF Plan", 8m, 8m, "Basic Salary", 6.25m, 0, true),
+            ("Probation PF Plan", 8m, 8m, "Basic Salary", 5.5m, 0, true),
+            ("Contract Staff PF Plan", 10m, 10m, "Gross Salary", 6.0m, 1, true),
+            ("Voluntary PF Plan", 12m, 12m, "Basic Salary", 6.5m, 0, true),
+            ("Legacy PF Plan", 10m, 10m, "Basic Salary", 5.75m, 3, false),
+            ("Sales Team PF Plan", 12m, 12m, "Basic Salary", 6.5m, 0, true),
+            ("Operations PF Plan", 8m, 10m, "Basic Salary", 6.0m, 1, true)
+        };
+        var pfSetups = await db.ProvidentFundSetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < pfDefs.Length; i++)
+        {
+            var code = $"PF-{i + 1:000}";
+            if (pfSetups.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var def = pfDefs[i];
+            var setup = new ProvidentFundSetup
+            {
+                TenantId = tenant.Id,
+                Name = def.Name,
+                Code = code,
+                EmployeeContributionPercent = def.EmployeePercent,
+                EmployerContributionPercent = def.EmployerPercent,
+                ContributionBase = def.Base,
+                InterestRatePercent = def.Interest,
+                EligibilityMonths = def.Eligibility,
+                EffectiveFrom = i == 0 ? new DateTime(today.Year - 1, 1, 1) : today.AddMonths(-(i % 10 + 1)),
+                IsActive = def.Active,
+                Description = $"Demo provident fund setup: {def.Name}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.ProvidentFundSetups.Add(setup);
+            pfSetups.Add(setup);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 5. Employee PF contributions (one per month of the current year).
+        var existingPfContributions = await db.EmployeePfContributions
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < 12; i++)
+        {
+            var employee = demoEmployees[i % demoEmployees.Count];
+            var payYear = today.Year;
+            var payMonth = i + 1;
+            if (existingPfContributions.Any(x =>
+                    x.EmployeeId == employee.Id &&
+                    x.PayYear == payYear &&
+                    x.PayMonth == payMonth))
+            {
+                continue;
+            }
+
+            var setup = pfSetups.Count > 0 ? pfSetups[i % pfSetups.Count] : null;
+            var basic = BasicOf(employee);
+            var employeePercent = setup?.EmployeeContributionPercent ?? 12m;
+            var employerPercent = setup?.EmployerContributionPercent ?? 12m;
+            var employeeAmount = RoundDemoMoney(basic * employeePercent / 100m);
+            var employerAmount = RoundDemoMoney(basic * employerPercent / 100m);
+            var interest = i % 4 == 0
+                ? RoundDemoMoney((employeeAmount + employerAmount) * (setup?.InterestRatePercent ?? 6m) / 1200m)
+                : 0m;
+            db.EmployeePfContributions.Add(new EmployeePfContribution
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                ProvidentFundSetupId = setup?.Id,
+                PayYear = payYear,
+                PayMonth = payMonth,
+                BasicSalary = basic,
+                EmployeeContribution = employeeAmount,
+                EmployerContribution = employerAmount,
+                InterestAmount = interest,
+                TotalContribution = RoundDemoMoney(employeeAmount + employerAmount + interest),
+                Status = i % 5 == 4 ? "Draft" : "Posted",
+                Remarks = $"Demo PF contribution for {payMonth:00}/{payYear}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 6. Gratuity policy setups.
+        var gratuityPolicyDefs = new (string Name, decimal Days, decimal WorkingDays, decimal Eligibility,
+            decimal MaxAmount, string Base, bool Active)[]
+        {
+            ("Standard Gratuity Policy", 15m, 26m, 5m, 0m, "Last Drawn Salary", true),
+            ("Statutory Gratuity Policy", 15m, 26m, 5m, 500000m, "Last Drawn Salary", true),
+            ("Management Gratuity Policy", 30m, 26m, 3m, 0m, "Last Drawn Salary", true),
+            ("Executive Gratuity Policy", 30m, 22m, 2m, 1000000m, "Last Drawn Salary", true),
+            ("Operations Gratuity Policy", 15m, 26m, 5m, 300000m, "Basic Salary", true),
+            ("Sales Gratuity Policy", 15m, 26m, 4m, 400000m, "Last Drawn Salary", true),
+            ("Contract Gratuity Policy", 15m, 26m, 3m, 250000m, "Basic Salary", true),
+            ("Probation Gratuity Policy", 15m, 26m, 1m, 100000m, "Basic Salary", true),
+            ("Legacy Gratuity Policy", 15m, 30m, 5m, 0m, "Basic Salary", false),
+            ("Senior Staff Gratuity Policy", 21m, 26m, 4m, 750000m, "Last Drawn Salary", true),
+            ("Field Staff Gratuity Policy", 15m, 26m, 3m, 200000m, "Basic Salary", true),
+            ("Leadership Gratuity Policy", 30m, 26m, 2m, 1500000m, "Last Drawn Salary", true)
+        };
+        var gratuityPolicies = await db.GratuityPolicySetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < gratuityPolicyDefs.Length; i++)
+        {
+            var code = $"GRT-{i + 1:000}";
+            if (gratuityPolicies.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var def = gratuityPolicyDefs[i];
+            var policy = new GratuityPolicySetup
+            {
+                TenantId = tenant.Id,
+                Name = def.Name,
+                Code = code,
+                GratuityDaysPerYear = def.Days,
+                WorkingDaysPerMonth = def.WorkingDays,
+                EligibilityYears = def.Eligibility,
+                MaximumAmount = def.MaxAmount,
+                CalculationBase = def.Base,
+                EffectiveFrom = i == 0 ? new DateTime(today.Year - 2, 1, 1) : today.AddMonths(-(i % 8 + 1)),
+                IsActive = def.Active,
+                Description = $"Demo gratuity policy: {def.Name}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.GratuityPolicySetups.Add(policy);
+            gratuityPolicies.Add(policy);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 7. Gratuity calculations (one per demo employee).
+        var calculations = await db.GratuityCalculations
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var calcByEmployee = new Dictionary<Guid, GratuityCalculation>();
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var existing = calculations
+                .Where(x => x.EmployeeId == employee.Id && x.CalculationDate == today)
+                .OrderByDescending(x => x.CreationTime)
+                .FirstOrDefault();
+            if (existing is null)
+            {
+                var policy = gratuityPolicies[i % gratuityPolicies.Count];
+                var joinDate = employee.JoinedOn != default ? employee.JoinedOn.Date : today.AddYears(-(i % 6 + 2));
+                var years = BenefitsDemoYears(joinDate, today);
+                var lastBasic = BasicOf(employee);
+                var amount = BenefitsDemoGratuity(lastBasic, years, policy.GratuityDaysPerYear,
+                    policy.WorkingDaysPerMonth, policy.MaximumAmount);
+                existing = new GratuityCalculation
+                {
+                    TenantId = tenant.Id,
+                    EmployeeId = employee.Id,
+                    BranchId = branch.Id,
+                    GratuityPolicySetupId = policy.Id,
+                    JoinDate = joinDate,
+                    CalculationDate = today,
+                    YearsOfService = years,
+                    LastBasicSalary = lastBasic,
+                    GratuityAmount = amount,
+                    Status = i % 3 == 0 ? "Calculated" : "Approved",
+                    Remarks = $"Demo gratuity calculation for {employee.EmployeeNo}.",
+                    CreationTime = now,
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Stamp()
+                };
+                db.GratuityCalculations.Add(existing);
+                calculations.Add(existing);
+            }
+
+            calcByEmployee[employee.Id] = existing;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 8. Gratuity settlements.
+        var existingSettlements = await db.GratuitySettlements
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var settlementMethods = new[] { "Bank Transfer", "Cheque", "Cash" };
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var referenceNo = $"GRT-{today.Year}-{i + 1:0000}";
+            if (existingSettlements.Any(x =>
+                    string.Equals(x.ReferenceNo, referenceNo, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            calcByEmployee.TryGetValue(employee.Id, out var calculation);
+            var status = i % 3 == 0 ? "Pending" : i % 6 == 5 ? "Cancelled" : "Settled";
+            db.GratuitySettlements.Add(new GratuitySettlement
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                GratuityCalculationId = calculation?.Id,
+                SettlementDate = today.AddDays(-(i * 4)),
+                SettledAmount = calculation?.GratuityAmount ?? 0m,
+                PaymentMethod = settlementMethods[i % settlementMethods.Length],
+                ReferenceNo = referenceNo,
+                Status = status,
+                Remarks = $"Demo gratuity settlement - {status}.",
+                CreationTime = now.AddDays(-(i * 4 + 1)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 9. Employee loan applications.
+        var loanStatuses = new[]
+        {
+            "Pending", "Pending", "Pending", "Approved", "Approved", "Approved",
+            "Rejected", "Disbursed", "Disbursed", "Disbursed", "Disbursed", "Closed"
+        };
+        var loanTypes = new[] { "Personal", "Housing", "Vehicle", "Education", "Medical", "Emergency" };
+        var loanPurposes = new[]
+        {
+            "Medical emergency", "Home renovation", "Vehicle purchase", "Higher education",
+            "Wedding expenses", "Debt consolidation", "Family travel", "Emergency home repair",
+            "Laptop and equipment", "Family support", "Small business expansion", "Professional certification"
+        };
+        var loanInstallments = new[] { 12, 24, 18, 36 };
+        var loanInterestRates = new[] { 0m, 2.5m, 5m, 7.5m };
+        var existingLoans = await db.EmployeeLoanApplications
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var demoLoans = new List<EmployeeLoanApplication>();
+        for (var i = 0; i < loanStatuses.Length; i++)
+        {
+            var loanNo = $"LN-{today.Year}-{i + 1:0000}";
+            var existing = existingLoans.FirstOrDefault(x =>
+                string.Equals(x.LoanNo, loanNo, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                demoLoans.Add(existing);
+                continue;
+            }
+
+            var employee = demoEmployees[i % demoEmployees.Count];
+            var status = loanStatuses[i];
+            var amount = 5000m + i * 1500m;
+            var interest = loanInterestRates[i % loanInterestRates.Length];
+            var installmentCount = loanInstallments[i % loanInstallments.Length];
+            var totalPayable = RoundDemoMoney(amount * (1m + interest / 100m));
+            var monthlyInstallment = RoundDemoMoney(totalPayable / installmentCount);
+            var applicationDate = today.AddDays(-(48 - i * 3));
+            var approvedAt = status is "Approved" or "Disbursed" or "Closed" ? applicationDate.AddDays(2) : (DateTime?)null;
+            var disbursedAt = status is "Disbursed" or "Closed" ? approvedAt!.Value.AddDays(3) : (DateTime?)null;
+
+            var loan = new EmployeeLoanApplication
+            {
+                TenantId = tenant.Id,
+                LoanNo = loanNo,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                LoanType = loanTypes[i % loanTypes.Length],
+                LoanAmount = amount,
+                InstallmentCount = installmentCount,
+                MonthlyInstallment = monthlyInstallment,
+                InterestRatePercent = interest,
+                Purpose = loanPurposes[i],
+                ApplicationDate = applicationDate,
+                Status = status,
+                ApprovedAt = approvedAt,
+                ApprovedBy = approvedAt.HasValue ? creatorId : null,
+                ApprovalRemarks = status == "Rejected"
+                    ? "Rejected due to insufficient repayment capacity."
+                    : approvedAt.HasValue ? "Approved after review." : null,
+                DisbursedAt = disbursedAt,
+                DisbursedBy = disbursedAt.HasValue ? creatorId : null,
+                PaymentMethod = disbursedAt.HasValue ? settlementMethods[i % settlementMethods.Length] : null,
+                DisbursementReference = disbursedAt.HasValue ? $"DISB-{today.Year}-{i + 1:000}" : null,
+                TotalRecovered = status == "Closed" ? totalPayable : 0m,
+                OutstandingAmount = status == "Disbursed"
+                    ? totalPayable
+                    : status == "Closed" ? 0m : status == "Approved" ? totalPayable : 0m,
+                Remarks = $"Demo loan application - {status}.",
+                CreationTime = applicationDate,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.EmployeeLoanApplications.Add(loan);
+            existingLoans.Add(loan);
+            demoLoans.Add(loan);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 10. Loan recoveries for disbursed and closed loans (12 rows in total).
+        var existingRecoveries = await db.EmployeeLoanRecoveries
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var recoveryModes = new[] { "Salary Deduction", "Bank Transfer", "Cash", "Cheque" };
+        var recoverySequence = 0;
+        foreach (var loan in demoLoans.Where(x => x.Status is "Disbursed" or "Closed"))
+        {
+            if (existingRecoveries.Any(x => x.EmployeeLoanApplicationId == loan.Id))
+            {
+                continue;
+            }
+
+            var closed = loan.Status == "Closed";
+            var totalPayable = RoundDemoMoney(loan.LoanAmount * (1m + loan.InterestRatePercent / 100m));
+            var count = closed ? 4 : 2;
+            var baseDate = (loan.DisbursedAt ?? today).Date;
+            var remaining = closed ? totalPayable : RoundDemoMoney(loan.OutstandingAmount > 0m ? loan.OutstandingAmount : totalPayable);
+            var perInstallment = RoundDemoMoney(totalPayable / count);
+            for (var n = 0; n < count; n++)
+            {
+                var amount = closed
+                    ? n == count - 1 ? remaining : perInstallment
+                    : Math.Min(loan.MonthlyInstallment > 0m ? loan.MonthlyInstallment : remaining, remaining);
+                if (amount <= 0m)
+                {
+                    break;
+                }
+
+                var recoveryDate = baseDate.AddDays(30 * (n + 1));
+                if (recoveryDate > today)
+                {
+                    // Keep demo recovery dates in the past while preserving distinct installments.
+                    recoveryDate = today.AddDays(-(count - n));
+                }
+
+                var recovery = new EmployeeLoanRecovery
+                {
+                    TenantId = tenant.Id,
+                    EmployeeLoanApplicationId = loan.Id,
+                    EmployeeId = loan.EmployeeId,
+                    BranchId = loan.BranchId,
+                    InstallmentNo = n + 1,
+                    RecoveryDate = recoveryDate,
+                    Amount = RoundDemoMoney(amount),
+                    Mode = recoveryModes[recoverySequence % recoveryModes.Length],
+                    Status = "Recovered",
+                    Remarks = $"Demo recovery installment #{n + 1}.",
+                    CreationTime = recoveryDate,
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Stamp()
+                };
+                db.EmployeeLoanRecoveries.Add(recovery);
+                existingRecoveries.Add(recovery);
+                remaining = RoundDemoMoney(remaining - amount);
+                recoverySequence++;
+            }
+
+            loan.TotalRecovered = RoundDemoMoney(totalPayable - (closed ? 0m : remaining));
+            loan.OutstandingAmount = closed ? 0m : remaining;
+            loan.Status = !closed && remaining <= 0m ? "Closed" : loan.Status;
+            loan.LastModificationTime = now;
+            loan.LastModifierId = creatorId;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static decimal BenefitsDemoYears(DateTime joinDate, DateTime asOf)
+    {
+        var days = (asOf.Date - joinDate.Date).TotalDays;
+        return days <= 0 ? 0m : Math.Round((decimal)days / 365.25m, 2, MidpointRounding.AwayFromZero);
+    }
+
+    private static decimal BenefitsDemoGratuity(
+        decimal lastBasic,
+        decimal years,
+        decimal daysPerYear,
+        decimal workingDays,
+        decimal maximumAmount)
+    {
+        if (lastBasic <= 0m || years <= 0m || workingDays <= 0m)
+        {
+            return 0m;
+        }
+
+        var amount = Math.Round(lastBasic * (daysPerYear / workingDays) * years, 2, MidpointRounding.AwayFromZero);
+        if (maximumAmount > 0m && amount > maximumAmount)
+        {
+            amount = maximumAmount;
+        }
+
+        return amount;
     }
 
     private static async Task MigrateDatabaseAsync(

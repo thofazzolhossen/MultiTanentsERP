@@ -1,0 +1,153 @@
+@{
+    ViewData["Title"] = "Gratuity Calculation";
+    ViewData["Subtitle"] = "Calculate employee gratuity from service years, last basic salary and the active gratuity policy.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="gratuityCalculationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="gratuityCalculationPage" data-bw-page="gratuity-calculation">
+    <section class="card filter-card">
+        <form id="gratuityCalculationFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="gratuityCalculationFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="gratuityCalculationFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="gratuityCalculationFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Calculated">Calculated</option>
+                    <option value="Approved">Approved</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="gratuityCalculationReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="GratuityCalculationGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-approve-url="@Url.Action("Approve")"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="gratuityCalculationModal" role="dialog" aria-modal="true" aria-labelledby="gratuityCalculationModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="gratuityCalculationModalTitle">New gratuity calculation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="gratuityCalculationForm" novalidate>
+            <input type="hidden" id="gratuityCalculationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="gratuityCalculationFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="gratuityCalculationEmployee" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="gratuityCalculationBranch" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Gratuity policy</span>
+                        <select id="gratuityCalculationPolicy" data-placeholder="Select policy" required></select>
+                        <span class="field-error" data-field-error="GratuityPolicySetupId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Join date</span>
+                        <input id="gratuityCalculationJoinDate" name="JoinDate" type="date" required />
+                        <span class="field-error" data-field-error="JoinDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Calculation date</span>
+                        <input id="gratuityCalculationDate" name="CalculationDate" type="date" required />
+                        <span class="field-error" data-field-error="CalculationDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Last basic salary</span>
+                        <input id="gratuityCalculationLastBasicSalary" name="LastBasicSalary" type="number" min="0" step="0.01" value="0" required />
+                        <span class="field-error" data-field-error="LastBasicSalary"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="gratuityCalculationRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="gratuityCalculationSave">Calculate gratuity</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="gratuityCalculationActionModal" role="dialog" aria-modal="true" aria-labelledby="gratuityCalculationActionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="gratuityCalculationActionTitle">Approve gratuity calculation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="gratuityCalculationActionError" hidden></div>
+            <p id="gratuityCalculationActionMessage"></p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-primary" id="gratuityCalculationActionConfirm">Approve</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteGratuityCalculationModal" role="dialog" aria-modal="true" aria-labelledby="deleteGratuityCalculationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteGratuityCalculationTitle">Delete gratuity calculation</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteGratuityCalculationError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteGratuityCalculationName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteGratuityCalculation">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

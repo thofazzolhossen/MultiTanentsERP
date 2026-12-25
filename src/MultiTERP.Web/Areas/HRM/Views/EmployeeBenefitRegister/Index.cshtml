@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Employee Benefit Register";
+    ViewData["Subtitle"] = "Review employee benefit enrollments by company, benefit type and status.";
+}
+
+<div id="benefitRegisterPage" data-bw-page="benefit-register">
+    <section class="card filter-card">
+        <form id="benefitRegisterFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="benefitRegisterFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Benefit type</span>
+                <select id="benefitRegisterFilterType">
+                    <option value="">All types</option>
+                    <option value="Health Insurance">Health Insurance</option>
+                    <option value="Life Insurance">Life Insurance</option>
+                    <option value="Pension">Pension</option>
+                    <option value="Provident Fund">Provident Fund</option>
+                    <option value="Allowance">Allowance</option>
+                    <option value="Wellness">Wellness</option>
+                    <option value="Education">Education</option>
+                    <option value="Other">Other</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="benefitRegisterFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Search</span>
+                <input id="benefitRegisterFilterSearch" type="search" placeholder="Employee, benefit or code" autocomplete="off" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="benefitRegisterReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="BenefitRegisterGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

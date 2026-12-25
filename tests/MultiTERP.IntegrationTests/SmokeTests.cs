@@ -196,6 +196,20 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/SalarySheet",
             "/HRM/EmployeePayslip",
             "/HRM/PayrollSummary",
+            "/HRM/EmployeeBenefitAssignment",
+            "/HRM/EmployeeBenefitRegister",
+            "/HRM/BonusSetup",
+            "/HRM/FestivalBonus",
+            "/HRM/ProvidentFundSetup",
+            "/HRM/EmployeePfContribution",
+            "/HRM/PfStatement",
+            "/HRM/GratuityPolicySetup",
+            "/HRM/GratuityCalculation",
+            "/HRM/GratuitySettlement",
+            "/HRM/LoanApplication",
+            "/HRM/LoanApproval",
+            "/HRM/LoanDisbursement",
+            "/HRM/LoanRecovery",
             "/Administration/Users"
         };
 
@@ -341,6 +355,25 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Payroll Management / Payroll Preparation", matrixHtml);
         Assert.Contains("Payroll Management / Payroll Processing", matrixHtml);
         Assert.Contains("Payroll Management / Payroll Reports", matrixHtml);
+        Assert.Contains("HRM.EmployeeBenefitAssignment", matrixHtml);
+        Assert.Contains("HRM.EmployeeBenefitRegister", matrixHtml);
+        Assert.Contains("HRM.BonusSetup", matrixHtml);
+        Assert.Contains("HRM.FestivalBonus", matrixHtml);
+        Assert.Contains("HRM.ProvidentFundSetup", matrixHtml);
+        Assert.Contains("HRM.EmployeePfContribution", matrixHtml);
+        Assert.Contains("HRM.PfStatement", matrixHtml);
+        Assert.Contains("HRM.GratuityPolicySetup", matrixHtml);
+        Assert.Contains("HRM.GratuityCalculation", matrixHtml);
+        Assert.Contains("HRM.GratuitySettlement", matrixHtml);
+        Assert.Contains("HRM.LoanApplication", matrixHtml);
+        Assert.Contains("HRM.LoanApproval", matrixHtml);
+        Assert.Contains("HRM.LoanDisbursement", matrixHtml);
+        Assert.Contains("HRM.LoanRecovery", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Employee Benefit Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Bonus Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Provident Fund Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Gratuity Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Employee Loan Management", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
@@ -6834,6 +6867,990 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Equal(HttpStatusCode.OK, defaultFormat.StatusCode);
             Assert.Equal("application/pdf", defaultFormat.Content.Headers.ContentType?.MediaType);
         }
+    }
+
+    [Fact]
+    public async Task Benefits_welfare_demo_data_populates_every_page_with_ten_plus_rows_per_tenant()
+    {
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        var endpoints = new[]
+        {
+            "/HRM/EmployeeBenefitAssignment/List",
+            "/HRM/EmployeeBenefitRegister/List",
+            "/HRM/BonusSetup/List",
+            "/HRM/FestivalBonus/List",
+            "/HRM/ProvidentFundSetup/List",
+            "/HRM/EmployeePfContribution/List",
+            "/HRM/PfStatement/List",
+            "/HRM/GratuityPolicySetup/List",
+            "/HRM/GratuityCalculation/List",
+            "/HRM/GratuitySettlement/List",
+            "/HRM/LoanApplication/List",
+            "/HRM/LoanApproval/List",
+            "/HRM/LoanDisbursement/List",
+            "/HRM/LoanRecovery/List"
+        };
+
+        foreach (var endpoint in endpoints)
+        {
+            using (var acmeJson = JsonDocument.Parse(await acmeClient.GetStringAsync(endpoint)))
+            {
+                Assert.True(acmeJson.RootElement.GetArrayLength() >= 10,
+                    $"Expected 10+ Acme rows from {endpoint}, found {acmeJson.RootElement.GetArrayLength()}.");
+            }
+
+            using (var globexJson = JsonDocument.Parse(await globexClient.GetStringAsync(endpoint)))
+            {
+                Assert.True(globexJson.RootElement.GetArrayLength() >= 10,
+                    $"Expected 10+ Globex rows from {endpoint}, found {globexJson.RootElement.GetArrayLength()}.");
+            }
+        }
+
+        // Lookup endpoints power the filter dropdowns and forms on every page.
+        foreach (var lookupsUrl in new[]
+                 {
+                     "/HRM/EmployeeBenefitAssignment/Lookups",
+                     "/HRM/EmployeeBenefitRegister/Lookups",
+                     "/HRM/BonusSetup/Lookups",
+                     "/HRM/FestivalBonus/Lookups",
+                     "/HRM/ProvidentFundSetup/Lookups",
+                     "/HRM/EmployeePfContribution/Lookups",
+                     "/HRM/PfStatement/Lookups",
+                     "/HRM/GratuityPolicySetup/Lookups",
+                     "/HRM/GratuityCalculation/Lookups",
+                     "/HRM/GratuitySettlement/Lookups",
+                     "/HRM/LoanApplication/Lookups",
+                     "/HRM/LoanApproval/Lookups",
+                     "/HRM/LoanDisbursement/Lookups",
+                     "/HRM/LoanRecovery/Lookups"
+                 })
+        {
+            var lookupsJson = await acmeClient.GetStringAsync(lookupsUrl);
+            Assert.Contains("\"employees\"", lookupsJson);
+            Assert.Contains("ACME-D001", lookupsJson);
+            Assert.DoesNotContain("GLBX-D001", lookupsJson);
+        }
+
+        // Tenant isolation: each tenant sees only its own demo benefits, PF and loans.
+        var acmeBenefits = await acmeClient.GetStringAsync("/HRM/EmployeeBenefitAssignment/List");
+        Assert.Contains("ACME-D001", acmeBenefits);
+        Assert.DoesNotContain("GLBX-D001", acmeBenefits);
+        var globexBenefits = await globexClient.GetStringAsync("/HRM/EmployeeBenefitAssignment/List");
+        Assert.Contains("GLBX-D001", globexBenefits);
+        Assert.DoesNotContain("ACME-D001", globexBenefits);
+
+        var acmePf = await acmeClient.GetStringAsync("/HRM/PfStatement/List");
+        Assert.Contains("ACME-D001", acmePf);
+        Assert.DoesNotContain("GLBX-D001", acmePf);
+
+        var acmeSettlements = await acmeClient.GetStringAsync("/HRM/GratuitySettlement/List");
+        Assert.Contains("ACME-D001", acmeSettlements);
+        Assert.DoesNotContain("GLBX-D001", acmeSettlements);
+
+        var acmeLoans = await acmeClient.GetStringAsync("/HRM/LoanApplication/List");
+        Assert.Contains("ACME-D001", acmeLoans);
+        Assert.DoesNotContain("GLBX-D001", acmeLoans);
+
+        var acmeRecoveries = await acmeClient.GetStringAsync("/HRM/LoanRecovery/List");
+        Assert.Contains("ACME-D008", acmeRecoveries);
+        Assert.DoesNotContain("GLBX-D008", acmeRecoveries);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_manage_benefits_welfare_setups_workflows_and_loans()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeBenefitAssignment");
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var today = DateTime.UtcNow.Date;
+        var todayText = today.ToString("yyyy-MM-dd");
+
+        FormUrlEncodedContent Form(Dictionary<string, string> values)
+        {
+            values["__RequestVerificationToken"] = token;
+            return new FormUrlEncodedContent(values);
+        }
+
+        async Task<JsonElement> ExpectDataAsync(HttpResponseMessage response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                $"Expected 200 but received {(int)response.StatusCode}: {body}");
+            using var document = JsonDocument.Parse(body);
+            Assert.True(document.RootElement.GetProperty("success").GetBoolean());
+            return document.RootElement.GetProperty("data").Clone();
+        }
+
+        async Task ExpectBadRequestAsync(HttpResponseMessage response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest,
+                $"Expected 400 but received {(int)response.StatusCode}: {body}");
+            using var document = JsonDocument.Parse(body);
+            Assert.False(document.RootElement.GetProperty("success").GetBoolean());
+        }
+
+        // --- Shared lookups: seeded demo employee and first branch ---
+        using var lookupsDocument = JsonDocument.Parse(
+            await adminClient.GetStringAsync("/HRM/EmployeeBenefitAssignment/Lookups"));
+        var lookups = lookupsDocument.RootElement;
+        var demoEmployee = lookups.GetProperty("employees").EnumerateArray()
+            .First(x => x.GetProperty("employeeNo").GetString() == "ACME-D001");
+        var employeeId = demoEmployee.GetProperty("id").GetGuid();
+        var branchId = demoEmployee.TryGetProperty("branchId", out var branchElement) &&
+                       branchElement.ValueKind == JsonValueKind.String
+            ? branchElement.GetString() ?? string.Empty
+            : string.Empty;
+        var bonusSetupId = lookups.GetProperty("bonusSetups")[0].GetProperty("id").GetGuid();
+        var pfSetupId = lookups.GetProperty("pfSetups")[0].GetProperty("id").GetGuid();
+
+        // ================= 1.1 Employee Benefit Assignment =================
+        var benefitCode = $"TST{tag}";
+        var benefitCreate = await adminClient.PostAsync("/HRM/EmployeeBenefitAssignment/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["BenefitName"] = $"Tag Wellness {tag}",
+                ["BenefitCode"] = benefitCode,
+                ["BenefitType"] = "Wellness",
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddMonths(12).ToString("yyyy-MM-dd"),
+                ["EmployerContribution"] = "120.50",
+                ["EmployeeContribution"] = "45.25",
+                ["CoverageAmount"] = "5000",
+                ["Status"] = "Active",
+                ["Remarks"] = $"Automated benefit {tag}"
+            }));
+        var benefitData = await ExpectDataAsync(benefitCreate);
+        var benefitId = benefitData.GetProperty("id").GetGuid();
+        Assert.Equal(benefitCode, benefitData.GetProperty("benefitCode").GetString());
+        Assert.Equal("Active", benefitData.GetProperty("status").GetString());
+        Assert.Equal(5000m, benefitData.GetProperty("coverageAmount").GetDecimal());
+
+        Assert.Contains(benefitId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeeBenefitAssignment/List?search={benefitCode}"));
+        Assert.Contains(benefitId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeeBenefitRegister/List?search={benefitCode}"));
+
+        var benefitUpdate = await adminClient.PostAsync($"/HRM/EmployeeBenefitAssignment/Update/{benefitId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["BenefitName"] = $"Tag Wellness Updated {tag}",
+                ["BenefitCode"] = benefitCode,
+                ["BenefitType"] = "Wellness",
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddMonths(12).ToString("yyyy-MM-dd"),
+                ["EmployerContribution"] = "130",
+                ["EmployeeContribution"] = "45.25",
+                ["CoverageAmount"] = "6500",
+                ["Status"] = "Inactive",
+                ["Remarks"] = $"Automated benefit updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, benefitUpdate.StatusCode);
+        var updatedBenefitList = await adminClient.GetStringAsync(
+            $"/HRM/EmployeeBenefitRegister/List?status=Inactive&search=Tag%20Wellness%20Updated%20{tag}");
+        Assert.Contains(benefitId.ToString(), updatedBenefitList);
+        Assert.Contains("6500", updatedBenefitList);
+
+        // Duplicate employee + benefit code is rejected.
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/EmployeeBenefitAssignment/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BenefitName"] = "Duplicate",
+                ["BenefitCode"] = benefitCode,
+                ["BenefitType"] = "Wellness",
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["Status"] = "Active"
+            })));
+
+        var benefitDelete = await adminClient.PostAsync($"/HRM/EmployeeBenefitAssignment/Delete/{benefitId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, benefitDelete.StatusCode);
+        Assert.DoesNotContain(benefitId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeeBenefitAssignment/List?search={benefitCode}"));
+
+        // ================= 2.1 Bonus Setup =================
+        var bonusCode = $"BN{tag}";
+        var bonusCreate = await adminClient.PostAsync("/HRM/BonusSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Bonus {tag}",
+                ["Code"] = bonusCode,
+                ["BonusType"] = "Festival Bonus",
+                ["CalculationType"] = "Percentage",
+                ["Amount"] = "0",
+                ["Percentage"] = "25",
+                ["PercentageBase"] = "Basic Salary",
+                ["EligibilityMonths"] = "6",
+                ["IsTaxable"] = "true",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated bonus setup {tag}"
+            }));
+        var bonusData = await ExpectDataAsync(bonusCreate);
+        var setupId = bonusData.GetProperty("id").GetGuid();
+        Assert.Equal(bonusCode, bonusData.GetProperty("code").GetString());
+        Assert.Equal(25m, bonusData.GetProperty("percentage").GetDecimal());
+
+        var bonusUpdate = await adminClient.PostAsync($"/HRM/BonusSetup/Update/{setupId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Bonus Updated {tag}",
+                ["Code"] = bonusCode,
+                ["BonusType"] = "Festival Bonus",
+                ["CalculationType"] = "Percentage",
+                ["Amount"] = "0",
+                ["Percentage"] = "30",
+                ["PercentageBase"] = "Gross Salary",
+                ["EligibilityMonths"] = "6",
+                ["IsTaxable"] = "false",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated bonus setup updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, bonusUpdate.StatusCode);
+        Assert.Contains($"Tag Bonus Updated {tag}", await adminClient.GetStringAsync("/HRM/BonusSetup/List"));
+
+        var bonusDelete = await adminClient.PostAsync($"/HRM/BonusSetup/Delete/{setupId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, bonusDelete.StatusCode);
+        Assert.DoesNotContain($"Tag Bonus Updated {tag}", await adminClient.GetStringAsync("/HRM/BonusSetup/List"));
+
+        // ================= 2.2 Festival Bonus =================
+        const int bonusYear = 2029;
+        var festivalName = $"TagFestival{tag}";
+        var festivalCreate = await adminClient.PostAsync("/HRM/FestivalBonus/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["BonusSetupId"] = bonusSetupId.ToString(),
+                ["FestivalName"] = festivalName,
+                ["BonusYear"] = bonusYear.ToString(),
+                ["BasicSalary"] = "4000",
+                ["BonusAmount"] = "2000",
+                ["Remarks"] = $"Automated festival bonus {tag}"
+            }));
+        var festivalData = await ExpectDataAsync(festivalCreate);
+        var festivalId = festivalData.GetProperty("id").GetGuid();
+        Assert.Equal("Pending", festivalData.GetProperty("status").GetString());
+        Assert.Equal(2000m, festivalData.GetProperty("bonusAmount").GetDecimal());
+
+        Assert.Contains(festivalId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/FestivalBonus/List?bonusYear={bonusYear}&employeeId={employeeId}&status=Pending"));
+
+        var approvedFestival = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/FestivalBonus/Approve/{festivalId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Approved", approvedFestival.GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, approvedFestival.GetProperty("approvedAt").ValueKind);
+
+        var paidFestival = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/FestivalBonus/MarkPaid/{festivalId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Paid", paidFestival.GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, paidFestival.GetProperty("paymentDate").ValueKind);
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/FestivalBonus/MarkPaid/{festivalId}",
+            Form(new Dictionary<string, string>())));
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/FestivalBonus/Update/{festivalId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["FestivalName"] = festivalName,
+                ["BonusYear"] = bonusYear.ToString(),
+                ["BasicSalary"] = "4000",
+                ["BonusAmount"] = "2500"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/FestivalBonus/Delete/{festivalId}",
+            Form(new Dictionary<string, string>())));
+
+        // Duplicate employee + festival + year is rejected.
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/FestivalBonus/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["FestivalName"] = festivalName,
+                ["BonusYear"] = bonusYear.ToString(),
+                ["BasicSalary"] = "4000",
+                ["BonusAmount"] = "1000"
+            })));
+
+        var festival2Data = await ExpectDataAsync(await adminClient.PostAsync("/HRM/FestivalBonus/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["FestivalName"] = $"TagFestival2{tag}",
+                ["BonusYear"] = bonusYear.ToString(),
+                ["BasicSalary"] = "4000",
+                ["BonusAmount"] = "1500"
+            })));
+        var festival2Id = festival2Data.GetProperty("id").GetGuid();
+        var festival2Update = await adminClient.PostAsync($"/HRM/FestivalBonus/Update/{festival2Id}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["FestivalName"] = $"TagFestival2Updated{tag}",
+                ["BonusYear"] = bonusYear.ToString(),
+                ["BasicSalary"] = "4000",
+                ["BonusAmount"] = "1750",
+                ["Remarks"] = "Updated pending festival bonus"
+            }));
+        Assert.Equal(HttpStatusCode.OK, festival2Update.StatusCode);
+        var festival2List = await adminClient.GetStringAsync(
+            $"/HRM/FestivalBonus/List?bonusYear={bonusYear}&employeeId={employeeId}&status=Pending");
+        Assert.Contains(festival2Id.ToString(), festival2List);
+        Assert.Contains($"TagFestival2Updated{tag}", festival2List);
+        var festival2Delete = await adminClient.PostAsync($"/HRM/FestivalBonus/Delete/{festival2Id}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, festival2Delete.StatusCode);
+        Assert.DoesNotContain(festival2Id.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/FestivalBonus/List?bonusYear={bonusYear}&employeeId={employeeId}"));
+
+        // ================= 3.1 Provident Fund Setup =================
+        var pfCode = $"PF{tag}";
+        var pfData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/ProvidentFundSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag PF {tag}",
+                ["Code"] = pfCode,
+                ["EmployeeContributionPercent"] = "10",
+                ["EmployerContributionPercent"] = "12",
+                ["ContributionBase"] = "Basic Salary",
+                ["InterestRatePercent"] = "6.5",
+                ["EligibilityMonths"] = "3",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated PF setup {tag}"
+            })));
+        var pfSetupCreatedId = pfData.GetProperty("id").GetGuid();
+        Assert.Equal(pfCode, pfData.GetProperty("code").GetString());
+        Assert.Equal(10m, pfData.GetProperty("employeeContributionPercent").GetDecimal());
+
+        var pfUpdate = await adminClient.PostAsync($"/HRM/ProvidentFundSetup/Update/{pfSetupCreatedId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag PF Updated {tag}",
+                ["Code"] = pfCode,
+                ["EmployeeContributionPercent"] = "11",
+                ["EmployerContributionPercent"] = "13",
+                ["ContributionBase"] = "Gross Salary",
+                ["InterestRatePercent"] = "7",
+                ["EligibilityMonths"] = "6",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated PF setup updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, pfUpdate.StatusCode);
+        Assert.Contains($"Tag PF Updated {tag}", await adminClient.GetStringAsync("/HRM/ProvidentFundSetup/List"));
+
+        var pfDelete = await adminClient.PostAsync($"/HRM/ProvidentFundSetup/Delete/{pfSetupCreatedId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, pfDelete.StatusCode);
+        Assert.DoesNotContain($"Tag PF Updated {tag}", await adminClient.GetStringAsync("/HRM/ProvidentFundSetup/List"));
+
+        // ================= 3.2 Employee PF Contribution & 3.3 PF Statement =================
+        const int pfYear = 2029;
+        const int pfMonth = 3;
+        var pfContributionData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeePfContribution/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["ProvidentFundSetupId"] = pfSetupId.ToString(),
+                ["PayYear"] = pfYear.ToString(),
+                ["PayMonth"] = pfMonth.ToString(),
+                ["BasicSalary"] = "4000",
+                ["InterestAmount"] = "100",
+                ["Status"] = "Posted",
+                ["Remarks"] = $"Automated PF contribution {tag}"
+            })));
+        var pfContributionId = pfContributionData.GetProperty("id").GetGuid();
+        Assert.Equal("Posted", pfContributionData.GetProperty("status").GetString());
+        Assert.Equal(4000m, pfContributionData.GetProperty("basicSalary").GetDecimal());
+        Assert.True(pfContributionData.GetProperty("employeeContribution").GetDecimal() > 0m);
+        Assert.True(pfContributionData.GetProperty("employerContribution").GetDecimal() > 0m);
+
+        Assert.Contains(pfContributionId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeePfContribution/List?payYear={pfYear}&payMonth={pfMonth}&employeeId={employeeId}"));
+        Assert.Contains(pfContributionId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/PfStatement/List?payYear={pfYear}&employeeId={employeeId}"));
+
+        // Duplicate employee + pay period is rejected.
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/EmployeePfContribution/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["PayYear"] = pfYear.ToString(),
+                ["PayMonth"] = pfMonth.ToString(),
+                ["BasicSalary"] = "4000",
+                ["Status"] = "Posted"
+            })));
+
+        var pfContributionUpdate = await adminClient.PostAsync(
+            $"/HRM/EmployeePfContribution/Update/{pfContributionId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["ProvidentFundSetupId"] = pfSetupId.ToString(),
+                ["PayYear"] = pfYear.ToString(),
+                ["PayMonth"] = pfMonth.ToString(),
+                ["BasicSalary"] = "4200",
+                ["InterestAmount"] = "150",
+                ["Status"] = "Draft",
+                ["Remarks"] = $"Automated PF contribution updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, pfContributionUpdate.StatusCode);
+        var draftPfList = await adminClient.GetStringAsync(
+            $"/HRM/EmployeePfContribution/List?payYear={pfYear}&employeeId={employeeId}&status=Draft");
+        Assert.Contains(pfContributionId.ToString(), draftPfList);
+        Assert.Contains("4200", draftPfList);
+
+        var pfContributionDelete = await adminClient.PostAsync(
+            $"/HRM/EmployeePfContribution/Delete/{pfContributionId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, pfContributionDelete.StatusCode);
+        Assert.DoesNotContain(pfContributionId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeePfContribution/List?payYear={pfYear}&employeeId={employeeId}"));
+
+        // ================= 4.1 Gratuity Policy Setup =================
+        var policyCode = $"GP{tag}";
+        var policyData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/GratuityPolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Gratuity Policy {tag}",
+                ["Code"] = policyCode,
+                ["GratuityDaysPerYear"] = "15",
+                ["WorkingDaysPerMonth"] = "26",
+                ["EligibilityYears"] = "1",
+                ["MaximumAmount"] = "0",
+                ["CalculationBase"] = "Last Drawn Salary",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated gratuity policy {tag}"
+            })));
+        var policyId = policyData.GetProperty("id").GetGuid();
+        Assert.Equal(policyCode, policyData.GetProperty("code").GetString());
+        Assert.Equal(15m, policyData.GetProperty("gratuityDaysPerYear").GetDecimal());
+
+        var policyUpdate = await adminClient.PostAsync($"/HRM/GratuityPolicySetup/Update/{policyId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Gratuity Policy Updated {tag}",
+                ["Code"] = policyCode,
+                ["GratuityDaysPerYear"] = "15",
+                ["WorkingDaysPerMonth"] = "26",
+                ["EligibilityYears"] = "1",
+                ["MaximumAmount"] = "0",
+                ["CalculationBase"] = "Last Drawn Salary",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated gratuity policy updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyUpdate.StatusCode);
+        Assert.Contains($"Tag Gratuity Policy Updated {tag}",
+            await adminClient.GetStringAsync("/HRM/GratuityPolicySetup/List"));
+
+        // ================= 4.2 Gratuity Calculation =================
+        var calculationData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/GratuityCalculation/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["GratuityPolicySetupId"] = policyId.ToString(),
+                ["JoinDate"] = today.AddYears(-3).ToString("yyyy-MM-dd"),
+                ["CalculationDate"] = todayText,
+                ["LastBasicSalary"] = "5200",
+                ["Remarks"] = $"Automated gratuity calculation {tag}"
+            })));
+        var calculationId = calculationData.GetProperty("id").GetGuid();
+        Assert.Equal("Calculated", calculationData.GetProperty("status").GetString());
+        Assert.True(calculationData.GetProperty("yearsOfService").GetDecimal() >= 2.9m);
+        Assert.True(calculationData.GetProperty("gratuityAmount").GetDecimal() > 5000m);
+
+        Assert.Contains(calculationId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/GratuityCalculation/List?employeeId={employeeId}&status=Calculated"));
+
+        var approvedCalculation = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/GratuityCalculation/Approve/{calculationId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Approved", approvedCalculation.GetProperty("status").GetString());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/GratuityCalculation/Update/{calculationId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["GratuityPolicySetupId"] = policyId.ToString(),
+                ["JoinDate"] = today.AddYears(-3).ToString("yyyy-MM-dd"),
+                ["CalculationDate"] = todayText,
+                ["LastBasicSalary"] = "6000"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/GratuityCalculation/Delete/{calculationId}",
+            Form(new Dictionary<string, string>())));
+
+        var secondCalculationData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/GratuityCalculation/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["GratuityPolicySetupId"] = policyId.ToString(),
+                ["JoinDate"] = today.AddYears(-2).ToString("yyyy-MM-dd"),
+                ["CalculationDate"] = todayText,
+                ["LastBasicSalary"] = "4000",
+                ["Remarks"] = $"Second gratuity calculation {tag}"
+            })));
+        var secondCalculationId = secondCalculationData.GetProperty("id").GetGuid();
+        var secondCalculationUpdate = await adminClient.PostAsync(
+            $"/HRM/GratuityCalculation/Update/{secondCalculationId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["GratuityPolicySetupId"] = policyId.ToString(),
+                ["JoinDate"] = today.AddYears(-4).ToString("yyyy-MM-dd"),
+                ["CalculationDate"] = todayText,
+                ["LastBasicSalary"] = "6000",
+                ["Remarks"] = $"Second gratuity calculation updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondCalculationUpdate.StatusCode);
+        var secondCalcList = await adminClient.GetStringAsync(
+            $"/HRM/GratuityCalculation/List?employeeId={employeeId}&status=Calculated");
+        Assert.Contains(secondCalculationId.ToString(), secondCalcList);
+        Assert.Contains("6000", secondCalcList);
+        var secondCalculationDelete = await adminClient.PostAsync(
+            $"/HRM/GratuityCalculation/Delete/{secondCalculationId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, secondCalculationDelete.StatusCode);
+        Assert.DoesNotContain(secondCalculationId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/GratuityCalculation/List?employeeId={employeeId}"));
+
+        // ================= 4.3 Gratuity Settlement =================
+        var settlementData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/GratuitySettlement/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["GratuityCalculationId"] = calculationId.ToString(),
+                ["SettlementDate"] = todayText,
+                ["SettledAmount"] = "9000",
+                ["PaymentMethod"] = "Bank Transfer",
+                ["ReferenceNo"] = $"GS-{tag}",
+                ["Remarks"] = $"Automated gratuity settlement {tag}"
+            })));
+        var settlementId = settlementData.GetProperty("id").GetGuid();
+        Assert.Equal("Pending", settlementData.GetProperty("status").GetString());
+        Assert.Equal(9000m, settlementData.GetProperty("settledAmount").GetDecimal());
+
+        Assert.Contains(settlementId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/GratuitySettlement/List?employeeId={employeeId}&status=Pending"));
+
+        var settledData = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/GratuitySettlement/Settle/{settlementId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Settled", settledData.GetProperty("status").GetString());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/GratuitySettlement/Settle/{settlementId}",
+            Form(new Dictionary<string, string>())));
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/GratuitySettlement/Delete/{settlementId}",
+            Form(new Dictionary<string, string>())));
+
+        var secondSettlementData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/GratuitySettlement/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["SettlementDate"] = todayText,
+                ["SettledAmount"] = "9500",
+                ["PaymentMethod"] = "Cheque",
+                ["ReferenceNo"] = $"GS2-{tag}"
+            })));
+        var secondSettlementId = secondSettlementData.GetProperty("id").GetGuid();
+        var secondSettlementUpdate = await adminClient.PostAsync(
+            $"/HRM/GratuitySettlement/Update/{secondSettlementId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["SettlementDate"] = todayText,
+                ["SettledAmount"] = "9750",
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = $"GS2U-{tag}",
+                ["Remarks"] = "Updated pending settlement"
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondSettlementUpdate.StatusCode);
+        var secondSettlementList = await adminClient.GetStringAsync(
+            $"/HRM/GratuitySettlement/List?employeeId={employeeId}&status=Pending");
+        Assert.Contains(secondSettlementId.ToString(), secondSettlementList);
+        Assert.Contains($"GS2U-{tag}", secondSettlementList);
+        var secondSettlementDelete = await adminClient.PostAsync(
+            $"/HRM/GratuitySettlement/Delete/{secondSettlementId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, secondSettlementDelete.StatusCode);
+        Assert.DoesNotContain(secondSettlementId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/GratuitySettlement/List?employeeId={employeeId}"));
+
+        // ================= 5.1 - 5.4 Employee Loan Management =================
+        async Task<JsonElement> GetLoanAsync(Guid id)
+        {
+            var rows = await ReadJsonArrayAsync(adminClient, "/HRM/LoanApplication/List");
+            return rows.Single(x => x.GetProperty("id").GetGuid() == id);
+        }
+
+        var loanNo = $"TST-{tag}";
+        var loanData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/LoanApplication/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["LoanNo"] = loanNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["LoanType"] = "Personal",
+                ["LoanAmount"] = "13200",
+                ["InstallmentCount"] = "12",
+                ["InterestRatePercent"] = "10",
+                ["Purpose"] = $"Automated loan workflow {tag}",
+                ["ApplicationDate"] = todayText,
+                ["Remarks"] = $"Automated loan {tag}"
+            })));
+        var loanId = loanData.GetProperty("id").GetGuid();
+        Assert.Equal(loanNo, loanData.GetProperty("loanNo").GetString());
+        Assert.Equal("Pending", loanData.GetProperty("status").GetString());
+        Assert.Equal(1210m, loanData.GetProperty("monthlyInstallment").GetDecimal());
+        Assert.Equal(0m, loanData.GetProperty("outstandingAmount").GetDecimal());
+
+        Assert.Contains(loanId.ToString(), await adminClient.GetStringAsync(
+            "/HRM/LoanApplication/List?status=Pending&loanType=Personal"));
+
+        var loanUpdate = await adminClient.PostAsync($"/HRM/LoanApplication/Update/{loanId}",
+            Form(new Dictionary<string, string>
+            {
+                ["LoanNo"] = loanNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["LoanType"] = "Personal",
+                ["LoanAmount"] = "12000",
+                ["InstallmentCount"] = "12",
+                ["InterestRatePercent"] = "10",
+                ["Purpose"] = $"Updated loan workflow {tag}",
+                ["ApplicationDate"] = todayText,
+                ["Remarks"] = $"Automated loan updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, loanUpdate.StatusCode);
+        var updatedLoan = await GetLoanAsync(loanId);
+        Assert.Equal(1100m, updatedLoan.GetProperty("monthlyInstallment").GetDecimal());
+        Assert.Equal($"Updated loan workflow {tag}", updatedLoan.GetProperty("purpose").GetString());
+
+        Assert.Contains(loanId.ToString(), await adminClient.GetStringAsync("/HRM/LoanApproval/List?status=Pending"));
+        var approvedLoan = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/LoanApproval/Approve?id={loanId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Remarks"] = $"Approved by automated test {tag}"
+            })));
+        Assert.Equal("Approved", approvedLoan.GetProperty("status").GetString());
+        Assert.Equal($"Approved by automated test {tag}", approvedLoan.GetProperty("approvalRemarks").GetString());
+        Assert.NotEqual(JsonValueKind.Null, approvedLoan.GetProperty("approvedAt").ValueKind);
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/LoanApproval/Approve?id={loanId}",
+            Form(new Dictionary<string, string> { ["Remarks"] = "Second approval" })));
+
+        Assert.Contains(loanId.ToString(), await adminClient.GetStringAsync("/HRM/LoanDisbursement/List?status=Approved"));
+        var disbursedLoan = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/LoanDisbursement/Disburse?id={loanId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Bank Transfer",
+                ["ReferenceNo"] = $"DISB-{tag}",
+                ["Remarks"] = $"Disbursed by automated test {tag}"
+            })));
+        Assert.Equal("Disbursed", disbursedLoan.GetProperty("status").GetString());
+        Assert.Equal(13200m, disbursedLoan.GetProperty("outstandingAmount").GetDecimal());
+        Assert.Equal(0m, disbursedLoan.GetProperty("totalRecovered").GetDecimal());
+        Assert.Equal("Bank Transfer", disbursedLoan.GetProperty("paymentMethod").GetString());
+        Assert.Equal($"DISB-{tag}", disbursedLoan.GetProperty("disbursementReference").GetString());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/LoanDisbursement/Disburse?id={loanId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = "AGAIN"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/LoanApplication/Delete/{loanId}",
+            Form(new Dictionary<string, string>())));
+
+        // Recoveries: overpayment is rejected, partial recovery updates the loan, full recovery closes it.
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/LoanRecovery/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeLoanApplicationId"] = loanId.ToString(),
+                ["RecoveryDate"] = todayText,
+                ["Amount"] = "13200.01",
+                ["Mode"] = "Salary Deduction"
+            })));
+
+        var recovery1Data = await ExpectDataAsync(await adminClient.PostAsync("/HRM/LoanRecovery/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeLoanApplicationId"] = loanId.ToString(),
+                ["RecoveryDate"] = todayText,
+                ["Amount"] = "1200",
+                ["Mode"] = "Salary Deduction",
+                ["Remarks"] = $"Automated recovery 1 {tag}"
+            })));
+        var recovery1Id = recovery1Data.GetProperty("id").GetGuid();
+        Assert.Equal(1, recovery1Data.GetProperty("installmentNo").GetInt32());
+        Assert.Equal(1200m, recovery1Data.GetProperty("amount").GetDecimal());
+        Assert.Equal("Recovered", recovery1Data.GetProperty("status").GetString());
+
+        var partiallyRecoveredLoan = await GetLoanAsync(loanId);
+        Assert.Equal("Disbursed", partiallyRecoveredLoan.GetProperty("status").GetString());
+        Assert.Equal(1200m, partiallyRecoveredLoan.GetProperty("totalRecovered").GetDecimal());
+        Assert.Equal(12000m, partiallyRecoveredLoan.GetProperty("outstandingAmount").GetDecimal());
+
+        var recovery2Data = await ExpectDataAsync(await adminClient.PostAsync("/HRM/LoanRecovery/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeLoanApplicationId"] = loanId.ToString(),
+                ["RecoveryDate"] = todayText,
+                ["Amount"] = "12000",
+                ["Mode"] = "Bank Transfer",
+                ["Remarks"] = $"Automated recovery 2 {tag}"
+            })));
+        var recovery2Id = recovery2Data.GetProperty("id").GetGuid();
+        Assert.Equal(2, recovery2Data.GetProperty("installmentNo").GetInt32());
+
+        var closedLoan = await GetLoanAsync(loanId);
+        Assert.Equal("Closed", closedLoan.GetProperty("status").GetString());
+        Assert.Equal(13200m, closedLoan.GetProperty("totalRecovered").GetDecimal());
+        Assert.Equal(0m, closedLoan.GetProperty("outstandingAmount").GetDecimal());
+
+        Assert.Contains(recovery1Id.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/LoanRecovery/List?loanId={loanId}"));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/LoanRecovery/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeLoanApplicationId"] = loanId.ToString(),
+                ["RecoveryDate"] = todayText,
+                ["Amount"] = "1",
+                ["Mode"] = "Cash"
+            })));
+
+        // Deleting a recovery re-opens the loan and recalculates totals.
+        var deleteRecovery1 = await adminClient.PostAsync($"/HRM/LoanRecovery/Delete/{recovery1Id}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, deleteRecovery1.StatusCode);
+        var reopenedLoan = await GetLoanAsync(loanId);
+        Assert.Equal("Disbursed", reopenedLoan.GetProperty("status").GetString());
+        Assert.Equal(12000m, reopenedLoan.GetProperty("totalRecovered").GetDecimal());
+        Assert.Equal(1200m, reopenedLoan.GetProperty("outstandingAmount").GetDecimal());
+
+        var deleteRecovery2 = await adminClient.PostAsync($"/HRM/LoanRecovery/Delete/{recovery2Id}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, deleteRecovery2.StatusCode);
+        var resetLoan = await GetLoanAsync(loanId);
+        Assert.Equal("Disbursed", resetLoan.GetProperty("status").GetString());
+        Assert.Equal(0m, resetLoan.GetProperty("totalRecovered").GetDecimal());
+        Assert.Equal(13200m, resetLoan.GetProperty("outstandingAmount").GetDecimal());
+
+        // Rejected loan cannot be disbursed and can be deleted.
+        var loan2Data = await ExpectDataAsync(await adminClient.PostAsync("/HRM/LoanApplication/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["LoanNo"] = $"TST2-{tag}",
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["LoanType"] = "Medical",
+                ["LoanAmount"] = "3000",
+                ["InstallmentCount"] = "6",
+                ["InterestRatePercent"] = "0",
+                ["Purpose"] = $"Automated rejected loan {tag}",
+                ["ApplicationDate"] = todayText
+            })));
+        var loan2Id = loan2Data.GetProperty("id").GetGuid();
+        var rejectedLoan = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/LoanApproval/Reject?id={loan2Id}",
+            Form(new Dictionary<string, string> { ["Remarks"] = "Rejected by automated test" })));
+        Assert.Equal("Rejected", rejectedLoan.GetProperty("status").GetString());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync($"/HRM/LoanDisbursement/Disburse?id={loan2Id}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = "REJECTED"
+            })));
+        var loan2Delete = await adminClient.PostAsync($"/HRM/LoanApplication/Delete/{loan2Id}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, loan2Delete.StatusCode);
+        Assert.DoesNotContain(loan2Id.ToString(), await adminClient.GetStringAsync("/HRM/LoanApplication/List"));
+
+        // ================= Standard user: read-only across all 14 pages =================
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var page in new[]
+                 {
+                     "/HRM/EmployeeBenefitAssignment",
+                     "/HRM/EmployeeBenefitRegister",
+                     "/HRM/BonusSetup",
+                     "/HRM/FestivalBonus",
+                     "/HRM/ProvidentFundSetup",
+                     "/HRM/EmployeePfContribution",
+                     "/HRM/PfStatement",
+                     "/HRM/GratuityPolicySetup",
+                     "/HRM/GratuityCalculation",
+                     "/HRM/GratuitySettlement",
+                     "/HRM/LoanApplication",
+                     "/HRM/LoanApproval",
+                     "/HRM/LoanDisbursement",
+                     "/HRM/LoanRecovery"
+                 })
+        {
+            var pageResponse = await userClient.GetAsync(page);
+            Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+            var pageHtml = await pageResponse.Content.ReadAsStringAsync();
+            Assert.Contains("data-bw-page=", pageHtml);
+            Assert.DoesNotContain("data-can-create=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-update=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-delete=\"true\"", pageHtml);
+        }
+
+        foreach (var listUrl in new[]
+                 {
+                     "/HRM/EmployeeBenefitAssignment/List",
+                     "/HRM/EmployeeBenefitRegister/List",
+                     "/HRM/BonusSetup/List",
+                     "/HRM/FestivalBonus/List",
+                     "/HRM/ProvidentFundSetup/List",
+                     "/HRM/EmployeePfContribution/List",
+                     "/HRM/PfStatement/List",
+                     "/HRM/GratuityPolicySetup/List",
+                     "/HRM/GratuityCalculation/List",
+                     "/HRM/GratuitySettlement/List",
+                     "/HRM/LoanApplication/List",
+                     "/HRM/LoanApproval/List",
+                     "/HRM/LoanDisbursement/List",
+                     "/HRM/LoanRecovery/List"
+                 })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync(listUrl)).StatusCode);
+        }
+
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LoanRecovery");
+        foreach (var forbiddenPost in new[]
+                 {
+                     ("/HRM/EmployeeBenefitAssignment/Create", "EmployeeId"),
+                     ("/HRM/BonusSetup/Create", "Name"),
+                     ("/HRM/FestivalBonus/Approve/" + festivalId, (string?)null),
+                     ("/HRM/ProvidentFundSetup/Create", "Name"),
+                     ("/HRM/EmployeePfContribution/Create", "EmployeeId"),
+                     ("/HRM/GratuityPolicySetup/Create", "Name"),
+                     ("/HRM/GratuityCalculation/Approve/" + calculationId, (string?)null),
+                     ("/HRM/GratuitySettlement/Settle/" + settlementId, (string?)null),
+                     ("/HRM/LoanApplication/Create", "EmployeeId"),
+                     ("/HRM/LoanApproval/Approve?id=" + loanId, "Remarks"),
+                     ("/HRM/LoanDisbursement/Disburse?id=" + loanId, "PaymentMethod"),
+                     ("/HRM/LoanRecovery/Create", "EmployeeLoanApplicationId")
+                 })
+        {
+            var form = new Dictionary<string, string> { ["__RequestVerificationToken"] = userToken };
+            if (forbiddenPost.Item2 is not null)
+            {
+                form[forbiddenPost.Item2] = "Unauthorized";
+            }
+
+            var forbidden = await userClient.PostAsync(forbiddenPost.Item1, new FormUrlEncodedContent(form));
+            Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+            Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        // ================= Tenant isolation (Globex cannot see or mutate Acme records) =================
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        Assert.DoesNotContain($"Updated loan workflow {tag}", await globexClient.GetStringAsync("/HRM/LoanApplication/List"));
+        Assert.DoesNotContain($"Updated loan workflow {tag}", await globexClient.GetStringAsync("/HRM/LoanApproval/List"));
+        Assert.DoesNotContain($"DISB-{tag}", await globexClient.GetStringAsync("/HRM/LoanDisbursement/List"));
+        Assert.DoesNotContain($"Tag Gratuity Policy Updated {tag}", await globexClient.GetStringAsync("/HRM/GratuityPolicySetup/List"));
+        Assert.DoesNotContain($"Automated gratuity calculation {tag}", await globexClient.GetStringAsync("/HRM/GratuityCalculation/List"));
+        Assert.DoesNotContain($"GS-{tag}", await globexClient.GetStringAsync("/HRM/GratuitySettlement/List"));
+        Assert.DoesNotContain($"TagFestival{tag}", await globexClient.GetStringAsync("/HRM/FestivalBonus/List"));
+        Assert.DoesNotContain(loanId.ToString(), await globexClient.GetStringAsync("/HRM/LoanRecovery/List"));
+
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/HRM/GratuityPolicySetup");
+        var foreignUpdate = await globexClient.PostAsync($"/HRM/GratuityPolicySetup/Update/{policyId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Hijack {tag}",
+                ["Code"] = policyCode,
+                ["GratuityDaysPerYear"] = "15",
+                ["WorkingDaysPerMonth"] = "26",
+                ["EligibilityYears"] = "1",
+                ["MaximumAmount"] = "0",
+                ["CalculationBase"] = "Last Drawn Salary",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = globexToken
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignUpdate.StatusCode);
+        var foreignDelete = await globexClient.PostAsync($"/HRM/GratuityPolicySetup/Delete/{policyId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = globexToken
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignDelete.StatusCode);
+        var foreignDisburse = await globexClient.PostAsync($"/HRM/LoanDisbursement/Disburse?id={loanId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = "FOREIGN",
+                ["__RequestVerificationToken"] = globexToken
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignDisburse.StatusCode);
+        Assert.Contains($"Tag Gratuity Policy Updated {tag}",
+            await adminClient.GetStringAsync("/HRM/GratuityPolicySetup/List"));
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

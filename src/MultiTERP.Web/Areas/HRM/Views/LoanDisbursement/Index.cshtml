@@ -1,0 +1,93 @@
+@{
+    ViewData["Title"] = "Loan Disbursement";
+    ViewData["Subtitle"] = "Disburse approved employee loans with payment method and disbursement reference.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="loanDisbursementAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="loanDisbursementPage" data-bw-page="loan-disbursement">
+    <section class="card filter-card">
+        <form id="loanDisbursementFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="loanDisbursementFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Disbursed">Disbursed</option>
+                    <option value="Closed">Closed</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="loanDisbursementFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="loanDisbursementReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LoanDisbursementGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-disburse-url="@Url.Action("Disburse")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="loanDisbursementModal" role="dialog" aria-modal="true" aria-labelledby="loanDisbursementTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="loanDisbursementTitle">Disburse employee loan</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="loanDisbursementForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="loanDisbursementFormError" hidden></div>
+                <div class="alert alert-info" id="loanDisbursementSummary"></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Payment method</span>
+                        <select id="loanDisbursementPaymentMethod" name="PaymentMethod">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Cash">Cash</option>
+                        </select>
+                        <span class="field-error" data-field-error="PaymentMethod"></span>
+                    </label>
+                    <label class="field">
+                        <span>Reference no</span>
+                        <input id="loanDisbursementReference" name="ReferenceNo" type="text" maxlength="60" autocomplete="off" required />
+                        <span class="field-error" data-field-error="ReferenceNo"></span>
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="loanDisbursementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="loanDisbursementConfirm">Disburse loan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

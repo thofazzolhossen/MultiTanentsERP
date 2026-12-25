@@ -1,0 +1,135 @@
+@{
+    ViewData["Title"] = "Bonus Setup";
+    ViewData["Subtitle"] = "Configure festival, performance and annual bonus plans with calculation and eligibility rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="bonusSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="bonusSetupPage" data-bw-page="bonus-setup">
+    <div id="BonusSetupGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="bonusSetupModal" role="dialog" aria-modal="true" aria-labelledby="bonusSetupModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="bonusSetupModalTitle">New bonus setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="bonusSetupForm" novalidate>
+            <input type="hidden" id="bonusSetupId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="bonusSetupFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Setup name</span>
+                        <input id="bonusSetupName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Bonus code</span>
+                        <input id="bonusSetupCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. FEST-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Bonus type</span>
+                        <select id="bonusSetupType" name="BonusType">
+                            <option value="Festival Bonus">Festival Bonus</option>
+                            <option value="Performance Bonus">Performance Bonus</option>
+                            <option value="Annual Bonus">Annual Bonus</option>
+                            <option value="Attendance Bonus">Attendance Bonus</option>
+                            <option value="Profit Sharing">Profit Sharing</option>
+                        </select>
+                        <span class="field-error" data-field-error="BonusType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Calculation type</span>
+                        <select id="bonusSetupCalculationType" name="CalculationType">
+                            <option value="Fixed">Fixed</option>
+                            <option value="Percentage">Percentage</option>
+                        </select>
+                        <span class="field-error" data-field-error="CalculationType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Fixed amount</span>
+                        <input id="bonusSetupAmount" name="Amount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="Amount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Percentage</span>
+                        <input id="bonusSetupPercentage" name="Percentage" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="Percentage"></span>
+                    </label>
+                    <label class="field">
+                        <span>Percentage base</span>
+                        <select id="bonusSetupPercentageBase" name="PercentageBase">
+                            <option value="Basic Salary">Basic Salary</option>
+                            <option value="Gross Salary">Gross Salary</option>
+                        </select>
+                        <span class="field-error" data-field-error="PercentageBase"></span>
+                    </label>
+                    <label class="field">
+                        <span>Eligibility (months)</span>
+                        <input id="bonusSetupEligibilityMonths" name="EligibilityMonths" type="number" min="0" step="1" value="0" />
+                        <span class="field-error" data-field-error="EligibilityMonths"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="bonusSetupEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="bonusSetupIsTaxable" name="IsTaxable" type="checkbox" checked />
+                        <span>Taxable</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="bonusSetupIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="bonusSetupDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="bonusSetupSave">Create setup</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteBonusSetupModal" role="dialog" aria-modal="true" aria-labelledby="deleteBonusSetupTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteBonusSetupTitle">Delete bonus setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteBonusSetupError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteBonusSetupName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBonusSetup">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

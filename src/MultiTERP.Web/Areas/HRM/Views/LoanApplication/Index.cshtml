@@ -1,0 +1,166 @@
+@{
+    ViewData["Title"] = "Loan Application";
+    ViewData["Subtitle"] = "Record employee loan applications with installment plan, interest terms and purpose.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="loanApplicationAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="loanApplicationPage" data-bw-page="loan-application">
+    <section class="card filter-card">
+        <form id="loanApplicationFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="loanApplicationFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="loanApplicationFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Loan type</span>
+                <select id="loanApplicationFilterType">
+                    <option value="">All types</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Housing">Housing</option>
+                    <option value="Vehicle">Vehicle</option>
+                    <option value="Education">Education</option>
+                    <option value="Medical">Medical</option>
+                    <option value="Emergency">Emergency</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="loanApplicationReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LoanApplicationGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="loanApplicationModal" role="dialog" aria-modal="true" aria-labelledby="loanApplicationModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="loanApplicationModalTitle">New loan application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="loanApplicationForm" novalidate>
+            <input type="hidden" id="loanApplicationId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="loanApplicationFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="loanApplicationEmployee" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="loanApplicationBranch" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Loan no (optional)</span>
+                        <input id="loanApplicationLoanNo" name="LoanNo" type="text" maxlength="40" autocomplete="off" placeholder="Auto-generated if blank" />
+                        <span class="field-error" data-field-error="LoanNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Loan type</span>
+                        <select id="loanApplicationLoanType" name="LoanType">
+                            <option value="Personal">Personal</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Education">Education</option>
+                            <option value="Medical">Medical</option>
+                            <option value="Emergency">Emergency</option>
+                        </select>
+                        <span class="field-error" data-field-error="LoanType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Loan amount</span>
+                        <input id="loanApplicationAmount" name="LoanAmount" type="number" min="0.01" step="0.01" value="0" required />
+                        <span class="field-error" data-field-error="LoanAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Installment count</span>
+                        <input id="loanApplicationInstallments" name="InstallmentCount" type="number" min="1" step="1" value="12" required />
+                        <span class="field-error" data-field-error="InstallmentCount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Interest rate %</span>
+                        <input id="loanApplicationInterest" name="InterestRatePercent" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="InterestRatePercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Application date</span>
+                        <input id="loanApplicationDate" name="ApplicationDate" type="date" required />
+                        <span class="field-error" data-field-error="ApplicationDate"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Purpose</span>
+                        <input id="loanApplicationPurpose" name="Purpose" type="text" maxlength="500" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Purpose"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="loanApplicationRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="loanApplicationSave">Create application</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteLoanApplicationModal" role="dialog" aria-modal="true" aria-labelledby="deleteLoanApplicationTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteLoanApplicationTitle">Delete loan application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteLoanApplicationError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteLoanApplicationName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteLoanApplication">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

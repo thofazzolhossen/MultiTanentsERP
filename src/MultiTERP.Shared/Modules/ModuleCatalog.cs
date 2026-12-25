@@ -170,6 +170,21 @@ public static class PageKeys
     public const string HrmSalarySheet = "HRM.SalarySheet";
     public const string HrmEmployeePayslip = "HRM.EmployeePayslip";
 
+    public const string HrmEmployeeBenefitAssignment = "HRM.EmployeeBenefitAssignment";
+    public const string HrmEmployeeBenefitRegister = "HRM.EmployeeBenefitRegister";
+    public const string HrmBonusSetup = "HRM.BonusSetup";
+    public const string HrmFestivalBonus = "HRM.FestivalBonus";
+    public const string HrmProvidentFundSetup = "HRM.ProvidentFundSetup";
+    public const string HrmEmployeePfContribution = "HRM.EmployeePfContribution";
+    public const string HrmPfStatement = "HRM.PfStatement";
+    public const string HrmGratuityPolicySetup = "HRM.GratuityPolicySetup";
+    public const string HrmGratuityCalculation = "HRM.GratuityCalculation";
+    public const string HrmGratuitySettlement = "HRM.GratuitySettlement";
+    public const string HrmLoanApplication = "HRM.LoanApplication";
+    public const string HrmLoanApproval = "HRM.LoanApproval";
+    public const string HrmLoanDisbursement = "HRM.LoanDisbursement";
+    public const string HrmLoanRecovery = "HRM.LoanRecovery";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -911,7 +926,105 @@ public static class ModuleCatalog
                     "/HRM/PayrollSummary",
                     "Review payroll run totals, approval status and disbursement history.",
                     Section: "Payroll Management",
-                    Subsection: "Payroll Reports")
+                    Subsection: "Payroll Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeBenefitAssignment,
+                    "Employee Benefit Assignment",
+                    "/HRM/EmployeeBenefitAssignment",
+                    "Assign employee benefits such as insurance, pension, allowance and wellness programmes.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Benefit Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeBenefitRegister,
+                    "Employee Benefit Register",
+                    "/HRM/EmployeeBenefitRegister",
+                    "Review all employee benefit enrollments by company, benefit type and status.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Benefit Management"),
+                new PageDefinition(
+                    PageKeys.HrmBonusSetup,
+                    "Bonus Setup",
+                    "/HRM/BonusSetup",
+                    "Configure festival, performance and annual bonus plans with eligibility rules.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Bonus Management"),
+                new PageDefinition(
+                    PageKeys.HrmFestivalBonus,
+                    "Festival Bonus",
+                    "/HRM/FestivalBonus",
+                    "Prepare, approve and pay festival bonuses to employees by bonus year.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Bonus Management"),
+                new PageDefinition(
+                    PageKeys.HrmProvidentFundSetup,
+                    "Provident Fund Setup",
+                    "/HRM/ProvidentFundSetup",
+                    "Configure provident fund contribution rates, base, interest and eligibility.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Provident Fund Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeePfContribution,
+                    "Employee PF Contribution",
+                    "/HRM/EmployeePfContribution",
+                    "Record monthly employee and employer provident fund contributions.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Provident Fund Management"),
+                new PageDefinition(
+                    PageKeys.HrmPfStatement,
+                    "PF Statement",
+                    "/HRM/PfStatement",
+                    "View employee provident fund contributions and balances by year and company.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Provident Fund Management"),
+                new PageDefinition(
+                    PageKeys.HrmGratuityPolicySetup,
+                    "Gratuity Policy Setup",
+                    "/HRM/GratuityPolicySetup",
+                    "Configure gratuity days, working days, eligibility and maximum payout rules.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Gratuity Management"),
+                new PageDefinition(
+                    PageKeys.HrmGratuityCalculation,
+                    "Gratuity Calculation",
+                    "/HRM/GratuityCalculation",
+                    "Calculate employee gratuity from service years, last salary and active policy.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Gratuity Management"),
+                new PageDefinition(
+                    PageKeys.HrmGratuitySettlement,
+                    "Gratuity Settlement",
+                    "/HRM/GratuitySettlement",
+                    "Track gratuity settlement requests, payment references and settlement status.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Gratuity Management"),
+                new PageDefinition(
+                    PageKeys.HrmLoanApplication,
+                    "Loan Application",
+                    "/HRM/LoanApplication",
+                    "Record employee loan applications with installment plan and interest terms.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Loan Management"),
+                new PageDefinition(
+                    PageKeys.HrmLoanApproval,
+                    "Loan Approval",
+                    "/HRM/LoanApproval",
+                    "Approve or reject pending employee loan applications with remarks.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Loan Management"),
+                new PageDefinition(
+                    PageKeys.HrmLoanDisbursement,
+                    "Loan Disbursement",
+                    "/HRM/LoanDisbursement",
+                    "Disburse approved employee loans with payment method and reference.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Loan Management"),
+                new PageDefinition(
+                    PageKeys.HrmLoanRecovery,
+                    "Loan Recovery",
+                    "/HRM/LoanRecovery",
+                    "Record loan installment recoveries and track outstanding balances.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Loan Management")
             ]),
 
         new ModuleDefinition(

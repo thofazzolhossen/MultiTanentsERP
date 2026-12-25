@@ -115,6 +115,17 @@ public interface IApplicationDbContext
     DbSet<PayrollRun> PayrollRuns { get; }
     DbSet<PayrollRunLine> PayrollRunLines { get; }
 
+    DbSet<EmployeeBenefitAssignment> EmployeeBenefitAssignments { get; }
+    DbSet<BonusSetup> BonusSetups { get; }
+    DbSet<FestivalBonusEntry> FestivalBonusEntries { get; }
+    DbSet<ProvidentFundSetup> ProvidentFundSetups { get; }
+    DbSet<EmployeePfContribution> EmployeePfContributions { get; }
+    DbSet<GratuityPolicySetup> GratuityPolicySetups { get; }
+    DbSet<GratuityCalculation> GratuityCalculations { get; }
+    DbSet<GratuitySettlement> GratuitySettlements { get; }
+    DbSet<EmployeeLoanApplication> EmployeeLoanApplications { get; }
+    DbSet<EmployeeLoanRecovery> EmployeeLoanRecoveries { get; }
+
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }
     DbSet<VoucherLine> VoucherLines { get; }

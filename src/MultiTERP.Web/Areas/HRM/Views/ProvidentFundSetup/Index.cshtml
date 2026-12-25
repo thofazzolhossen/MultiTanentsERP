@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "Provident Fund Setup";
+    ViewData["Subtitle"] = "Configure provident fund contribution rates, contribution base, interest and eligibility.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="pfSetupAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="pfSetupPage" data-bw-page="pf-setup">
+    <div id="ProvidentFundSetupGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="pfSetupModal" role="dialog" aria-modal="true" aria-labelledby="pfSetupModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="pfSetupModalTitle">New provident fund setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="pfSetupForm" novalidate>
+            <input type="hidden" id="pfSetupId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="pfSetupFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Setup name</span>
+                        <input id="pfSetupName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>PF code</span>
+                        <input id="pfSetupCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. PF-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee contribution %</span>
+                        <input id="pfSetupEmployeePercent" name="EmployeeContributionPercent" type="number" min="0" max="100" step="0.01" value="12" required />
+                        <span class="field-error" data-field-error="EmployeeContributionPercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employer contribution %</span>
+                        <input id="pfSetupEmployerPercent" name="EmployerContributionPercent" type="number" min="0" max="100" step="0.01" value="12" required />
+                        <span class="field-error" data-field-error="EmployerContributionPercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Contribution base</span>
+                        <select id="pfSetupContributionBase" name="ContributionBase">
+                            <option value="Basic Salary">Basic Salary</option>
+                            <option value="Gross Salary">Gross Salary</option>
+                        </select>
+                        <span class="field-error" data-field-error="ContributionBase"></span>
+                    </label>
+                    <label class="field">
+                        <span>Interest rate %</span>
+                        <input id="pfSetupInterestRate" name="InterestRatePercent" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="InterestRatePercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Eligibility (months)</span>
+                        <input id="pfSetupEligibilityMonths" name="EligibilityMonths" type="number" min="0" step="1" value="0" />
+                        <span class="field-error" data-field-error="EligibilityMonths"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="pfSetupEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="pfSetupIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="pfSetupDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="pfSetupSave">Create setup</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deletePfSetupModal" role="dialog" aria-modal="true" aria-labelledby="deletePfSetupTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePfSetupTitle">Delete provident fund setup</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deletePfSetupError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deletePfSetupName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePfSetup">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

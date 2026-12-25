@@ -127,6 +127,17 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<PayrollRunLine> PayrollRunLines => Set<PayrollRunLine>();
 
+    public DbSet<EmployeeBenefitAssignment> EmployeeBenefitAssignments => Set<EmployeeBenefitAssignment>();
+    public DbSet<BonusSetup> BonusSetups => Set<BonusSetup>();
+    public DbSet<FestivalBonusEntry> FestivalBonusEntries => Set<FestivalBonusEntry>();
+    public DbSet<ProvidentFundSetup> ProvidentFundSetups => Set<ProvidentFundSetup>();
+    public DbSet<EmployeePfContribution> EmployeePfContributions => Set<EmployeePfContribution>();
+    public DbSet<GratuityPolicySetup> GratuityPolicySetups => Set<GratuityPolicySetup>();
+    public DbSet<GratuityCalculation> GratuityCalculations => Set<GratuityCalculation>();
+    public DbSet<GratuitySettlement> GratuitySettlements => Set<GratuitySettlement>();
+    public DbSet<EmployeeLoanApplication> EmployeeLoanApplications => Set<EmployeeLoanApplication>();
+    public DbSet<EmployeeLoanRecovery> EmployeeLoanRecoveries => Set<EmployeeLoanRecovery>();
+
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<VoucherLine> VoucherLines => Set<VoucherLine>();
@@ -363,6 +374,28 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<PayrollRun>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<PayrollRunLine>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        // Employee benefits and welfare isolation.
+        modelBuilder.Entity<EmployeeBenefitAssignment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<BonusSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<FestivalBonusEntry>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<ProvidentFundSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeePfContribution>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<GratuityPolicySetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<GratuityCalculation>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<GratuitySettlement>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeLoanApplication>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeLoanRecovery>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

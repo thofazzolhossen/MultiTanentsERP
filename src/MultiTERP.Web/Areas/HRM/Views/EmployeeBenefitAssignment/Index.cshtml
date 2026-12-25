@@ -1,0 +1,191 @@
+@{
+    ViewData["Title"] = "Employee Benefit Assignment";
+    ViewData["Subtitle"] = "Assign benefits such as insurance, pension, allowance and wellness programmes to employees.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="benefitAssignmentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="benefitAssignmentPage" data-bw-page="benefit-assignment">
+    <section class="card filter-card">
+        <form id="benefitAssignmentFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="benefitAssignmentFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Benefit type</span>
+                <select id="benefitAssignmentFilterType">
+                    <option value="">All types</option>
+                    <option value="Health Insurance">Health Insurance</option>
+                    <option value="Life Insurance">Life Insurance</option>
+                    <option value="Pension">Pension</option>
+                    <option value="Provident Fund">Provident Fund</option>
+                    <option value="Allowance">Allowance</option>
+                    <option value="Wellness">Wellness</option>
+                    <option value="Education">Education</option>
+                    <option value="Other">Other</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="benefitAssignmentFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Expired">Expired</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Search</span>
+                <input id="benefitAssignmentFilterSearch" type="search" placeholder="Employee, benefit or code" autocomplete="off" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="benefitAssignmentReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="BenefitAssignmentGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="benefitAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="benefitAssignmentModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="benefitAssignmentModalTitle">Assign employee benefit</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="benefitAssignmentForm" novalidate>
+            <input type="hidden" id="benefitAssignmentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="benefitAssignmentFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="benefitAssignmentEmployee" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="benefitAssignmentBranch" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Benefit name</span>
+                        <input id="benefitAssignmentName" name="BenefitName" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="BenefitName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Benefit code</span>
+                        <input id="benefitAssignmentCode" name="BenefitCode" type="text" maxlength="30" autocomplete="off" placeholder="e.g. HLT-01" required />
+                        <span class="field-error" data-field-error="BenefitCode"></span>
+                    </label>
+                    <label class="field">
+                        <span>Benefit type</span>
+                        <select id="benefitAssignmentType" name="BenefitType">
+                            <option value="Health Insurance">Health Insurance</option>
+                            <option value="Life Insurance">Life Insurance</option>
+                            <option value="Pension">Pension</option>
+                            <option value="Provident Fund">Provident Fund</option>
+                            <option value="Allowance">Allowance</option>
+                            <option value="Wellness">Wellness</option>
+                            <option value="Education">Education</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="BenefitType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="benefitAssignmentStatus" name="Status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="field">
+                        <span>Enrollment date</span>
+                        <input id="benefitAssignmentEnrollmentDate" name="EnrollmentDate" type="date" required />
+                        <span class="field-error" data-field-error="EnrollmentDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="benefitAssignmentEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective to</span>
+                        <input id="benefitAssignmentEffectiveTo" name="EffectiveTo" type="date" />
+                        <span class="field-error" data-field-error="EffectiveTo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employer contribution</span>
+                        <input id="benefitAssignmentEmployerContribution" name="EmployerContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="EmployerContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee contribution</span>
+                        <input id="benefitAssignmentEmployeeContribution" name="EmployeeContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="EmployeeContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Coverage amount</span>
+                        <input id="benefitAssignmentCoverageAmount" name="CoverageAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="CoverageAmount"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="benefitAssignmentRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="benefitAssignmentSave">Assign benefit</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteBenefitAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteBenefitAssignmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteBenefitAssignmentTitle">Delete employee benefit</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteBenefitAssignmentError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteBenefitAssignmentName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBenefitAssignment">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

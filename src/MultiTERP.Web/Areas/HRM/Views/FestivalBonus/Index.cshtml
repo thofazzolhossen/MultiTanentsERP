@@ -1,0 +1,167 @@
+@{
+    ViewData["Title"] = "Festival Bonus";
+    ViewData["Subtitle"] = "Prepare, approve and pay festival bonuses to employees by bonus year.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="festivalBonusAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="festivalBonusPage" data-bw-page="festival-bonus">
+    <section class="card filter-card">
+        <form id="festivalBonusFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Bonus year</span>
+                <select id="festivalBonusFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="festivalBonusFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="festivalBonusFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="festivalBonusFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="festivalBonusReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="FestivalBonusGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-approve-url="@Url.Action("Approve")"
+         data-paid-url="@Url.Action("MarkPaid")"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="festivalBonusModal" role="dialog" aria-modal="true" aria-labelledby="festivalBonusModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="festivalBonusModalTitle">New festival bonus</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="festivalBonusForm" novalidate>
+            <input type="hidden" id="festivalBonusId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="festivalBonusFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="festivalBonusEmployee" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="festivalBonusBranch" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Bonus setup</span>
+                        <select id="festivalBonusSetup" data-placeholder="No bonus setup"></select>
+                        <span class="field-error" data-field-error="BonusSetupId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Festival name</span>
+                        <input id="festivalBonusFestivalName" name="FestivalName" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Eid-ul-Fitr" required />
+                        <span class="field-error" data-field-error="FestivalName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Bonus year</span>
+                        <input id="festivalBonusYear" name="BonusYear" type="number" min="2000" max="2100" step="1" required />
+                        <span class="field-error" data-field-error="BonusYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Basic salary</span>
+                        <input id="festivalBonusBasicSalary" name="BasicSalary" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="BasicSalary"></span>
+                    </label>
+                    <label class="field">
+                        <span>Bonus amount</span>
+                        <input id="festivalBonusAmount" name="BonusAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="BonusAmount"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="festivalBonusRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="festivalBonusSave">Create entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="festivalBonusActionModal" role="dialog" aria-modal="true" aria-labelledby="festivalBonusActionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="festivalBonusActionTitle">Festival bonus</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="festivalBonusActionError" hidden></div>
+            <p id="festivalBonusActionMessage"></p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-primary" id="festivalBonusActionConfirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteFestivalBonusModal" role="dialog" aria-modal="true" aria-labelledby="deleteFestivalBonusTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteFestivalBonusTitle">Delete festival bonus</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteFestivalBonusError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteFestivalBonusName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteFestivalBonus">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

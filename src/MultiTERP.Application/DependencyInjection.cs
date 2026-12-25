@@ -139,6 +139,21 @@ public static class DependencyInjection
         services.AddScoped<IEmployeePayslipService, EmployeePayslipService>();
         services.AddScoped<IPayrollSummaryService, PayrollSummaryService>();
 
+        services.AddScoped<IEmployeeBenefitAssignmentService, EmployeeBenefitAssignmentService>();
+        services.AddScoped<IEmployeeBenefitRegisterService, EmployeeBenefitRegisterService>();
+        services.AddScoped<IBonusSetupService, BonusSetupService>();
+        services.AddScoped<IFestivalBonusService, FestivalBonusService>();
+        services.AddScoped<IProvidentFundSetupService, ProvidentFundSetupService>();
+        services.AddScoped<IEmployeePfContributionService, EmployeePfContributionService>();
+        services.AddScoped<IPfStatementService, PfStatementService>();
+        services.AddScoped<IGratuityPolicySetupService, GratuityPolicySetupService>();
+        services.AddScoped<IGratuityCalculationService, GratuityCalculationService>();
+        services.AddScoped<IGratuitySettlementService, GratuitySettlementService>();
+        services.AddScoped<IEmployeeLoanApplicationService, EmployeeLoanApplicationService>();
+        services.AddScoped<IEmployeeLoanApprovalService, EmployeeLoanApprovalService>();
+        services.AddScoped<IEmployeeLoanDisbursementService, EmployeeLoanDisbursementService>();
+        services.AddScoped<IEmployeeLoanRecoveryService, EmployeeLoanRecoveryService>();
+
         // Global report export framework. New modules only need to register an
         // IReportProvider and call App.report.register(...) on the page.
         services.AddScoped<IReportProvider, SalarySheetReportProvider>();

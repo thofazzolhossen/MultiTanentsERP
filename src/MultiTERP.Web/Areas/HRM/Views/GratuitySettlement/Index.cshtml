@@ -1,0 +1,158 @@
+@{
+    ViewData["Title"] = "Gratuity Settlement";
+    ViewData["Subtitle"] = "Track gratuity settlement requests, payment references and settlement status.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="gratuitySettlementAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="gratuitySettlementPage" data-bw-page="gratuity-settlement">
+    <section class="card filter-card">
+        <form id="gratuitySettlementFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="gratuitySettlementFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Settled">Settled</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="gratuitySettlementFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="gratuitySettlementFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="gratuitySettlementReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="GratuitySettlementGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-settle-url="@Url.Action("Settle")"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="gratuitySettlementModal" role="dialog" aria-modal="true" aria-labelledby="gratuitySettlementModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="gratuitySettlementModalTitle">New gratuity settlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="gratuitySettlementForm" novalidate>
+            <input type="hidden" id="gratuitySettlementId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="gratuitySettlementFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="gratuitySettlementEmployee" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="gratuitySettlementBranch" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Settlement date</span>
+                        <input id="gratuitySettlementDate" name="SettlementDate" type="date" required />
+                        <span class="field-error" data-field-error="SettlementDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Settled amount</span>
+                        <input id="gratuitySettlementAmount" name="SettledAmount" type="number" min="0" step="0.01" value="0" required />
+                        <span class="field-error" data-field-error="SettledAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Payment method</span>
+                        <select id="gratuitySettlementPaymentMethod" name="PaymentMethod">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Cash">Cash</option>
+                        </select>
+                        <span class="field-error" data-field-error="PaymentMethod"></span>
+                    </label>
+                    <label class="field">
+                        <span>Reference no</span>
+                        <input id="gratuitySettlementReference" name="ReferenceNo" type="text" maxlength="60" autocomplete="off" required />
+                        <span class="field-error" data-field-error="ReferenceNo"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="gratuitySettlementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="gratuitySettlementSave">Create settlement</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="gratuitySettlementActionModal" role="dialog" aria-modal="true" aria-labelledby="gratuitySettlementActionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="gratuitySettlementActionTitle">Complete gratuity settlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="gratuitySettlementActionError" hidden></div>
+            <p id="gratuitySettlementActionMessage"></p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-primary" id="gratuitySettlementActionConfirm">Mark settled</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteGratuitySettlementModal" role="dialog" aria-modal="true" aria-labelledby="deleteGratuitySettlementTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteGratuitySettlementTitle">Delete gratuity settlement</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteGratuitySettlementError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteGratuitySettlementName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteGratuitySettlement">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}

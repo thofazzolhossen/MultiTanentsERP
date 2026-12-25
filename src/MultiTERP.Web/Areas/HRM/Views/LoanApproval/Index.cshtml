@@ -1,0 +1,78 @@
+@{
+    ViewData["Title"] = "Loan Approval";
+    ViewData["Subtitle"] = "Approve or reject pending employee loan applications with approval remarks.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="loanApprovalAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="loanApprovalPage" data-bw-page="loan-approval">
+    <section class="card filter-card">
+        <form id="loanApprovalFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="loanApprovalFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="loanApprovalFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="loanApprovalReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="LoanApprovalGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-approve-url="@Url.Action("Approve")"
+         data-reject-url="@Url.Action("Reject")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="loanDecisionModal" role="dialog" aria-modal="true" aria-labelledby="loanDecisionTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="loanDecisionTitle">Approve loan application</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="loanDecisionForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="loanDecisionFormError" hidden></div>
+                <div class="alert alert-info" id="loanDecisionSummary"></div>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="loanDecisionRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional approval / rejection notes"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="loanDecisionConfirm">Approve loan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfare.js" asp-append-version="true"></script>
+}
