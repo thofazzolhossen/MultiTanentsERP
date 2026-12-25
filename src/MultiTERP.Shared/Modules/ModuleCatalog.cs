@@ -153,6 +153,23 @@ public static class PageKeys
     public const string HrmLeaveBalance = "HRM.LeaveBalance";
     public const string HrmLeaveHistory = "HRM.LeaveHistory";
 
+    public const string HrmPayrollSummary = "HRM.PayrollSummary";
+
+    public const string HrmSalaryComponent = "HRM.SalaryComponent";
+    public const string HrmSalaryStructure = "HRM.SalaryStructure";
+    public const string HrmEmployeeSalaryAssignment = "HRM.EmployeeSalaryAssignment";
+    public const string HrmPayrollPolicyRule = "HRM.PayrollPolicyRule";
+    public const string HrmSalaryIncrement = "HRM.SalaryIncrement";
+    public const string HrmBonusIncentive = "HRM.BonusIncentive";
+    public const string HrmPayrollDeduction = "HRM.PayrollDeduction";
+    public const string HrmPayrollInput = "HRM.PayrollInput";
+    public const string HrmPayrollProcessing = "HRM.PayrollProcessing";
+    public const string HrmPayrollReview = "HRM.PayrollReview";
+    public const string HrmPayrollApproval = "HRM.PayrollApproval";
+    public const string HrmPayrollDisbursement = "HRM.PayrollDisbursement";
+    public const string HrmSalarySheet = "HRM.SalarySheet";
+    public const string HrmEmployeePayslip = "HRM.EmployeePayslip";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -789,7 +806,112 @@ public static class ModuleCatalog
                     "/HRM/LeaveHistory",
                     "Employee-wise leave history of approved, rejected and cancelled records.",
                     Section: "Leave Management",
-                    Subsection: "Leave History")
+                    Subsection: "Leave History"),
+                new PageDefinition(
+                    PageKeys.HrmSalaryComponent,
+                    "Salary Component",
+                    "/HRM/SalaryComponent",
+                    "Configure earning and deduction components with calculation rules.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Setup"),
+                new PageDefinition(
+                    PageKeys.HrmSalaryStructure,
+                    "Salary Structure",
+                    "/HRM/SalaryStructure",
+                    "Build reusable salary structures from components with fixed or percentage rules.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Setup"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeSalaryAssignment,
+                    "Employee Salary Assignment",
+                    "/HRM/EmployeeSalaryAssignment",
+                    "Assign salary structures and basic salary to employees by company and effective date.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Setup"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollPolicyRule,
+                    "Payroll Policy & Rules",
+                    "/HRM/PayrollPolicyRule",
+                    "Configure working days, late rules, overtime, bonus, tax and provident fund policies.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Setup"),
+                new PageDefinition(
+                    PageKeys.HrmSalaryIncrement,
+                    "Salary Increment & Adjustment",
+                    "/HRM/SalaryIncrement",
+                    "Record and apply employee salary increments, decrements and adjustments.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Preparation"),
+                new PageDefinition(
+                    PageKeys.HrmBonusIncentive,
+                    "Bonus & Incentive Entry",
+                    "/HRM/BonusIncentive",
+                    "Record bonus, incentive, commission and ex-gratia entries by pay period.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Preparation"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollDeduction,
+                    "Deduction & Other Adjustment",
+                    "/HRM/PayrollDeduction",
+                    "Record loan, advance, fine and other deduction adjustments by pay period.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Preparation"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollInput,
+                    "Payroll Input / Attendance Integration",
+                    "/HRM/PayrollInput",
+                    "Maintain monthly payroll inputs and import attendance, overtime and leave data.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Preparation"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollProcessing,
+                    "Payroll Processing",
+                    "/HRM/PayrollProcessing",
+                    "Create payroll runs and process salary for the selected pay period and company.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Processing"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollReview,
+                    "Payroll Review & Verification",
+                    "/HRM/PayrollReview",
+                    "Review processed payroll runs, verify employee salary lines and move runs for approval.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Processing"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollApproval,
+                    "Payroll Approval",
+                    "/HRM/PayrollApproval",
+                    "Approve or reject reviewed payroll runs with remarks and audit history.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Processing"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollDisbursement,
+                    "Salary Disbursement",
+                    "/HRM/PayrollDisbursement",
+                    "Disburse approved payroll runs with payment method, reference and date.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Processing"),
+                new PageDefinition(
+                    PageKeys.HrmSalarySheet,
+                    "Salary Sheet",
+                    "/HRM/SalarySheet",
+                    "View processed salary lines with pay period, company and status filters.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeePayslip,
+                    "Employee Payslip",
+                    "/HRM/EmployeePayslip",
+                    "View employee-wise payslip earnings and deductions by pay period.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Reports"),
+                new PageDefinition(
+                    PageKeys.HrmPayrollSummary,
+                    "Payroll Summary & History",
+                    "/HRM/PayrollSummary",
+                    "Review payroll run totals, approval status and disbursement history.",
+                    Section: "Payroll Management",
+                    Subsection: "Payroll Reports")
             ]),
 
         new ModuleDefinition(

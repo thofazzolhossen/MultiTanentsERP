@@ -103,6 +103,18 @@ public interface IApplicationDbContext
     DbSet<LeaveManualCorrection> LeaveManualCorrections { get; }
     DbSet<LeaveAdjustmentReason> LeaveAdjustmentReasons { get; }
 
+    DbSet<SalaryComponent> SalaryComponents { get; }
+    DbSet<SalaryStructure> SalaryStructures { get; }
+    DbSet<SalaryStructureItem> SalaryStructureItems { get; }
+    DbSet<EmployeeSalaryAssignment> EmployeeSalaryAssignments { get; }
+    DbSet<PayrollPolicyRule> PayrollPolicyRules { get; }
+    DbSet<SalaryIncrementAdjustment> SalaryIncrementAdjustments { get; }
+    DbSet<BonusIncentiveEntry> BonusIncentiveEntries { get; }
+    DbSet<PayrollDeductionAdjustment> PayrollDeductionAdjustments { get; }
+    DbSet<PayrollInput> PayrollInputs { get; }
+    DbSet<PayrollRun> PayrollRuns { get; }
+    DbSet<PayrollRunLine> PayrollRunLines { get; }
+
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }
     DbSet<VoucherLine> VoucherLines { get; }

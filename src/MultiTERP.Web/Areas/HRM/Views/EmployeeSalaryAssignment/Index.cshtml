@@ -1,0 +1,159 @@
+@{
+    ViewData["Title"] = "Employee Salary Assignment";
+    ViewData["Subtitle"] = "Assign salary structures and basic salary to employees by company and effective date.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="salaryAssignmentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="salaryAssignmentPage">
+    <section class="card filter-card">
+        <form id="salaryAssignmentFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="salaryAssignmentFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="salaryAssignmentFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="salaryAssignmentReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="EmployeeSalaryAssignmentGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="salaryAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="salaryAssignmentModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="salaryAssignmentModalTitle">New salary assignment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="salaryAssignmentForm" novalidate>
+            <input type="hidden" id="salaryAssignmentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="salaryAssignmentFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="salaryAssignmentEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Salary structure</span>
+                        <select id="salaryAssignmentStructure" name="SalaryStructureId" data-placeholder="Select structure">
+                            <option value="">Select structure</option>
+                        </select>
+                        <span class="field-error" data-field-error="SalaryStructureId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="salaryAssignmentBranch" name="BranchId" data-placeholder="Employee branch">
+                            <option value="">Employee branch</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="salaryAssignmentEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Basic salary</span>
+                        <input id="salaryAssignmentBasicSalary" name="BasicSalary" type="number" min="0.01" step="0.01" required />
+                        <span class="field-error" data-field-error="BasicSalary"></span>
+                    </label>
+                    <label class="field">
+                        <span>Currency</span>
+                        <input id="salaryAssignmentCurrency" name="Currency" type="text" maxlength="10" value="USD" autocomplete="off" />
+                        <span class="field-error" data-field-error="Currency"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay frequency</span>
+                        <select id="salaryAssignmentPayFrequency" name="PayFrequency">
+                            <option value="Monthly">Monthly</option>
+                            <option value="Biweekly">Biweekly</option>
+                            <option value="Weekly">Weekly</option>
+                        </select>
+                        <span class="field-error" data-field-error="PayFrequency"></span>
+                    </label>
+                    <label class="field">
+                        <span>Payment method</span>
+                        <select id="salaryAssignmentPaymentMethod" name="PaymentMethod">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                        <span class="field-error" data-field-error="PaymentMethod"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="salaryAssignmentStatus" name="Status">
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="salaryAssignmentRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="salaryAssignmentSave">Create assignment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteSalaryAssignmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteSalaryAssignmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteSalaryAssignmentTitle">Delete salary assignment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteSalaryAssignmentError" hidden></div>
+            <p>Are you sure you want to delete the salary assignment for <strong id="deleteSalaryAssignmentName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteSalaryAssignment">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeSalaryAssignment.js" asp-append-version="true"></script>
+}

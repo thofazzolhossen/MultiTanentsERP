@@ -1,0 +1,135 @@
+@{
+    ViewData["Title"] = "Salary Component";
+    ViewData["Subtitle"] = "Configure earning and deduction components with calculation rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="salaryComponentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="salaryComponentPage">
+    <div id="SalaryComponentGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="salaryComponentModal" role="dialog" aria-modal="true" aria-labelledby="salaryComponentModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="salaryComponentModalTitle">New salary component</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="salaryComponentForm" novalidate>
+            <input type="hidden" id="salaryComponentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="salaryComponentFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Component name</span>
+                        <input id="salaryComponentName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Component code</span>
+                        <input id="salaryComponentCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. BASIC" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Component type</span>
+                        <select id="salaryComponentType" name="ComponentType">
+                            <option value="Earning">Earning</option>
+                            <option value="Deduction">Deduction</option>
+                        </select>
+                        <span class="field-error" data-field-error="ComponentType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Calculation type</span>
+                        <select id="salaryComponentCalculationType" name="CalculationType">
+                            <option value="Fixed">Fixed</option>
+                            <option value="Percentage">Percentage</option>
+                        </select>
+                        <span class="field-error" data-field-error="CalculationType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Default amount</span>
+                        <input id="salaryComponentDefaultAmount" name="DefaultAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="DefaultAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Percentage</span>
+                        <input id="salaryComponentPercentage" name="Percentage" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="Percentage"></span>
+                    </label>
+                    <label class="field">
+                        <span>Percentage base</span>
+                        <select id="salaryComponentPercentageBase" name="PercentageBase">
+                            <option value="Basic">Basic</option>
+                            <option value="Gross">Gross</option>
+                        </select>
+                        <span class="field-error" data-field-error="PercentageBase"></span>
+                    </label>
+                    <label class="field">
+                        <span>Display order</span>
+                        <input id="salaryComponentDisplayOrder" name="DisplayOrder" type="number" min="0" step="1" value="0" />
+                        <span class="field-error" data-field-error="DisplayOrder"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryComponentIsTaxable" name="IsTaxable" type="checkbox" />
+                        <span>Taxable</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryComponentIsStatutory" name="IsStatutory" type="checkbox" />
+                        <span>Statutory</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryComponentIncludeInGross" name="IncludeInGross" type="checkbox" checked />
+                        <span>Include in gross</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryComponentIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="salaryComponentDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="salaryComponentSave">Create component</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteSalaryComponentModal" role="dialog" aria-modal="true" aria-labelledby="deleteSalaryComponentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteSalaryComponentTitle">Delete salary component</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteSalaryComponentError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteSalaryComponentName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteSalaryComponent">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/SalaryComponent.js" asp-append-version="true"></script>
+}

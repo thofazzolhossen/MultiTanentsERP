@@ -115,6 +115,18 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<LeaveManualCorrection> LeaveManualCorrections => Set<LeaveManualCorrection>();
     public DbSet<LeaveAdjustmentReason> LeaveAdjustmentReasons => Set<LeaveAdjustmentReason>();
 
+    public DbSet<SalaryComponent> SalaryComponents => Set<SalaryComponent>();
+    public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<SalaryStructureItem> SalaryStructureItems => Set<SalaryStructureItem>();
+    public DbSet<EmployeeSalaryAssignment> EmployeeSalaryAssignments => Set<EmployeeSalaryAssignment>();
+    public DbSet<PayrollPolicyRule> PayrollPolicyRules => Set<PayrollPolicyRule>();
+    public DbSet<SalaryIncrementAdjustment> SalaryIncrementAdjustments => Set<SalaryIncrementAdjustment>();
+    public DbSet<BonusIncentiveEntry> BonusIncentiveEntries => Set<BonusIncentiveEntry>();
+    public DbSet<PayrollDeductionAdjustment> PayrollDeductionAdjustments => Set<PayrollDeductionAdjustment>();
+    public DbSet<PayrollInput> PayrollInputs => Set<PayrollInput>();
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollRunLine> PayrollRunLines => Set<PayrollRunLine>();
+
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<VoucherLine> VoucherLines => Set<VoucherLine>();
@@ -327,6 +339,30 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<LeaveManualCorrection>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<LeaveAdjustmentReason>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        // Payroll management isolation.
+        modelBuilder.Entity<SalaryComponent>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalaryStructure>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalaryStructureItem>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeSalaryAssignment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<PayrollPolicyRule>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<SalaryIncrementAdjustment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<BonusIncentiveEntry>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<PayrollDeductionAdjustment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<PayrollInput>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<PayrollRun>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<PayrollRunLine>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

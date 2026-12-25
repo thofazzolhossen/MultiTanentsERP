@@ -1,0 +1,194 @@
+@{
+    ViewData["Title"] = "Payroll Policy & Rules";
+    ViewData["Subtitle"] = "Configure working days, late rules, overtime, bonus, tax and provident fund policies.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="payrollPolicyAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollPolicyPage">
+    <div id="PayrollPolicyRuleGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollPolicyModal" role="dialog" aria-modal="true" aria-labelledby="payrollPolicyModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="payrollPolicyModalTitle">New payroll policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollPolicyForm" novalidate>
+            <input type="hidden" id="payrollPolicyId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollPolicyFormError" hidden></div>
+                <h3 class="form-section-title">Policy details</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Policy name</span>
+                        <input id="payrollPolicyName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Policy code</span>
+                        <input id="payrollPolicyCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. PAY-STD" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="payrollPolicyBranch" name="BranchId" data-placeholder="All companies">
+                            <option value="">All companies</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="payrollPolicyEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Working days per month</span>
+                        <input id="payrollPolicyWorkingDays" name="WorkingDaysPerMonth" type="number" min="1" max="31" step="0.01" value="26" required />
+                        <span class="field-error" data-field-error="WorkingDaysPerMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Working hours per day</span>
+                        <input id="payrollPolicyWorkingHours" name="WorkingHoursPerDay" type="number" min="1" max="24" step="0.01" value="8" required />
+                        <span class="field-error" data-field-error="WorkingHoursPerDay"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+                <h3 class="form-section-title">Attendance, late and overtime rules</h3>
+                <div class="form-grid">
+                    <label class="checkline">
+                        <input id="payrollPolicyAttendance" name="AttendanceIntegrationEnabled" type="checkbox" checked />
+                        <span>Attendance integration enabled</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyAbsentDeduction" name="AbsentDeductionEnabled" type="checkbox" checked />
+                        <span>Deduct absent / loss of pay days</span>
+                    </label>
+                    <label class="field">
+                        <span>Late grace minutes</span>
+                        <input id="payrollPolicyLateGrace" name="LateGraceMinutes" type="number" min="0" step="0.01" value="10" />
+                        <span class="field-error" data-field-error="LateGraceMinutes"></span>
+                    </label>
+                    <label class="field">
+                        <span>Allowed late count</span>
+                        <input id="payrollPolicyAllowedLate" name="AllowedLateCount" type="number" min="0" step="1" value="3" />
+                        <span class="field-error" data-field-error="AllowedLateCount"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyLateDeduction" name="LateDeductionEnabled" type="checkbox" />
+                        <span>Enable late deduction</span>
+                    </label>
+                    <label class="field">
+                        <span>Late deduction amount (per late)</span>
+                        <input id="payrollPolicyLateAmount" name="LateDeductionAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="LateDeductionAmount"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyOvertime" name="OvertimeEnabled" type="checkbox" checked />
+                        <span>Enable overtime pay</span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime rate multiplier</span>
+                        <input id="payrollPolicyOvertimeMultiplier" name="OvertimeRateMultiplier" type="number" min="0.01" step="0.01" value="1.5" />
+                        <span class="field-error" data-field-error="OvertimeRateMultiplier"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyBonusIncluded" name="BonusIncluded" type="checkbox" checked />
+                        <span>Include approved bonus and incentives</span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+                <h3 class="form-section-title">Tax, provident fund and round-off</h3>
+                <div class="form-grid">
+                    <label class="checkline">
+                        <input id="payrollPolicyTaxEnabled" name="TaxEnabled" type="checkbox" />
+                        <span>Enable income tax</span>
+                    </label>
+                    <label class="field">
+                        <span>Tax percentage</span>
+                        <input id="payrollPolicyTaxPercent" name="TaxPercentage" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="TaxPercentage"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyPfEnabled" name="ProvidentFundEnabled" type="checkbox" />
+                        <span>Enable provident fund</span>
+                    </label>
+                    <label class="field">
+                        <span>Employee PF %</span>
+                        <input id="payrollPolicyPfEmployee" name="ProvidentFundEmployeePercent" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="ProvidentFundEmployeePercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employer PF %</span>
+                        <input id="payrollPolicyPfEmployer" name="ProvidentFundEmployerPercent" type="number" min="0" max="100" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="ProvidentFundEmployerPercent"></span>
+                    </label>
+                    <label class="field">
+                        <span>Round-off mode</span>
+                        <select id="payrollPolicyRoundOff" name="RoundOffMode">
+                            <option value="None">None</option>
+                            <option value="Nearest">Nearest</option>
+                            <option value="Up">Up</option>
+                            <option value="Down">Down</option>
+                        </select>
+                        <span class="field-error" data-field-error="RoundOffMode"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyIsDefault" name="IsDefault" type="checkbox" />
+                        <span>Default policy</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="payrollPolicyIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="payrollPolicyDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollPolicySave">Create policy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deletePayrollPolicyModal" role="dialog" aria-modal="true" aria-labelledby="deletePayrollPolicyTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePayrollPolicyTitle">Delete payroll policy</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deletePayrollPolicyError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deletePayrollPolicyName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePayrollPolicy">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollPolicyRule.js" asp-append-version="true"></script>
+}

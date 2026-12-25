@@ -1,0 +1,200 @@
+@{
+    ViewData["Title"] = "Payroll Processing";
+    ViewData["Subtitle"] = "Create payroll runs and process employee salaries for the selected pay period and company.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="payrollProcessingAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollProcessingPage">
+    <section class="card filter-card">
+        <form id="payrollProcessingFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="payrollProcessingFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Processed">Processed</option>
+                    <option value="Reviewed">Reviewed</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollProcessingFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollProcessingFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollProcessingFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollProcessingReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollProcessingGrid"
+         data-list-url="@Url.Action("List")"
+         data-run-url="@Url.Action("Run")"
+         data-lines-url="@Url.Action("Lines")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-process-url="@Url.Action("Process")"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollRunModal" role="dialog" aria-modal="true" aria-labelledby="payrollRunModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="payrollRunModalTitle">New payroll run</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollRunForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollRunFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Run title</span>
+                        <input id="payrollRunTitle" name="Title" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Monthly Payroll - January 2026" />
+                        <span class="field-error" data-field-error="Title"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay year</span>
+                        <select id="payrollRunYear" name="PayYear"></select>
+                        <span class="field-error" data-field-error="PayYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay month</span>
+                        <select id="payrollRunMonth" name="PayMonth"></select>
+                        <span class="field-error" data-field-error="PayMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay date</span>
+                        <input id="payrollRunPayDate" name="PayDate" type="date" required />
+                        <span class="field-error" data-field-error="PayDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay frequency</span>
+                        <select id="payrollRunFrequency" name="PayFrequency">
+                            <option value="Monthly">Monthly</option>
+                            <option value="Biweekly">Biweekly</option>
+                            <option value="Weekly">Weekly</option>
+                        </select>
+                        <span class="field-error" data-field-error="PayFrequency"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Company / branch</span>
+                        <select id="payrollRunBranch" name="BranchId" data-placeholder="All companies">
+                            <option value="">All companies</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Notes</span>
+                        <textarea id="payrollRunNotes" name="Notes" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Notes"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollRunSave">Create run</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="processPayrollRunModal" role="dialog" aria-modal="true" aria-labelledby="processPayrollRunTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="processPayrollRunTitle">Process payroll run</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="processPayrollRunError" hidden></div>
+            <p>Process payroll for <strong id="processPayrollRunName"></strong>?</p>
+            <p class="muted">Salary is calculated from active salary assignments, structures, attendance inputs, approved bonus/deductions and the active payroll policy. Existing lines for this run are replaced.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirmProcessPayrollRun">Process payroll</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="payrollRunLinesModal" role="dialog" aria-modal="true" aria-labelledby="payrollRunLinesTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <h2 id="payrollRunLinesTitle">Payroll run lines</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-info" id="payrollRunLinesSummary"></div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Basic</th>
+                            <th>Earnings</th>
+                            <th>Deductions</th>
+                            <th>Net pay</th>
+                            <th>Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollRunLinesBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deletePayrollRunModal" role="dialog" aria-modal="true" aria-labelledby="deletePayrollRunTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePayrollRunTitle">Delete payroll run</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deletePayrollRunError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deletePayrollRunName"></strong> and its generated payroll lines?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePayrollRun">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollProcessing.js" asp-append-version="true"></script>
+}

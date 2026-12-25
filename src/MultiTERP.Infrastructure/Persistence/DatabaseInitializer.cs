@@ -70,6 +70,14 @@ public static class DatabaseInitializer
         PageKeys.HrmLeaveHistoryStatus, PageKeys.HrmLeavePreviousRecords,
         PageKeys.HrmLeaveAdjustment, PageKeys.HrmLeaveBalance,
         PageKeys.HrmLeaveHistory,
+        PageKeys.HrmSalaryComponent, PageKeys.HrmSalaryStructure,
+        PageKeys.HrmEmployeeSalaryAssignment, PageKeys.HrmPayrollPolicyRule,
+        PageKeys.HrmSalaryIncrement, PageKeys.HrmBonusIncentive,
+        PageKeys.HrmPayrollDeduction, PageKeys.HrmPayrollInput,
+        PageKeys.HrmPayrollProcessing, PageKeys.HrmPayrollReview,
+        PageKeys.HrmPayrollApproval, PageKeys.HrmPayrollDisbursement,
+        PageKeys.HrmSalarySheet, PageKeys.HrmEmployeePayslip,
+        PageKeys.HrmPayrollSummary,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 

@@ -1,0 +1,199 @@
+@{
+    ViewData["Title"] = "Payroll Input / Attendance Integration";
+    ViewData["Subtitle"] = "Maintain monthly payroll inputs for working days, attendance, paid leave, overtime and late counts, or sync them from attendance records.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="payrollInputAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollInputPage">
+    <section class="card filter-card">
+        <form id="payrollInputFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollInputFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollInputFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollInputFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollInputReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollInputGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-import-url="@Url.Action("Import")"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollInputModal" role="dialog" aria-modal="true" aria-labelledby="payrollInputModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="payrollInputModalTitle">New payroll input</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollInputForm" novalidate>
+            <input type="hidden" id="payrollInputId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollInputFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="payrollInputEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="payrollInputBranch" name="BranchId" data-placeholder="Employee branch">
+                            <option value="">Employee branch</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay year</span>
+                        <select id="payrollInputYear" name="PayYear"></select>
+                        <span class="field-error" data-field-error="PayYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay month</span>
+                        <select id="payrollInputMonth" name="PayMonth"></select>
+                        <span class="field-error" data-field-error="PayMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Working days</span>
+                        <input id="payrollInputWorkingDays" name="WorkingDays" type="number" min="0" max="31" step="0.01" value="26" required />
+                        <span class="field-error" data-field-error="WorkingDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Present days</span>
+                        <input id="payrollInputPresentDays" name="PresentDays" type="number" min="0" max="31" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="PresentDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Paid leave days</span>
+                        <input id="payrollInputPaidLeaveDays" name="PaidLeaveDays" type="number" min="0" max="31" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="PaidLeaveDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Absent days</span>
+                        <input id="payrollInputAbsentDays" name="AbsentDays" type="number" min="0" max="31" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="AbsentDays"></span>
+                    </label>
+                    <label class="field">
+                        <span>Overtime hours</span>
+                        <input id="payrollInputOvertimeHours" name="OvertimeHours" type="number" min="0" max="744" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="OvertimeHours"></span>
+                    </label>
+                    <label class="field">
+                        <span>Late count</span>
+                        <input id="payrollInputLateCount" name="LateCount" type="number" min="0" step="1" value="0" />
+                        <span class="field-error" data-field-error="LateCount"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="payrollInputRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollInputSave">Create input</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="payrollInputImportModal" role="dialog" aria-modal="true" aria-labelledby="payrollInputImportTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="payrollInputImportTitle">Import from attendance</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollInputImportForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollInputImportError" hidden></div>
+                <div class="alert alert-info">
+                    Attendance records, approved paid leave applications and overtime entries for the selected month are aggregated into payroll inputs.
+                    Existing inputs for the same employee and period are overwritten and marked as imported.
+                </div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Pay year</span>
+                        <select id="payrollInputImportYear" name="PayYear"></select>
+                        <span class="field-error" data-field-error="PayYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay month</span>
+                        <select id="payrollInputImportMonth" name="PayMonth"></select>
+                        <span class="field-error" data-field-error="PayMonth"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Company / branch</span>
+                        <select id="payrollInputImportBranch" name="BranchId" data-placeholder="All companies">
+                            <option value="">All companies</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollInputImportSave">Import attendance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deletePayrollInputModal" role="dialog" aria-modal="true" aria-labelledby="deletePayrollInputTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePayrollInputTitle">Delete payroll input</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deletePayrollInputError" hidden></div>
+            <p>Are you sure you want to delete the payroll input for <strong id="deletePayrollInputName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePayrollInput">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollInput.js" asp-append-version="true"></script>
+}

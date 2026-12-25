@@ -1,0 +1,139 @@
+@{
+    ViewData["Title"] = "Salary Structure";
+    ViewData["Subtitle"] = "Build reusable salary structures from components with fixed or percentage rules.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="salaryStructureAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="salaryStructurePage">
+    <div id="SalaryStructureGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="salaryStructureModal" role="dialog" aria-modal="true" aria-labelledby="salaryStructureModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="salaryStructureModalTitle">New salary structure</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="salaryStructureForm" novalidate>
+            <input type="hidden" id="salaryStructureId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="salaryStructureFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Structure name</span>
+                        <input id="salaryStructureName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Structure code</span>
+                        <input id="salaryStructureCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. STD-01" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="salaryStructureBranch" name="BranchId" data-placeholder="All companies">
+                            <option value="">All companies</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="salaryStructureEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay frequency</span>
+                        <select id="salaryStructurePayFrequency" name="PayFrequency">
+                            <option value="Monthly">Monthly</option>
+                            <option value="Biweekly">Biweekly</option>
+                            <option value="Weekly">Weekly</option>
+                        </select>
+                        <span class="field-error" data-field-error="PayFrequency"></span>
+                    </label>
+                    <label class="field">
+                        <span>Currency</span>
+                        <input id="salaryStructureCurrency" name="Currency" type="text" maxlength="10" value="USD" autocomplete="off" />
+                        <span class="field-error" data-field-error="Currency"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryStructureIsDefault" name="IsDefault" type="checkbox" />
+                        <span>Default structure</span>
+                    </label>
+                    <label class="checkline">
+                        <input id="salaryStructureIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="salaryStructureDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+
+                <div class="divider"></div>
+                <div class="cg-head">
+                    <h3 class="form-section-title">Structure components</h3>
+                    <button type="button" class="btn btn-sm btn-outline" id="salaryStructureAddItem">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add component</span>
+                    </button>
+                </div>
+                <span class="field-error" data-field-error="ItemsJson"></span>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Component</th>
+                                <th>Calculation</th>
+                                <th>Amount</th>
+                                <th>Percentage</th>
+                                <th>Base</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="salaryStructureItemsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="salaryStructureSave">Create structure</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteSalaryStructureModal" role="dialog" aria-modal="true" aria-labelledby="deleteSalaryStructureTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteSalaryStructureTitle">Delete salary structure</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteSalaryStructureError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteSalaryStructureName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteSalaryStructure">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/SalaryStructure.js" asp-append-version="true"></script>
+}

@@ -177,6 +177,21 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/LeaveHistory",
             "/HRM/EmployeeEntry",
             "/HRM/EmployeeInformation",
+            "/HRM/SalaryComponent",
+            "/HRM/SalaryStructure",
+            "/HRM/EmployeeSalaryAssignment",
+            "/HRM/PayrollPolicyRule",
+            "/HRM/SalaryIncrement",
+            "/HRM/BonusIncentive",
+            "/HRM/PayrollDeduction",
+            "/HRM/PayrollInput",
+            "/HRM/PayrollProcessing",
+            "/HRM/PayrollReview",
+            "/HRM/PayrollApproval",
+            "/HRM/PayrollDisbursement",
+            "/HRM/SalarySheet",
+            "/HRM/EmployeePayslip",
+            "/HRM/PayrollSummary",
             "/Administration/Users"
         };
 
@@ -303,6 +318,25 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Leave Management", matrixHtml);
         Assert.Contains("HRM.EmployeeEntry", matrixHtml);
         Assert.Contains("HRM.EmployeeInformation", matrixHtml);
+        Assert.Contains("HRM.SalaryComponent", matrixHtml);
+        Assert.Contains("HRM.SalaryStructure", matrixHtml);
+        Assert.Contains("HRM.EmployeeSalaryAssignment", matrixHtml);
+        Assert.Contains("HRM.PayrollPolicyRule", matrixHtml);
+        Assert.Contains("HRM.SalaryIncrement", matrixHtml);
+        Assert.Contains("HRM.BonusIncentive", matrixHtml);
+        Assert.Contains("HRM.PayrollDeduction", matrixHtml);
+        Assert.Contains("HRM.PayrollInput", matrixHtml);
+        Assert.Contains("HRM.PayrollProcessing", matrixHtml);
+        Assert.Contains("HRM.PayrollReview", matrixHtml);
+        Assert.Contains("HRM.PayrollApproval", matrixHtml);
+        Assert.Contains("HRM.PayrollDisbursement", matrixHtml);
+        Assert.Contains("HRM.SalarySheet", matrixHtml);
+        Assert.Contains("HRM.EmployeePayslip", matrixHtml);
+        Assert.Contains("HRM.PayrollSummary", matrixHtml);
+        Assert.Contains("Payroll Management / Payroll Setup", matrixHtml);
+        Assert.Contains("Payroll Management / Payroll Preparation", matrixHtml);
+        Assert.Contains("Payroll Management / Payroll Processing", matrixHtml);
+        Assert.Contains("Payroll Management / Payroll Reports", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
@@ -5779,6 +5813,524 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             $"/HRM/LeaveEmployeeHistory/List?employeeId={employeeId}"));
         Assert.Contains("Previous year approved leave", await userClient.GetStringAsync(
             $"/HRM/LeavePreviousRecords/List?employeeId={employeeId}"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_manage_payroll_setup_preparation_processing_and_reports()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        const int payYear = 2028;
+        const int payMonth = 6;
+
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = $"PAY-{tag}",
+                ["FirstName"] = "Payroll",
+                ["LastName"] = $"Employee {tag}",
+                ["Email"] = $"payroll.employee.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var json = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        // --- Payroll Setup: salary component, structure, assignment, policy ---
+        var componentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/SalaryComponent");
+        var componentCreate = await adminClient.PostAsync("/HRM/SalaryComponent/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Housing Allowance {tag}",
+                ["Code"] = $"HA{tag}",
+                ["ComponentType"] = "Earning",
+                ["CalculationType"] = "Fixed",
+                ["DefaultAmount"] = "100",
+                ["Percentage"] = "0",
+                ["PercentageBase"] = "Basic",
+                ["IsTaxable"] = "true",
+                ["IsStatutory"] = "false",
+                ["IncludeInGross"] = "true",
+                ["DisplayOrder"] = "1",
+                ["IsActive"] = "true",
+                ["Description"] = "Fixed housing allowance",
+                ["__RequestVerificationToken"] = componentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, componentCreate.StatusCode);
+        Guid componentId;
+        using (var json = JsonDocument.Parse(await componentCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            componentId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var structureToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/SalaryStructure");
+        var itemsJson = JsonSerializer.Serialize(new[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["salaryComponentId"] = componentId,
+                ["calculationType"] = "Fixed",
+                ["amount"] = 100m,
+                ["percentage"] = 0m,
+                ["percentageBase"] = "Basic"
+            }
+        });
+        var structureCreate = await adminClient.PostAsync("/HRM/SalaryStructure/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Standard Structure {tag}",
+                ["Code"] = $"SS{tag}",
+                ["EffectiveFrom"] = "2028-01-01",
+                ["PayFrequency"] = "Monthly",
+                ["Currency"] = "USD",
+                ["IsDefault"] = "true",
+                ["IsActive"] = "true",
+                ["Description"] = "Payroll test structure",
+                ["ItemsJson"] = itemsJson,
+                ["__RequestVerificationToken"] = structureToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, structureCreate.StatusCode);
+        Guid structureId;
+        using (var json = JsonDocument.Parse(await structureCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            structureId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var assignmentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeSalaryAssignment");
+        var assignmentCreate = await adminClient.PostAsync("/HRM/EmployeeSalaryAssignment/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["SalaryStructureId"] = structureId.ToString(),
+                ["EffectiveFrom"] = "2028-01-01",
+                ["BasicSalary"] = "1000",
+                ["Currency"] = "USD",
+                ["PayFrequency"] = "Monthly",
+                ["PaymentMethod"] = "Bank Transfer",
+                ["Status"] = "Active",
+                ["Remarks"] = "Initial salary assignment",
+                ["__RequestVerificationToken"] = assignmentToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, assignmentCreate.StatusCode);
+        Guid assignmentId;
+        using (var json = JsonDocument.Parse(await assignmentCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            assignmentId = data.GetProperty("id").GetGuid();
+            Assert.Equal(1100m, data.GetProperty("grossSalary").GetDecimal());
+            Assert.Equal(1100m, data.GetProperty("netSalary").GetDecimal());
+        }
+
+        var policyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollPolicyRule");
+        var policyCreate = await adminClient.PostAsync("/HRM/PayrollPolicyRule/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Payroll Policy {tag}",
+                ["Code"] = $"PP{tag}",
+                ["EffectiveFrom"] = "2020-01-01",
+                ["WorkingDaysPerMonth"] = "26",
+                ["WorkingHoursPerDay"] = "8",
+                ["AttendanceIntegrationEnabled"] = "true",
+                ["AbsentDeductionEnabled"] = "true",
+                ["LateGraceMinutes"] = "10",
+                ["AllowedLateCount"] = "3",
+                ["LateDeductionEnabled"] = "false",
+                ["LateDeductionAmount"] = "0",
+                ["OvertimeEnabled"] = "true",
+                ["OvertimeRateMultiplier"] = "1.5",
+                ["BonusIncluded"] = "true",
+                ["TaxEnabled"] = "false",
+                ["TaxPercentage"] = "0",
+                ["ProvidentFundEnabled"] = "false",
+                ["ProvidentFundEmployeePercent"] = "0",
+                ["ProvidentFundEmployerPercent"] = "0",
+                ["RoundOffMode"] = "None",
+                ["IsDefault"] = "true",
+                ["IsActive"] = "true",
+                ["Description"] = "Payroll test policy",
+                ["__RequestVerificationToken"] = policyToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyCreate.StatusCode);
+
+        // --- Payroll Preparation: increment, bonus, deduction, input ---
+        var incrementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/SalaryIncrement");
+        var incrementCreate = await adminClient.PostAsync("/HRM/SalaryIncrement/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["EffectiveDate"] = "2028-07-01",
+                ["AdjustmentType"] = "Increment",
+                ["PreviousBasicSalary"] = "1000",
+                ["NewBasicSalary"] = "1100",
+                ["Reason"] = "Annual increment",
+                ["__RequestVerificationToken"] = incrementToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, incrementCreate.StatusCode);
+        Guid incrementId;
+        using (var json = JsonDocument.Parse(await incrementCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            incrementId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Recorded", data.GetProperty("status").GetString());
+            Assert.Equal(100m, data.GetProperty("incrementAmount").GetDecimal());
+        }
+
+        var bonusToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BonusIncentive");
+        var bonusCreate = await adminClient.PostAsync("/HRM/BonusIncentive/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["EntryType"] = "Bonus",
+                ["Title"] = "Festival Bonus",
+                ["PayYear"] = payYear.ToString(),
+                ["PayMonth"] = payMonth.ToString(),
+                ["Amount"] = "100",
+                ["IsTaxable"] = "true",
+                ["Status"] = "Approved",
+                ["Remarks"] = "Approved festival bonus",
+                ["__RequestVerificationToken"] = bonusToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, bonusCreate.StatusCode);
+        Guid bonusId;
+        using (var json = JsonDocument.Parse(await bonusCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            bonusId = data.GetProperty("id").GetGuid();
+            Assert.Equal("Approved", data.GetProperty("status").GetString());
+        }
+        Assert.Contains(bonusId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/BonusIncentive/List?payYear={payYear}&payMonth={payMonth}&employeeId={employeeId}&status=Approved"));
+
+        var deductionToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollDeduction");
+        var deductionCreate = await adminClient.PostAsync("/HRM/PayrollDeduction/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["DeductionType"] = "Loan",
+                ["Description"] = "Loan installment",
+                ["PayYear"] = payYear.ToString(),
+                ["PayMonth"] = payMonth.ToString(),
+                ["Amount"] = "50",
+                ["RecoveryMode"] = "One-time",
+                ["Status"] = "Approved",
+                ["Remarks"] = "Loan recovery",
+                ["__RequestVerificationToken"] = deductionToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deductionCreate.StatusCode);
+        using (var json = JsonDocument.Parse(await deductionCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal("Approved", json.RootElement.GetProperty("data").GetProperty("status").GetString());
+        }
+
+        var inputToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollInput");
+        var inputCreate = await adminClient.PostAsync("/HRM/PayrollInput/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["PayYear"] = payYear.ToString(),
+                ["PayMonth"] = payMonth.ToString(),
+                ["WorkingDays"] = "26",
+                ["PresentDays"] = "24",
+                ["PaidLeaveDays"] = "0",
+                ["AbsentDays"] = "2",
+                ["OvertimeHours"] = "10",
+                ["LateCount"] = "0",
+                ["Remarks"] = "June attendance summary",
+                ["__RequestVerificationToken"] = inputToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, inputCreate.StatusCode);
+        using (var json = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/PayrollInput/List?payYear={payYear}&payMonth={payMonth}")))
+        {
+            var row = json.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("employeeId").GetGuid() == employeeId);
+            Assert.Equal(26m, row.GetProperty("workingDays").GetDecimal());
+            Assert.Equal(10m, row.GetProperty("overtimeHours").GetDecimal());
+        }
+
+        // --- Payroll Processing ---
+        var processingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollProcessing");
+        var runCreate = await adminClient.PostAsync("/HRM/PayrollProcessing/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Title"] = $"Monthly Payroll June 2028 {tag}",
+                ["PayYear"] = payYear.ToString(),
+                ["PayMonth"] = payMonth.ToString(),
+                ["PayDate"] = "2028-06-30",
+                ["PayFrequency"] = "Monthly",
+                ["Notes"] = "Integration workflow run",
+                ["__RequestVerificationToken"] = processingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, runCreate.StatusCode);
+        Guid runId;
+        string runNo;
+        using (var json = JsonDocument.Parse(await runCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            runId = data.GetProperty("id").GetGuid();
+            runNo = data.GetProperty("runNo").GetString() ?? string.Empty;
+            Assert.Equal("Draft", data.GetProperty("status").GetString());
+        }
+
+        var processResponse = await adminClient.PostAsync($"/HRM/PayrollProcessing/Process?id={runId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = processingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, processResponse.StatusCode);
+        using (var json = JsonDocument.Parse(await processResponse.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            Assert.Equal("Processed", data.GetProperty("status").GetString());
+            Assert.Equal(1272.12m, data.GetProperty("grossTotal").GetDecimal());
+            Assert.Equal(126.92m, data.GetProperty("deductionTotal").GetDecimal());
+            Assert.Equal(1145.20m, data.GetProperty("netTotal").GetDecimal());
+        }
+
+        using (var linesJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/PayrollProcessing/Lines?runId={runId}")))
+        {
+            var line = linesJson.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("employeeId").GetGuid() == employeeId);
+            Assert.Equal(1000m, line.GetProperty("basicSalary").GetDecimal());
+            Assert.Equal(1272.12m, line.GetProperty("totalEarnings").GetDecimal());
+            Assert.Equal(126.92m, line.GetProperty("totalDeductions").GetDecimal());
+            Assert.Equal(1145.20m, line.GetProperty("netPay").GetDecimal());
+            Assert.Equal(76.92m, line.GetProperty("lopAmount").GetDecimal());
+            Assert.Equal(72.12m, line.GetProperty("overtimeAmount").GetDecimal());
+            Assert.Equal(100m, line.GetProperty("bonusAmount").GetDecimal());
+            Assert.Equal(50m, line.GetProperty("otherDeductionAmount").GetDecimal());
+            Assert.Equal(26m, line.GetProperty("workingDays").GetDecimal());
+            Assert.Equal(24m, line.GetProperty("presentDays").GetDecimal());
+            Assert.Equal(2m, line.GetProperty("absentDays").GetDecimal());
+            Assert.Equal(10m, line.GetProperty("overtimeHours").GetDecimal());
+            Assert.False(line.GetProperty("isVerified").GetBoolean());
+        }
+
+        // --- Payroll Review & Verification ---
+        Assert.Contains(runId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/PayrollReview/List?status=Processed&payYear={payYear}&payMonth={payMonth}"));
+        var reviewToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollReview");
+        var verifyResponse = await adminClient.PostAsync($"/HRM/PayrollReview/Verify?id={runId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Reviewed and verified",
+                ["__RequestVerificationToken"] = reviewToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, verifyResponse.StatusCode);
+        using (var json = JsonDocument.Parse(await verifyResponse.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal("Reviewed", json.RootElement.GetProperty("data").GetProperty("status").GetString());
+        }
+        using (var linesJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/PayrollReview/Lines?runId={runId}")))
+        {
+            var line = linesJson.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("employeeId").GetGuid() == employeeId);
+            Assert.True(line.GetProperty("isVerified").GetBoolean());
+        }
+
+        // --- Payroll Approval ---
+        Assert.Contains(runId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/PayrollApproval/List?status=Reviewed&payYear={payYear}&payMonth={payMonth}"));
+        var approvalToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollApproval");
+        var approveResponse = await adminClient.PostAsync($"/HRM/PayrollApproval/Approve?id={runId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Remarks"] = "Approved for payment",
+                ["__RequestVerificationToken"] = approvalToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, approveResponse.StatusCode);
+        using (var json = JsonDocument.Parse(await approveResponse.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal("Approved", json.RootElement.GetProperty("data").GetProperty("status").GetString());
+        }
+
+        // --- Salary Disbursement ---
+        Assert.Contains(runId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/PayrollDisbursement/List?status=Approved&payYear={payYear}&payMonth={payMonth}"));
+        var disbursementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/PayrollDisbursement");
+        var disburseResponse = await adminClient.PostAsync($"/HRM/PayrollDisbursement/Disburse?id={runId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Bank Transfer",
+                ["PaymentReference"] = $"BATCH-{tag}",
+                ["__RequestVerificationToken"] = disbursementToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, disburseResponse.StatusCode);
+        using (var json = JsonDocument.Parse(await disburseResponse.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var data = json.RootElement.GetProperty("data");
+            Assert.Equal("Disbursed", data.GetProperty("status").GetString());
+            Assert.Equal("Bank Transfer", data.GetProperty("paymentMethod").GetString());
+            Assert.Equal($"BATCH-{tag}", data.GetProperty("paymentReference").GetString());
+        }
+
+        // --- Payroll Reports (grid data only) ---
+        using (var sheetJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/SalarySheet/List?payYear={payYear}&payMonth={payMonth}&employeeId={employeeId}")))
+        {
+            var row = sheetJson.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("employeeId").GetGuid() == employeeId);
+            Assert.Equal(runNo, row.GetProperty("runNo").GetString());
+            Assert.Equal("Disbursed", row.GetProperty("runStatus").GetString());
+            Assert.Equal(1145.20m, row.GetProperty("netPay").GetDecimal());
+        }
+
+        using (var payslipJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/EmployeePayslip/List?payYear={payYear}&payMonth={payMonth}&employeeId={employeeId}")))
+        {
+            var rows = payslipJson.RootElement.EnumerateArray().ToList();
+            Assert.Contains(rows, x => x.GetProperty("componentName").GetString() == "Basic Salary" &&
+                                       x.GetProperty("amount").GetDecimal() == 1000m);
+            Assert.Contains(rows, x => x.GetProperty("componentName").GetString() == "Overtime" &&
+                                       x.GetProperty("amount").GetDecimal() == 72.12m);
+            Assert.Contains(rows, x => x.GetProperty("componentName").GetString() == "Festival Bonus" &&
+                                       x.GetProperty("amount").GetDecimal() == 100m);
+            Assert.Contains(rows, x => x.GetProperty("componentName").GetString() == "Loan installment" &&
+                                       x.GetProperty("amount").GetDecimal() == 50m);
+            Assert.All(rows, x =>
+            {
+                Assert.Equal(1145.20m, x.GetProperty("netPay").GetDecimal());
+                Assert.True(x.GetProperty("isVerified").GetBoolean());
+            });
+        }
+
+        using (var summaryJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/PayrollSummary/List?payYear={payYear}&payMonth={payMonth}")))
+        {
+            var row = summaryJson.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("id").GetGuid() == runId);
+            Assert.Equal("Disbursed", row.GetProperty("status").GetString());
+            Assert.Equal(1272.12m, row.GetProperty("grossTotal").GetDecimal());
+            Assert.Equal(1145.20m, row.GetProperty("netTotal").GetDecimal());
+        }
+
+        // --- Apply increment to the active salary assignment ---
+        var applyIncrement = await adminClient.PostAsync($"/HRM/SalaryIncrement/Apply?id={incrementId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = incrementToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, applyIncrement.StatusCode);
+        using (var json = JsonDocument.Parse(await applyIncrement.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            Assert.Equal("Applied", json.RootElement.GetProperty("data").GetProperty("status").GetString());
+        }
+        using (var json = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/EmployeeSalaryAssignment/List?employeeId={employeeId}")))
+        {
+            var row = json.RootElement.EnumerateArray()
+                .Single(x => x.GetProperty("id").GetGuid() == assignmentId);
+            Assert.Equal(1100m, row.GetProperty("basicSalary").GetDecimal());
+            Assert.Equal(1200m, row.GetProperty("grossSalary").GetDecimal());
+        }
+        var deleteApplied = await adminClient.PostAsync($"/HRM/SalaryIncrement/Delete/{incrementId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = incrementToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, deleteApplied.StatusCode);
+
+        // --- Attendance import endpoint remains functional ---
+        var importResponse = await adminClient.PostAsync("/HRM/PayrollInput/Import",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["PayYear"] = payYear.ToString(),
+                ["PayMonth"] = payMonth.ToString(),
+                ["__RequestVerificationToken"] = inputToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, importResponse.StatusCode);
+
+        // --- Standard user can read payroll pages and reports but cannot mutate ---
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var page in new[]
+                 {
+                     "/HRM/SalaryComponent",
+                     "/HRM/SalaryStructure",
+                     "/HRM/EmployeeSalaryAssignment",
+                     "/HRM/PayrollPolicyRule",
+                     "/HRM/SalaryIncrement",
+                     "/HRM/BonusIncentive",
+                     "/HRM/PayrollDeduction",
+                     "/HRM/PayrollInput",
+                     "/HRM/PayrollProcessing",
+                     "/HRM/PayrollReview",
+                     "/HRM/PayrollApproval",
+                     "/HRM/PayrollDisbursement",
+                     "/HRM/SalarySheet",
+                     "/HRM/EmployeePayslip",
+                     "/HRM/PayrollSummary"
+                 })
+        {
+            var pageResponse = await userClient.GetAsync(page);
+            Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+            var pageHtml = await pageResponse.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("data-can-create=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-update=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-delete=\"true\"", pageHtml);
+        }
+
+        foreach (var reportUrl in new[]
+                 {
+                     $"/HRM/SalarySheet/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/EmployeePayslip/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/PayrollSummary/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/PayrollProcessing/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/PayrollReview/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/PayrollApproval/List?payYear={payYear}&payMonth={payMonth}",
+                     $"/HRM/PayrollDisbursement/List?payYear={payYear}&payMonth={payMonth}"
+                 })
+        {
+            var reportResponse = await userClient.GetAsync(reportUrl);
+            Assert.Equal(HttpStatusCode.OK, reportResponse.StatusCode);
+            Assert.Contains(runId.ToString(), await reportResponse.Content.ReadAsStringAsync());
+        }
+
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/SalaryComponent");
+        var forbidden = await userClient.PostAsync("/HRM/SalaryComponent/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = "Unauthorized Component",
+                ["Code"] = "UNAUTH",
+                ["ComponentType"] = "Earning",
+                ["CalculationType"] = "Fixed",
+                ["PercentageBase"] = "Basic",
+                ["__RequestVerificationToken"] = userToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+        Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

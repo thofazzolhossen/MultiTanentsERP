@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Payroll Review & Verification";
+    ViewData["Subtitle"] = "Review processed payroll runs, verify employee salary lines and move runs to the approval stage.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="payrollReviewAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollReviewPage">
+    <section class="card filter-card">
+        <form id="payrollReviewFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="payrollReviewFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Processed">Processed (awaiting review)</option>
+                    <option value="Reviewed">Reviewed</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                    <option value="Draft">Draft</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollReviewFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollReviewFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollReviewFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollReviewReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollReviewGrid"
+         data-list-url="@Url.Action("List")"
+         data-lines-url="@Url.Action("Lines")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-verify-url="@Url.Action("Verify")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollVerifyModal" role="dialog" aria-modal="true" aria-labelledby="payrollVerifyTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="payrollVerifyTitle">Verify payroll run</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollVerifyForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollVerifyFormError" hidden></div>
+                <div class="alert alert-info" id="payrollVerifySummary"></div>
+                <label class="field">
+                    <span>Review remarks</span>
+                    <textarea id="payrollVerifyRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional verification notes"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollVerifyConfirm">Verify &amp; send for approval</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="payrollReviewLinesModal" role="dialog" aria-modal="true" aria-labelledby="payrollReviewLinesTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <h2 id="payrollReviewLinesTitle">Payroll run lines</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-info" id="payrollReviewLinesSummary"></div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Basic</th>
+                            <th>Earnings</th>
+                            <th>Deductions</th>
+                            <th>Net pay</th>
+                            <th>Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollReviewLinesBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollReview.js" asp-append-version="true"></script>
+}

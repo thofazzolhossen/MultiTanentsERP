@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "Employee Payslip";
+    ViewData["Subtitle"] = "View employee payslip components, earnings, deductions and net pay for processed payroll runs.";
+}
+
+<div id="employeePayslipPage">
+    <section class="card filter-card">
+        <form id="employeePayslipFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="employeePayslipFilterYear"></select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="employeePayslipFilterMonth"></select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="employeePayslipFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="employeePayslipFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="employeePayslipReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="EmployeePayslipGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeePayslip.js" asp-append-version="true"></script>
+}

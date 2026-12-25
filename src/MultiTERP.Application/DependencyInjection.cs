@@ -122,6 +122,21 @@ public static class DependencyInjection
         services.AddScoped<ILeaveEmployeeHistoryService, LeaveEmployeeHistoryService>();
         services.AddScoped<ILeaveHistoryStatusService, LeaveHistoryStatusService>();
         services.AddScoped<ILeavePreviousRecordsService, LeavePreviousRecordsService>();
+        services.AddScoped<ISalaryComponentService, SalaryComponentService>();
+        services.AddScoped<ISalaryStructureService, SalaryStructureService>();
+        services.AddScoped<IEmployeeSalaryAssignmentService, EmployeeSalaryAssignmentService>();
+        services.AddScoped<IPayrollPolicyRuleService, PayrollPolicyRuleService>();
+        services.AddScoped<ISalaryIncrementService, SalaryIncrementService>();
+        services.AddScoped<IBonusIncentiveService, BonusIncentiveService>();
+        services.AddScoped<IPayrollDeductionService, PayrollDeductionService>();
+        services.AddScoped<IPayrollInputService, PayrollInputService>();
+        services.AddScoped<IPayrollProcessingService, PayrollProcessingService>();
+        services.AddScoped<IPayrollReviewService, PayrollReviewService>();
+        services.AddScoped<IPayrollApprovalService, PayrollApprovalService>();
+        services.AddScoped<IPayrollDisbursementService, PayrollDisbursementService>();
+        services.AddScoped<ISalarySheetService, SalarySheetService>();
+        services.AddScoped<IEmployeePayslipService, EmployeePayslipService>();
+        services.AddScoped<IPayrollSummaryService, PayrollSummaryService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

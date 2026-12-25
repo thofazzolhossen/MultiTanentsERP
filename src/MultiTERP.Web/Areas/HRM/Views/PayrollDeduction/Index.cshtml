@@ -1,0 +1,179 @@
+@{
+    ViewData["Title"] = "Deduction & Other Adjustment";
+    ViewData["Subtitle"] = "Record loan, salary advance, fine and other deduction adjustments by employee and pay period.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="payrollDeductionAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollDeductionPage">
+    <section class="card filter-card">
+        <form id="payrollDeductionFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollDeductionFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollDeductionFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollDeductionFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="payrollDeductionFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="payrollDeductionFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollDeductionReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollDeductionGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollDeductionModal" role="dialog" aria-modal="true" aria-labelledby="payrollDeductionModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="payrollDeductionModalTitle">New deduction / adjustment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollDeductionForm" novalidate>
+            <input type="hidden" id="payrollDeductionId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollDeductionFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="payrollDeductionEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="payrollDeductionBranch" name="BranchId" data-placeholder="Employee branch">
+                            <option value="">Employee branch</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Deduction type</span>
+                        <select id="payrollDeductionType" name="DeductionType">
+                            <option value="Loan">Loan</option>
+                            <option value="Salary Advance">Salary Advance</option>
+                            <option value="Fine">Fine</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="DeductionType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Recovery mode</span>
+                        <select id="payrollDeductionRecovery" name="RecoveryMode">
+                            <option value="One-time">One-time</option>
+                            <option value="Installment">Installment</option>
+                        </select>
+                        <span class="field-error" data-field-error="RecoveryMode"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <input id="payrollDeductionDescription" name="Description" type="text" maxlength="500" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay year</span>
+                        <select id="payrollDeductionYear" name="PayYear"></select>
+                        <span class="field-error" data-field-error="PayYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay month</span>
+                        <select id="payrollDeductionMonth" name="PayMonth"></select>
+                        <span class="field-error" data-field-error="PayMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Amount</span>
+                        <input id="payrollDeductionAmount" name="Amount" type="number" min="0.01" step="0.01" required />
+                        <span class="field-error" data-field-error="Amount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="payrollDeductionStatus" name="Status">
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="payrollDeductionRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollDeductionSave">Create deduction</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deletePayrollDeductionModal" role="dialog" aria-modal="true" aria-labelledby="deletePayrollDeductionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deletePayrollDeductionTitle">Delete deduction</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deletePayrollDeductionError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deletePayrollDeductionName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeletePayrollDeduction">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollDeduction.js" asp-append-version="true"></script>
+}

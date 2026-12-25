@@ -1,0 +1,175 @@
+@{
+    ViewData["Title"] = "Bonus & Incentive Entry";
+    ViewData["Subtitle"] = "Record bonus, incentive, commission and ex-gratia entries for a pay period and track approval status.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="bonusIncentiveAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="bonusIncentivePage">
+    <section class="card filter-card">
+        <form id="bonusIncentiveFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="bonusIncentiveFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="bonusIncentiveFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="bonusIncentiveFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="bonusIncentiveFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="bonusIncentiveFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="bonusIncentiveReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="BonusIncentiveGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="bonusIncentiveModal" role="dialog" aria-modal="true" aria-labelledby="bonusIncentiveModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="bonusIncentiveModalTitle">New bonus / incentive entry</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="bonusIncentiveForm" novalidate>
+            <input type="hidden" id="bonusIncentiveId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="bonusIncentiveFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="bonusIncentiveEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="bonusIncentiveBranch" name="BranchId" data-placeholder="Employee branch">
+                            <option value="">Employee branch</option>
+                        </select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Entry type</span>
+                        <select id="bonusIncentiveType" name="EntryType">
+                            <option value="Bonus">Bonus</option>
+                            <option value="Incentive">Incentive</option>
+                            <option value="Commission">Commission</option>
+                            <option value="Ex-gratia">Ex-gratia</option>
+                        </select>
+                        <span class="field-error" data-field-error="EntryType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Title</span>
+                        <input id="bonusIncentiveTitle" name="Title" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Title"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay year</span>
+                        <select id="bonusIncentiveYear" name="PayYear"></select>
+                        <span class="field-error" data-field-error="PayYear"></span>
+                    </label>
+                    <label class="field">
+                        <span>Pay month</span>
+                        <select id="bonusIncentiveMonth" name="PayMonth"></select>
+                        <span class="field-error" data-field-error="PayMonth"></span>
+                    </label>
+                    <label class="field">
+                        <span>Amount</span>
+                        <input id="bonusIncentiveAmount" name="Amount" type="number" min="0.01" step="0.01" required />
+                        <span class="field-error" data-field-error="Amount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Status</span>
+                        <select id="bonusIncentiveStatus" name="Status">
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                        <span class="field-error" data-field-error="Status"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="bonusIncentiveIsTaxable" name="IsTaxable" type="checkbox" checked />
+                        <span>Taxable</span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="bonusIncentiveRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="bonusIncentiveSave">Create entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteBonusIncentiveModal" role="dialog" aria-modal="true" aria-labelledby="deleteBonusIncentiveTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteBonusIncentiveTitle">Delete bonus entry</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteBonusIncentiveError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteBonusIncentiveName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBonusIncentive">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BonusIncentive.js" asp-append-version="true"></script>
+}

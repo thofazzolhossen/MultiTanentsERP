@@ -1,0 +1,132 @@
+@{
+    ViewData["Title"] = "Salary Disbursement";
+    ViewData["Subtitle"] = "Disburse approved payroll runs with payment method, reference and disbursement date.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="payrollDisbursementAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="payrollDisbursementPage">
+    <section class="card filter-card">
+        <form id="payrollDisbursementFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="payrollDisbursementFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Approved">Approved (awaiting disbursement)</option>
+                    <option value="Disbursed">Disbursed</option>
+                    <option value="Reviewed">Reviewed</option>
+                    <option value="Processed">Processed</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Draft">Draft</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollDisbursementFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollDisbursementFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollDisbursementFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollDisbursementReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollDisbursementGrid"
+         data-list-url="@Url.Action("List")"
+         data-lines-url="@Url.Action("Lines")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-disburse-url="@Url.Action("Disburse")"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="payrollDisburseModal" role="dialog" aria-modal="true" aria-labelledby="payrollDisburseTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="payrollDisburseTitle">Disburse payroll run</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="payrollDisburseForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="payrollDisburseFormError" hidden></div>
+                <div class="alert alert-info" id="payrollDisburseSummary"></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Payment method</span>
+                        <select id="payrollDisbursePaymentMethod" name="PaymentMethod">
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Cheque">Cheque</option>
+                        </select>
+                        <span class="field-error" data-field-error="PaymentMethod"></span>
+                    </label>
+                    <label class="field">
+                        <span>Payment reference</span>
+                        <input id="payrollDisburseReference" name="PaymentReference" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Bank batch or cheque number" />
+                        <span class="field-error" data-field-error="PaymentReference"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="payrollDisburseConfirm">Disburse payroll</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="payrollDisbursementLinesModal" role="dialog" aria-modal="true" aria-labelledby="payrollDisbursementLinesTitle" hidden>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-head">
+            <h2 id="payrollDisbursementLinesTitle">Payroll run lines</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-info" id="payrollDisbursementLinesSummary"></div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Basic</th>
+                            <th>Earnings</th>
+                            <th>Deductions</th>
+                            <th>Net pay</th>
+                            <th>Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="payrollDisbursementLinesBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollDisbursement.js" asp-append-version="true"></script>
+}

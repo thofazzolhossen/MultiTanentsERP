@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Payroll Summary & History";
+    ViewData["Subtitle"] = "Review payroll runs by pay period, company, employee totals, status and disbursement trail.";
+}
+
+<div id="payrollSummaryPage">
+    <section class="card filter-card">
+        <form id="payrollSummaryFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="payrollSummaryFilterYear">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="payrollSummaryFilterMonth">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="payrollSummaryFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Run status</span>
+                <select id="payrollSummaryFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Processed">Processed</option>
+                    <option value="Reviewed">Reviewed</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="payrollSummaryReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="PayrollSummaryGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/PayrollSummary.js" asp-append-version="true"></script>
+}
