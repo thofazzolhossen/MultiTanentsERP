@@ -453,3 +453,192 @@
 [data-theme="dark"] .cg-filter .cg-filter-input {
     color: var(--text);
 }
+
+/* =========================================================
+   Global top-bar report download menu
+   ========================================================= */
+.topbar-report {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.topbar-report-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.topbar-report-btn:hover,
+.topbar-report-btn[aria-expanded="true"] {
+    background: var(--primary-soft);
+    border-color: #99F6E4;
+    color: var(--primary-ink);
+}
+
+.topbar-report-btn:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+.topbar-report-btn .topbar-report-caret {
+    color: var(--muted);
+    transition: transform .15s ease;
+}
+
+.topbar-report-btn[aria-expanded="true"] .topbar-report-caret {
+    transform: rotate(180deg);
+}
+
+.topbar-report.is-busy .topbar-report-btn > svg:first-child {
+    animation: reportBtnSpin 1s linear infinite;
+}
+
+@keyframes reportBtnSpin {
+    to { transform: rotate(360deg); }
+}
+
+.topbar-report-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 256px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 16px 38px rgba(2, 20, 30, .18);
+    z-index: 120;
+}
+
+.topbar-report-menu[hidden] {
+    display: none;
+}
+
+.topbar-report-menu-head {
+    padding: 4px 8px 8px;
+    color: var(--muted);
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.topbar-report-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.topbar-report-item:hover,
+.topbar-report-item:focus-visible {
+    background: var(--surface-alt);
+    outline: none;
+}
+
+.topbar-report-item:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.topbar-report-format {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 8px;
+    font-size: .95rem;
+}
+
+.topbar-report-format.is-pdf { background: #FEE2E2; color: #B91C1C; }
+.topbar-report-format.is-xlsx { background: #DCFCE7; color: #166534; }
+.topbar-report-format.is-docx { background: #DBEAFE; color: #1D4ED8; }
+.topbar-report-format.is-csv { background: #FEF3C7; color: #92400E; }
+
+.topbar-report-item-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.topbar-report-item-copy strong {
+    font-size: .8rem;
+    line-height: 1.15;
+}
+
+.topbar-report-item-copy small {
+    color: var(--muted);
+    font-size: .69rem;
+    line-height: 1.25;
+}
+
+[data-theme="dark"] .topbar-report-btn {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--line);
+}
+
+[data-theme="dark"] .topbar-report-btn:hover,
+[data-theme="dark"] .topbar-report-btn[aria-expanded="true"] {
+    background: var(--primary-soft);
+    border-color: rgba(45, 212, 191, .38);
+    color: var(--primary-ink);
+}
+
+[data-theme="dark"] .topbar-report-menu {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .48);
+}
+
+[data-theme="dark"] .topbar-report-item:hover,
+[data-theme="dark"] .topbar-report-item:focus-visible {
+    background: var(--surface-alt);
+}
+
+@media (max-width: 600px) {
+    .topbar-report-btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .topbar-report-btn .topbar-report-label,
+    .topbar-report-btn .topbar-report-caret {
+        display: none;
+    }
+
+    .topbar-report-menu.is-mobile {
+        position: fixed;
+        top: auto;
+        right: 10px;
+        left: auto;
+        width: min(256px, calc(100vw - 20px));
+        max-height: calc(100vh - 120px);
+        overflow-y: auto;
+    }
+}

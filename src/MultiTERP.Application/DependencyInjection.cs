@@ -11,6 +11,7 @@ using MultiTERP.Application.Common.Security;
 using MultiTERP.Application.CRM;
 using MultiTERP.Application.HRM.Interfaces;
 using MultiTERP.Application.HRM.Services;
+using MultiTERP.Application.Reporting;
 using MultiTERP.Application.Sales;
 
 namespace MultiTERP.Application;
@@ -137,6 +138,14 @@ public static class DependencyInjection
         services.AddScoped<ISalarySheetService, SalarySheetService>();
         services.AddScoped<IEmployeePayslipService, EmployeePayslipService>();
         services.AddScoped<IPayrollSummaryService, PayrollSummaryService>();
+
+        // Global report export framework. New modules only need to register an
+        // IReportProvider and call App.report.register(...) on the page.
+        services.AddScoped<IReportProvider, SalarySheetReportProvider>();
+        services.AddScoped<IReportProvider, EmployeePayslipReportProvider>();
+        services.AddScoped<IReportProvider, PayrollSummaryReportProvider>();
+        services.AddScoped<IReportProviderRegistry, ReportProviderRegistry>();
+        services.AddScoped<IReportExportService, ReportExportService>();
 
         services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();
         services.AddScoped<IVoucherEntriesService, VoucherEntriesService>();

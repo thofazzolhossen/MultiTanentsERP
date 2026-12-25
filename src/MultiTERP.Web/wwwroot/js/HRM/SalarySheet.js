@@ -29,6 +29,7 @@
         let grid = null;
         let lookups = null;
         let lookupsPromise = null;
+        let appliedFilters = null;
 
         function loadLookups() {
             if (lookups) { return Promise.resolve(lookups); }
@@ -108,6 +109,14 @@
         function money(p) { return App.formatAmount(p.value); }
         function qty(p) { return App.formatQty(p.value); }
 
+        if (window.App && App.report) {
+            App.report.register({
+                key: config.reportKey || "HRM.SalarySheet",
+                title: "Salary Sheet",
+                filters: function () { return appliedFilters || filterParams(); }
+            });
+        }
+
         $("#salarySheetFilterForm").on("submit", function (event) {
             event.preventDefault();
             if (grid) { grid.refresh(); }
@@ -127,7 +136,8 @@
             title: "Salary Sheet",
             showExport: false,
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                appliedFilters = filterParams();
+                return ajax({ url: config.listUrl, method: "GET", data: appliedFilters })
                     .fail(function () { toast("error", "Failed to load salary sheet."); });
             },
             columnDefs: [

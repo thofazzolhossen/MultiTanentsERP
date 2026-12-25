@@ -352,6 +352,58 @@
                     {
                         <span class="badge badge-tenant">@tenantSlug</span>
                     } *@
+                    <div class="topbar-report"
+                         data-report-menu
+                         data-report-download-url="@Url.Action("Download", "Reports", new { area = "" })">
+                        <button type="button"
+                                class="topbar-report-btn"
+                                data-report-toggle
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                aria-controls="topbarReportMenu"
+                                title="Print or download the active report">
+                            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 7V3.5h8V7M6 13H4.5A1.5 1.5 0 0 1 3 11.5v-3A1.5 1.5 0 0 1 4.5 7h11A1.5 1.5 0 0 1 17 8.5v3a1.5 1.5 0 0 1-1.5 1.5H14" />
+                                <path d="M6 11h8v5.5H6z" />
+                                <path d="M14.5 9.5h.01" />
+                            </svg>
+                            <span class="topbar-report-label">Print</span>
+                            <svg class="topbar-report-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+                            </svg>
+                        </button>
+                        <div class="topbar-report-menu" id="topbarReportMenu" role="menu" aria-label="Download active report" hidden>
+                            <div class="topbar-report-menu-head">Download active report</div>
+                            <button type="button" class="topbar-report-item" role="menuitem" data-report-format="pdf">
+                                <span class="topbar-report-format is-pdf"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></span>
+                                <span class="topbar-report-item-copy">
+                                    <strong>PDF</strong>
+                                    <small>Print-ready document</small>
+                                </span>
+                            </button>
+                            <button type="button" class="topbar-report-item" role="menuitem" data-report-format="xlsx">
+                                <span class="topbar-report-format is-xlsx"><i class="fa-solid fa-file-excel" aria-hidden="true"></i></span>
+                                <span class="topbar-report-item-copy">
+                                    <strong>Excel</strong>
+                                    <small>Spreadsheet (.xlsx)</small>
+                                </span>
+                            </button>
+                            <button type="button" class="topbar-report-item" role="menuitem" data-report-format="docx">
+                                <span class="topbar-report-format is-docx"><i class="fa-solid fa-file-word" aria-hidden="true"></i></span>
+                                <span class="topbar-report-item-copy">
+                                    <strong>Word</strong>
+                                    <small>Editable document (.docx)</small>
+                                </span>
+                            </button>
+                            <button type="button" class="topbar-report-item" role="menuitem" data-report-format="csv">
+                                <span class="topbar-report-format is-csv"><i class="fa-solid fa-file-csv" aria-hidden="true"></i></span>
+                                <span class="topbar-report-item-copy">
+                                    <strong>CSV</strong>
+                                    <small>Raw table data</small>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
                     @if (!string.IsNullOrWhiteSpace(settingsUrl))
                     {
                         <a class="topbar-icon-btn" href="@settingsUrl" title="Settings" aria-label="Settings">
@@ -410,6 +462,7 @@
     <script src="~/lib/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
     <script src="~/js/common-grid.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/report-tool.js" asp-append-version="true"></script>
     @if (showMessenger)
     {
         <script src="~/js/Automation/FacebookMessenger.js" asp-append-version="true"></script>

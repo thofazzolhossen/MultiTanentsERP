@@ -21,6 +21,7 @@
         let grid = null;
         let lookups = null;
         let lookupsPromise = null;
+        let appliedFilters = null;
 
         function loadLookups() {
             if (lookups) { return Promise.resolve(lookups); }
@@ -97,6 +98,14 @@
 
         function money(p) { return App.formatAmount(p.value); }
 
+        if (window.App && App.report) {
+            App.report.register({
+                key: config.reportKey || "HRM.EmployeePayslip",
+                title: "Employee Payslip",
+                filters: function () { return appliedFilters || filterParams(); }
+            });
+        }
+
         $("#employeePayslipFilterForm").on("submit", function (event) {
             event.preventDefault();
             if (grid) { grid.refresh(); }
@@ -115,7 +124,8 @@
             title: "Employee Payslip",
             showExport: false,
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                appliedFilters = filterParams();
+                return ajax({ url: config.listUrl, method: "GET", data: appliedFilters })
                     .fail(function () { toast("error", "Failed to load payslip rows."); });
             },
             columnDefs: [

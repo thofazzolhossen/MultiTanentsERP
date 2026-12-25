@@ -1,6 +1,10 @@
+using System.Globalization;
+using System.IO.Compression;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -6483,6 +6487,355 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.DoesNotContain("ACME-D001", globexAssignments);
     }
 
+    [Fact]
+    public async Task Global_report_menu_is_rendered_and_payroll_reports_register_for_topbar_download()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var pages = new[]
+        {
+            new { Route = "/HRM/SalarySheet", ReportKey = "HRM.SalarySheet", Script = "/js/HRM/SalarySheet.js" },
+            new { Route = "/HRM/EmployeePayslip", ReportKey = "HRM.EmployeePayslip", Script = "/js/HRM/EmployeePayslip.js" },
+            new { Route = "/HRM/PayrollSummary", ReportKey = "HRM.PayrollSummary", Script = "/js/HRM/PayrollSummary.js" }
+        };
+
+        foreach (var page in pages)
+        {
+            var html = await adminClient.GetStringAsync(page.Route);
+            Assert.Contains("class=\"topbar-report\"", html);
+            Assert.Contains("data-report-menu", html);
+            Assert.Contains("data-report-download-url=\"/Reports/Download\"", html);
+            Assert.Contains("data-report-toggle", html);
+            Assert.Contains("aria-controls=\"topbarReportMenu\"", html);
+            Assert.Contains("id=\"topbarReportMenu\" role=\"menu\"", html);
+            Assert.Contains("data-report-format=\"pdf\"", html);
+            Assert.Contains("data-report-format=\"xlsx\"", html);
+            Assert.Contains("data-report-format=\"docx\"", html);
+            Assert.Contains("data-report-format=\"csv\"", html);
+            Assert.Contains(">PDF</strong>", html);
+            Assert.Contains(">Excel</strong>", html);
+            Assert.Contains(">Word</strong>", html);
+            Assert.Contains("src=\"/js/report-tool.js", html);
+            Assert.Contains($"data-report-key=\"{page.ReportKey}\"", html);
+
+            var script = await adminClient.GetStringAsync(page.Script);
+            Assert.Contains("App.report.register({", script);
+            Assert.Contains($"key: config.reportKey || \"{page.ReportKey}\"", script);
+            Assert.Contains("filters: function () { return appliedFilters || filterParams(); }", script);
+        }
+
+        // The Print/Download menu is global: every module page renders it, not only HRM reports.
+        var otherPage = await adminClient.GetStringAsync("/HRM/SalaryComponent");
+        Assert.Contains("data-report-menu", otherPage);
+        Assert.Contains("src=\"/js/report-tool.js", otherPage);
+
+        var tool = await adminClient.GetStringAsync("/js/report-tool.js");
+        Assert.Contains("window.ReportTool = api;", tool);
+        Assert.Contains("window.App.report = api;", tool);
+        Assert.Contains("\"/Reports/Download\"", tool);
+    }
+
+    [Fact]
+    public async Task Payroll_reports_download_as_pdf_excel_word_and_csv_with_active_filters()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var year = DateTime.UtcNow.Year;
+        var month = DateTime.UtcNow.Month;
+        var period = $"payYear={year}&payMonth={month}";
+
+        var reports = new[]
+        {
+            new
+            {
+                Key = "HRM.SalarySheet",
+                Title = "Salary Sheet",
+                Stem = "Salary-Sheet",
+                Header = "Employee No,Employee,Department,Company,Run,Pay period,Status,Basic,Earnings,Deductions,Net pay,Working,Present,Absent,OT hours,OT amount,Bonus,Loss of pay,Other ded.,Tax,PF employee,PF employer,Verified",
+                Query = period
+            },
+            new
+            {
+                Key = "HRM.EmployeePayslip",
+                Title = "Employee Payslip",
+                Stem = "Employee-Payslip",
+                Header = "Employee No,Employee,Department,Company,Run,Pay period,Type,Component,Amount,Total earnings,Total deductions,Net pay,Verified",
+                Query = period
+            },
+            new
+            {
+                Key = "HRM.PayrollSummary",
+                Title = "Payroll Summary & History",
+                Stem = "Payroll-Summary-History",
+                Header = "Run,Title,Pay period,Pay date,Company,Employees,Gross,Deductions,Net,Employer cost,Status,Workflow trail,Payment",
+                Query = period
+            }
+        };
+        var formats = new[]
+        {
+            new { Format = "pdf", MediaType = "application/pdf", CharSet = (string?)null },
+            new { Format = "xlsx", MediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", CharSet = (string?)null },
+            new { Format = "docx", MediaType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", CharSet = (string?)null },
+            new { Format = "csv", MediaType = "text/csv", CharSet = (string?)"utf-8" }
+        };
+
+        foreach (var report in reports)
+        {
+            foreach (var format in formats)
+            {
+                using var response = await adminClient.GetAsync(
+                    $"/Reports/Download?report={report.Key}&format={format.Format}&{report.Query}");
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                Assert.Equal(format.MediaType, response.Content.Headers.ContentType?.MediaType);
+                if (format.CharSet is not null)
+                {
+                    Assert.Equal(format.CharSet, response.Content.Headers.ContentType?.CharSet);
+                }
+
+                var disposition = string.Join(" ", response.Content.Headers.GetValues("Content-Disposition"));
+                Assert.Contains("attachment", disposition);
+                Assert.Matches(
+                    $@"filename={Regex.Escape(report.Stem)}_\d{{8}}_\d{{4}}\.{format.Format}",
+                    disposition);
+
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                Assert.True(bytes.Length > 500, $"{report.Key} {format.Format} was unexpectedly small.");
+
+                switch (format.Format)
+                {
+                    case "pdf":
+                        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
+                        Assert.Contains("%%EOF", Encoding.ASCII.GetString(bytes));
+                        break;
+                    case "xlsx":
+                        Assert.NotEmpty(ReadZipEntryXml(bytes, "xl/workbook.xml").Descendants());
+                        var sheetText = ReadOpenXmlText(bytes, "xl/worksheets/sheet1.xml");
+                        Assert.Contains(report.Title, sheetText);
+                        Assert.NotEmpty(ReadXlsxDataRows(bytes));
+                        break;
+                    case "docx":
+                        Assert.NotEmpty(ReadZipEntryXml(bytes, "word/styles.xml").Descendants());
+                        var documentText = ReadOpenXmlText(bytes, "word/document.xml");
+                        Assert.Contains(report.Title, documentText);
+                        Assert.Contains("records", documentText);
+                        break;
+                    case "csv":
+                        var lines = SplitCsvLines(Encoding.UTF8.GetString(bytes));
+                        Assert.Equal(report.Header, lines[0]);
+                        Assert.True(lines.Length > 1, $"{report.Key} CSV had no data rows.");
+                        break;
+                }
+            }
+        }
+
+        // --- Summary filter (status=Disbursed): Excel rows and PDF size follow the active filter ---
+        var summaryUnfilteredPdf = await DownloadReportBytesAsync(adminClient, "HRM.PayrollSummary", "pdf");
+        var summaryFilteredPdf = await DownloadReportBytesAsync(
+            adminClient, "HRM.PayrollSummary", "pdf", "status=Disbursed");
+        Assert.True(summaryFilteredPdf.Length < summaryUnfilteredPdf.Length,
+            "The filtered payroll summary PDF should contain fewer rows than the unfiltered report.");
+
+        var expectedDisbursed = await ReadJsonArrayAsync(
+            adminClient, "/HRM/PayrollSummary/List?status=Disbursed");
+        Assert.NotEmpty(expectedDisbursed);
+        var summarySheet = ReadZipEntryXml(
+            await DownloadReportBytesAsync(adminClient, "HRM.PayrollSummary", "xlsx", "status=Disbursed"),
+            "xl/worksheets/sheet1.xml");
+        var filterLine = summarySheet.Descendants()
+            .Where(element => element.Name.LocalName == "t")
+            .Select(element => element.Value)
+            .FirstOrDefault(value => value.StartsWith("Pay year:", StringComparison.Ordinal));
+        Assert.NotNull(filterLine);
+        Assert.Contains("Pay year: All years", filterLine);
+        Assert.Contains("Pay month: All months", filterLine);
+        Assert.Contains("Run status: Disbursed", filterLine);
+
+        var summaryRows = ReadXlsxDataRows(
+            await DownloadReportBytesAsync(adminClient, "HRM.PayrollSummary", "xlsx", "status=Disbursed"));
+        Assert.Equal(expectedDisbursed.Count, summaryRows.Count);
+        Assert.All(summaryRows, row => Assert.Equal("Disbursed", row[10]));
+
+        // --- Salary Sheet filter (status + employee): CSV rows follow the active filter ---
+        var approvedSheet = await ReadJsonArrayAsync(adminClient, $"/HRM/SalarySheet/List?{period}&status=Approved");
+        Assert.NotEmpty(approvedSheet);
+        var approvedEmployeeId = approvedSheet[0].GetProperty("employeeId").GetString()!;
+        var approvedEmployeeNo = approvedSheet[0].GetProperty("employeeNo").GetString()!;
+        var expectedSalarySheet = await ReadJsonArrayAsync(
+            adminClient, $"/HRM/SalarySheet/List?{period}&status=Approved&employeeId={approvedEmployeeId}");
+        Assert.NotEmpty(expectedSalarySheet);
+        var salaryCsv = Encoding.UTF8.GetString(await DownloadReportBytesAsync(
+            adminClient, "HRM.SalarySheet", "csv", $"{period}&status=Approved&employeeId={approvedEmployeeId}"));
+        var salaryLines = SplitCsvLines(salaryCsv);
+        Assert.Equal(expectedSalarySheet.Count + 1, salaryLines.Length);
+        Assert.All(salaryLines.Skip(1), line =>
+        {
+            Assert.Contains(approvedEmployeeNo, line);
+            Assert.Contains("Approved", line);
+        });
+
+        // --- Employee Payslip filter (employee): Word document contains only that employee's rows ---
+        var currentPayslips = await ReadJsonArrayAsync(adminClient, $"/HRM/EmployeePayslip/List?{period}");
+        Assert.NotEmpty(currentPayslips);
+        var targetEmployeeId = currentPayslips[0].GetProperty("employeeId").GetString()!;
+        var targetEmployeeNo = currentPayslips[0].GetProperty("employeeNo").GetString()!;
+        var expectedPayslipRows = await ReadJsonArrayAsync(
+            adminClient, $"/HRM/EmployeePayslip/List?{period}&employeeId={targetEmployeeId}");
+        Assert.NotEmpty(expectedPayslipRows);
+        var otherEmployeeNos = currentPayslips
+            .Select(item => item.GetProperty("employeeNo").GetString()!)
+            .Distinct()
+            .Where(employeeNo => !string.Equals(employeeNo, targetEmployeeNo, StringComparison.Ordinal))
+            .Take(3)
+            .ToList();
+        Assert.NotEmpty(otherEmployeeNos);
+        var payslipDocumentText = ReadOpenXmlText(
+            await DownloadReportBytesAsync(
+                adminClient, "HRM.EmployeePayslip", "docx", $"{period}&employeeId={targetEmployeeId}"),
+            "word/document.xml");
+        Assert.Contains(targetEmployeeNo, payslipDocumentText);
+        Assert.Contains($"Employee: {targetEmployeeNo}", payslipDocumentText);
+        Assert.Contains($"{expectedPayslipRows.Count} records", payslipDocumentText);
+        Assert.All(otherEmployeeNos, employeeNo => Assert.DoesNotContain(employeeNo, payslipDocumentText));
+    }
+
+    [Fact]
+    public async Task Report_downloads_are_tenant_isolated_and_permission_checked()
+    {
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        // --- Tenant isolation in Excel: each tenant only gets its own salary sheet rows ---
+        var acmeSalary = ReadOpenXmlText(
+            await DownloadReportBytesAsync(acmeClient, "HRM.SalarySheet", "xlsx"), "xl/worksheets/sheet1.xml");
+        Assert.Contains("ACME-D001", acmeSalary);
+        Assert.DoesNotContain("GLBX-D001", acmeSalary);
+
+        var globexSalary = ReadOpenXmlText(
+            await DownloadReportBytesAsync(globexClient, "HRM.SalarySheet", "xlsx"), "xl/worksheets/sheet1.xml");
+        Assert.Contains("GLBX-D001", globexSalary);
+        Assert.DoesNotContain("ACME-D001", globexSalary);
+
+        // --- Tenant isolation in Excel: payroll summary rows stay within the signed-in tenant ---
+        var acmeSummary = ReadOpenXmlText(
+            await DownloadReportBytesAsync(acmeClient, "HRM.PayrollSummary", "xlsx"), "xl/worksheets/sheet1.xml");
+        Assert.Contains("Acme Headquarters", acmeSummary);
+        Assert.DoesNotContain("Globex Headquarters", acmeSummary);
+
+        var globexSummary = ReadOpenXmlText(
+            await DownloadReportBytesAsync(globexClient, "HRM.PayrollSummary", "xlsx"), "xl/worksheets/sheet1.xml");
+        Assert.Contains("Globex Headquarters", globexSummary);
+        Assert.DoesNotContain("Acme Headquarters", globexSummary);
+
+        // --- Tenant isolation in CSV: payslip rows only contain the signed-in tenant's employees ---
+        var acmePayslipCsv = Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(acmeClient, "HRM.EmployeePayslip", "csv"));
+        Assert.Contains("ACME-D001", acmePayslipCsv);
+        Assert.DoesNotContain("GLBX-D001", acmePayslipCsv);
+
+        var globexPayslipCsv = Encoding.UTF8.GetString(
+            await DownloadReportBytesAsync(globexClient, "HRM.EmployeePayslip", "csv"));
+        Assert.Contains("GLBX-D001", globexPayslipCsv);
+        Assert.DoesNotContain("ACME-D001", globexPayslipCsv);
+
+        // Supplying another tenant's branch filter must not reveal that tenant's rows.
+        var acmeRuns = await ReadJsonArrayAsync(acmeClient, "/HRM/PayrollSummary/List");
+        var acmeBranchId = acmeRuns[0].GetProperty("branchId").GetString()!;
+        var globexWithForeignBytes = await DownloadReportBytesAsync(
+            globexClient, "HRM.PayrollSummary", "xlsx", $"branchId={acmeBranchId}");
+        var globexWithForeignBranch = ReadOpenXmlText(globexWithForeignBytes, "xl/worksheets/sheet1.xml");
+        Assert.Contains("0 records", globexWithForeignBranch);
+        Assert.Contains("Selected company", globexWithForeignBranch);
+        Assert.Empty(ReadXlsxDataRows(globexWithForeignBytes));
+        Assert.DoesNotContain("Acme Headquarters", globexWithForeignBranch);
+
+        // --- Standard tenant users can download reports because they have payroll read access ---
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        using (var userPdf = await userClient.GetAsync("/Reports/Download?report=HRM.SalarySheet&format=pdf"))
+        {
+            Assert.Equal(HttpStatusCode.OK, userPdf.StatusCode);
+            Assert.Equal("application/pdf", userPdf.Content.Headers.ContentType?.MediaType);
+        }
+
+        using (var userXlsx = await userClient.GetAsync("/Reports/Download?report=HRM.PayrollSummary&format=xlsx"))
+        {
+            Assert.Equal(HttpStatusCode.OK, userXlsx.StatusCode);
+            Assert.Equal(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                userXlsx.Content.Headers.ContentType?.MediaType);
+        }
+
+        // --- Host users do not hold the HRM module grant, so the report endpoint forbids them ---
+        using var hostClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var hostLoginToken = await GetAntiforgeryTokenAsync(hostClient, "/Account/Login");
+        await PostLoginAsync(hostClient, hostLoginToken, "host@multiterp.local", "Host@12345", tenantSlug: null);
+        using (var hostDownload = await hostClient.GetAsync("/Reports/Download?report=HRM.SalarySheet&format=pdf"))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, hostDownload.StatusCode);
+            Assert.Contains("AccessDenied", hostDownload.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        // --- Anonymous callers are challenged to sign in ---
+        using var anonymousClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        using (var anonymousDownload = await anonymousClient.GetAsync(
+                   "/Reports/Download?report=HRM.SalarySheet&format=pdf"))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, anonymousDownload.StatusCode);
+            Assert.Contains("/Account/Login", anonymousDownload.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        // --- Invalid requests return clear errors; a missing format defaults to PDF ---
+        using (var badFormat = await acmeClient.GetAsync("/Reports/Download?report=HRM.SalarySheet&format=exe"))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, badFormat.StatusCode);
+            Assert.Contains("not supported", await badFormat.Content.ReadAsStringAsync());
+        }
+
+        using (var unknownReport = await acmeClient.GetAsync("/Reports/Download?report=HRM.DoesNotExist&format=pdf"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, unknownReport.StatusCode);
+            Assert.Contains("Report was not found", await unknownReport.Content.ReadAsStringAsync());
+        }
+
+        using (var defaultFormat = await acmeClient.GetAsync("/Reports/Download?report=HRM.PayrollSummary"))
+        {
+            Assert.Equal(HttpStatusCode.OK, defaultFormat.StatusCode);
+            Assert.Equal("application/pdf", defaultFormat.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>
         root.GetProperty(propertyName)[0].GetProperty("id").GetGuid();
 
@@ -6526,6 +6879,77 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         return await client.PostAsync("/Account/Login", new FormUrlEncodedContent(form));
     }
+
+    private static async Task<byte[]> DownloadReportBytesAsync(
+        HttpClient client,
+        string report,
+        string format,
+        string? query = null)
+    {
+        var url = $"/Reports/Download?report={Uri.EscapeDataString(report)}&format={Uri.EscapeDataString(format)}";
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            url += "&" + query;
+        }
+
+        using var response = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsByteArrayAsync();
+    }
+
+    private static async Task<List<JsonElement>> ReadJsonArrayAsync(HttpClient client, string url)
+    {
+        using var document = JsonDocument.Parse(await client.GetStringAsync(url));
+        Assert.Equal(JsonValueKind.Array, document.RootElement.ValueKind);
+        return document.RootElement.EnumerateArray().Select(element => element.Clone()).ToList();
+    }
+
+    private static XDocument ReadZipEntryXml(byte[] archiveBytes, string entryPath)
+    {
+        using var stream = new MemoryStream(archiveBytes);
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        var entry = archive.GetEntry(entryPath);
+        Assert.NotNull(entry);
+        using var entryStream = entry!.Open();
+        return XDocument.Load(entryStream);
+    }
+
+    private static string ReadOpenXmlText(byte[] archiveBytes, string entryPath) =>
+        string.Join(
+            "\n",
+            ReadZipEntryXml(archiveBytes, entryPath)
+                .Descendants()
+                .Where(element => element.Name.LocalName == "t")
+                .Select(element => element.Value));
+
+    private static List<List<string>> ReadXlsxDataRows(byte[] workbookBytes)
+    {
+        var sheet = ReadZipEntryXml(workbookBytes, "xl/worksheets/sheet1.xml");
+        var rows = new List<List<string>>();
+        foreach (var row in sheet.Descendants().Where(element => element.Name.LocalName == "row"))
+        {
+            var rowNumber = int.Parse(
+                row.Attribute("r")?.Value ?? "0",
+                CultureInfo.InvariantCulture);
+            if (rowNumber < 5)
+            {
+                continue;
+            }
+
+            rows.Add(row.Elements()
+                .Where(element => element.Name.LocalName == "c")
+                .Select(cell =>
+                    cell.Descendants().FirstOrDefault(child => child.Name.LocalName == "t")?.Value
+                    ?? cell.Descendants().FirstOrDefault(child => child.Name.LocalName == "v")?.Value
+                    ?? string.Empty)
+                .ToList());
+        }
+
+        return rows;
+    }
+
+    private static string[] SplitCsvLines(string csv) =>
+        csv.TrimStart('\uFEFF').Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
 }
 
 public sealed class MultiTerpAppFactory : WebApplicationFactory<Program>

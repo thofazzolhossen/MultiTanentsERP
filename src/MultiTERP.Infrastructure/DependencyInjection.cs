@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.Common.Models;
+using MultiTERP.Application.Reporting;
 using MultiTERP.Application.Automation;
 using MultiTERP.Application.Common.Security;
 using MultiTERP.Application.CRM;
@@ -11,6 +13,7 @@ using MultiTERP.Infrastructure.Documents;
 using MultiTERP.Infrastructure.Identity;
 using MultiTERP.Infrastructure.Persistence;
 using MultiTERP.Infrastructure.Persistence.Interceptors;
+using MultiTERP.Infrastructure.Reporting;
 using MultiTERP.Infrastructure.Repositories;
 using MultiTERP.Infrastructure.Services;
 
@@ -68,6 +71,12 @@ public static class DependencyInjection
 
         services.AddSingleton<ISalesDocumentPdfRenderer, SalesDocumentPdfRenderer>();
         services.AddSingleton<ISalesInvoicePdfRenderer, SalesInvoicePdfRenderer>();
+
+        // Free, shared report renderers used by the global top-bar report menu.
+        services.AddSingleton<IReportDocumentRenderer, PdfReportRenderer>();
+        services.AddSingleton<IReportDocumentRenderer, ExcelReportRenderer>();
+        services.AddSingleton<IReportDocumentRenderer, WordReportRenderer>();
+        services.AddSingleton<IReportDocumentRenderer, CsvReportRenderer>();
         services.AddScoped<SalesDocumentDeliveryService>();
         services.AddScoped<ISalesDocumentDeliveryService>(sp => sp.GetRequiredService<SalesDocumentDeliveryService>());
         services.AddScoped<ISalesInvoiceDeliveryService>(sp => sp.GetRequiredService<SalesDocumentDeliveryService>());
