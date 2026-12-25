@@ -5829,6 +5829,26 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         const int payYear = 2028;
         const int payMonth = 6;
 
+        // Isolate this workflow on a dedicated branch so seeded demo employees
+        // (which belong to the seeded headquarters branch) are not pulled into
+        // the processed run.
+        var branchToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BranchSetup");
+        var branchCreate = await adminClient.PostAsync("/HRM/BranchSetup/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Payroll Branch {tag}",
+                ["Code"] = $"PB{tag}",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = branchToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, branchCreate.StatusCode);
+        Guid payrollBranchId;
+        using (var json = JsonDocument.Parse(await branchCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            payrollBranchId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
         var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
         var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -5838,6 +5858,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["LastName"] = $"Employee {tag}",
                 ["Email"] = $"payroll.employee.{tag.ToLowerInvariant()}@acme.example",
                 ["JoinedOn"] = "2025-01-01",
+                ["BranchId"] = payrollBranchId.ToString(),
                 ["EmploymentStatus"] = "Active",
                 ["IsActive"] = "true",
                 ["__RequestVerificationToken"] = employeeToken
@@ -5917,6 +5938,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["EmployeeId"] = employeeId.ToString(),
                 ["SalaryStructureId"] = structureId.ToString(),
+                ["BranchId"] = payrollBranchId.ToString(),
                 ["EffectiveFrom"] = "2028-01-01",
                 ["BasicSalary"] = "1000",
                 ["Currency"] = "USD",
@@ -6076,6 +6098,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["PayYear"] = payYear.ToString(),
                 ["PayMonth"] = payMonth.ToString(),
                 ["PayDate"] = "2028-06-30",
+                ["BranchId"] = payrollBranchId.ToString(),
                 ["PayFrequency"] = "Monthly",
                 ["Notes"] = "Integration workflow run",
                 ["__RequestVerificationToken"] = processingToken
@@ -6331,6 +6354,68 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Payroll_demo_data_populates_every_payroll_page_with_ten_plus_rows_per_tenant()
+    {
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        var year = DateTime.UtcNow.Year;
+        var month = DateTime.UtcNow.Month;
+        var endpoints = new[]
+        {
+            "/HRM/SalaryComponent/List",
+            "/HRM/SalaryStructure/List",
+            "/HRM/EmployeeSalaryAssignment/List",
+            "/HRM/PayrollPolicyRule/List",
+            "/HRM/SalaryIncrement/List",
+            "/HRM/BonusIncentive/List",
+            "/HRM/PayrollDeduction/List",
+            "/HRM/PayrollInput/List",
+            "/HRM/PayrollProcessing/List",
+            "/HRM/PayrollReview/List",
+            "/HRM/PayrollApproval/List",
+            "/HRM/PayrollDisbursement/List",
+            $"/HRM/SalarySheet/List?payYear={year}&payMonth={month}",
+            $"/HRM/EmployeePayslip/List?payYear={year}&payMonth={month}",
+            "/HRM/PayrollSummary/List"
+        };
+
+        foreach (var endpoint in endpoints)
+        {
+            using (var acmeJson = JsonDocument.Parse(await acmeClient.GetStringAsync(endpoint)))
+            {
+                Assert.True(acmeJson.RootElement.GetArrayLength() >= 10,
+                    $"Expected 10+ Acme rows from {endpoint}, found {acmeJson.RootElement.GetArrayLength()}.");
+            }
+
+            using (var globexJson = JsonDocument.Parse(await globexClient.GetStringAsync(endpoint)))
+            {
+                Assert.True(globexJson.RootElement.GetArrayLength() >= 10,
+                    $"Expected 10+ Globex rows from {endpoint}, found {globexJson.RootElement.GetArrayLength()}.");
+            }
+        }
+
+        // Tenant isolation: each tenant sees only its own demo assignments.
+        var acmeAssignments = await acmeClient.GetStringAsync("/HRM/EmployeeSalaryAssignment/List");
+        Assert.Contains("ACME-D001", acmeAssignments);
+        Assert.DoesNotContain("GLBX-D001", acmeAssignments);
+        var globexAssignments = await globexClient.GetStringAsync("/HRM/EmployeeSalaryAssignment/List");
+        Assert.Contains("GLBX-D001", globexAssignments);
+        Assert.DoesNotContain("ACME-D001", globexAssignments);
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

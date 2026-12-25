@@ -1,8 +1,10 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.HRM.DTOs;
 using MultiTERP.Domain.Accounts.Entities;
 using MultiTERP.Domain.Administration.Entities;
 using MultiTERP.Domain.CRM.Entities;
@@ -106,6 +108,9 @@ public static class DatabaseInitializer
         var alreadySeeded = await db.Users.IgnoreQueryFilters().AnyAsync(cancellationToken);
         if (alreadySeeded)
         {
+            // Existing databases still receive the payroll demo dataset so every
+            // payroll page has enough rows to exercise. The routine is idempotent.
+            await SeedPayrollDemoDataAsync(db, DateTime.UtcNow, cancellationToken);
             return;
         }
 
@@ -730,6 +735,1095 @@ public static class DatabaseInitializer
         var globexAccounts = SeedDefaultChartOfAccounts(db, globex, globexAdmin.Id, now);
         SeedSampleVoucher(db, acme, acmeAdmin.Id, now, acmeAccounts);
         SeedSampleVoucher(db, globex, globexAdmin.Id, now, globexAccounts);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await SeedPayrollDemoDataAsync(db, now, cancellationToken);
+    }
+
+    private static async Task SeedPayrollDemoDataAsync(
+        ApplicationDbContext db,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var tenants = await db.Tenants
+            .AsNoTracking()
+            .OrderBy(t => t.Name)
+            .ToListAsync(cancellationToken);
+
+        foreach (var tenant in tenants)
+        {
+            var creatorId = await db.Users
+                .IgnoreQueryFilters()
+                .Where(u => u.TenantId == tenant.Id && !u.IsDeleted)
+                .OrderBy(u => u.Email)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            creatorId ??= await db.Users
+                .IgnoreQueryFilters()
+                .Where(u => u.IsHost && !u.IsDeleted)
+                .OrderBy(u => u.Email)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            await SeedPayrollDemoDataForTenantAsync(db, tenant, creatorId, now, cancellationToken);
+            db.ChangeTracker.Clear();
+        }
+    }
+
+    private static readonly JsonSerializerOptions PayrollDemoJsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static readonly (string Code, string Name, string Type, string Calculation, decimal Amount, decimal Percent,
+        string Base, bool Taxable, bool Statutory, bool IncludeInGross, int Order, string Description)[] PayrollDemoComponents =
+    [
+        ("SC-001", "Basic Pay", "Earning", "Fixed", 0m, 0m, "Basic", true, false, true, 1, "Core fixed pay component."),
+        ("SC-002", "House Rent Allowance", "Earning", "Percentage", 0m, 40m, "Basic", true, false, true, 2, "Housing allowance calculated on basic pay."),
+        ("SC-003", "Conveyance Allowance", "Earning", "Fixed", 150m, 0m, "Basic", true, false, true, 3, "Monthly commuting allowance."),
+        ("SC-004", "Medical Allowance", "Earning", "Fixed", 200m, 0m, "Basic", false, false, true, 4, "Medical expense reimbursement allowance."),
+        ("SC-005", "Special Allowance", "Earning", "Percentage", 0m, 10m, "Basic", true, false, true, 5, "Role-based special allowance."),
+        ("SC-006", "Overtime Pay", "Earning", "Fixed", 0m, 0m, "Basic", true, false, true, 6, "Approved overtime compensation."),
+        ("SC-007", "Shift Allowance", "Earning", "Fixed", 120m, 0m, "Basic", true, false, true, 7, "Night and rotating shift allowance."),
+        ("SC-008", "Performance Bonus", "Earning", "Percentage", 0m, 5m, "Basic", true, false, true, 8, "Recurring performance bonus component."),
+        ("SC-009", "Income Tax", "Deduction", "Percentage", 0m, 10m, "Gross", false, false, false, 9, "Withholding tax calculated on gross earnings."),
+        ("SC-010", "Provident Fund", "Deduction", "Percentage", 0m, 8m, "Basic", false, true, false, 10, "Employee provident fund contribution."),
+        ("SC-011", "Health Insurance", "Deduction", "Fixed", 80m, 0m, "Basic", false, false, false, 11, "Employee share of group health insurance."),
+        ("SC-012", "Loan Recovery", "Deduction", "Fixed", 0m, 0m, "Basic", false, false, false, 12, "Salary-linked loan recovery component."),
+        ("SC-013", "Late Attendance", "Deduction", "Fixed", 25m, 0m, "Basic", false, false, false, 13, "Late attendance penalty component."),
+        ("SC-014", "Welfare Fund", "Deduction", "Fixed", 30m, 0m, "Basic", false, false, false, 14, "Employee welfare fund contribution.")
+    ];
+
+    private static readonly string[] PayrollDemoStructureNames =
+    [
+        "Entry Level Structure", "Associate Structure", "Professional Structure", "Senior Professional Structure",
+        "Lead Structure", "Manager Structure", "Senior Manager Structure", "Operations Structure",
+        "Sales Structure", "Engineering Structure", "Finance Structure", "Executive Structure"
+    ];
+
+    private static readonly string[] PayrollDemoPolicyNames =
+    [
+        "Standard Monthly Payroll Policy", "Sales Commission Policy", "Engineering Overtime Policy",
+        "Operations Shift Policy", "Executive Tax Policy", "Contract Staff Policy", "Intern Stipend Policy",
+        "Part-Time Attendance Policy", "Branch Late Deduction Policy", "Provident Fund Policy",
+        "Festival Bonus Policy", "Annual Compliance Policy"
+    ];
+
+    private static readonly (string First, string Last)[] PayrollDemoPeople =
+    [
+        ("Aarav", "Mehta"), ("Sofia", "Garcia"), ("Liam", "Johnson"), ("Priya", "Sharma"),
+        ("Noah", "Williams"), ("Emma", "Brown"), ("Ethan", "Davis"), ("Olivia", "Miller"),
+        ("Lucas", "Wilson"), ("Mia", "Moore"), ("Arjun", "Patel"), ("Chloe", "Taylor")
+    ];
+
+    private static readonly string[] PayrollDemoBonusTitles =
+    [
+        "Annual Performance Bonus", "Quarterly Sales Incentive", "Project Completion Bonus", "Festival Bonus",
+        "Customer Referral Bonus", "Retention Bonus", "Team Leadership Award", "Overtime Incentive",
+        "Year-End Bonus", "Onboarding Referral Bonus", "Excellence Award", "Commission Payout"
+    ];
+
+    private static readonly string[] PayrollDemoDeductionDescriptions =
+    [
+        "Personal loan installment recovery", "Salary advance recovery installment", "Late attendance fine",
+        "Canteen and welfare charges", "Equipment recovery adjustment", "Travel advance settlement"
+    ];
+
+    private static decimal RoundDemoMoney(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static (decimal Gross, decimal Deductions, decimal Net,
+        List<PayrollBreakdownItemDto> Earnings, List<PayrollBreakdownItemDto> DeductionItems)
+        CalculateDemoStructureBreakdown(IEnumerable<SalaryStructureItem>? items, decimal basicSalary)
+    {
+        var basic = RoundDemoMoney(basicSalary);
+        var earnings = new List<PayrollBreakdownItemDto> { new("Basic Salary", basic) };
+        var deductionItems = new List<PayrollBreakdownItemDto>();
+        var runningGrossBase = basic;
+        decimal earningItems = 0m;
+        decimal deductionItemsTotal = 0m;
+
+        foreach (var item in (items ?? []).OrderBy(x => x.DisplayOrder).ThenBy(x => x.SalaryComponentId))
+        {
+            var component = item.SalaryComponent;
+            if (component is null)
+            {
+                continue;
+            }
+
+            var baseAmount = string.Equals(item.PercentageBase, "Gross", StringComparison.OrdinalIgnoreCase)
+                ? runningGrossBase
+                : basic;
+            var amount = string.Equals(item.CalculationType, "Percentage", StringComparison.OrdinalIgnoreCase)
+                ? RoundDemoMoney(baseAmount * item.Percentage / 100m)
+                : RoundDemoMoney(item.Amount);
+            amount = Math.Max(0m, amount);
+
+            if (string.Equals(component.ComponentType, "Deduction", StringComparison.OrdinalIgnoreCase))
+            {
+                deductionItems.Add(new PayrollBreakdownItemDto(component.Name, amount));
+                deductionItemsTotal += amount;
+            }
+            else
+            {
+                earnings.Add(new PayrollBreakdownItemDto(component.Name, amount));
+                earningItems += amount;
+                if (component.IncludeInGross)
+                {
+                    runningGrossBase += amount;
+                }
+            }
+        }
+
+        var gross = RoundDemoMoney(basic + earningItems);
+        var deductions = RoundDemoMoney(deductionItemsTotal);
+        return (gross, deductions, RoundDemoMoney(gross - deductions), earnings, deductionItems);
+    }
+
+    private static async Task SeedPayrollDemoDataForTenantAsync(
+        ApplicationDbContext db,
+        Tenant tenant,
+        Guid? creatorId,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var today = now.Date;
+        var slugUpper = tenant.Slug.Trim().ToUpperInvariant();
+        var shortCode = slugUpper == "GLOBEX" ? "GLBX" : slugUpper;
+        var prefix = tenant.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? shortCode;
+
+        // 1. Ensure a usable company / branch and HRM lookups exist for the tenant.
+        var branches = await db.Branches
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+        var branch = branches.FirstOrDefault(x => x.IsActive) ?? branches.FirstOrDefault();
+        if (branch is null)
+        {
+            var baseCode = $"{shortCode}-HQ";
+            var existingBranchCodes = await db.Branches.IgnoreQueryFilters()
+                .Where(x => x.TenantId == tenant.Id)
+                .Select(x => x.Code)
+                .ToListAsync(cancellationToken);
+            var code = baseCode;
+            var suffix = 2;
+            while (existingBranchCodes.Contains(code, StringComparer.OrdinalIgnoreCase))
+            {
+                code = $"{baseCode}-{suffix++}";
+            }
+
+            branch = new Branch
+            {
+                TenantId = tenant.Id,
+                Name = $"{prefix} Headquarters",
+                Code = code,
+                ContactPerson = "Jordan Lee",
+                Email = $"hq@{tenant.Slug}.example",
+                Phone = "+1 555 0100",
+                AddressLine1 = "1 Corporate Plaza",
+                City = "Springfield",
+                State = "IL",
+                PostalCode = "62701",
+                Country = "United States",
+                IsHeadOffice = true,
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.Branches.Add(branch);
+            branches.Add(branch);
+        }
+        else if (!branch.IsActive)
+        {
+            branch.IsActive = true;
+            branch.LastModificationTime = now;
+            branch.LastModifierId = creatorId;
+            branch.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        }
+
+        if (!await db.CompanySetups.IgnoreQueryFilters().AnyAsync(x => x.TenantId == tenant.Id, cancellationToken))
+        {
+            db.CompanySetups.Add(new CompanySetup
+            {
+                TenantId = tenant.Id,
+                CompanyName = tenant.Name,
+                LegalName = tenant.Name,
+                CompanyCode = shortCode,
+                Email = $"hr@{tenant.Slug}.example",
+                Phone = "+1 555 0100",
+                AddressLine1 = "1 Corporate Plaza",
+                City = "Springfield",
+                State = "IL",
+                PostalCode = "62701",
+                Country = "United States",
+                CurrencyCode = "USD",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            });
+        }
+
+        var departments = await db.Departments
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        foreach (var (code, name) in new[] { ("ENG", "Engineering"), ("SAL", "Sales"), ("FIN", "Finance"), ("OPS", "Operations"), ("HR", "Human Resources") })
+        {
+            if (departments.Count >= 3)
+            {
+                break;
+            }
+
+            if (departments.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var department = new Department
+            {
+                TenantId = tenant.Id,
+                Name = name,
+                Code = code,
+                Description = $"{name} department",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.Departments.Add(department);
+            departments.Add(department);
+        }
+
+        departments = departments.OrderBy(x => x.Code).ToList();
+
+        var sections = await db.Sections
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        foreach (var department in departments.Take(3))
+        {
+            if (sections.Count >= 3)
+            {
+                break;
+            }
+
+            var code = $"SEC-{department.Code}";
+            if (sections.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var section = new Section
+            {
+                TenantId = tenant.Id,
+                DepartmentId = department.Id,
+                Name = $"{department.Name} Operations",
+                Code = code,
+                Description = $"{department.Name} operations section",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.Sections.Add(section);
+            sections.Add(section);
+        }
+
+        sections = sections.OrderBy(x => x.Code).ToList();
+
+        var designations = await db.Designations
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        foreach (var (code, name) in new[] { ("SWE", "Software Engineer"), ("SALES-EXEC", "Sales Executive"), ("OPS-MGR", "Operations Manager"), ("FIN-ANALYST", "Finance Analyst"), ("HR-GEN", "HR Generalist") })
+        {
+            if (designations.Count >= 3)
+            {
+                break;
+            }
+
+            if (designations.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var designation = new Designation
+            {
+                TenantId = tenant.Id,
+                Name = name,
+                Code = code,
+                Description = $"{name} designation",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.Designations.Add(designation);
+            designations.Add(designation);
+        }
+
+        designations = designations.OrderBy(x => x.Code).ToList();
+
+        var jobGrades = await db.JobGrades
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        foreach (var (code, name) in new[] { ("JG-1", "Associate"), ("JG-2", "Professional"), ("JG-4", "Senior Professional") })
+        {
+            if (jobGrades.Count >= 3)
+            {
+                break;
+            }
+
+            if (jobGrades.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var jobGrade = new JobGrade
+            {
+                TenantId = tenant.Id,
+                Name = name,
+                Code = code,
+                Description = $"{name} grade",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.JobGrades.Add(jobGrade);
+            jobGrades.Add(jobGrade);
+        }
+
+        jobGrades = jobGrades.OrderBy(x => x.Code).ToList();
+
+        var employeeTypes = await db.EmployeeTypes
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        foreach (var (code, name) in new[] { ("FT", "Full Time"), ("CT", "Contract"), ("PT", "Part Time") })
+        {
+            if (employeeTypes.Count >= 2)
+            {
+                break;
+            }
+
+            if (employeeTypes.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var employeeType = new EmployeeType
+            {
+                TenantId = tenant.Id,
+                Name = name,
+                Code = code,
+                Description = $"{name} employment",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.EmployeeTypes.Add(employeeType);
+            employeeTypes.Add(employeeType);
+        }
+
+        employeeTypes = employeeTypes.OrderBy(x => x.Code).ToList();
+
+        var shifts = await db.Shifts
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        if (shifts.Count == 0)
+        {
+            var shift = new Shift
+            {
+                TenantId = tenant.Id,
+                Name = "Day Shift",
+                Code = "DAY",
+                StartTime = new TimeSpan(9, 0, 0),
+                EndTime = new TimeSpan(17, 0, 0),
+                Description = "Standard business hours",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.Shifts.Add(shift);
+            shifts.Add(shift);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var departmentById = departments.ToDictionary(x => x.Id);
+        var sectionById = sections.ToDictionary(x => x.Id);
+        var designationById = designations.ToDictionary(x => x.Id);
+        var jobGradeById = jobGrades.ToDictionary(x => x.Id);
+        var employeeTypeById = employeeTypes.ToDictionary(x => x.Id);
+
+        // 2. Ensure 12 demo employees so every employee-driven payroll page has data.
+        var existingEmployees = await db.Employees
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.EmployeeNo)
+            .ToListAsync(cancellationToken);
+
+        var demoEmployees = new List<Employee>();
+        for (var i = 0; i < 12; i++)
+        {
+            var employeeNo = $"{shortCode}-D{i + 1:000}";
+            var employee = existingEmployees.FirstOrDefault(x =>
+                string.Equals(x.EmployeeNo, employeeNo, StringComparison.OrdinalIgnoreCase));
+
+            if (employee is null)
+            {
+                var (first, last) = PayrollDemoPeople[i];
+                var fullName = $"{first} {last}";
+                var department = departments[i % departments.Count];
+                var section = sections[i % sections.Count];
+                var designation = designations[i % designations.Count];
+                var jobGrade = jobGrades[i % jobGrades.Count];
+                var employeeType = employeeTypes[i % employeeTypes.Count];
+                var shift = shifts[i % shifts.Count];
+                var monthlySalary = 3800m + i * 350m;
+
+                employee = new Employee
+                {
+                    TenantId = tenant.Id,
+                    EmployeeNo = employeeNo,
+                    FirstName = first,
+                    LastName = last,
+                    PreferredName = first,
+                    DateOfBirth = new DateTime(1985 + (i % 10), (i % 12) + 1, 10 + (i % 15)),
+                    Gender = i % 2 == 0 ? "Male" : "Female",
+                    MaritalStatus = i % 3 == 0 ? "Married" : "Single",
+                    BloodGroup = i % 2 == 0 ? "O+" : "A+",
+                    Nationality = "United States",
+                    Email = $"{first.ToLowerInvariant()}.{last.ToLowerInvariant()}.{i + 1:000}@{tenant.Slug}.example",
+                    PhoneNumber = $"+1 555 01{i + 10:00}",
+                    PresentAddress = $"{100 + i} Market Street",
+                    PresentCity = "Springfield",
+                    PresentState = "IL",
+                    PresentPostalCode = "62701",
+                    PresentCountry = "United States",
+                    PermanentAddress = $"{200 + i} Oak Avenue",
+                    PermanentCity = "Springfield",
+                    PermanentState = "IL",
+                    PermanentPostalCode = "62701",
+                    PermanentCountry = "United States",
+                    WorkLocation = branch.City ?? "Springfield",
+                    DepartmentId = department.Id,
+                    SectionId = section.Id,
+                    DesignationId = designation.Id,
+                    Designation = designation.Name,
+                    JobGradeId = jobGrade.Id,
+                    EmployeeTypeId = employeeType.Id,
+                    ShiftId = shift.Id,
+                    BranchId = branch.Id,
+                    JoinedOn = today.AddMonths(-(24 - i)),
+                    EmploymentStatus = "Active",
+                    MonthlySalary = monthlySalary,
+                    IsActive = true,
+                    BankName = "First National Bank",
+                    BankAccountTitle = fullName,
+                    BankAccountNumber = $"1000{shortCode}{i + 1:0000}",
+                    BankBranch = "Springfield Main",
+                    BankRoutingNumber = "021000021",
+                    TaxIdentifier = $"TAX-{shortCode}-{i + 1:000}",
+                    SocialSecurityNumber = $"SSN-{shortCode}-{i + 1:000}",
+                    ProvidentFundNumber = $"PF-{shortCode}-{i + 1:000}",
+                    Remarks = "Payroll demo employee.",
+                    CreationTime = now,
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                };
+                db.Employees.Add(employee);
+                existingEmployees.Add(employee);
+            }
+
+            demoEmployees.Add(employee);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 3. Salary components (master earning / deduction heads).
+        var components = await db.SalaryComponents
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.DisplayOrder)
+            .ThenBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+        foreach (var def in PayrollDemoComponents)
+        {
+            if (components.Any(x => string.Equals(x.Code, def.Code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var component = new SalaryComponent
+            {
+                TenantId = tenant.Id,
+                Name = def.Name,
+                Code = def.Code,
+                ComponentType = def.Type,
+                CalculationType = def.Calculation,
+                DefaultAmount = def.Amount,
+                Percentage = def.Percent,
+                PercentageBase = def.Base,
+                IsTaxable = def.Taxable,
+                IsStatutory = def.Statutory,
+                IncludeInGross = def.IncludeInGross,
+                DisplayOrder = def.Order,
+                IsActive = true,
+                Description = def.Description,
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.SalaryComponents.Add(component);
+            components.Add(component);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        var componentByCode = components
+            .GroupBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        // 4. Salary structures with their reusable component lines.
+        var existingStructures = await db.SalaryStructures
+            .Where(x => x.TenantId == tenant.Id)
+            .Include(x => x.Items)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < 12; i++)
+        {
+            var code = $"SS-{i + 1:000}";
+            if (existingStructures.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var structure = new SalaryStructure
+            {
+                TenantId = tenant.Id,
+                Name = PayrollDemoStructureNames[i],
+                Code = code,
+                BranchId = branch.Id,
+                EffectiveFrom = today.AddMonths(-12),
+                PayFrequency = "Monthly",
+                Currency = "USD",
+                IsDefault = i == 0,
+                IsActive = true,
+                Description = $"Demo salary structure for {PayrollDemoStructureNames[i]}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+
+            var itemDefs = new (string ComponentCode, string Calculation, decimal Amount, decimal Percent, string Base)[]
+            {
+                ("SC-002", "Percentage", 0m, 35m + (i % 4) * 5m, "Basic"),
+                ("SC-003", "Fixed", 150m + i * 10m, 0m, "Basic"),
+                ("SC-004", "Fixed", 200m, 0m, "Basic"),
+                ("SC-005", "Percentage", 0m, 8m + (i % 3) * 2m, "Basic"),
+                ("SC-010", "Percentage", 0m, 8m, "Basic"),
+                ("SC-009", "Percentage", 0m, 10m, "Gross")
+            };
+
+            for (var j = 0; j < itemDefs.Length; j++)
+            {
+                if (!componentByCode.TryGetValue(itemDefs[j].ComponentCode, out var component))
+                {
+                    continue;
+                }
+
+                structure.Items.Add(new SalaryStructureItem
+                {
+                    TenantId = tenant.Id,
+                    SalaryStructureId = structure.Id,
+                    SalaryComponentId = component.Id,
+                    SalaryComponent = component,
+                    CalculationType = itemDefs[j].Calculation,
+                    Amount = itemDefs[j].Amount,
+                    Percentage = itemDefs[j].Percent,
+                    PercentageBase = itemDefs[j].Base,
+                    DisplayOrder = j + 1,
+                    CreationTime = now,
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                });
+            }
+
+            db.SalaryStructures.Add(structure);
+            existingStructures.Add(structure);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var structures = await db.SalaryStructures
+            .Where(x => x.TenantId == tenant.Id)
+            .Include(x => x.Items)
+            .ThenInclude(x => x.SalaryComponent)
+            .OrderBy(x => x.Code)
+            .ToListAsync(cancellationToken);
+        var structureByCode = structures
+            .GroupBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreationTime).First(), StringComparer.OrdinalIgnoreCase);
+        var structureById = structures.ToDictionary(x => x.Id);
+
+        // 5. Employee salary assignments.
+        var existingAssignments = await db.EmployeeSalaryAssignments
+            .Where(x => x.TenantId == tenant.Id)
+            .OrderBy(x => x.EffectiveFrom)
+            .ToListAsync(cancellationToken);
+        var assignmentByEmployee = new Dictionary<Guid, EmployeeSalaryAssignment>();
+        for (var i = 0; i < demoEmployees.Count; i++)
+        {
+            var employee = demoEmployees[i];
+            var assignment = existingAssignments
+                .Where(x => x.EmployeeId == employee.Id)
+                .OrderByDescending(x => x.EffectiveFrom)
+                .ThenByDescending(x => x.CreationTime)
+                .FirstOrDefault();
+
+            if (assignment is null)
+            {
+                var structure = structureByCode.TryGetValue($"SS-{i + 1:000}", out var mapped)
+                    ? mapped
+                    : structures[i % structures.Count];
+                var basic = 3800m + i * 350m;
+                var totals = CalculateDemoStructureBreakdown(structure.Items, basic);
+                assignment = new EmployeeSalaryAssignment
+                {
+                    TenantId = tenant.Id,
+                    EmployeeId = employee.Id,
+                    SalaryStructureId = structure.Id,
+                    BranchId = branch.Id,
+                    EffectiveFrom = new DateTime(today.Year, 1, 1),
+                    BasicSalary = basic,
+                    GrossSalary = totals.Gross,
+                    TotalDeductions = totals.Deductions,
+                    NetSalary = totals.Net,
+                    Currency = "USD",
+                    PayFrequency = "Monthly",
+                    PaymentMethod = i % 3 == 0 ? "Cash" : "Bank Transfer",
+                    Status = "Active",
+                    Remarks = "Initial demo salary assignment.",
+                    CreationTime = now,
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                };
+                db.EmployeeSalaryAssignments.Add(assignment);
+                existingAssignments.Add(assignment);
+            }
+
+            assignmentByEmployee[employee.Id] = assignment;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 6. Payroll policies and calculation rules.
+        var existingPolicies = await db.PayrollPolicyRules
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < 12; i++)
+        {
+            var code = $"PP-{i + 1:000}";
+            if (existingPolicies.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var policy = new PayrollPolicyRule
+            {
+                TenantId = tenant.Id,
+                Name = PayrollDemoPolicyNames[i],
+                Code = code,
+                BranchId = i % 2 == 0 ? branch.Id : null,
+                EffectiveFrom = i == 0 ? new DateTime(today.Year - 1, 1, 1) : today.AddMonths(-(i % 6 + 1)),
+                WorkingDaysPerMonth = i % 3 == 0 ? 26m : 22m,
+                WorkingHoursPerDay = 8m,
+                AttendanceIntegrationEnabled = true,
+                AbsentDeductionEnabled = true,
+                LateGraceMinutes = 10m + (i % 3) * 5m,
+                AllowedLateCount = 3,
+                LateDeductionEnabled = i % 3 == 0,
+                LateDeductionAmount = i % 3 == 0 ? 25m : 0m,
+                OvertimeEnabled = true,
+                OvertimeRateMultiplier = i % 2 == 0 ? 1.5m : 2m,
+                BonusIncluded = true,
+                TaxEnabled = i % 4 != 3,
+                TaxPercentage = i % 4 == 3 ? 0m : 10m + (i % 3) * 2m,
+                ProvidentFundEnabled = i % 2 == 0,
+                ProvidentFundEmployeePercent = i % 2 == 0 ? 8m : 0m,
+                ProvidentFundEmployerPercent = i % 2 == 0 ? 8m : 0m,
+                RoundOffMode = i % 4 == 0 ? "Nearest" : "None",
+                IsDefault = i == 0,
+                IsActive = true,
+                Description = $"Demo payroll policy: {PayrollDemoPolicyNames[i]}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.PayrollPolicyRules.Add(policy);
+            existingPolicies.Add(policy);
+        }
+
+        // 7. Salary increments / adjustments.
+        var existingIncrements = await db.SalaryIncrementAdjustments
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < demoEmployees.Count; i++)
+        {
+            var employee = demoEmployees[i];
+            var reason = $"Demo payroll adjustment #{i + 1:00} for {employee.EmployeeNo}: annual review.";
+            if (existingIncrements.Any(x => x.EmployeeId == employee.Id && x.Reason == reason))
+            {
+                continue;
+            }
+
+            var basic = assignmentByEmployee.TryGetValue(employee.Id, out var currentAssignment)
+                ? currentAssignment.BasicSalary
+                : 3800m + i * 350m;
+            decimal previous;
+            decimal updated;
+            string adjustmentType;
+            string status;
+            DateTime? appliedAt = null;
+            if (i <= 6)
+            {
+                previous = RoundDemoMoney(basic - (150m + i * 10m));
+                updated = basic;
+                adjustmentType = "Increment";
+                status = "Applied";
+                appliedAt = now.AddDays(-(30 - i * 2));
+            }
+            else
+            {
+                previous = basic;
+                if (i == 10)
+                {
+                    updated = RoundDemoMoney(basic - 100m);
+                    adjustmentType = "Decrement";
+                }
+                else if (i == 9)
+                {
+                    updated = RoundDemoMoney(basic + 120m);
+                    adjustmentType = "Adjustment";
+                }
+                else
+                {
+                    updated = RoundDemoMoney(basic + 250m + i * 20m);
+                    adjustmentType = "Increment";
+                }
+
+                status = "Recorded";
+            }
+
+            var incrementAmount = RoundDemoMoney(updated - previous);
+            var incrementPercent = previous > 0m
+                ? RoundDemoMoney(incrementAmount / previous * 100m)
+                : 0m;
+            var increment = new SalaryIncrementAdjustment
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                EffectiveDate = today.AddMonths(-(i % 6 + 1)),
+                AdjustmentType = adjustmentType,
+                PreviousBasicSalary = previous,
+                NewBasicSalary = updated,
+                IncrementAmount = incrementAmount,
+                IncrementPercent = incrementPercent,
+                Reason = reason,
+                Status = status,
+                AppliedAt = appliedAt,
+                AppliedBy = appliedAt.HasValue ? creatorId : null,
+                CreationTime = now.AddDays(-(40 - i)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.SalaryIncrementAdjustments.Add(increment);
+            existingIncrements.Add(increment);
+        }
+
+        // 8. Bonus / incentive entries and deduction / other adjustments.
+        var existingBonuses = await db.BonusIncentiveEntries
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var existingDeductions = await db.PayrollDeductionAdjustments
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < demoEmployees.Count; i++)
+        {
+            var employee = demoEmployees[i];
+            var period = new DateTime(today.Year, today.Month, 1).AddMonths(-(i % 3));
+            var bonusRemarks = $"Demo payroll bonus entry #{i + 1:00}.";
+            if (!existingBonuses.Any(x => x.EmployeeId == employee.Id && x.Remarks == bonusRemarks))
+            {
+                var bonusStatus = i % 4 == 0 ? "Pending" : i % 4 == 3 ? "Rejected" : "Approved";
+                var bonus = new BonusIncentiveEntry
+                {
+                    TenantId = tenant.Id,
+                    EmployeeId = employee.Id,
+                    BranchId = branch.Id,
+                    EntryType = new[] { "Bonus", "Incentive", "Commission", "Ex-gratia" }[i % 4],
+                    Title = PayrollDemoBonusTitles[i],
+                    PayYear = period.Year,
+                    PayMonth = period.Month,
+                    Amount = 100m + i * 25m + (i % 4) * 10m,
+                    IsTaxable = i % 3 != 0,
+                    Status = bonusStatus,
+                    ApprovedAt = bonusStatus == "Pending" ? null : now.AddDays(-(i + 5)),
+                    Remarks = bonusRemarks,
+                    CreationTime = now.AddDays(-(25 - i)),
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                };
+                db.BonusIncentiveEntries.Add(bonus);
+                existingBonuses.Add(bonus);
+            }
+
+            var deductionRemarks = $"Demo payroll deduction entry #{i + 1:00}.";
+            if (!existingDeductions.Any(x => x.EmployeeId == employee.Id && x.Remarks == deductionRemarks))
+            {
+                var deductionStatus = i % 4 == 0 ? "Pending" : i % 4 == 3 ? "Rejected" : "Approved";
+                var deduction = new PayrollDeductionAdjustment
+                {
+                    TenantId = tenant.Id,
+                    EmployeeId = employee.Id,
+                    BranchId = branch.Id,
+                    DeductionType = new[] { "Loan", "Salary Advance", "Fine", "Other" }[i % 4],
+                    Description = PayrollDemoDeductionDescriptions[i % PayrollDemoDeductionDescriptions.Length],
+                    PayYear = period.Year,
+                    PayMonth = period.Month,
+                    Amount = 40m + i * 12m,
+                    RecoveryMode = i % 2 == 0 ? "Installment" : "One-time",
+                    Status = deductionStatus,
+                    ApprovedAt = deductionStatus == "Pending" ? null : now.AddDays(-(i + 4)),
+                    Remarks = deductionRemarks,
+                    CreationTime = now.AddDays(-(24 - i)),
+                    CreatorId = creatorId,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                };
+                db.PayrollDeductionAdjustments.Add(deduction);
+                existingDeductions.Add(deduction);
+            }
+        }
+
+        // 9. Current-period payroll inputs.
+        var existingInputs = await db.PayrollInputs
+            .Where(x => x.TenantId == tenant.Id && x.PayYear == today.Year && x.PayMonth == today.Month)
+            .ToListAsync(cancellationToken);
+        for (var i = 0; i < demoEmployees.Count; i++)
+        {
+            var employee = demoEmployees[i];
+            if (existingInputs.Any(x => x.EmployeeId == employee.Id))
+            {
+                continue;
+            }
+
+            const decimal workingDays = 26m;
+            var absentDays = i % 5 == 0 ? 1m : 0m;
+            var paidLeaveDays = i % 4 == 0 ? 1m : 0m;
+            var input = new PayrollInput
+            {
+                TenantId = tenant.Id,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                PayYear = today.Year,
+                PayMonth = today.Month,
+                WorkingDays = workingDays,
+                PresentDays = workingDays - absentDays - paidLeaveDays,
+                PaidLeaveDays = paidLeaveDays,
+                AbsentDays = absentDays,
+                OvertimeHours = i % 3 == 0 ? 4m + (i % 4) * 2m : 0m,
+                LateCount = i % 4 == 0 ? 2 : 0,
+                Source = i % 3 == 0 ? "Attendance" : "Manual",
+                Remarks = $"Demo payroll input for {today.Month:00}/{today.Year}.",
+                CreationTime = now,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+            db.PayrollInputs.Add(input);
+            existingInputs.Add(input);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 10. Payroll runs across the last three months with mixed workflow states.
+        var existingRuns = await db.PayrollRuns
+            .Where(x => x.TenantId == tenant.Id)
+            .Include(x => x.Lines)
+            .ToListAsync(cancellationToken);
+        var runStatuses = new[]
+        {
+            "Disbursed", "Disbursed", "Rejected", "Approved",
+            "Disbursed", "Disbursed", "Reviewed", "Processed",
+            "Draft", "Processed", "Reviewed", "Approved"
+        };
+        var monthOffsets = new[] { -2, -2, -2, -2, -1, -1, -1, -1, 0, 0, 0, 0 };
+
+        for (var i = 0; i < runStatuses.Length; i++)
+        {
+            var status = runStatuses[i];
+            var periodStart = new DateTime(today.Year, today.Month, 1).AddMonths(monthOffsets[i]);
+            var year = periodStart.Year;
+            var month = periodStart.Month;
+            var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+            var payDate = periodEnd > today ? today : periodEnd;
+            var batch = (char)('A' + (i % 4));
+            var title = $"Payroll - {periodStart:MMMM yyyy} - Batch {batch}";
+            if (existingRuns.Any(x =>
+                    x.PayYear == year &&
+                    x.PayMonth == month &&
+                    x.BranchId == branch.Id &&
+                    string.Equals(x.Title, title, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var prefixNo = $"PR-{year}{month:00}-";
+            var sequence = existingRuns.Count(x => x.RunNo.StartsWith(prefixNo, StringComparison.OrdinalIgnoreCase)) + 1;
+            string runNo;
+            do
+            {
+                runNo = $"{prefixNo}{sequence:000}";
+                sequence++;
+            }
+            while (existingRuns.Any(x => string.Equals(x.RunNo, runNo, StringComparison.OrdinalIgnoreCase)));
+
+            var anchor = payDate;
+            var creationTime = anchor.AddDays(-5);
+            var processedAt = anchor.AddDays(-4);
+            var reviewedAt = anchor.AddDays(-3);
+            var approvedAt = anchor.AddDays(-2);
+            var disbursedAt = anchor.AddDays(-1);
+            var hasProcess = status != "Draft";
+            var hasReview = status is "Reviewed" or "Approved" or "Rejected" or "Disbursed";
+            var hasApproval = status is "Approved" or "Rejected" or "Disbursed";
+            var isDisbursed = status == "Disbursed";
+
+            var run = new PayrollRun
+            {
+                TenantId = tenant.Id,
+                RunNo = runNo,
+                Title = title,
+                PayYear = year,
+                PayMonth = month,
+                PayDate = payDate,
+                BranchId = branch.Id,
+                PayFrequency = "Monthly",
+                Status = status,
+                Notes = status == "Draft"
+                    ? $"Draft payroll for {periodStart:MMMM yyyy} (Batch {batch}) awaiting processing."
+                    : $"Demo payroll run for {periodStart:MMMM yyyy} (Batch {batch}).",
+                ProcessedBy = hasProcess ? creatorId : null,
+                ProcessedAt = hasProcess ? processedAt : null,
+                ReviewedBy = hasReview ? creatorId : null,
+                ReviewedAt = hasReview ? reviewedAt : null,
+                ReviewRemarks = hasReview ? "Verified by payroll review." : null,
+                ApprovedBy = hasApproval ? creatorId : null,
+                ApprovedAt = hasApproval ? approvedAt : null,
+                ApprovalRemarks = status == "Rejected"
+                    ? "Rejected due to variance in overtime claim."
+                    : hasApproval ? "Approved for disbursement." : null,
+                PaymentMethod = isDisbursed ? new[] { "Bank Transfer", "Cash", "Cheque" }[i % 3] : null,
+                PaymentReference = isDisbursed ? $"PAY-{year}{month:00}-{i + 1:000}" : null,
+                DisbursedBy = isDisbursed ? creatorId : null,
+                DisbursedAt = isDisbursed ? disbursedAt : null,
+                CreationTime = creationTime,
+                CreatorId = creatorId,
+                LastModificationTime = status == "Draft" ? null : anchor,
+                LastModifierId = status == "Draft" ? null : creatorId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            };
+
+            if (status != "Draft")
+            {
+                decimal grossTotal = 0m;
+                decimal deductionTotal = 0m;
+                decimal netTotal = 0m;
+                for (var e = 0; e < demoEmployees.Count; e++)
+                {
+                    var employee = demoEmployees[e];
+                    if (!assignmentByEmployee.TryGetValue(employee.Id, out var assignment))
+                    {
+                        continue;
+                    }
+
+                    var structure = assignment.SalaryStructureId is Guid structureId &&
+                                    structureById.TryGetValue(structureId, out var assignedStructure)
+                        ? assignedStructure
+                        : structures[e % structures.Count];
+                    var basic = RoundDemoMoney(assignment.BasicSalary);
+                    var breakdown = CalculateDemoStructureBreakdown(structure.Items, basic);
+                    var taxAmount = breakdown.DeductionItems
+                        .Where(x => x.Name == "Income Tax")
+                        .Sum(x => x.Amount);
+                    var pfAmount = breakdown.DeductionItems
+                        .Where(x => x.Name == "Provident Fund")
+                        .Sum(x => x.Amount);
+                    var department = employee.DepartmentId is Guid departmentId &&
+                                     departmentById.TryGetValue(departmentId, out var assignedDepartment)
+                        ? assignedDepartment.Name
+                        : null;
+                    var designation = employee.DesignationId is Guid designationId &&
+                                      designationById.TryGetValue(designationId, out var assignedDesignation)
+                        ? assignedDesignation.Name
+                        : employee.Designation;
+
+                    var line = new PayrollRunLine
+                    {
+                        TenantId = tenant.Id,
+                        PayrollRunId = run.Id,
+                        EmployeeId = employee.Id,
+                        EmployeeNo = employee.EmployeeNo,
+                        EmployeeName = $"{employee.FirstName} {employee.LastName}".Trim(),
+                        DepartmentName = department,
+                        BranchName = branch.Name,
+                        DesignationName = designation,
+                        BasicSalary = basic,
+                        StructureGross = breakdown.Gross,
+                        TotalEarnings = breakdown.Gross,
+                        TotalDeductions = breakdown.Deductions,
+                        NetPay = breakdown.Net,
+                        WorkingDays = 26m,
+                        PresentDays = 26m,
+                        PaidLeaveDays = 0m,
+                        AbsentDays = 0m,
+                        OvertimeHours = 0m,
+                        OvertimeAmount = 0m,
+                        BonusAmount = 0m,
+                        LopAmount = 0m,
+                        OtherDeductionAmount = 0m,
+                        TaxAmount = RoundDemoMoney(taxAmount),
+                        ProvidentFundAmount = RoundDemoMoney(pfAmount),
+                        EmployerPfAmount = 0m,
+                        IsVerified = hasReview,
+                        VerifiedBy = hasReview ? creatorId : null,
+                        VerifiedAt = hasReview ? reviewedAt : null,
+                        Remarks = status == "Rejected"
+                            ? "Included in rejected payroll batch."
+                            : "Demo payroll line.",
+                        EarningBreakdownJson = JsonSerializer.Serialize(breakdown.Earnings, PayrollDemoJsonOptions),
+                        DeductionBreakdownJson = JsonSerializer.Serialize(breakdown.DeductionItems, PayrollDemoJsonOptions),
+                        CreationTime = processedAt,
+                        CreatorId = creatorId,
+                        ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                    };
+                    run.Lines.Add(line);
+                    grossTotal += line.TotalEarnings;
+                    deductionTotal += line.TotalDeductions;
+                    netTotal += line.NetPay;
+                }
+
+                run.EmployeeCount = run.Lines.Count;
+                run.GrossTotal = RoundDemoMoney(grossTotal);
+                run.DeductionTotal = RoundDemoMoney(deductionTotal);
+                run.NetTotal = RoundDemoMoney(netTotal);
+                run.EmployerCost = run.GrossTotal;
+            }
+
+            db.PayrollRuns.Add(run);
+            existingRuns.Add(run);
+        }
 
         await db.SaveChangesAsync(cancellationToken);
     }
