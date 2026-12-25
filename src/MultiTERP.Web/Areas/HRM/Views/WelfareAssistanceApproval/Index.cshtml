@@ -1,0 +1,141 @@
+@{
+    ViewData["Title"] = "Welfare Assistance Approval";
+    ViewData["Subtitle"] = "Approve or reject welfare requests and record assistance disbursement.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="welfareApprovalAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="welfareApprovalPage" data-bw-page="welfare-assistance-approval">
+    <section class="card filter-card">
+        <form id="welfareApprovalFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Request year</span>
+                <select id="welfareApprovalFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="welfareApprovalFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="welfareApprovalFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Welfare fund</span>
+                <select id="welfareApprovalFilterFund" data-placeholder="All welfare funds">
+                    <option value="">All welfare funds</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="welfareApprovalFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="welfareApprovalReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="WelfareAssistanceApprovalGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-approve-url="@Url.Action("Approve", new { id = "__id__" })"
+         data-reject-url="@Url.Action("Reject", new { id = "__id__" })"
+         data-disburse-url="@Url.Action("Disburse", new { id = "__id__" })"
+         data-can-update="@(canUpdate ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="welfareDecisionModal" role="dialog" aria-modal="true" aria-labelledby="welfareDecisionTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="welfareDecisionTitle">Approve welfare request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="welfareDecisionForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="welfareDecisionFormError" hidden></div>
+                <div class="alert alert-info" id="welfareDecisionSummary"></div>
+                <div id="welfareDecisionAmountWrap">
+                    <label class="field">
+                        <span>Approved amount</span>
+                        <input id="welfareDecisionApprovedAmount" name="ApprovedAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="ApprovedAmount"></span>
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="welfareDecisionRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional approval / rejection notes"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="welfareDecisionConfirm">Approve request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="welfareDisbursementModal" role="dialog" aria-modal="true" aria-labelledby="welfareDisbursementTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="welfareDisbursementTitle">Disburse welfare assistance</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="welfareDisbursementForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="welfareDisbursementFormError" hidden></div>
+                <div class="alert alert-info" id="welfareDisbursementSummary"></div>
+                <label class="field">
+                    <span>Payment method</span>
+                    <select id="welfareDisbursementMethod" name="PaymentMethod">
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="Cash">Cash</option>
+                    </select>
+                    <span class="field-error" data-field-error="PaymentMethod"></span>
+                </label>
+                <label class="field">
+                    <span>Payment reference</span>
+                    <input id="welfareDisbursementReference" name="ReferenceNo" type="text" maxlength="100" autocomplete="off" required />
+                    <span class="field-error" data-field-error="ReferenceNo"></span>
+                </label>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="welfareDisbursementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="welfareDisbursementConfirm">Disburse assistance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareExtended.js" asp-append-version="true"></script>
+}

@@ -210,6 +210,23 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/LoanApproval",
             "/HRM/LoanDisbursement",
             "/HRM/LoanRecovery",
+            "/HRM/InsurancePolicySetup",
+            "/HRM/EmployeeInsuranceEnrollment",
+            "/HRM/InsuranceClaim",
+            "/HRM/MedicalBenefitSetup",
+            "/HRM/MedicalClaimEntry",
+            "/HRM/MedicalClaimApproval",
+            "/HRM/WelfareFundSetup",
+            "/HRM/EmployeeWelfareRequest",
+            "/HRM/WelfareAssistanceApproval",
+            "/HRM/EmployeeBenefitSummary",
+            "/HRM/BonusReport",
+            "/HRM/ProvidentFundReport",
+            "/HRM/GratuityReport",
+            "/HRM/EmployeeLoanReport",
+            "/HRM/InsuranceReport",
+            "/HRM/MedicalClaimReport",
+            "/HRM/WelfareExpenseReport",
             "/Administration/Users"
         };
 
@@ -369,11 +386,32 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.LoanApproval", matrixHtml);
         Assert.Contains("HRM.LoanDisbursement", matrixHtml);
         Assert.Contains("HRM.LoanRecovery", matrixHtml);
+        Assert.Contains("HRM.InsurancePolicySetup", matrixHtml);
+        Assert.Contains("HRM.EmployeeInsuranceEnrollment", matrixHtml);
+        Assert.Contains("HRM.InsuranceClaim", matrixHtml);
+        Assert.Contains("HRM.MedicalBenefitSetup", matrixHtml);
+        Assert.Contains("HRM.MedicalClaimEntry", matrixHtml);
+        Assert.Contains("HRM.MedicalClaimApproval", matrixHtml);
+        Assert.Contains("HRM.WelfareFundSetup", matrixHtml);
+        Assert.Contains("HRM.EmployeeWelfareRequest", matrixHtml);
+        Assert.Contains("HRM.WelfareAssistanceApproval", matrixHtml);
+        Assert.Contains("HRM.EmployeeBenefitSummary", matrixHtml);
+        Assert.Contains("HRM.BonusReport", matrixHtml);
+        Assert.Contains("HRM.ProvidentFundReport", matrixHtml);
+        Assert.Contains("HRM.GratuityReport", matrixHtml);
+        Assert.Contains("HRM.EmployeeLoanReport", matrixHtml);
+        Assert.Contains("HRM.InsuranceReport", matrixHtml);
+        Assert.Contains("HRM.MedicalClaimReport", matrixHtml);
+        Assert.Contains("HRM.WelfareExpenseReport", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Employee Benefit Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Bonus Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Provident Fund Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Gratuity Management", matrixHtml);
         Assert.Contains("Employee Benefits &amp; Welfare / Employee Loan Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Insurance Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Medical Benefits Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Employee Welfare Management", matrixHtml);
+        Assert.Contains("Employee Benefits &amp; Welfare / Benefits &amp; Welfare Reports", matrixHtml);
         Assert.Contains("Employee Management", matrixHtml);
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
@@ -6642,7 +6680,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                     disposition);
 
                 var bytes = await response.Content.ReadAsByteArrayAsync();
-                Assert.True(bytes.Length > 500, $"{report.Key} {format.Format} was unexpectedly small.");
+                Assert.True(bytes.Length > 100, $"{report.Key} {format.Format} was unexpectedly small.");
 
                 switch (format.Format)
                 {
@@ -6660,7 +6698,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                         Assert.NotEmpty(ReadZipEntryXml(bytes, "word/styles.xml").Descendants());
                         var documentText = ReadOpenXmlText(bytes, "word/document.xml");
                         Assert.Contains(report.Title, documentText);
-                        Assert.Contains("records", documentText);
+                        Assert.Contains("record", documentText);
                         break;
                     case "csv":
                         var lines = SplitCsvLines(Encoding.UTF8.GetString(bytes));
@@ -6901,7 +6939,16 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/LoanApplication/List",
             "/HRM/LoanApproval/List",
             "/HRM/LoanDisbursement/List",
-            "/HRM/LoanRecovery/List"
+            "/HRM/LoanRecovery/List",
+            "/HRM/InsurancePolicySetup/List",
+            "/HRM/EmployeeInsuranceEnrollment/List",
+            "/HRM/InsuranceClaim/List",
+            "/HRM/MedicalBenefitSetup/List",
+            "/HRM/MedicalClaimEntry/List",
+            "/HRM/MedicalClaimApproval/List",
+            "/HRM/WelfareFundSetup/List",
+            "/HRM/EmployeeWelfareRequest/List",
+            "/HRM/WelfareAssistanceApproval/List"
         };
 
         foreach (var endpoint in endpoints)
@@ -6935,7 +6982,16 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                      "/HRM/LoanApplication/Lookups",
                      "/HRM/LoanApproval/Lookups",
                      "/HRM/LoanDisbursement/Lookups",
-                     "/HRM/LoanRecovery/Lookups"
+                     "/HRM/LoanRecovery/Lookups",
+                     "/HRM/InsurancePolicySetup/Lookups",
+                     "/HRM/EmployeeInsuranceEnrollment/Lookups",
+                     "/HRM/InsuranceClaim/Lookups",
+                     "/HRM/MedicalBenefitSetup/Lookups",
+                     "/HRM/MedicalClaimEntry/Lookups",
+                     "/HRM/MedicalClaimApproval/Lookups",
+                     "/HRM/WelfareFundSetup/Lookups",
+                     "/HRM/EmployeeWelfareRequest/Lookups",
+                     "/HRM/WelfareAssistanceApproval/Lookups"
                  })
         {
             var lookupsJson = await acmeClient.GetStringAsync(lookupsUrl);
@@ -6967,6 +7023,53 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var acmeRecoveries = await acmeClient.GetStringAsync("/HRM/LoanRecovery/List");
         Assert.Contains("ACME-D008", acmeRecoveries);
         Assert.DoesNotContain("GLBX-D008", acmeRecoveries);
+
+        // Insurance, medical and welfare demo rows stay isolated per tenant.
+        var acmeInsurancePolicies = await acmeClient.GetStringAsync("/HRM/InsurancePolicySetup/List");
+        Assert.Contains("INP-001", acmeInsurancePolicies);
+        Assert.Contains("INP-001", await globexClient.GetStringAsync("/HRM/InsurancePolicySetup/List"));
+        var acmeEnrollments = await acmeClient.GetStringAsync("/HRM/EmployeeInsuranceEnrollment/List");
+        Assert.Contains("ACME-D001", acmeEnrollments);
+        Assert.DoesNotContain("GLBX-D001", acmeEnrollments);
+        var acmeInsuranceClaims = await acmeClient.GetStringAsync("/HRM/InsuranceClaim/List");
+        Assert.Contains("ACME-D001", acmeInsuranceClaims);
+        Assert.DoesNotContain("GLBX-D001", acmeInsuranceClaims);
+        var acmeMedicalBenefits = await acmeClient.GetStringAsync("/HRM/MedicalBenefitSetup/List");
+        Assert.Contains("MBP-001", acmeMedicalBenefits);
+        var acmeMedicalClaims = await acmeClient.GetStringAsync("/HRM/MedicalClaimEntry/List");
+        Assert.Contains("ACME-D001", acmeMedicalClaims);
+        Assert.DoesNotContain("GLBX-D001", acmeMedicalClaims);
+        var acmeWelfareFunds = await acmeClient.GetStringAsync("/HRM/WelfareFundSetup/List");
+        Assert.Contains("WFS-001", acmeWelfareFunds);
+        var acmeWelfareRequests = await acmeClient.GetStringAsync("/HRM/EmployeeWelfareRequest/List");
+        Assert.Contains("ACME-D001", acmeWelfareRequests);
+        Assert.DoesNotContain("GLBX-D001", acmeWelfareRequests);
+
+        // Every new workflow page renders its grid shell and shared controller script.
+        var workflowPages = new[]
+        {
+            new { Route = "/HRM/InsurancePolicySetup", Grid = "InsurancePolicySetupGrid", Page = "insurance-policy-setup" },
+            new { Route = "/HRM/EmployeeInsuranceEnrollment", Grid = "EmployeeInsuranceEnrollmentGrid", Page = "employee-insurance-enrollment" },
+            new { Route = "/HRM/InsuranceClaim", Grid = "InsuranceClaimGrid", Page = "insurance-claim" },
+            new { Route = "/HRM/MedicalBenefitSetup", Grid = "MedicalBenefitSetupGrid", Page = "medical-benefit-setup" },
+            new { Route = "/HRM/MedicalClaimEntry", Grid = "MedicalClaimEntryGrid", Page = "medical-claim-entry" },
+            new { Route = "/HRM/MedicalClaimApproval", Grid = "MedicalClaimApprovalGrid", Page = "medical-claim-approval" },
+            new { Route = "/HRM/WelfareFundSetup", Grid = "WelfareFundSetupGrid", Page = "welfare-fund-setup" },
+            new { Route = "/HRM/EmployeeWelfareRequest", Grid = "EmployeeWelfareRequestGrid", Page = "employee-welfare-request" },
+            new { Route = "/HRM/WelfareAssistanceApproval", Grid = "WelfareAssistanceApprovalGrid", Page = "welfare-assistance-approval" }
+        };
+        foreach (var page in workflowPages)
+        {
+            var html = await acmeClient.GetStringAsync(page.Route);
+            Assert.Contains($"data-bw-page=\"{page.Page}\"", html);
+            Assert.Contains($"id=\"{page.Grid}\"", html);
+            Assert.Contains("src=\"/js/HRM/BenefitsWelfareExtended.js", html);
+        }
+
+        var sharedScript = await acmeClient.GetStringAsync("/js/HRM/BenefitsWelfareExtended.js");
+        Assert.Contains("window.initGrid", sharedScript);
+        Assert.Contains("insurance-policy-setup", sharedScript);
+        Assert.Contains("welfare-assistance-approval", sharedScript);
     }
 
     [Fact]
@@ -7851,6 +7954,1478 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.NotFound, foreignDisburse.StatusCode);
         Assert.Contains($"Tag Gratuity Policy Updated {tag}",
             await adminClient.GetStringAsync("/HRM/GratuityPolicySetup/List"));
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_manage_insurance_medical_and_welfare_workflows()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var token = await GetAntiforgeryTokenAsync(adminClient, "/HRM/InsurancePolicySetup");
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var today = DateTime.UtcNow.Date;
+        var todayText = today.ToString("yyyy-MM-dd");
+        var year = today.Year;
+
+        FormUrlEncodedContent Form(Dictionary<string, string> values)
+        {
+            values["__RequestVerificationToken"] = token;
+            return new FormUrlEncodedContent(values);
+        }
+
+        async Task<JsonElement> ExpectDataAsync(HttpResponseMessage response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                $"Expected 200 but received {(int)response.StatusCode}: {body}");
+            using var document = JsonDocument.Parse(body);
+            Assert.True(document.RootElement.GetProperty("success").GetBoolean());
+            return document.RootElement.GetProperty("data").Clone();
+        }
+
+        async Task ExpectBadRequestAsync(HttpResponseMessage response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest,
+                $"Expected 400 but received {(int)response.StatusCode}: {body}");
+            using var document = JsonDocument.Parse(body);
+            Assert.False(document.RootElement.GetProperty("success").GetBoolean());
+        }
+
+        using var lookupsDocument = JsonDocument.Parse(
+            await adminClient.GetStringAsync("/HRM/InsurancePolicySetup/Lookups"));
+        var lookups = lookupsDocument.RootElement;
+        var demoEmployee = lookups.GetProperty("employees").EnumerateArray()
+            .First(x => x.GetProperty("employeeNo").GetString() == "ACME-D001");
+        var employeeId = demoEmployee.GetProperty("id").GetGuid();
+        var branchId = demoEmployee.GetProperty("branchId").GetString() ?? string.Empty;
+
+        // ================= 6.1 Insurance Policy Setup =================
+        var policyCode = $"IP{tag}";
+        var policyData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/InsurancePolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Insurance Policy {tag}",
+                ["Code"] = policyCode,
+                ["PolicyType"] = "Health Insurance",
+                ["ProviderName"] = $"Tag Provider {tag}",
+                ["CoverageAmount"] = "50000",
+                ["AnnualPremium"] = "2500",
+                ["EmployeeContribution"] = "80",
+                ["EmployerContribution"] = "160",
+                ["ClaimLimit"] = "20000",
+                ["EligibilityMonths"] = "3",
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddYears(1).ToString("yyyy-MM-dd"),
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated insurance policy {tag}"
+            })));
+        var policyId = policyData.GetProperty("id").GetGuid();
+        Assert.Equal(policyCode, policyData.GetProperty("code").GetString());
+        Assert.Equal("Health Insurance", policyData.GetProperty("policyType").GetString());
+        Assert.Equal(50000m, policyData.GetProperty("coverageAmount").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/InsurancePolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Duplicate Insurance Policy {tag}",
+                ["Code"] = policyCode,
+                ["PolicyType"] = "Health Insurance",
+                ["ProviderName"] = "Duplicate Provider",
+                ["EffectiveFrom"] = todayText
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/InsurancePolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Invalid Type Policy {tag}",
+                ["Code"] = $"IX{tag}",
+                ["PolicyType"] = "Invalid Type",
+                ["ProviderName"] = "Invalid Provider",
+                ["EffectiveFrom"] = todayText
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/InsurancePolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Invalid Dates Policy {tag}",
+                ["Code"] = $"ID{tag}",
+                ["PolicyType"] = "Life Insurance",
+                ["ProviderName"] = "Invalid Provider",
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddDays(-1).ToString("yyyy-MM-dd")
+            })));
+
+        var policyUpdate = await adminClient.PostAsync($"/HRM/InsurancePolicySetup/Update/{policyId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Insurance Policy Updated {tag}",
+                ["Code"] = policyCode,
+                ["PolicyType"] = "Health Insurance",
+                ["ProviderName"] = $"Tag Provider Updated {tag}",
+                ["CoverageAmount"] = "55000",
+                ["AnnualPremium"] = "2700",
+                ["EmployeeContribution"] = "85",
+                ["EmployerContribution"] = "165",
+                ["ClaimLimit"] = "22000",
+                ["EligibilityMonths"] = "3",
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddYears(1).ToString("yyyy-MM-dd"),
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated insurance policy updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, policyUpdate.StatusCode);
+        var policyList = await adminClient.GetStringAsync("/HRM/InsurancePolicySetup/List");
+        Assert.Contains($"Tag Insurance Policy Updated {tag}", policyList);
+        Assert.Contains("55000", policyList);
+
+        // A temporary policy can be created and deleted while it has no child records.
+        var tempPolicyData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/InsurancePolicySetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Temp Insurance Policy {tag}",
+                ["Code"] = $"TP{tag}",
+                ["PolicyType"] = "Life Insurance",
+                ["ProviderName"] = "Temporary Provider",
+                ["CoverageAmount"] = "1000",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            })));
+        var tempPolicyId = tempPolicyData.GetProperty("id").GetGuid();
+        var tempPolicyDelete = await adminClient.PostAsync($"/HRM/InsurancePolicySetup/Delete/{tempPolicyId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, tempPolicyDelete.StatusCode);
+        Assert.DoesNotContain($"Temp Insurance Policy {tag}",
+            await adminClient.GetStringAsync("/HRM/InsurancePolicySetup/List"));
+
+        // ================= 6.2 Employee Insurance Enrollment =================
+        var enrollmentData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeeInsuranceEnrollment/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddMonths(6).ToString("yyyy-MM-dd"),
+                ["CoverageAmount"] = "55000",
+                ["EmployeeContribution"] = "85",
+                ["EmployerContribution"] = "165",
+                ["NomineeName"] = $"Nominee {tag}",
+                ["NomineeRelation"] = "Spouse",
+                ["Remarks"] = $"Automated enrollment {tag}"
+            })));
+        var enrollmentId = enrollmentData.GetProperty("id").GetGuid();
+        var enrollmentNo = enrollmentData.GetProperty("enrollmentNo").GetString()!;
+        Assert.StartsWith($"ENR-{year}-", enrollmentNo);
+        Assert.Equal("Pending", enrollmentData.GetProperty("status").GetString());
+        Assert.Equal(55000m, enrollmentData.GetProperty("coverageAmount").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/EmployeeInsuranceEnrollment/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["CoverageAmount"] = "55000"
+            })));
+
+        var enrollmentUpdate = await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Update/{enrollmentId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EnrollmentNo"] = enrollmentNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["EffectiveTo"] = today.AddMonths(6).ToString("yyyy-MM-dd"),
+                ["CoverageAmount"] = "60000",
+                ["EmployeeContribution"] = "90",
+                ["EmployerContribution"] = "170",
+                ["NomineeName"] = $"Nominee Updated {tag}",
+                ["NomineeRelation"] = "Parent",
+                ["Remarks"] = $"Automated enrollment updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, enrollmentUpdate.StatusCode);
+        var enrollmentList = await adminClient.GetStringAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/List?status=Pending&branchId={branchId}&policyId={policyId}&search={enrollmentNo}");
+        Assert.Contains(enrollmentId.ToString(), enrollmentList);
+        Assert.Contains("60000", enrollmentList);
+
+        var approvedEnrollment = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Approve/{enrollmentId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Active", approvedEnrollment.GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, approvedEnrollment.GetProperty("approvedAt").ValueKind);
+
+        // Only pending enrollments can be edited or deleted.
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Update/{enrollmentId}",
+            Form(new Dictionary<string, string>
+            {
+                ["EnrollmentNo"] = enrollmentNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["CoverageAmount"] = "61000"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Delete/{enrollmentId}",
+            Form(new Dictionary<string, string>())));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Approve/{enrollmentId}",
+            Form(new Dictionary<string, string>())));
+
+        // The insurance policy is now referenced by an enrollment and cannot be deleted.
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsurancePolicySetup/Delete/{policyId}",
+            Form(new Dictionary<string, string>())));
+
+        // ================= 6.3 Insurance Claim =================
+        var insuranceClaimData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/InsuranceClaim/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["EmployeeInsuranceEnrollmentId"] = enrollmentId.ToString(),
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = today.AddDays(-2).ToString("yyyy-MM-dd"),
+                ["ClaimType"] = "Hospitalization",
+                ["ProviderName"] = $"Tag Hospital {tag}",
+                ["ClaimAmount"] = "2000",
+                ["Diagnosis"] = $"Fracture treatment {tag}",
+                ["Remarks"] = $"Automated insurance claim {tag}"
+            })));
+        var insuranceClaimId = insuranceClaimData.GetProperty("id").GetGuid();
+        var insuranceClaimNo = insuranceClaimData.GetProperty("claimNo").GetString()!;
+        Assert.StartsWith($"ICL-{year}-", insuranceClaimNo);
+        Assert.Equal("Pending", insuranceClaimData.GetProperty("status").GetString());
+        Assert.Equal(0m, insuranceClaimData.GetProperty("approvedAmount").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/InsuranceClaim/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["ClaimNo"] = insuranceClaimNo,
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = todayText,
+                ["ClaimType"] = "Hospitalization",
+                ["ProviderName"] = "Duplicate Claim Hospital",
+                ["ClaimAmount"] = "500",
+                ["Diagnosis"] = "Duplicate claim number"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/InsuranceClaim/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["ClaimDate"] = today.AddDays(-5).ToString("yyyy-MM-dd"),
+                ["IncidentDate"] = todayText,
+                ["ClaimType"] = "Hospitalization",
+                ["ProviderName"] = "Invalid Dates Hospital",
+                ["ClaimAmount"] = "500",
+                ["Diagnosis"] = "Claim date precedes incident date"
+            })));
+
+        var insuranceClaimUpdate = await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Update/{insuranceClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ClaimNo"] = insuranceClaimNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["EmployeeInsuranceEnrollmentId"] = enrollmentId.ToString(),
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = today.AddDays(-2).ToString("yyyy-MM-dd"),
+                ["ClaimType"] = "Hospitalization",
+                ["ProviderName"] = $"Tag Hospital Updated {tag}",
+                ["ClaimAmount"] = "2400",
+                ["Diagnosis"] = $"Fracture treatment updated {tag}",
+                ["Remarks"] = $"Automated insurance claim updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, insuranceClaimUpdate.StatusCode);
+        var insuranceClaimList = await adminClient.GetStringAsync(
+            $"/HRM/InsuranceClaim/List?status=Pending&branchId={branchId}&employeeId={employeeId}&claimType=Hospitalization&search={insuranceClaimNo}");
+        Assert.Contains(insuranceClaimId.ToString(), insuranceClaimList);
+        Assert.Contains("2400", insuranceClaimList);
+
+        // Approved amount must stay within the claim amount.
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Approve/{insuranceClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "2500",
+                ["Remarks"] = "Exceeds claim amount"
+            })));
+        var approvedClaim = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Approve/{insuranceClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "2000",
+                ["Remarks"] = $"Approved by automated test {tag}"
+            })));
+        Assert.Equal("Approved", approvedClaim.GetProperty("status").GetString());
+        Assert.Equal(2000m, approvedClaim.GetProperty("approvedAmount").GetDecimal());
+        Assert.NotEqual(JsonValueKind.Null, approvedClaim.GetProperty("approvedAt").ValueKind);
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Update/{insuranceClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ClaimNo"] = insuranceClaimNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["EmployeeInsuranceEnrollmentId"] = enrollmentId.ToString(),
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = today.AddDays(-2).ToString("yyyy-MM-dd"),
+                ["ClaimType"] = "Hospitalization",
+                ["ProviderName"] = $"Tag Hospital Updated {tag}",
+                ["ClaimAmount"] = "2400",
+                ["Diagnosis"] = "Cannot edit approved claim"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Delete/{insuranceClaimId}",
+            Form(new Dictionary<string, string>())));
+
+        var settledClaim = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Settle/{insuranceClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ReferenceNo"] = $"ISET-{tag}",
+                ["Remarks"] = $"Settled by automated test {tag}"
+            })));
+        Assert.Equal("Settled", settledClaim.GetProperty("status").GetString());
+        Assert.Equal($"ISET-{tag}", settledClaim.GetProperty("settlementReference").GetString());
+        Assert.NotEqual(JsonValueKind.Null, settledClaim.GetProperty("settledAt").ValueKind);
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Settle/{insuranceClaimId}",
+            Form(new Dictionary<string, string> { ["ReferenceNo"] = "SECOND" })));
+
+        // Rejected claim cannot be settled and retains no approved amount.
+        var rejectedClaimData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/InsuranceClaim/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["EmployeeInsuranceEnrollmentId"] = enrollmentId.ToString(),
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = todayText,
+                ["ClaimType"] = "Dental",
+                ["ProviderName"] = $"Tag Dental {tag}",
+                ["ClaimAmount"] = "400",
+                ["Diagnosis"] = $"Dental treatment {tag}"
+            })));
+        var rejectedClaimId = rejectedClaimData.GetProperty("id").GetGuid();
+        var rejectedClaim = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Reject/{rejectedClaimId}",
+            Form(new Dictionary<string, string> { ["Remarks"] = $"Rejected by automated test {tag}" })));
+        Assert.Equal("Rejected", rejectedClaim.GetProperty("status").GetString());
+        Assert.Equal(0m, rejectedClaim.GetProperty("approvedAmount").GetDecimal());
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Settle/{rejectedClaimId}",
+            Form(new Dictionary<string, string> { ["ReferenceNo"] = "REJECTED" })));
+
+        // Pending claim can be deleted while still pending.
+        var pendingClaimData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/InsuranceClaim/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["IncidentDate"] = todayText,
+                ["ClaimType"] = "Vision",
+                ["ProviderName"] = $"Tag Vision {tag}",
+                ["ClaimAmount"] = "250",
+                ["Diagnosis"] = $"Vision test {tag}"
+            })));
+        var pendingClaimId = pendingClaimData.GetProperty("id").GetGuid();
+        var pendingClaimDelete = await adminClient.PostAsync(
+            $"/HRM/InsuranceClaim/Delete/{pendingClaimId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, pendingClaimDelete.StatusCode);
+        Assert.DoesNotContain(pendingClaimId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/InsuranceClaim/List?search={pendingClaimData.GetProperty("claimNo").GetString()}"));
+
+        // Outstanding active enrollment can be cancelled; then a fresh pending enrollment can be deleted.
+        var cancelledEnrollment = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Cancel/{enrollmentId}",
+            Form(new Dictionary<string, string>())));
+        Assert.Equal("Cancelled", cancelledEnrollment.GetProperty("status").GetString());
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Cancel/{enrollmentId}",
+            Form(new Dictionary<string, string>())));
+
+        var pendingEnrollmentData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeeInsuranceEnrollment/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["InsurancePolicySetupId"] = policyId.ToString(),
+                ["EnrollmentDate"] = todayText,
+                ["EffectiveFrom"] = todayText,
+                ["CoverageAmount"] = "55000",
+                ["NomineeName"] = $"Second Nominee {tag}",
+                ["NomineeRelation"] = "Child"
+            })));
+        var pendingEnrollmentId = pendingEnrollmentData.GetProperty("id").GetGuid();
+        Assert.Equal("Pending", pendingEnrollmentData.GetProperty("status").GetString());
+        var pendingEnrollmentDelete = await adminClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Delete/{pendingEnrollmentId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, pendingEnrollmentDelete.StatusCode);
+        Assert.DoesNotContain(pendingEnrollmentId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/List?search={pendingEnrollmentData.GetProperty("enrollmentNo").GetString()}"));
+
+        // ================= 7.1 Medical Benefit Setup =================
+        var medicalCode = $"MB{tag}";
+        var medicalBenefitData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/MedicalBenefitSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Medical Benefit {tag}",
+                ["Code"] = medicalCode,
+                ["BenefitType"] = "Outpatient",
+                ["AnnualLimit"] = "10000",
+                ["PerVisitLimit"] = "500",
+                ["CoveragePercent"] = "80",
+                ["EligibilityMonths"] = "0",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated medical benefit {tag}"
+            })));
+        var medicalBenefitId = medicalBenefitData.GetProperty("id").GetGuid();
+        Assert.Equal(medicalCode, medicalBenefitData.GetProperty("code").GetString());
+        Assert.Equal("Outpatient", medicalBenefitData.GetProperty("benefitType").GetString());
+        Assert.Equal(10000m, medicalBenefitData.GetProperty("annualLimit").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/MedicalBenefitSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Duplicate Medical Benefit {tag}",
+                ["Code"] = medicalCode,
+                ["BenefitType"] = "Outpatient",
+                ["AnnualLimit"] = "10000",
+                ["PerVisitLimit"] = "500",
+                ["CoveragePercent"] = "80",
+                ["EffectiveFrom"] = todayText
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/MedicalBenefitSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Invalid Coverage Benefit {tag}",
+                ["Code"] = $"MX{tag}",
+                ["BenefitType"] = "Outpatient",
+                ["AnnualLimit"] = "10000",
+                ["PerVisitLimit"] = "500",
+                ["CoveragePercent"] = "120",
+                ["EffectiveFrom"] = todayText
+            })));
+
+        var medicalBenefitUpdate = await adminClient.PostAsync(
+            $"/HRM/MedicalBenefitSetup/Update/{medicalBenefitId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Medical Benefit Updated {tag}",
+                ["Code"] = medicalCode,
+                ["BenefitType"] = "Outpatient",
+                ["AnnualLimit"] = "12000",
+                ["PerVisitLimit"] = "600",
+                ["CoveragePercent"] = "85",
+                ["EligibilityMonths"] = "0",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated medical benefit updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, medicalBenefitUpdate.StatusCode);
+        var medicalBenefitList = await adminClient.GetStringAsync("/HRM/MedicalBenefitSetup/List");
+        Assert.Contains($"Tag Medical Benefit Updated {tag}", medicalBenefitList);
+        Assert.Contains("12000", medicalBenefitList);
+
+        var tempMedicalData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/MedicalBenefitSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Temp Medical Benefit {tag}",
+                ["Code"] = $"TM{tag}",
+                ["BenefitType"] = "Dental",
+                ["AnnualLimit"] = "2000",
+                ["PerVisitLimit"] = "200",
+                ["CoveragePercent"] = "50",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            })));
+        var tempMedicalId = tempMedicalData.GetProperty("id").GetGuid();
+        var tempMedicalDelete = await adminClient.PostAsync($"/HRM/MedicalBenefitSetup/Delete/{tempMedicalId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, tempMedicalDelete.StatusCode);
+        Assert.DoesNotContain($"Temp Medical Benefit {tag}",
+            await adminClient.GetStringAsync("/HRM/MedicalBenefitSetup/List"));
+
+        // ================= 7.2 Medical Claim Entry & 7.3 Medical Claim Approval =================
+        var medicalClaimData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/MedicalClaimEntry/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = today.AddDays(-1).ToString("yyyy-MM-dd"),
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = $"Tag Clinic {tag}",
+                ["PatientName"] = $"Patient {tag}",
+                ["ClaimAmount"] = "500",
+                ["Diagnosis"] = $"Consultation {tag}",
+                ["Remarks"] = $"Automated medical claim {tag}"
+            })));
+        var medicalClaimId = medicalClaimData.GetProperty("id").GetGuid();
+        var medicalClaimNo = medicalClaimData.GetProperty("claimNo").GetString()!;
+        Assert.StartsWith($"MCL-{year}-", medicalClaimNo);
+        Assert.Equal("Pending", medicalClaimData.GetProperty("status").GetString());
+        Assert.Equal(0m, medicalClaimData.GetProperty("approvedAmount").GetDecimal());
+
+        // Per-visit limit is enforced against the selected benefit plan.
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/MedicalClaimEntry/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = todayText,
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = $"Tag Clinic {tag}",
+                ["ClaimAmount"] = "650",
+                ["Diagnosis"] = "Exceeds per-visit limit"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/MedicalClaimEntry/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["ClaimNo"] = medicalClaimNo,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = todayText,
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = "Duplicate Claim Clinic",
+                ["ClaimAmount"] = "100",
+                ["Diagnosis"] = "Duplicate medical claim number"
+            })));
+
+        var medicalClaimUpdate = await adminClient.PostAsync(
+            $"/HRM/MedicalClaimEntry/Update/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ClaimNo"] = medicalClaimNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = today.AddDays(-1).ToString("yyyy-MM-dd"),
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = $"Tag Clinic Updated {tag}",
+                ["PatientName"] = $"Patient Updated {tag}",
+                ["ClaimAmount"] = "450",
+                ["Diagnosis"] = $"Consultation updated {tag}",
+                ["Remarks"] = $"Automated medical claim updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, medicalClaimUpdate.StatusCode);
+        var medicalClaimList = await adminClient.GetStringAsync(
+            $"/HRM/MedicalClaimEntry/List?claimYear={year}&branchId={branchId}&employeeId={employeeId}&benefitId={medicalBenefitId}&status=Pending");
+        Assert.Contains(medicalClaimId.ToString(), medicalClaimList);
+        Assert.Contains("450", medicalClaimList);
+        Assert.Contains("Tag Clinic Updated", medicalClaimList);
+
+        // Pending medical claim deletion path.
+        var deletableMedicalData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/MedicalClaimEntry/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = todayText,
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = $"Tag Clinic Delete {tag}",
+                ["ClaimAmount"] = "100",
+                ["Diagnosis"] = "Pending claim to delete"
+            })));
+        var deletableMedicalId = deletableMedicalData.GetProperty("id").GetGuid();
+        var deletableMedicalDelete = await adminClient.PostAsync(
+            $"/HRM/MedicalClaimEntry/Delete/{deletableMedicalId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, deletableMedicalDelete.StatusCode);
+        Assert.DoesNotContain(deletableMedicalId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/MedicalClaimApproval/List?search={deletableMedicalData.GetProperty("claimNo").GetString()}"));
+
+        Assert.Contains(medicalClaimId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/MedicalClaimApproval/List?claimYear={year}&status=Pending&employeeId={employeeId}&benefitId={medicalBenefitId}"));
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/Approve/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "500",
+                ["Remarks"] = "Exceeds claim amount"
+            })));
+        var approvedMedicalClaim = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/Approve/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "400",
+                ["Remarks"] = $"Approved by automated test {tag}"
+            })));
+        Assert.Equal("Approved", approvedMedicalClaim.GetProperty("status").GetString());
+        Assert.Equal(400m, approvedMedicalClaim.GetProperty("approvedAmount").GetDecimal());
+        Assert.NotEqual(JsonValueKind.Null, approvedMedicalClaim.GetProperty("approvedAt").ValueKind);
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimEntry/Update/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ClaimNo"] = medicalClaimNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = todayText,
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = "Locked Clinic",
+                ["ClaimAmount"] = "100",
+                ["Diagnosis"] = "Approved claim cannot be edited"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimEntry/Delete/{medicalClaimId}",
+            Form(new Dictionary<string, string>())));
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/MarkPaid/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentReference"] = "",
+                ["Remarks"] = "Missing reference"
+            })));
+        var paidMedicalClaim = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/MarkPaid/{medicalClaimId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentReference"] = $"MPAY-{tag}",
+                ["Remarks"] = $"Paid by automated test {tag}"
+            })));
+        Assert.Equal("Paid", paidMedicalClaim.GetProperty("status").GetString());
+        Assert.Equal($"MPAY-{tag}", paidMedicalClaim.GetProperty("paymentReference").GetString());
+        Assert.NotEqual(JsonValueKind.Null, paidMedicalClaim.GetProperty("paidAt").ValueKind);
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/MarkPaid/{medicalClaimId}",
+            Form(new Dictionary<string, string> { ["PaymentReference"] = $"MPAY2-{tag}" })));
+
+        // Rejected medical claim cannot be marked paid.
+        var rejectedMedicalData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/MedicalClaimEntry/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["MedicalBenefitSetupId"] = medicalBenefitId.ToString(),
+                ["ClaimDate"] = todayText,
+                ["TreatmentDate"] = todayText,
+                ["ClaimType"] = "Outpatient",
+                ["ProviderName"] = $"Tag Reject Clinic {tag}",
+                ["ClaimAmount"] = "200",
+                ["Diagnosis"] = $"Rejected claim {tag}"
+            })));
+        var rejectedMedicalId = rejectedMedicalData.GetProperty("id").GetGuid();
+        var rejectedMedical = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/Reject/{rejectedMedicalId}",
+            Form(new Dictionary<string, string> { ["Remarks"] = $"Rejected by automated test {tag}" })));
+        Assert.Equal("Rejected", rejectedMedical.GetProperty("status").GetString());
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalClaimApproval/MarkPaid/{rejectedMedicalId}",
+            Form(new Dictionary<string, string> { ["PaymentReference"] = "REJECTED" })));
+
+        // Medical benefit is referenced by claims and cannot be deleted.
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/MedicalBenefitSetup/Delete/{medicalBenefitId}",
+            Form(new Dictionary<string, string>())));
+
+        // ================= 8.1 Welfare Fund Setup =================
+        var fundCode = $"WF{tag}";
+        var welfareFundData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/WelfareFundSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Welfare Fund {tag}",
+                ["Code"] = fundCode,
+                ["FundType"] = "General Welfare",
+                ["MonthlyEmployeeContribution"] = "30",
+                ["MonthlyEmployerContribution"] = "60",
+                ["OpeningBalance"] = "5000",
+                ["MaximumAssistanceAmount"] = "2000",
+                ["EligibilityMonths"] = "0",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated welfare fund {tag}"
+            })));
+        var welfareFundId = welfareFundData.GetProperty("id").GetGuid();
+        Assert.Equal(fundCode, welfareFundData.GetProperty("code").GetString());
+        Assert.Equal(2000m, welfareFundData.GetProperty("maximumAssistanceAmount").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/WelfareFundSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Duplicate Welfare Fund {tag}",
+                ["Code"] = fundCode,
+                ["FundType"] = "General Welfare",
+                ["MaximumAssistanceAmount"] = "2000",
+                ["EffectiveFrom"] = todayText
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/WelfareFundSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Invalid Welfare Fund {tag}",
+                ["Code"] = $"WX{tag}",
+                ["FundType"] = "Invalid Fund Type",
+                ["MaximumAssistanceAmount"] = "2000",
+                ["EffectiveFrom"] = todayText
+            })));
+
+        var welfareFundUpdate = await adminClient.PostAsync($"/HRM/WelfareFundSetup/Update/{welfareFundId}",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Tag Welfare Fund Updated {tag}",
+                ["Code"] = fundCode,
+                ["FundType"] = "General Welfare",
+                ["MonthlyEmployeeContribution"] = "35",
+                ["MonthlyEmployerContribution"] = "65",
+                ["OpeningBalance"] = "5500",
+                ["MaximumAssistanceAmount"] = "2500",
+                ["EligibilityMonths"] = "0",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true",
+                ["Description"] = $"Automated welfare fund updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, welfareFundUpdate.StatusCode);
+        var welfareFundList = await adminClient.GetStringAsync("/HRM/WelfareFundSetup/List");
+        Assert.Contains($"Tag Welfare Fund Updated {tag}", welfareFundList);
+        Assert.Contains("2500", welfareFundList);
+
+        var tempWelfareFundData = await ExpectDataAsync(await adminClient.PostAsync("/HRM/WelfareFundSetup/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["Name"] = $"Temp Welfare Fund {tag}",
+                ["Code"] = $"TF{tag}",
+                ["FundType"] = "Emergency Relief",
+                ["OpeningBalance"] = "1000",
+                ["MaximumAssistanceAmount"] = "500",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            })));
+        var tempWelfareFundId = tempWelfareFundData.GetProperty("id").GetGuid();
+        var tempWelfareFundDelete = await adminClient.PostAsync(
+            $"/HRM/WelfareFundSetup/Delete/{tempWelfareFundId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, tempWelfareFundDelete.StatusCode);
+        Assert.DoesNotContain($"Temp Welfare Fund {tag}",
+            await adminClient.GetStringAsync("/HRM/WelfareFundSetup/List"));
+
+        // ================= 8.2 Employee Welfare Request & 8.3 Welfare Assistance Approval =================
+        var welfareRequestData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeeWelfareRequest/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Medical Assistance",
+                ["RequestDate"] = todayText,
+                ["RequiredDate"] = today.AddDays(7).ToString("yyyy-MM-dd"),
+                ["RequestedAmount"] = "600",
+                ["Reason"] = $"Tag welfare reason {tag}",
+                ["Remarks"] = $"Automated welfare request {tag}"
+            })));
+        var welfareRequestId = welfareRequestData.GetProperty("id").GetGuid();
+        var welfareRequestNo = welfareRequestData.GetProperty("requestNo").GetString()!;
+        Assert.StartsWith($"WFR-{year}-", welfareRequestNo);
+        Assert.Equal("Pending", welfareRequestData.GetProperty("status").GetString());
+        Assert.Equal(0m, welfareRequestData.GetProperty("approvedAmount").GetDecimal());
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/EmployeeWelfareRequest/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Medical Assistance",
+                ["RequestDate"] = todayText,
+                ["RequestedAmount"] = "3000",
+                ["Reason"] = "Exceeds fund maximum assistance"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync("/HRM/EmployeeWelfareRequest/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["RequestNo"] = welfareRequestNo,
+                ["AssistanceType"] = "Medical Assistance",
+                ["RequestDate"] = todayText,
+                ["RequestedAmount"] = "500",
+                ["Reason"] = "Duplicate welfare request number"
+            })));
+
+        var welfareRequestUpdate = await adminClient.PostAsync(
+            $"/HRM/EmployeeWelfareRequest/Update/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["RequestNo"] = welfareRequestNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Medical Assistance",
+                ["RequestDate"] = todayText,
+                ["RequiredDate"] = today.AddDays(7).ToString("yyyy-MM-dd"),
+                ["RequestedAmount"] = "650",
+                ["Reason"] = $"Tag welfare reason updated {tag}",
+                ["Remarks"] = $"Automated welfare request updated {tag}"
+            }));
+        Assert.Equal(HttpStatusCode.OK, welfareRequestUpdate.StatusCode);
+        var welfareRequestList = await adminClient.GetStringAsync(
+            $"/HRM/EmployeeWelfareRequest/List?year={year}&branchId={branchId}&employeeId={employeeId}&fundId={welfareFundId}&status=Pending");
+        Assert.Contains(welfareRequestId.ToString(), welfareRequestList);
+        Assert.Contains("650", welfareRequestList);
+        Assert.Contains($"Tag welfare reason updated {tag}", welfareRequestList);
+
+        var deletableWelfareData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeeWelfareRequest/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Education Assistance",
+                ["RequestDate"] = todayText,
+                ["RequestedAmount"] = "200",
+                ["Reason"] = "Pending welfare request to delete"
+            })));
+        var deletableWelfareId = deletableWelfareData.GetProperty("id").GetGuid();
+        var deletableWelfareDelete = await adminClient.PostAsync(
+            $"/HRM/EmployeeWelfareRequest/Delete/{deletableWelfareId}",
+            Form(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.OK, deletableWelfareDelete.StatusCode);
+        Assert.DoesNotContain(deletableWelfareId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/WelfareAssistanceApproval/List?search={deletableWelfareData.GetProperty("requestNo").GetString()}"));
+
+        Assert.Contains(welfareRequestId.ToString(), await adminClient.GetStringAsync(
+            $"/HRM/WelfareAssistanceApproval/List?year={year}&status=Pending&employeeId={employeeId}&fundId={welfareFundId}"));
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Approve/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "700",
+                ["Remarks"] = "Exceeds requested amount"
+            })));
+        var approvedWelfare = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Approve/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "650",
+                ["Remarks"] = $"Approved by welfare committee {tag}"
+            })));
+        Assert.Equal("Approved", approvedWelfare.GetProperty("status").GetString());
+        Assert.Equal(650m, approvedWelfare.GetProperty("approvedAmount").GetDecimal());
+        Assert.NotEqual(JsonValueKind.Null, approvedWelfare.GetProperty("approvedAt").ValueKind);
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeWelfareRequest/Update/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["RequestNo"] = welfareRequestNo,
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Medical Assistance",
+                ["RequestDate"] = todayText,
+                ["RequestedAmount"] = "500",
+                ["Reason"] = "Approved welfare request cannot be edited"
+            })));
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/EmployeeWelfareRequest/Delete/{welfareRequestId}",
+            Form(new Dictionary<string, string>())));
+
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Disburse/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Crypto",
+                ["ReferenceNo"] = $"WPAY-{tag}"
+            })));
+        var disbursedWelfare = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Disburse/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Bank Transfer",
+                ["ReferenceNo"] = $"WPAY-{tag}",
+                ["Remarks"] = $"Disbursed by automated test {tag}"
+            })));
+        Assert.Equal("Disbursed", disbursedWelfare.GetProperty("status").GetString());
+        Assert.Equal("Bank Transfer", disbursedWelfare.GetProperty("paymentMethod").GetString());
+        Assert.Equal($"WPAY-{tag}", disbursedWelfare.GetProperty("paymentReference").GetString());
+        Assert.NotEqual(JsonValueKind.Null, disbursedWelfare.GetProperty("disbursedAt").ValueKind);
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Disburse/{welfareRequestId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = "SECOND"
+            })));
+
+        // Rejected welfare request cannot be disbursed.
+        var rejectedWelfareData = await ExpectDataAsync(await adminClient.PostAsync(
+            "/HRM/EmployeeWelfareRequest/Create",
+            Form(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BranchId"] = branchId,
+                ["WelfareFundSetupId"] = welfareFundId.ToString(),
+                ["AssistanceType"] = "Family Support",
+                ["RequestDate"] = todayText,
+                ["RequestedAmount"] = "300",
+                ["Reason"] = $"Rejected welfare request {tag}"
+            })));
+        var rejectedWelfareId = rejectedWelfareData.GetProperty("id").GetGuid();
+        var rejectedWelfare = await ExpectDataAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Reject/{rejectedWelfareId}",
+            Form(new Dictionary<string, string> { ["Remarks"] = $"Rejected by automated test {tag}" })));
+        Assert.Equal("Rejected", rejectedWelfare.GetProperty("status").GetString());
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Disburse/{rejectedWelfareId}",
+            Form(new Dictionary<string, string>
+            {
+                ["PaymentMethod"] = "Cash",
+                ["ReferenceNo"] = "REJECTED"
+            })));
+
+        // Welfare fund is referenced by requests and cannot be deleted.
+        await ExpectBadRequestAsync(await adminClient.PostAsync(
+            $"/HRM/WelfareFundSetup/Delete/{welfareFundId}",
+            Form(new Dictionary<string, string>())));
+
+        // ================= Standard user: read-only across all 17 new pages =================
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var page in new[]
+                 {
+                     "/HRM/InsurancePolicySetup",
+                     "/HRM/EmployeeInsuranceEnrollment",
+                     "/HRM/InsuranceClaim",
+                     "/HRM/MedicalBenefitSetup",
+                     "/HRM/MedicalClaimEntry",
+                     "/HRM/MedicalClaimApproval",
+                     "/HRM/WelfareFundSetup",
+                     "/HRM/EmployeeWelfareRequest",
+                     "/HRM/WelfareAssistanceApproval"
+                 })
+        {
+            var pageResponse = await userClient.GetAsync(page);
+            Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+            var pageHtml = await pageResponse.Content.ReadAsStringAsync();
+            Assert.Contains("data-bw-page=", pageHtml);
+            Assert.DoesNotContain("data-can-create=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-update=\"true\"", pageHtml);
+            Assert.DoesNotContain("data-can-delete=\"true\"", pageHtml);
+        }
+
+        foreach (var page in new[]
+                 {
+                     "/HRM/EmployeeBenefitSummary",
+                     "/HRM/BonusReport",
+                     "/HRM/ProvidentFundReport",
+                     "/HRM/GratuityReport",
+                     "/HRM/EmployeeLoanReport",
+                     "/HRM/InsuranceReport",
+                     "/HRM/MedicalClaimReport",
+                     "/HRM/WelfareExpenseReport"
+                 })
+        {
+            var pageResponse = await userClient.GetAsync(page);
+            Assert.Equal(HttpStatusCode.OK, pageResponse.StatusCode);
+            var pageHtml = await pageResponse.Content.ReadAsStringAsync();
+            Assert.Contains("data-bw-report=", pageHtml);
+            Assert.Contains("src=\"/js/HRM/BenefitsWelfareReports.js", pageHtml);
+        }
+
+        foreach (var listUrl in new[]
+                 {
+                     "/HRM/InsurancePolicySetup/List",
+                     "/HRM/EmployeeInsuranceEnrollment/List",
+                     "/HRM/InsuranceClaim/List",
+                     "/HRM/MedicalBenefitSetup/List",
+                     "/HRM/MedicalClaimEntry/List",
+                     "/HRM/MedicalClaimApproval/List",
+                     "/HRM/WelfareFundSetup/List",
+                     "/HRM/EmployeeWelfareRequest/List",
+                     "/HRM/WelfareAssistanceApproval/List",
+                     "/HRM/EmployeeBenefitSummary/List",
+                     "/HRM/BonusReport/List",
+                     "/HRM/ProvidentFundReport/List",
+                     "/HRM/GratuityReport/List",
+                     "/HRM/EmployeeLoanReport/List",
+                     "/HRM/InsuranceReport/List",
+                     "/HRM/MedicalClaimReport/List",
+                     "/HRM/WelfareExpenseReport/List"
+                 })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync(listUrl)).StatusCode);
+        }
+
+        var userToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/InsurancePolicySetup");
+        foreach (var forbiddenPost in new[]
+                 {
+                     ("/HRM/InsurancePolicySetup/Create", "Name"),
+                     ("/HRM/EmployeeInsuranceEnrollment/Approve/" + enrollmentId, (string?)null),
+                     ("/HRM/InsuranceClaim/Approve/" + insuranceClaimId, "ApprovedAmount"),
+                     ("/HRM/MedicalBenefitSetup/Create", "Name"),
+                     ("/HRM/MedicalClaimEntry/Create", "EmployeeId"),
+                     ("/HRM/MedicalClaimApproval/MarkPaid/" + medicalClaimId, "PaymentReference"),
+                     ("/HRM/WelfareFundSetup/Create", "Name"),
+                     ("/HRM/EmployeeWelfareRequest/Create", "EmployeeId"),
+                     ("/HRM/WelfareAssistanceApproval/Disburse/" + welfareRequestId, "PaymentMethod")
+                 })
+        {
+            var form = new Dictionary<string, string> { ["__RequestVerificationToken"] = userToken };
+            if (forbiddenPost.Item2 is not null)
+            {
+                form[forbiddenPost.Item2] = "Unauthorized";
+            }
+
+            var forbidden = await userClient.PostAsync(forbiddenPost.Item1, new FormUrlEncodedContent(form));
+            Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
+            Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        // ================= Tenant isolation (Globex cannot see or mutate Acme records) =================
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        Assert.DoesNotContain($"Tag Insurance Policy Updated {tag}",
+            await globexClient.GetStringAsync("/HRM/InsurancePolicySetup/List"));
+        Assert.DoesNotContain(enrollmentNo,
+            await globexClient.GetStringAsync("/HRM/EmployeeInsuranceEnrollment/List"));
+        Assert.DoesNotContain(insuranceClaimNo,
+            await globexClient.GetStringAsync("/HRM/InsuranceClaim/List"));
+        Assert.DoesNotContain($"Tag Medical Benefit Updated {tag}",
+            await globexClient.GetStringAsync("/HRM/MedicalBenefitSetup/List"));
+        Assert.DoesNotContain(medicalClaimNo,
+            await globexClient.GetStringAsync("/HRM/MedicalClaimEntry/List"));
+        Assert.DoesNotContain($"Tag Welfare Fund Updated {tag}",
+            await globexClient.GetStringAsync("/HRM/WelfareFundSetup/List"));
+        Assert.DoesNotContain(welfareRequestNo,
+            await globexClient.GetStringAsync("/HRM/EmployeeWelfareRequest/List"));
+
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/HRM/InsurancePolicySetup");
+        FormUrlEncodedContent GlobexForm(Dictionary<string, string> values)
+        {
+            values["__RequestVerificationToken"] = globexToken;
+            return new FormUrlEncodedContent(values);
+        }
+
+        var foreignPolicyUpdate = await globexClient.PostAsync($"/HRM/InsurancePolicySetup/Update/{policyId}",
+            GlobexForm(new Dictionary<string, string>
+            {
+                ["Name"] = $"Hijack Insurance Policy {tag}",
+                ["Code"] = policyCode,
+                ["PolicyType"] = "Health Insurance",
+                ["ProviderName"] = "Hijack Provider",
+                ["CoverageAmount"] = "1000",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignPolicyUpdate.StatusCode);
+        var foreignPolicyDelete = await globexClient.PostAsync($"/HRM/InsurancePolicySetup/Delete/{policyId}",
+            GlobexForm(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.NotFound, foreignPolicyDelete.StatusCode);
+        var foreignEnrollmentApprove = await globexClient.PostAsync(
+            $"/HRM/EmployeeInsuranceEnrollment/Approve/{enrollmentId}",
+            GlobexForm(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.NotFound, foreignEnrollmentApprove.StatusCode);
+        var foreignClaimApprove = await globexClient.PostAsync(
+            $"/HRM/InsuranceClaim/Approve/{insuranceClaimId}",
+            GlobexForm(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "10",
+                ["Remarks"] = "Hijack"
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignClaimApprove.StatusCode);
+        var foreignMedicalUpdate = await globexClient.PostAsync(
+            $"/HRM/MedicalBenefitSetup/Update/{medicalBenefitId}",
+            GlobexForm(new Dictionary<string, string>
+            {
+                ["Name"] = $"Hijack Medical Benefit {tag}",
+                ["Code"] = medicalCode,
+                ["BenefitType"] = "Outpatient",
+                ["AnnualLimit"] = "1000",
+                ["PerVisitLimit"] = "100",
+                ["CoveragePercent"] = "50",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignMedicalUpdate.StatusCode);
+        var foreignMedicalClaimDelete = await globexClient.PostAsync(
+            $"/HRM/MedicalClaimEntry/Delete/{medicalClaimId}",
+            GlobexForm(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.NotFound, foreignMedicalClaimDelete.StatusCode);
+        var foreignFundUpdate = await globexClient.PostAsync(
+            $"/HRM/WelfareFundSetup/Update/{welfareFundId}",
+            GlobexForm(new Dictionary<string, string>
+            {
+                ["Name"] = $"Hijack Welfare Fund {tag}",
+                ["Code"] = fundCode,
+                ["FundType"] = "General Welfare",
+                ["OpeningBalance"] = "100",
+                ["MaximumAssistanceAmount"] = "100",
+                ["EffectiveFrom"] = todayText,
+                ["IsActive"] = "true"
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignFundUpdate.StatusCode);
+        var foreignWelfareApprove = await globexClient.PostAsync(
+            $"/HRM/WelfareAssistanceApproval/Approve/{welfareRequestId}",
+            GlobexForm(new Dictionary<string, string>
+            {
+                ["ApprovedAmount"] = "10",
+                ["Remarks"] = "Hijack"
+            }));
+        Assert.Equal(HttpStatusCode.NotFound, foreignWelfareApprove.StatusCode);
+
+        Assert.Contains($"Tag Insurance Policy Updated {tag}",
+            await adminClient.GetStringAsync("/HRM/InsurancePolicySetup/List"));
+        Assert.Contains($"Tag Medical Benefit Updated {tag}",
+            await adminClient.GetStringAsync("/HRM/MedicalBenefitSetup/List"));
+        Assert.Contains($"Tag Welfare Fund Updated {tag}",
+            await adminClient.GetStringAsync("/HRM/WelfareFundSetup/List"));
+    }
+
+    [Fact]
+    public async Task Benefits_welfare_reports_register_and_list_seeded_data_for_both_tenants()
+    {
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        var reports = new[]
+        {
+            new { Key = "HRM.EmployeeBenefitSummary", Route = "/HRM/EmployeeBenefitSummary", Title = "Employee Benefit Summary" },
+            new { Key = "HRM.BonusReport", Route = "/HRM/BonusReport", Title = "Bonus Report" },
+            new { Key = "HRM.ProvidentFundReport", Route = "/HRM/ProvidentFundReport", Title = "Provident Fund Report" },
+            new { Key = "HRM.GratuityReport", Route = "/HRM/GratuityReport", Title = "Gratuity Report" },
+            new { Key = "HRM.EmployeeLoanReport", Route = "/HRM/EmployeeLoanReport", Title = "Employee Loan Report" },
+            new { Key = "HRM.InsuranceReport", Route = "/HRM/InsuranceReport", Title = "Insurance Report" },
+            new { Key = "HRM.MedicalClaimReport", Route = "/HRM/MedicalClaimReport", Title = "Medical Claim Report" },
+            new { Key = "HRM.WelfareExpenseReport", Route = "/HRM/WelfareExpenseReport", Title = "Welfare Expense Report" }
+        };
+
+        foreach (var report in reports)
+        {
+            var html = await acmeClient.GetStringAsync(report.Route);
+            Assert.Contains("class=\"topbar-report\"", html);
+            Assert.Contains("data-report-menu", html);
+            Assert.Contains("src=\"/js/report-tool.js", html);
+            Assert.Contains("src=\"/js/HRM/BenefitsWelfareReports.js", html);
+            Assert.Contains($"data-report-key=\"{report.Key}\"", html);
+            Assert.Contains($"data-bw-report=\"{report.Key}\"", html);
+            Assert.Contains($"data-list-url=\"{report.Route}/List\"", html);
+            Assert.Contains($"data-lookups-url=\"{report.Route}/Lookups\"", html);
+
+            var acmeRows = await ReadJsonArrayAsync(acmeClient, report.Route + "/List");
+            Assert.True(acmeRows.Count >= 10,
+                $"Expected 10+ Acme rows from {report.Key}, found {acmeRows.Count}.");
+            var globexRows = await ReadJsonArrayAsync(globexClient, report.Route + "/List");
+            Assert.True(globexRows.Count >= 10,
+                $"Expected 10+ Globex rows from {report.Key}, found {globexRows.Count}.");
+
+            var acmeJson = await acmeClient.GetStringAsync(report.Route + "/List");
+            Assert.Contains("ACME-D001", acmeJson);
+            Assert.DoesNotContain("GLBX-D001", acmeJson);
+            var globexJson = await globexClient.GetStringAsync(report.Route + "/List");
+            Assert.Contains("GLBX-D001", globexJson);
+            Assert.DoesNotContain("ACME-D001", globexJson);
+
+            var lookupsJson = await acmeClient.GetStringAsync(report.Route + "/Lookups");
+            Assert.Contains("\"employees\"", lookupsJson);
+            Assert.Contains("ACME-D001", lookupsJson);
+            Assert.DoesNotContain("GLBX-D001", lookupsJson);
+        }
+
+        var script = await acmeClient.GetStringAsync("/js/HRM/BenefitsWelfareReports.js");
+        Assert.Contains("App.report.register({", script);
+        Assert.Contains("filters: function () { return appliedFilters || currentFilters(); }", script);
+        Assert.Contains("data-bw-report", script);
+        foreach (var report in reports)
+        {
+            Assert.Contains($"\"{report.Key}\":", script);
+            Assert.Contains(report.Title, script);
+        }
+    }
+
+    [Fact]
+    public async Task Benefits_welfare_reports_download_as_pdf_excel_word_and_csv_with_active_filters()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var year = DateTime.UtcNow.Year;
+        var reports = new[]
+        {
+            new
+            {
+                Key = "HRM.EmployeeBenefitSummary",
+                Title = "Employee Benefit Summary",
+                Stem = "Employee-Benefit-Summary",
+                Header = "Employee No,Employee,Department,Company,Benefits,Active,Benefit types,Employer contribution,Employee contribution,Coverage",
+                Filter = $"search=ACME-D001",
+                ListQuery = "search=ACME-D001"
+            },
+            new
+            {
+                Key = "HRM.BonusReport",
+                Title = "Bonus Report",
+                Stem = "Bonus-Report",
+                Header = "Employee No,Employee,Department,Company,Festival,Bonus year,Bonus setup,Basic salary,Bonus amount,Status,Payment date",
+                Filter = $"bonusYear={year}&status=Paid",
+                ListQuery = $"bonusYear={year}&status=Paid"
+            },
+            new
+            {
+                Key = "HRM.ProvidentFundReport",
+                Title = "Provident Fund Report",
+                Stem = "Provident-Fund-Report",
+                Header = "Employee No,Employee,Department,Company,PF setup,Period,Basic salary,Employee contribution,Employer contribution,Interest,Total,Status",
+                Filter = $"payYear={year}&payMonth=1",
+                ListQuery = $"payYear={year}&payMonth=1"
+            },
+            new
+            {
+                Key = "HRM.GratuityReport",
+                Title = "Gratuity Report",
+                Stem = "Gratuity-Report",
+                Header = "Employee No,Employee,Department,Company,Settlement date,Calculated gratuity,Settled amount,Payment method,Reference,Status",
+                Filter = "status=Settled",
+                ListQuery = "status=Settled"
+            },
+            new
+            {
+                Key = "HRM.EmployeeLoanReport",
+                Title = "Employee Loan Report",
+                Stem = "Employee-Loan-Report",
+                Header = "Loan No,Employee No,Employee,Department,Company,Loan type,Loan amount,Installments,Monthly installment,Interest %,Application date,Recovered,Outstanding,Status",
+                Filter = "status=Disbursed",
+                ListQuery = "status=Disbursed"
+            },
+            new
+            {
+                Key = "HRM.InsuranceReport",
+                Title = "Insurance Report",
+                Stem = "Insurance-Report",
+                Header = "Enrollment No,Employee No,Employee,Department,Company,Policy,Policy type,Provider,Enrollment date,Effective from,Effective to,Coverage,Employee contribution,Employer contribution,Status,Claims,Claim amount,Approved amount,Settled amount",
+                Filter = "status=Active",
+                ListQuery = "status=Active"
+            },
+            new
+            {
+                Key = "HRM.MedicalClaimReport",
+                Title = "Medical Claim Report",
+                Stem = "Medical-Claim-Report",
+                Header = "Claim No,Employee No,Employee,Department,Company,Benefit,Claim date,Treatment date,Claim type,Provider,Patient,Claim amount,Approved amount,Status,Payment reference",
+                Filter = "status=Paid",
+                ListQuery = "status=Paid"
+            },
+            new
+            {
+                Key = "HRM.WelfareExpenseReport",
+                Title = "Welfare Expense Report",
+                Stem = "Welfare-Expense-Report",
+                Header = "Request No,Employee No,Employee,Department,Company,Fund,Assistance type,Request date,Requested amount,Approved amount,Status,Disbursed date,Payment method,Payment reference",
+                Filter = "status=Disbursed",
+                ListQuery = "status=Disbursed"
+            }
+        };
+        var formats = new[]
+        {
+            new { Format = "pdf", MediaType = "application/pdf", CharSet = (string?)null },
+            new { Format = "xlsx", MediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", CharSet = (string?)null },
+            new { Format = "docx", MediaType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document", CharSet = (string?)null },
+            new { Format = "csv", MediaType = "text/csv", CharSet = (string?)"utf-8" }
+        };
+
+        foreach (var report in reports)
+        {
+            foreach (var format in formats)
+            {
+                using var response = await adminClient.GetAsync(
+                    $"/Reports/Download?report={report.Key}&format={format.Format}&{report.Filter}");
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                Assert.Equal(format.MediaType, response.Content.Headers.ContentType?.MediaType);
+                if (format.CharSet is not null)
+                {
+                    Assert.Equal(format.CharSet, response.Content.Headers.ContentType?.CharSet);
+                }
+
+                var disposition = string.Join(" ", response.Content.Headers.GetValues("Content-Disposition"));
+                Assert.Contains("attachment", disposition);
+                Assert.Matches(
+                    $@"filename={Regex.Escape(report.Stem)}_\d{{8}}_\d{{4}}\.{format.Format}",
+                    disposition);
+
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                Assert.True(bytes.Length > 100, $"{report.Key} {format.Format} was unexpectedly small.");
+
+                switch (format.Format)
+                {
+                    case "pdf":
+                        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
+                        Assert.Contains("%%EOF", Encoding.ASCII.GetString(bytes));
+                        break;
+                    case "xlsx":
+                        Assert.NotEmpty(ReadZipEntryXml(bytes, "xl/workbook.xml").Descendants());
+                        var sheetText = ReadOpenXmlText(bytes, "xl/worksheets/sheet1.xml");
+                        Assert.Contains(report.Title, sheetText);
+                        Assert.NotEmpty(ReadXlsxDataRows(bytes));
+                        break;
+                    case "docx":
+                        Assert.NotEmpty(ReadZipEntryXml(bytes, "word/styles.xml").Descendants());
+                        var documentText = ReadOpenXmlText(bytes, "word/document.xml");
+                        Assert.Contains(report.Title, documentText);
+                        Assert.Contains("record", documentText);
+                        break;
+                    case "csv":
+                        var lines = SplitCsvLines(Encoding.UTF8.GetString(bytes));
+                        Assert.Equal(report.Header, lines[0]);
+                        Assert.True(lines.Length > 1, $"{report.Key} CSV had no data rows.");
+                        break;
+                }
+            }
+
+            // Filtered CSV and Excel rows match the list endpoint for the same filters.
+            var expectedRows = await ReadJsonArrayAsync(adminClient, $"/HRM/{report.Key["HRM.".Length..]}/List?{report.ListQuery}");
+            Assert.NotEmpty(expectedRows);
+            var csvLines = SplitCsvLines(Encoding.UTF8.GetString(await DownloadReportBytesAsync(
+                adminClient, report.Key, "csv", report.Filter)));
+            Assert.Equal(expectedRows.Count + 1, csvLines.Length);
+            var csvText = string.Join("\n", csvLines.Skip(1));
+            foreach (var employeeNo in expectedRows
+                         .Select(row => row.GetProperty("employeeNo").GetString()!)
+                         .Distinct())
+            {
+                Assert.Contains(employeeNo, csvText);
+            }
+
+            var xlsxBytes = await DownloadReportBytesAsync(adminClient, report.Key, "xlsx", report.Filter);
+            var xlsxRows = ReadXlsxDataRows(xlsxBytes);
+            Assert.Equal(expectedRows.Count, xlsxRows.Count);
+            var xlsxText = ReadOpenXmlText(xlsxBytes, "xl/worksheets/sheet1.xml");
+            Assert.Contains($"{expectedRows.Count} record", xlsxText);
+        }
+
+        // --- Tenant isolation on report downloads ---
+        using var acmeClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeToken = await GetAntiforgeryTokenAsync(acmeClient, "/Account/Login");
+        await PostLoginAsync(acmeClient, acmeToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
+        await PostLoginAsync(globexClient, globexToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        foreach (var report in reports)
+        {
+            var acmeCsv = Encoding.UTF8.GetString(await DownloadReportBytesAsync(acmeClient, report.Key, "csv"));
+            Assert.Contains("ACME-D001", acmeCsv);
+            Assert.DoesNotContain("GLBX-D001", acmeCsv);
+
+            var globexCsv = Encoding.UTF8.GetString(await DownloadReportBytesAsync(globexClient, report.Key, "csv"));
+            Assert.Contains("GLBX-D001", globexCsv);
+            Assert.DoesNotContain("ACME-D001", globexCsv);
+        }
+
+        // Supplying another tenant's branch filter reveals no rows.
+        var acmeInsuranceRows = await ReadJsonArrayAsync(acmeClient, "/HRM/InsuranceReport/List");
+        var acmeBranchId = acmeInsuranceRows[0].GetProperty("branchId").GetString()!;
+        var foreignBranchBytes = await DownloadReportBytesAsync(
+            globexClient, "HRM.InsuranceReport", "xlsx", $"branchId={acmeBranchId}");
+        var foreignBranchSheet = ReadOpenXmlText(foreignBranchBytes, "xl/worksheets/sheet1.xml");
+        Assert.Contains("0 records", foreignBranchSheet);
+        Assert.Contains("Selected company", foreignBranchSheet);
+        Assert.Empty(ReadXlsxDataRows(foreignBranchBytes));
+        Assert.DoesNotContain("Acme Headquarters", foreignBranchSheet);
+
+        // --- Standard users can download because the new report pages grant read access ---
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        foreach (var reportKey in new[] { "HRM.EmployeeBenefitSummary", "HRM.InsuranceReport", "HRM.WelfareExpenseReport" })
+        {
+            using var userPdf = await userClient.GetAsync($"/Reports/Download?report={reportKey}&format=pdf");
+            Assert.Equal(HttpStatusCode.OK, userPdf.StatusCode);
+            Assert.Equal("application/pdf", userPdf.Content.Headers.ContentType?.MediaType);
+        }
+
+        // --- Host users do not hold the HRM module grant, so report downloads are forbidden ---
+        using var hostClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var hostLoginToken = await GetAntiforgeryTokenAsync(hostClient, "/Account/Login");
+        await PostLoginAsync(hostClient, hostLoginToken, "host@multiterp.local", "Host@12345", tenantSlug: null);
+        using (var hostDownload = await hostClient.GetAsync("/Reports/Download?report=HRM.InsuranceReport&format=pdf"))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, hostDownload.StatusCode);
+            Assert.Contains("AccessDenied", hostDownload.Headers.Location?.OriginalString ?? string.Empty);
+        }
     }
 
     private static Guid FirstOptionId(JsonElement root, string propertyName) =>

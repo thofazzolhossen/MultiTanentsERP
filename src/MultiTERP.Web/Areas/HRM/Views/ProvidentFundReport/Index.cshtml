@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Provident Fund Report";
+    ViewData["Subtitle"] = "Review monthly employee and employer provident fund contributions with interest and totals.";
+}
+
+<div id="providentFundReportPage" data-bw-report="@PageKeys.HrmProvidentFundReport">
+    <section class="card filter-card">
+        <form id="providentFundReportFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Pay year</span>
+                <select id="providentFundReportFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Pay month</span>
+                <select id="providentFundReportFilterMonth" data-placeholder="All months">
+                    <option value="">All months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="providentFundReportFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="providentFundReportFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="providentFundReportFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Draft">Draft</option>
+                    <option value="Posted">Posted</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="providentFundReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="ProvidentFundReportGrid"
+         data-report-key="@PageKeys.HrmProvidentFundReport"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareReports.js" asp-append-version="true"></script>
+}

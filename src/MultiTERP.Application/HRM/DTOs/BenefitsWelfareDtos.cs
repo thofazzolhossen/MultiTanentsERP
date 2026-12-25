@@ -19,6 +19,26 @@ public static class BenefitsWelfareOptionValues
     public static readonly string[] LoanStatuses = ["Pending", "Approved", "Rejected", "Disbursed", "Closed"];
     public static readonly string[] LoanPaymentMethods = ["Bank Transfer", "Cheque", "Cash"];
     public static readonly string[] LoanRecoveryModes = ["Salary Deduction", "Bank Transfer", "Cash", "Cheque"];
+
+    // ---------- 6. Insurance Management ----------
+    public static readonly string[] InsurancePolicyTypes =
+        ["Health Insurance", "Life Insurance", "Accident Insurance", "Critical Illness", "Travel Insurance", "Group Personal Accident", "Other"];
+    public static readonly string[] InsuranceEnrollmentStatuses = ["Pending", "Active", "Cancelled"];
+    public static readonly string[] InsuranceClaimTypes =
+        ["Hospitalization", "Surgery", "Outpatient", "Maternity", "Dental", "Vision", "Accidental", "Critical Illness", "Other"];
+    public static readonly string[] InsuranceClaimStatuses = ["Pending", "Approved", "Rejected", "Settled"];
+
+    // ---------- 7. Medical Benefits Management ----------
+    public static readonly string[] MedicalBenefitTypes =
+        ["Outpatient", "Hospitalization", "Dental", "Vision", "Maternity", "Diagnostic", "Pharmacy", "Wellness", "Other"];
+    public static readonly string[] MedicalClaimStatuses = ["Pending", "Approved", "Rejected", "Paid"];
+
+    // ---------- 8. Employee Welfare Management ----------
+    public static readonly string[] WelfareFundTypes =
+        ["General Welfare", "Medical Assistance", "Education Assistance", "Housing Assistance", "Family Support", "Emergency Relief", "Recreation", "Other"];
+    public static readonly string[] WelfareAssistanceTypes =
+        ["Medical Assistance", "Education Assistance", "Housing Assistance", "Marriage Assistance", "Funeral Assistance", "Disaster Relief", "Family Support", "Other"];
+    public static readonly string[] WelfareRequestStatuses = ["Pending", "Approved", "Rejected", "Disbursed"];
 }
 
 public sealed record BenefitsEmployeeOptionDto(
@@ -45,6 +65,17 @@ public sealed record BenefitsLoanOptionDto(
     int InstallmentCount,
     string Status);
 
+public sealed record BenefitsEnrollmentOptionDto(
+    Guid Id,
+    string EnrollmentNo,
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    Guid? InsurancePolicySetupId,
+    string? PolicyName,
+    decimal CoverageAmount,
+    string Status);
+
 public sealed record BenefitsWelfareLookupsDto(
     IReadOnlyList<BenefitsEmployeeOptionDto> Employees,
     IReadOnlyList<HrmOptionDto> Branches,
@@ -53,7 +84,11 @@ public sealed record BenefitsWelfareLookupsDto(
     IReadOnlyList<HrmOptionDto> GratuityPolicies,
     IReadOnlyList<BenefitsLoanOptionDto> Loans,
     IReadOnlyList<int> Years,
-    IReadOnlyList<int> Months);
+    IReadOnlyList<int> Months,
+    IReadOnlyList<HrmOptionDto>? InsurancePolicies = null,
+    IReadOnlyList<HrmOptionDto>? MedicalBenefits = null,
+    IReadOnlyList<HrmOptionDto>? WelfareFunds = null,
+    IReadOnlyList<BenefitsEnrollmentOptionDto>? InsuranceEnrollments = null);
 
 // ---------- 1. Employee Benefit Management ----------
 

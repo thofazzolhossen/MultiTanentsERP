@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Medical Claim Report";
+    ViewData["Subtitle"] = "Review employee medical claims with treatment details, approved amounts and payment status.";
+}
+
+<div id="medicalClaimReportPage" data-bw-report="@PageKeys.HrmMedicalClaimReport">
+    <section class="card filter-card">
+        <form id="medicalClaimReportFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Claim year</span>
+                <select id="medicalClaimReportFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="medicalClaimReportFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="medicalClaimReportFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Medical benefit</span>
+                <select id="medicalClaimReportFilterBenefit" data-placeholder="All benefit plans">
+                    <option value="">All benefit plans</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="medicalClaimReportFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Paid">Paid</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="medicalClaimReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="MedicalClaimReportGrid"
+         data-report-key="@PageKeys.HrmMedicalClaimReport"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareReports.js" asp-append-version="true"></script>
+}

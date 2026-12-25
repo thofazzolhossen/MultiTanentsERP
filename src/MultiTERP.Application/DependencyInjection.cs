@@ -154,11 +154,33 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeLoanDisbursementService, EmployeeLoanDisbursementService>();
         services.AddScoped<IEmployeeLoanRecoveryService, EmployeeLoanRecoveryService>();
 
+        services.AddScoped<IInsurancePolicySetupService, InsurancePolicySetupService>();
+        services.AddScoped<IEmployeeInsuranceEnrollmentService, EmployeeInsuranceEnrollmentService>();
+        services.AddScoped<IInsuranceClaimService, InsuranceClaimService>();
+        services.AddScoped<IMedicalBenefitSetupService, MedicalBenefitSetupService>();
+        services.AddScoped<IMedicalClaimEntryService, MedicalClaimEntryService>();
+        services.AddScoped<IMedicalClaimApprovalService, MedicalClaimApprovalService>();
+        services.AddScoped<IWelfareFundSetupService, WelfareFundSetupService>();
+        services.AddScoped<IEmployeeWelfareRequestService, EmployeeWelfareRequestService>();
+        services.AddScoped<IWelfareAssistanceApprovalService, WelfareAssistanceApprovalService>();
+        services.AddScoped<IEmployeeBenefitSummaryService, EmployeeBenefitSummaryService>();
+        services.AddScoped<IInsuranceReportService, InsuranceReportService>();
+        services.AddScoped<IMedicalClaimReportService, MedicalClaimReportService>();
+        services.AddScoped<IWelfareExpenseReportService, WelfareExpenseReportService>();
+
         // Global report export framework. New modules only need to register an
         // IReportProvider and call App.report.register(...) on the page.
         services.AddScoped<IReportProvider, SalarySheetReportProvider>();
         services.AddScoped<IReportProvider, EmployeePayslipReportProvider>();
         services.AddScoped<IReportProvider, PayrollSummaryReportProvider>();
+        services.AddScoped<IReportProvider, EmployeeBenefitSummaryReportProvider>();
+        services.AddScoped<IReportProvider, BonusReportProvider>();
+        services.AddScoped<IReportProvider, ProvidentFundReportProvider>();
+        services.AddScoped<IReportProvider, GratuityReportProvider>();
+        services.AddScoped<IReportProvider, EmployeeLoanReportProvider>();
+        services.AddScoped<IReportProvider, InsuranceReportProvider>();
+        services.AddScoped<IReportProvider, MedicalClaimReportProvider>();
+        services.AddScoped<IReportProvider, WelfareExpenseReportProvider>();
         services.AddScoped<IReportProviderRegistry, ReportProviderRegistry>();
         services.AddScoped<IReportExportService, ReportExportService>();
 

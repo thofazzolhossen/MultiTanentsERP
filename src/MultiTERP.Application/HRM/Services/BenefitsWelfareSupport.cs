@@ -69,6 +69,42 @@ internal static class BenefitsWelfareLookups
                 x.Status))
             .ToListAsync(cancellationToken);
 
+        var insurancePolicies = await db.InsurancePolicySetups
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
+            .ToListAsync(cancellationToken);
+
+        var medicalBenefits = await db.MedicalBenefitSetups
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
+            .ToListAsync(cancellationToken);
+
+        var welfareFunds = await db.WelfareFundSetups
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
+            .ToListAsync(cancellationToken);
+
+        var insuranceEnrollments = await db.EmployeeInsuranceEnrollments
+            .AsNoTracking()
+            .Include(x => x.Employee)
+            .Include(x => x.InsurancePolicySetup)
+            .OrderByDescending(x => x.EnrollmentDate)
+            .ThenBy(x => x.EnrollmentNo)
+            .Select(x => new BenefitsEnrollmentOptionDto(
+                x.Id,
+                x.EnrollmentNo,
+                x.EmployeeId,
+                x.Employee != null ? x.Employee.EmployeeNo : string.Empty,
+                x.Employee != null ? (x.Employee.FirstName + " " + (x.Employee.LastName ?? string.Empty)).Trim() : string.Empty,
+                x.InsurancePolicySetupId,
+                x.InsurancePolicySetup != null ? x.InsurancePolicySetup.Name : null,
+                x.CoverageAmount,
+                x.Status))
+            .ToListAsync(cancellationToken);
+
         var currentYear = DateTime.UtcNow.Year;
         var years = Enumerable.Range(currentYear - 2, 5).Reverse().ToArray();
         var months = Enumerable.Range(1, 12).ToArray();
@@ -81,7 +117,11 @@ internal static class BenefitsWelfareLookups
             gratuityPolicies,
             loans,
             years,
-            months);
+            months,
+            insurancePolicies,
+            medicalBenefits,
+            welfareFunds,
+            insuranceEnrollments);
     }
 }
 

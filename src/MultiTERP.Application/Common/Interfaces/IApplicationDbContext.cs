@@ -126,6 +126,14 @@ public interface IApplicationDbContext
     DbSet<EmployeeLoanApplication> EmployeeLoanApplications { get; }
     DbSet<EmployeeLoanRecovery> EmployeeLoanRecoveries { get; }
 
+    DbSet<InsurancePolicySetup> InsurancePolicySetups { get; }
+    DbSet<EmployeeInsuranceEnrollment> EmployeeInsuranceEnrollments { get; }
+    DbSet<InsuranceClaim> InsuranceClaims { get; }
+    DbSet<MedicalBenefitSetup> MedicalBenefitSetups { get; }
+    DbSet<MedicalClaimEntry> MedicalClaimEntries { get; }
+    DbSet<WelfareFundSetup> WelfareFundSetups { get; }
+    DbSet<EmployeeWelfareRequest> EmployeeWelfareRequests { get; }
+
     DbSet<ChartOfAccount> ChartOfAccounts { get; }
     DbSet<Voucher> Vouchers { get; }
     DbSet<VoucherLine> VoucherLines { get; }

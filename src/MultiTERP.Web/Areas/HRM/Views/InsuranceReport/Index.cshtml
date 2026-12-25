@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Insurance Report";
+    ViewData["Subtitle"] = "Review employee insurance enrollments with policy details, coverage, contributions and claims.";
+}
+
+<div id="insuranceReportPage" data-bw-report="@PageKeys.HrmInsuranceReport">
+    <section class="card filter-card">
+        <form id="insuranceReportFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="insuranceReportFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Insurance policy</span>
+                <select id="insuranceReportFilterPolicy" data-placeholder="All policies">
+                    <option value="">All policies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="insuranceReportFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Active">Active</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Search</span>
+                <input id="insuranceReportFilterSearch" type="search" maxlength="80" placeholder="Employee name or enrollment no" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="insuranceReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="InsuranceReportGrid"
+         data-report-key="@PageKeys.HrmInsuranceReport"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareReports.js" asp-append-version="true"></script>
+}

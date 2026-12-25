@@ -1,0 +1,128 @@
+@{
+    ViewData["Title"] = "Welfare Fund Setup";
+    ViewData["Subtitle"] = "Configure employee welfare funds with contributions, opening balance and assistance limits.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="welfareFundAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="welfareFundSetupPage" data-bw-page="welfare-fund-setup">
+    <div id="WelfareFundSetupGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="welfareFundModal" role="dialog" aria-modal="true" aria-labelledby="welfareFundModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="welfareFundModalTitle">New welfare fund</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="welfareFundForm" novalidate>
+            <input type="hidden" id="welfareFundId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="welfareFundFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Fund name</span>
+                        <input id="welfareFundName" name="Name" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="Name"></span>
+                    </label>
+                    <label class="field">
+                        <span>Fund code</span>
+                        <input id="welfareFundCode" name="Code" type="text" maxlength="30" autocomplete="off" placeholder="e.g. WFS-001" required />
+                        <span class="field-error" data-field-error="Code"></span>
+                    </label>
+                    <label class="field">
+                        <span>Fund type</span>
+                        <select id="welfareFundType" name="FundType">
+                            <option value="General Welfare">General Welfare</option>
+                            <option value="Medical Assistance">Medical Assistance</option>
+                            <option value="Education Assistance">Education Assistance</option>
+                            <option value="Housing Assistance">Housing Assistance</option>
+                            <option value="Family Support">Family Support</option>
+                            <option value="Emergency Relief">Emergency Relief</option>
+                            <option value="Recreation">Recreation</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="FundType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee contribution / month</span>
+                        <input id="welfareFundEmployeeContribution" name="MonthlyEmployeeContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="MonthlyEmployeeContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employer contribution / month</span>
+                        <input id="welfareFundEmployerContribution" name="MonthlyEmployerContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="MonthlyEmployerContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Opening balance</span>
+                        <input id="welfareFundOpeningBalance" name="OpeningBalance" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="OpeningBalance"></span>
+                    </label>
+                    <label class="field">
+                        <span>Maximum assistance amount</span>
+                        <input id="welfareFundMaxAssistance" name="MaximumAssistanceAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="MaximumAssistanceAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Eligibility (months)</span>
+                        <input id="welfareFundEligibility" name="EligibilityMonths" type="number" min="0" step="1" value="0" />
+                        <span class="field-error" data-field-error="EligibilityMonths"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="welfareFundEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="checkline">
+                        <input id="welfareFundIsActive" name="IsActive" type="checkbox" checked />
+                        <span>Active</span>
+                    </label>
+                    <label class="field full">
+                        <span>Description</span>
+                        <textarea id="welfareFundDescription" name="Description" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Description"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="welfareFundSave">Create fund</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteWelfareFundModal" role="dialog" aria-modal="true" aria-labelledby="deleteWelfareFundTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteWelfareFundTitle">Delete welfare fund</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteWelfareFundError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteWelfareFundName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteWelfareFund">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareExtended.js" asp-append-version="true"></script>
+}

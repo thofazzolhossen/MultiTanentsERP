@@ -1,0 +1,173 @@
+@{
+    ViewData["Title"] = "Employee Welfare Request";
+    ViewData["Subtitle"] = "Record employee welfare assistance requests with fund, amount and reason.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="welfareRequestAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="welfareRequestPage" data-bw-page="employee-welfare-request">
+    <section class="card filter-card">
+        <form id="welfareRequestFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Request year</span>
+                <select id="welfareRequestFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="welfareRequestFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="welfareRequestFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Welfare fund</span>
+                <select id="welfareRequestFilterFund" data-placeholder="All welfare funds">
+                    <option value="">All welfare funds</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="welfareRequestFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Disbursed">Disbursed</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="welfareRequestReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="EmployeeWelfareRequestGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="welfareRequestModal" role="dialog" aria-modal="true" aria-labelledby="welfareRequestModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="welfareRequestModalTitle">New welfare request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="welfareRequestForm" novalidate>
+            <input type="hidden" id="welfareRequestId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="welfareRequestFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Request no</span>
+                        <input id="welfareRequestRequestNo" name="RequestNo" type="text" maxlength="40" autocomplete="off" placeholder="Auto generated when blank" />
+                        <span class="field-error" data-field-error="RequestNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="welfareRequestEmployee" name="EmployeeId" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="welfareRequestBranch" name="BranchId" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Welfare fund</span>
+                        <select id="welfareRequestFund" name="WelfareFundSetupId" data-placeholder="Select welfare fund"></select>
+                        <span class="field-error" data-field-error="WelfareFundSetupId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Assistance type</span>
+                        <select id="welfareRequestAssistanceType" name="AssistanceType">
+                            <option value="Medical Assistance">Medical Assistance</option>
+                            <option value="Education Assistance">Education Assistance</option>
+                            <option value="Housing Assistance">Housing Assistance</option>
+                            <option value="Marriage Assistance">Marriage Assistance</option>
+                            <option value="Funeral Assistance">Funeral Assistance</option>
+                            <option value="Disaster Relief">Disaster Relief</option>
+                            <option value="Family Support">Family Support</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="AssistanceType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Request date</span>
+                        <input id="welfareRequestDate" name="RequestDate" type="date" required />
+                        <span class="field-error" data-field-error="RequestDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Required date</span>
+                        <input id="welfareRequestRequiredDate" name="RequiredDate" type="date" />
+                        <span class="field-error" data-field-error="RequiredDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Requested amount</span>
+                        <input id="welfareRequestAmount" name="RequestedAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="RequestedAmount"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Reason</span>
+                        <textarea id="welfareRequestReason" name="Reason" maxlength="1000" rows="2" required></textarea>
+                        <span class="field-error" data-field-error="Reason"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="welfareRequestRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="welfareRequestSave">Create request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteWelfareRequestModal" role="dialog" aria-modal="true" aria-labelledby="deleteWelfareRequestTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteWelfareRequestTitle">Delete welfare request</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteWelfareRequestError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteWelfareRequestName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteWelfareRequest">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareExtended.js" asp-append-version="true"></script>
+}

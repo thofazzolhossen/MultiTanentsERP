@@ -87,6 +87,15 @@ public static class DatabaseInitializer
         PageKeys.HrmGratuityCalculation, PageKeys.HrmGratuitySettlement,
         PageKeys.HrmLoanApplication, PageKeys.HrmLoanApproval,
         PageKeys.HrmLoanDisbursement, PageKeys.HrmLoanRecovery,
+        PageKeys.HrmInsurancePolicySetup, PageKeys.HrmEmployeeInsuranceEnrollment,
+        PageKeys.HrmInsuranceClaim, PageKeys.HrmMedicalBenefitSetup,
+        PageKeys.HrmMedicalClaimEntry, PageKeys.HrmMedicalClaimApproval,
+        PageKeys.HrmWelfareFundSetup, PageKeys.HrmEmployeeWelfareRequest,
+        PageKeys.HrmWelfareAssistanceApproval, PageKeys.HrmEmployeeBenefitSummary,
+        PageKeys.HrmBonusReport, PageKeys.HrmProvidentFundReport,
+        PageKeys.HrmGratuityReport, PageKeys.HrmEmployeeLoanReport,
+        PageKeys.HrmInsuranceReport, PageKeys.HrmMedicalClaimReport,
+        PageKeys.HrmWelfareExpenseReport,
         PageKeys.AutomationGoogleSheet, PageKeys.AutomationFacebookMessenger
     ];
 
@@ -2435,6 +2444,407 @@ public static class DatabaseInitializer
             loan.Status = !closed && remaining <= 0m ? "Closed" : loan.Status;
             loan.LastModificationTime = now;
             loan.LastModifierId = creatorId;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 11. Insurance policies (12 rows per tenant).
+        var existingInsurancePolicies = await db.InsurancePolicySetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var insurancePolicyTypes = new[]
+        {
+            "Health Insurance", "Life Insurance", "Accident Insurance", "Critical Illness",
+            "Travel Insurance", "Group Personal Accident"
+        };
+        var insuranceProviders = new[]
+        {
+            "Guardian Life Assurance", "MetLife Benefits", "Apex Health Cover", "SecureLife Insurance",
+            "Star Health Group", "Union Assurance"
+        };
+        var insurancePolicies = new List<InsurancePolicySetup>();
+        for (var i = 0; i < 12; i++)
+        {
+            var code = $"INP-{i + 1:000}";
+            var existing = existingInsurancePolicies.FirstOrDefault(x =>
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                insurancePolicies.Add(existing);
+                continue;
+            }
+
+            var policyType = insurancePolicyTypes[i % insurancePolicyTypes.Length];
+            var coverage = 25000m + i * 10000m;
+            var policy = new InsurancePolicySetup
+            {
+                TenantId = tenant.Id,
+                Name = $"{policyType} Plan {i + 1:00}",
+                Code = code,
+                PolicyType = policyType,
+                ProviderName = insuranceProviders[i % insuranceProviders.Length],
+                CoverageAmount = coverage,
+                AnnualPremium = RoundDemoMoney(coverage * 0.045m),
+                EmployeeContribution = 60m + i * 15m,
+                EmployerContribution = 140m + i * 25m,
+                ClaimLimit = 10000m + i * 2500m,
+                EligibilityMonths = i % 4 == 0 ? 0 : 6,
+                EffectiveFrom = today.AddYears(-1).AddMonths(-(i % 6)),
+                EffectiveTo = i % 5 == 4 ? today.AddMonths(6) : null,
+                IsActive = i != 11,
+                Description = $"Demo insurance policy - {policyType}.",
+                CreationTime = now.AddDays(-(60 + i)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.InsurancePolicySetups.Add(policy);
+            insurancePolicies.Add(policy);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 12. Employee insurance enrollments (12 rows per tenant).
+        var existingEnrollments = await db.EmployeeInsuranceEnrollments
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var enrollmentStatuses = new[]
+        {
+            "Active", "Active", "Active", "Active", "Pending", "Active",
+            "Active", "Cancelled", "Active", "Active", "Pending", "Active"
+        };
+        var enrollmentsByEmployee = new Dictionary<Guid, EmployeeInsuranceEnrollment>();
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var enrollmentNo = $"ENR-{today.Year}-{i + 1:0000}";
+            var existing = existingEnrollments.FirstOrDefault(x =>
+                string.Equals(x.EnrollmentNo, enrollmentNo, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                enrollmentsByEmployee[employee.Id] = existing;
+                continue;
+            }
+
+            var policy = insurancePolicies.Count > 0 ? insurancePolicies[i % insurancePolicies.Count] : null;
+            var status = enrollmentStatuses[i % enrollmentStatuses.Length];
+            var enrollment = new EmployeeInsuranceEnrollment
+            {
+                TenantId = tenant.Id,
+                EnrollmentNo = enrollmentNo,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                InsurancePolicySetupId = policy?.Id,
+                EnrollmentDate = today.AddMonths(-(i % 10 + 1)),
+                EffectiveFrom = today.AddMonths(-(i % 8 + 1)),
+                EffectiveTo = i % 4 == 3 ? today.AddMonths(6) : null,
+                CoverageAmount = policy?.CoverageAmount ?? 25000m + i * 5000m,
+                EmployeeContribution = policy?.EmployeeContribution ?? 60m + i * 15m,
+                EmployerContribution = policy?.EmployerContribution ?? 140m + i * 25m,
+                NomineeName = $"Nominee {employee.LastName ?? employee.FirstName}",
+                NomineeRelation = i % 3 == 0 ? "Spouse" : i % 3 == 1 ? "Child" : "Parent",
+                Status = status,
+                ApprovedAt = status == "Active" ? now.AddDays(-(i + 20)) : null,
+                Remarks = $"Demo insurance enrollment - {status}.",
+                CreationTime = now.AddDays(-(i + 30)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.EmployeeInsuranceEnrollments.Add(enrollment);
+            enrollmentsByEmployee[employee.Id] = enrollment;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 13. Insurance claims (12 rows per tenant).
+        var existingInsuranceClaims = await db.InsuranceClaims
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var insuranceClaimTypes = new[]
+        {
+            "Hospitalization", "Surgery", "Outpatient", "Maternity", "Dental", "Vision",
+            "Accidental", "Critical Illness"
+        };
+        var claimStatuses = new[]
+        {
+            "Pending", "Approved", "Rejected", "Settled", "Pending", "Approved",
+            "Settled", "Rejected", "Approved", "Settled", "Pending", "Approved"
+        };
+        var claimProviders = new[]
+        {
+            "City General Hospital", "St. Mary Medical Center", "Green Valley Clinic",
+            "Sunrise Diagnostics", "Metro Care Hospital", "Lifeline Medical Institute"
+        };
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var claimNo = $"ICL-{today.Year}-{i + 1:0000}";
+            if (existingInsuranceClaims.Any(x =>
+                    string.Equals(x.ClaimNo, claimNo, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var enrollment = enrollmentsByEmployee.TryGetValue(employee.Id, out var found) ? found : null;
+            var claimDate = today.AddDays(-(i * 4 + 2));
+            var status = claimStatuses[i % claimStatuses.Length];
+            var claimAmount = 480m + i * 135m;
+            var approvedAmount = status is "Approved" or "Settled"
+                ? RoundDemoMoney(claimAmount * (i % 3 == 0 ? 0.85m : 0.9m))
+                : 0m;
+            db.InsuranceClaims.Add(new InsuranceClaim
+            {
+                TenantId = tenant.Id,
+                ClaimNo = claimNo,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                EmployeeInsuranceEnrollmentId = enrollment?.Id,
+                InsurancePolicySetupId = enrollment?.InsurancePolicySetupId,
+                ClaimDate = claimDate,
+                IncidentDate = claimDate.AddDays(-1 - i % 3),
+                ClaimType = insuranceClaimTypes[i % insuranceClaimTypes.Length],
+                ProviderName = claimProviders[i % claimProviders.Length],
+                Diagnosis = $"Demo {insuranceClaimTypes[i % insuranceClaimTypes.Length].ToLowerInvariant()} treatment.",
+                ClaimAmount = claimAmount,
+                ApprovedAmount = approvedAmount,
+                Status = status,
+                ApprovedAt = status == "Pending" ? null : claimDate.AddDays(2),
+                ApprovedBy = status == "Pending" ? null : creatorId,
+                ApprovalRemarks = status == "Pending"
+                    ? null
+                    : status == "Rejected" ? "Rejected due to incomplete documents." : "Approved after policy verification.",
+                SettledAt = status == "Settled" ? claimDate.AddDays(6) : null,
+                SettlementReference = status == "Settled" ? $"ISET-{today.Year}-{i + 1:0000}" : null,
+                Remarks = $"Demo insurance claim - {status}.",
+                CreationTime = claimDate,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 14. Medical benefit setups (12 rows per tenant).
+        var existingMedicalBenefits = await db.MedicalBenefitSetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var medicalBenefitTypes = new[]
+        {
+            "Outpatient", "Hospitalization", "Dental", "Vision", "Maternity", "Diagnostic",
+            "Pharmacy", "Wellness"
+        };
+        var medicalBenefits = new List<MedicalBenefitSetup>();
+        for (var i = 0; i < 12; i++)
+        {
+            var code = $"MBP-{i + 1:000}";
+            var existing = existingMedicalBenefits.FirstOrDefault(x =>
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                medicalBenefits.Add(existing);
+                continue;
+            }
+
+            var benefitType = medicalBenefitTypes[i % medicalBenefitTypes.Length];
+            var perVisit = 450m + i * 55m;
+            var benefit = new MedicalBenefitSetup
+            {
+                TenantId = tenant.Id,
+                Name = $"{benefitType} Care Plan {i + 1:00}",
+                Code = code,
+                BenefitType = benefitType,
+                AnnualLimit = RoundDemoMoney(perVisit * (8 + i % 5)),
+                PerVisitLimit = perVisit,
+                CoveragePercent = 70m + i % 4 * 10m,
+                EligibilityMonths = i % 4 == 0 ? 0 : 3,
+                EffectiveFrom = today.AddYears(-1).AddMonths(-(i % 5)),
+                IsActive = i != 11,
+                Description = $"Demo medical benefit plan - {benefitType}.",
+                CreationTime = now.AddDays(-(50 + i)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.MedicalBenefitSetups.Add(benefit);
+            medicalBenefits.Add(benefit);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 15. Medical claim entries (12 rows per tenant).
+        var existingMedicalClaims = await db.MedicalClaimEntries
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var medicalClaimStatuses = new[]
+        {
+            "Pending", "Approved", "Paid", "Rejected", "Pending", "Paid",
+            "Approved", "Rejected", "Paid", "Approved", "Pending", "Paid"
+        };
+        var medicalProviders = new[]
+        {
+            "City General Hospital", "Green Valley Clinic", "Sunrise Diagnostics",
+            "Metro Care Hospital", "Lifeline Polyclinic", "Northside Pharmacy"
+        };
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var claimNo = $"MCL-{today.Year}-{i + 1:0000}";
+            if (existingMedicalClaims.Any(x =>
+                    string.Equals(x.ClaimNo, claimNo, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var benefit = medicalBenefits.Count > 0 ? medicalBenefits[i % medicalBenefits.Count] : null;
+            var claimDate = today.AddDays(-(i * 3 + 1));
+            var status = medicalClaimStatuses[i % medicalClaimStatuses.Length];
+            var claimAmount = 180m + i * 35m;
+            var approvedAmount = status is "Approved" or "Paid"
+                ? RoundDemoMoney(claimAmount * (i % 3 == 0 ? 0.8m : 0.9m))
+                : 0m;
+            db.MedicalClaimEntries.Add(new MedicalClaimEntry
+            {
+                TenantId = tenant.Id,
+                ClaimNo = claimNo,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                MedicalBenefitSetupId = benefit?.Id,
+                ClaimDate = claimDate,
+                TreatmentDate = claimDate.AddDays(-1 - i % 2),
+                ClaimType = benefit?.BenefitType ?? "Outpatient",
+                ProviderName = medicalProviders[i % medicalProviders.Length],
+                Diagnosis = $"Demo {benefit?.BenefitType.ToLowerInvariant() ?? "outpatient"} consultation and treatment.",
+                PatientName = i % 3 == 0 ? $"Nominee {employee.LastName ?? employee.FirstName}" : $"{employee.FirstName} {employee.LastName}".Trim(),
+                ClaimAmount = claimAmount,
+                ApprovedAmount = approvedAmount,
+                Status = status,
+                ApprovedAt = status is "Approved" or "Paid" or "Rejected" ? claimDate.AddDays(2) : null,
+                ApprovedBy = status is "Approved" or "Paid" or "Rejected" ? creatorId : null,
+                ApprovalRemarks = status switch
+                {
+                    "Rejected" => "Rejected due to missing prescription.",
+                    "Approved" or "Paid" => "Approved as per medical benefit plan.",
+                    _ => null
+                },
+                PaidAt = status == "Paid" ? claimDate.AddDays(5) : null,
+                PaymentReference = status == "Paid" ? $"MPAY-{today.Year}-{i + 1:0000}" : null,
+                Remarks = $"Demo medical claim - {status}.",
+                CreationTime = claimDate,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 16. Welfare fund setups (12 rows per tenant).
+        var existingWelfareFunds = await db.WelfareFundSetups
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var welfareFundTypes = new[]
+        {
+            "General Welfare", "Medical Assistance", "Education Assistance", "Housing Assistance",
+            "Family Support", "Emergency Relief", "Recreation"
+        };
+        var welfareFunds = new List<WelfareFundSetup>();
+        for (var i = 0; i < 12; i++)
+        {
+            var code = $"WFS-{i + 1:000}";
+            var existing = existingWelfareFunds.FirstOrDefault(x =>
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                welfareFunds.Add(existing);
+                continue;
+            }
+
+            var fundType = welfareFundTypes[i % welfareFundTypes.Length];
+            var fund = new WelfareFundSetup
+            {
+                TenantId = tenant.Id,
+                Name = $"{fundType} Fund {i + 1:00}",
+                Code = code,
+                FundType = fundType,
+                MonthlyEmployeeContribution = 25m + i * 5m,
+                MonthlyEmployerContribution = 50m + i * 10m,
+                OpeningBalance = 12000m + i * 3500m,
+                MaximumAssistanceAmount = 2500m + i * 500m,
+                EligibilityMonths = i % 4 == 0 ? 0 : 6,
+                EffectiveFrom = today.AddYears(-1).AddMonths(-(i % 6)),
+                IsActive = i != 11,
+                Description = $"Demo welfare fund - {fundType}.",
+                CreationTime = now.AddDays(-(45 + i)),
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            };
+            db.WelfareFundSetups.Add(fund);
+            welfareFunds.Add(fund);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // 17. Employee welfare requests (12 rows per tenant).
+        var existingWelfareRequests = await db.EmployeeWelfareRequests
+            .Where(x => x.TenantId == tenant.Id)
+            .ToListAsync(cancellationToken);
+        var welfareAssistanceTypes = new[]
+        {
+            "Medical Assistance", "Education Assistance", "Housing Assistance", "Marriage Assistance",
+            "Funeral Assistance", "Disaster Relief", "Family Support"
+        };
+        var welfareStatuses = new[]
+        {
+            "Pending", "Approved", "Disbursed", "Rejected", "Pending", "Approved",
+            "Disbursed", "Rejected", "Approved", "Disbursed", "Pending", "Approved"
+        };
+        var welfarePaymentMethods = new[] { "Bank Transfer", "Cheque", "Cash" };
+        for (var i = 0; i < demoEmployees.Count && i < 12; i++)
+        {
+            var employee = demoEmployees[i];
+            var requestNo = $"WFR-{today.Year}-{i + 1:0000}";
+            if (existingWelfareRequests.Any(x =>
+                    string.Equals(x.RequestNo, requestNo, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var fund = welfareFunds.Count > 0 ? welfareFunds[i % welfareFunds.Count] : null;
+            var requestDate = today.AddDays(-(i * 5 + 3));
+            var status = welfareStatuses[i % welfareStatuses.Length];
+            var maxAssistance = fund?.MaximumAssistanceAmount ?? 2500m;
+            var requestedAmount = Math.Min(maxAssistance, 600m + i * 180m);
+            var approvedAmount = status is "Approved" or "Disbursed"
+                ? RoundDemoMoney(requestedAmount * (i % 3 == 0 ? 0.9m : 1m))
+                : 0m;
+            db.EmployeeWelfareRequests.Add(new EmployeeWelfareRequest
+            {
+                TenantId = tenant.Id,
+                RequestNo = requestNo,
+                EmployeeId = employee.Id,
+                BranchId = branch.Id,
+                WelfareFundSetupId = fund?.Id,
+                AssistanceType = welfareAssistanceTypes[i % welfareAssistanceTypes.Length],
+                RequestDate = requestDate,
+                RequiredDate = requestDate.AddDays(7),
+                RequestedAmount = requestedAmount,
+                ApprovedAmount = approvedAmount,
+                Reason = $"Demo {welfareAssistanceTypes[i % welfareAssistanceTypes.Length].ToLowerInvariant()} request for {employee.EmployeeNo}.",
+                Status = status,
+                ApprovedAt = status is "Approved" or "Disbursed" or "Rejected" ? requestDate.AddDays(2) : null,
+                ApprovedBy = status is "Approved" or "Disbursed" or "Rejected" ? creatorId : null,
+                ApprovalRemarks = status switch
+                {
+                    "Rejected" => "Rejected due to insufficient supporting documents.",
+                    "Approved" or "Disbursed" => "Approved by welfare committee.",
+                    _ => null
+                },
+                DisbursedAt = status == "Disbursed" ? requestDate.AddDays(5) : null,
+                DisbursedBy = status == "Disbursed" ? creatorId : null,
+                PaymentMethod = status == "Disbursed" ? welfarePaymentMethods[i % welfarePaymentMethods.Length] : null,
+                PaymentReference = status == "Disbursed" ? $"WPAY-{today.Year}-{i + 1:0000}" : null,
+                Remarks = $"Demo welfare request - {status}.",
+                CreationTime = requestDate,
+                CreatorId = creatorId,
+                ConcurrencyStamp = Stamp()
+            });
         }
 
         await db.SaveChangesAsync(cancellationToken);

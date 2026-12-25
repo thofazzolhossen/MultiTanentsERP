@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Gratuity Report";
+    ViewData["Subtitle"] = "Review employee gratuity settlements with calculated amount, payment details and status.";
+}
+
+<div id="gratuityReportPage" data-bw-report="@PageKeys.HrmGratuityReport">
+    <section class="card filter-card">
+        <form id="gratuityReportFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="gratuityReportFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="gratuityReportFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="gratuityReportFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Settled">Settled</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="gratuityReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="GratuityReportGrid"
+         data-report-key="@PageKeys.HrmGratuityReport"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareReports.js" asp-append-version="true"></script>
+}

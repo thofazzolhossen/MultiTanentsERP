@@ -1,0 +1,254 @@
+@{
+    ViewData["Title"] = "Insurance Claim";
+    ViewData["Subtitle"] = "Record employee insurance claims, approve or reject and track settlement.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="insuranceClaimAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="insuranceClaimPage" data-bw-page="insurance-claim">
+    <section class="card filter-card">
+        <form id="insuranceClaimFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Status</span>
+                <select id="insuranceClaimFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Settled">Settled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="insuranceClaimFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="insuranceClaimFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Claim type</span>
+                <select id="insuranceClaimFilterType">
+                    <option value="">All types</option>
+                    <option value="Hospitalization">Hospitalization</option>
+                    <option value="Surgery">Surgery</option>
+                    <option value="Outpatient">Outpatient</option>
+                    <option value="Maternity">Maternity</option>
+                    <option value="Dental">Dental</option>
+                    <option value="Vision">Vision</option>
+                    <option value="Accidental">Accidental</option>
+                    <option value="Critical Illness">Critical Illness</option>
+                    <option value="Other">Other</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Search</span>
+                <input id="insuranceClaimFilterSearch" type="search" maxlength="80" placeholder="Claim no, provider or employee" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="insuranceClaimReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="InsuranceClaimGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-approve-url="@Url.Action("Approve", new { id = "__id__" })"
+         data-reject-url="@Url.Action("Reject", new { id = "__id__" })"
+         data-settle-url="@Url.Action("Settle", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="insuranceClaimModal" role="dialog" aria-modal="true" aria-labelledby="insuranceClaimModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="insuranceClaimModalTitle">New insurance claim</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="insuranceClaimForm" novalidate>
+            <input type="hidden" id="insuranceClaimId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="insuranceClaimFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Claim no</span>
+                        <input id="insuranceClaimClaimNo" name="ClaimNo" type="text" maxlength="40" autocomplete="off" placeholder="Auto generated when blank" />
+                        <span class="field-error" data-field-error="ClaimNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="insuranceClaimEmployee" name="EmployeeId" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="insuranceClaimBranch" name="BranchId" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Enrollment</span>
+                        <select id="insuranceClaimEnrollment" name="EmployeeInsuranceEnrollmentId" data-placeholder="Select enrollment (optional)"></select>
+                        <span class="field-error" data-field-error="EmployeeInsuranceEnrollmentId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Insurance policy</span>
+                        <select id="insuranceClaimPolicy" name="InsurancePolicySetupId" data-placeholder="Select insurance policy"></select>
+                        <span class="field-error" data-field-error="InsurancePolicySetupId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Claim type</span>
+                        <select id="insuranceClaimType" name="ClaimType">
+                            <option value="Hospitalization">Hospitalization</option>
+                            <option value="Surgery">Surgery</option>
+                            <option value="Outpatient">Outpatient</option>
+                            <option value="Maternity">Maternity</option>
+                            <option value="Dental">Dental</option>
+                            <option value="Vision">Vision</option>
+                            <option value="Accidental">Accidental</option>
+                            <option value="Critical Illness">Critical Illness</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-field-error="ClaimType"></span>
+                    </label>
+                    <label class="field">
+                        <span>Claim date</span>
+                        <input id="insuranceClaimDate" name="ClaimDate" type="date" required />
+                        <span class="field-error" data-field-error="ClaimDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Incident date</span>
+                        <input id="insuranceClaimIncidentDate" name="IncidentDate" type="date" required />
+                        <span class="field-error" data-field-error="IncidentDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Provider</span>
+                        <input id="insuranceClaimProvider" name="ProviderName" type="text" maxlength="160" autocomplete="off" required />
+                        <span class="field-error" data-field-error="ProviderName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Claim amount</span>
+                        <input id="insuranceClaimAmount" name="ClaimAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="ClaimAmount"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Diagnosis</span>
+                        <textarea id="insuranceClaimDiagnosis" name="Diagnosis" maxlength="500" rows="2" required></textarea>
+                        <span class="field-error" data-field-error="Diagnosis"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="insuranceClaimRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="insuranceClaimSave">Create claim</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="claimDecisionModal" role="dialog" aria-modal="true" aria-labelledby="claimDecisionTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="claimDecisionTitle">Approve insurance claim</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="claimDecisionForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="claimDecisionFormError" hidden></div>
+                <div class="alert alert-info" id="claimDecisionSummary"></div>
+                <div id="claimDecisionAmountWrap">
+                    <label class="field">
+                        <span>Approved amount</span>
+                        <input id="claimDecisionApprovedAmount" name="ApprovedAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="ApprovedAmount"></span>
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="claimDecisionRemarks" name="Remarks" maxlength="1000" rows="3" placeholder="Optional approval / rejection notes"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="claimDecisionConfirm">Approve claim</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="claimSettlementModal" role="dialog" aria-modal="true" aria-labelledby="claimSettlementTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="claimSettlementTitle">Settle insurance claim</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="claimSettlementForm" novalidate>
+            <div class="modal-body">
+                <div class="alert alert-error" id="claimSettlementFormError" hidden></div>
+                <div class="alert alert-info" id="claimSettlementSummary"></div>
+                <label class="field">
+                    <span>Settlement reference</span>
+                    <input id="claimSettlementReference" name="ReferenceNo" type="text" maxlength="100" autocomplete="off" required />
+                    <span class="field-error" data-field-error="ReferenceNo"></span>
+                </label>
+                <label class="field">
+                    <span>Remarks</span>
+                    <textarea id="claimSettlementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                    <span class="field-error" data-field-error="Remarks"></span>
+                </label>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="claimSettlementConfirm">Settle claim</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteInsuranceClaimModal" role="dialog" aria-modal="true" aria-labelledby="deleteInsuranceClaimTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteInsuranceClaimTitle">Delete insurance claim</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteInsuranceClaimError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteInsuranceClaimName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteInsuranceClaim">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareExtended.js" asp-append-version="true"></script>
+}

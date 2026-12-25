@@ -1,0 +1,58 @@
+@{
+    ViewData["Title"] = "Bonus Report";
+    ViewData["Subtitle"] = "Review festival bonus entries with base salary, bonus amount, approval and payment status.";
+}
+
+<div id="bonusReportPage" data-bw-report="@PageKeys.HrmBonusReport">
+    <section class="card filter-card">
+        <form id="bonusReportFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Bonus year</span>
+                <select id="bonusReportFilterYear" data-placeholder="All years">
+                    <option value="">All years</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="bonusReportFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Employee</span>
+                <select id="bonusReportFilterEmployee" data-placeholder="All employees">
+                    <option value="">All employees</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="bonusReportFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="bonusReportReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="BonusReportGrid"
+         data-report-key="@PageKeys.HrmBonusReport"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareReports.js" asp-append-version="true"></script>
+}

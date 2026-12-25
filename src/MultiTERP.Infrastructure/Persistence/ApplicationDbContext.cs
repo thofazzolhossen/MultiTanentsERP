@@ -138,6 +138,14 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<EmployeeLoanApplication> EmployeeLoanApplications => Set<EmployeeLoanApplication>();
     public DbSet<EmployeeLoanRecovery> EmployeeLoanRecoveries => Set<EmployeeLoanRecovery>();
 
+    public DbSet<InsurancePolicySetup> InsurancePolicySetups => Set<InsurancePolicySetup>();
+    public DbSet<EmployeeInsuranceEnrollment> EmployeeInsuranceEnrollments => Set<EmployeeInsuranceEnrollment>();
+    public DbSet<InsuranceClaim> InsuranceClaims => Set<InsuranceClaim>();
+    public DbSet<MedicalBenefitSetup> MedicalBenefitSetups => Set<MedicalBenefitSetup>();
+    public DbSet<MedicalClaimEntry> MedicalClaimEntries => Set<MedicalClaimEntry>();
+    public DbSet<WelfareFundSetup> WelfareFundSetups => Set<WelfareFundSetup>();
+    public DbSet<EmployeeWelfareRequest> EmployeeWelfareRequests => Set<EmployeeWelfareRequest>();
+
     public DbSet<ChartOfAccount> ChartOfAccounts => Set<ChartOfAccount>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<VoucherLine> VoucherLines => Set<VoucherLine>();
@@ -396,6 +404,20 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<EmployeeLoanApplication>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<EmployeeLoanRecovery>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<InsurancePolicySetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeInsuranceEnrollment>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<InsuranceClaim>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<MedicalBenefitSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<MedicalClaimEntry>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<WelfareFundSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeWelfareRequest>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
 
         // Accounts isolation.

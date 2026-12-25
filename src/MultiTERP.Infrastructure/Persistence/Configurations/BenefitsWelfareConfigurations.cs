@@ -300,3 +300,229 @@ public sealed class EmployeeLoanRecoveryConfiguration : IEntityTypeConfiguration
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class InsurancePolicySetupConfiguration : IEntityTypeConfiguration<InsurancePolicySetup>
+{
+    public void Configure(EntityTypeBuilder<InsurancePolicySetup> builder)
+    {
+        builder.ToTable("HrmInsurancePolicySetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.PolicyType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ProviderName).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.CoverageAmount).HasPrecision(18, 2);
+        builder.Property(x => x.AnnualPremium).HasPrecision(18, 2);
+        builder.Property(x => x.EmployeeContribution).HasPrecision(18, 2);
+        builder.Property(x => x.EmployerContribution).HasPrecision(18, 2);
+        builder.Property(x => x.ClaimLimit).HasPrecision(18, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class EmployeeInsuranceEnrollmentConfiguration : IEntityTypeConfiguration<EmployeeInsuranceEnrollment>
+{
+    public void Configure(EntityTypeBuilder<EmployeeInsuranceEnrollment> builder)
+    {
+        builder.ToTable("HrmEmployeeInsuranceEnrollments");
+
+        builder.Property(x => x.EnrollmentNo).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.CoverageAmount).HasPrecision(18, 2);
+        builder.Property(x => x.EmployeeContribution).HasPrecision(18, 2);
+        builder.Property(x => x.EmployerContribution).HasPrecision(18, 2);
+        builder.Property(x => x.NomineeName).HasMaxLength(120);
+        builder.Property(x => x.NomineeRelation).HasMaxLength(60);
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.EnrollmentNo })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.InsurancePolicySetupId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.InsurancePolicySetup)
+            .WithMany()
+            .HasForeignKey(x => x.InsurancePolicySetupId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class InsuranceClaimConfiguration : IEntityTypeConfiguration<InsuranceClaim>
+{
+    public void Configure(EntityTypeBuilder<InsuranceClaim> builder)
+    {
+        builder.ToTable("HrmInsuranceClaims");
+
+        builder.Property(x => x.ClaimNo).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ClaimType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ProviderName).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Diagnosis).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.ClaimAmount).HasPrecision(18, 2);
+        builder.Property(x => x.ApprovedAmount).HasPrecision(18, 2);
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ApprovalRemarks).HasMaxLength(1000);
+        builder.Property(x => x.SettlementReference).HasMaxLength(100);
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.ClaimNo })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.EmployeeInsuranceEnrollment)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeInsuranceEnrollmentId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.InsurancePolicySetup)
+            .WithMany()
+            .HasForeignKey(x => x.InsurancePolicySetupId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class MedicalBenefitSetupConfiguration : IEntityTypeConfiguration<MedicalBenefitSetup>
+{
+    public void Configure(EntityTypeBuilder<MedicalBenefitSetup> builder)
+    {
+        builder.ToTable("HrmMedicalBenefitSetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.BenefitType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.AnnualLimit).HasPrecision(18, 2);
+        builder.Property(x => x.PerVisitLimit).HasPrecision(18, 2);
+        builder.Property(x => x.CoveragePercent).HasPrecision(8, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class MedicalClaimEntryConfiguration : IEntityTypeConfiguration<MedicalClaimEntry>
+{
+    public void Configure(EntityTypeBuilder<MedicalClaimEntry> builder)
+    {
+        builder.ToTable("HrmMedicalClaimEntries");
+
+        builder.Property(x => x.ClaimNo).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ClaimType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ProviderName).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Diagnosis).HasMaxLength(500).IsRequired();
+        builder.Property(x => x.PatientName).HasMaxLength(120);
+        builder.Property(x => x.ClaimAmount).HasPrecision(18, 2);
+        builder.Property(x => x.ApprovedAmount).HasPrecision(18, 2);
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ApprovalRemarks).HasMaxLength(1000);
+        builder.Property(x => x.PaymentReference).HasMaxLength(100);
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.ClaimNo })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.MedicalBenefitSetup)
+            .WithMany()
+            .HasForeignKey(x => x.MedicalBenefitSetupId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+public sealed class WelfareFundSetupConfiguration : IEntityTypeConfiguration<WelfareFundSetup>
+{
+    public void Configure(EntityTypeBuilder<WelfareFundSetup> builder)
+    {
+        builder.ToTable("HrmWelfareFundSetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.FundType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.MonthlyEmployeeContribution).HasPrecision(18, 2);
+        builder.Property(x => x.MonthlyEmployerContribution).HasPrecision(18, 2);
+        builder.Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        builder.Property(x => x.MaximumAssistanceAmount).HasPrecision(18, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
+public sealed class EmployeeWelfareRequestConfiguration : IEntityTypeConfiguration<EmployeeWelfareRequest>
+{
+    public void Configure(EntityTypeBuilder<EmployeeWelfareRequest> builder)
+    {
+        builder.ToTable("HrmEmployeeWelfareRequests");
+
+        builder.Property(x => x.RequestNo).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.AssistanceType).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.RequestedAmount).HasPrecision(18, 2);
+        builder.Property(x => x.ApprovedAmount).HasPrecision(18, 2);
+        builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+        builder.Property(x => x.Status).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.ApprovalRemarks).HasMaxLength(1000);
+        builder.Property(x => x.PaymentMethod).HasMaxLength(30);
+        builder.Property(x => x.PaymentReference).HasMaxLength(100);
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.RequestNo })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.WelfareFundSetup)
+            .WithMany()
+            .HasForeignKey(x => x.WelfareFundSetupId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}

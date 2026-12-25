@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "Employee Insurance Enrollment";
+    ViewData["Subtitle"] = "Enroll employees under insurance policies with nominees, coverage and approval.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="enrollmentAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="enrollmentPage" data-bw-page="employee-insurance-enrollment">
+    <section class="card filter-card">
+        <form id="enrollmentFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Company / branch</span>
+                <select id="enrollmentFilterBranch" data-placeholder="All companies">
+                    <option value="">All companies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Insurance policy</span>
+                <select id="enrollmentFilterPolicy" data-placeholder="All policies">
+                    <option value="">All policies</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Status</span>
+                <select id="enrollmentFilterStatus">
+                    <option value="">All statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Active">Active</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Search</span>
+                <input id="enrollmentFilterSearch" type="search" maxlength="80" placeholder="Enrollment no or employee" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply filters</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="enrollmentReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <div id="EmployeeInsuranceEnrollmentGrid"
+         data-list-url="@Url.Action("List")"
+         data-lookups-url="@Url.Action("Lookups")"
+         data-create-url="@Url.Action("Create")"
+         data-update-url="@Url.Action("Update", new { id = "__id__" })"
+         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+         data-approve-url="@Url.Action("Approve", new { id = "__id__" })"
+         data-cancel-url="@Url.Action("Cancel", new { id = "__id__" })"
+         data-can-create="@(canCreate ? "true" : "false")"
+         data-can-update="@(canUpdate ? "true" : "false")"
+         data-can-delete="@(canDelete ? "true" : "false")"></div>
+</div>
+
+<div class="modal" id="enrollmentModal" role="dialog" aria-modal="true" aria-labelledby="enrollmentModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="enrollmentModalTitle">New insurance enrollment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="enrollmentForm" novalidate>
+            <input type="hidden" id="enrollmentId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="enrollmentFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field">
+                        <span>Enrollment no</span>
+                        <input id="enrollmentEnrollmentNo" name="EnrollmentNo" type="text" maxlength="40" autocomplete="off" placeholder="Auto generated when blank" />
+                        <span class="field-error" data-field-error="EnrollmentNo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee</span>
+                        <select id="enrollmentEmployee" name="EmployeeId" data-placeholder="Select employee" required></select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Company / branch</span>
+                        <select id="enrollmentBranch" name="BranchId" data-placeholder="Employee default company"></select>
+                        <span class="field-error" data-field-error="BranchId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Insurance policy</span>
+                        <select id="enrollmentPolicy" name="InsurancePolicySetupId" data-placeholder="Select insurance policy"></select>
+                        <span class="field-error" data-field-error="InsurancePolicySetupId"></span>
+                    </label>
+                    <label class="field">
+                        <span>Enrollment date</span>
+                        <input id="enrollmentDate" name="EnrollmentDate" type="date" required />
+                        <span class="field-error" data-field-error="EnrollmentDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective from</span>
+                        <input id="enrollmentEffectiveFrom" name="EffectiveFrom" type="date" required />
+                        <span class="field-error" data-field-error="EffectiveFrom"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective to</span>
+                        <input id="enrollmentEffectiveTo" name="EffectiveTo" type="date" />
+                        <span class="field-error" data-field-error="EffectiveTo"></span>
+                    </label>
+                    <label class="field">
+                        <span>Coverage amount</span>
+                        <input id="enrollmentCoverage" name="CoverageAmount" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="CoverageAmount"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employee contribution</span>
+                        <input id="enrollmentEmployeeContribution" name="EmployeeContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="EmployeeContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Employer contribution</span>
+                        <input id="enrollmentEmployerContribution" name="EmployerContribution" type="number" min="0" step="0.01" value="0" />
+                        <span class="field-error" data-field-error="EmployerContribution"></span>
+                    </label>
+                    <label class="field">
+                        <span>Nominee name</span>
+                        <input id="enrollmentNomineeName" name="NomineeName" type="text" maxlength="120" autocomplete="off" />
+                        <span class="field-error" data-field-error="NomineeName"></span>
+                    </label>
+                    <label class="field">
+                        <span>Nominee relation</span>
+                        <input id="enrollmentNomineeRelation" name="NomineeRelation" type="text" maxlength="60" autocomplete="off" />
+                        <span class="field-error" data-field-error="NomineeRelation"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="enrollmentRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="enrollmentSave">Create enrollment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="enrollmentActionModal" role="dialog" aria-modal="true" aria-labelledby="enrollmentActionTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="enrollmentActionTitle">Insurance enrollment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="enrollmentActionError" hidden></div>
+            <p id="enrollmentActionMessage"></p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-primary" id="enrollmentActionConfirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteEnrollmentModal" role="dialog" aria-modal="true" aria-labelledby="deleteEnrollmentTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteEnrollmentTitle">Delete insurance enrollment</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteEnrollmentError" hidden></div>
+            <p>Are you sure you want to delete <strong id="deleteEnrollmentName"></strong>?</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteEnrollment">Delete</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/BenefitsWelfareExtended.js" asp-append-version="true"></script>
+}

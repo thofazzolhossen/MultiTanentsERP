@@ -185,6 +185,24 @@ public static class PageKeys
     public const string HrmLoanDisbursement = "HRM.LoanDisbursement";
     public const string HrmLoanRecovery = "HRM.LoanRecovery";
 
+    public const string HrmInsurancePolicySetup = "HRM.InsurancePolicySetup";
+    public const string HrmEmployeeInsuranceEnrollment = "HRM.EmployeeInsuranceEnrollment";
+    public const string HrmInsuranceClaim = "HRM.InsuranceClaim";
+    public const string HrmMedicalBenefitSetup = "HRM.MedicalBenefitSetup";
+    public const string HrmMedicalClaimEntry = "HRM.MedicalClaimEntry";
+    public const string HrmMedicalClaimApproval = "HRM.MedicalClaimApproval";
+    public const string HrmWelfareFundSetup = "HRM.WelfareFundSetup";
+    public const string HrmEmployeeWelfareRequest = "HRM.EmployeeWelfareRequest";
+    public const string HrmWelfareAssistanceApproval = "HRM.WelfareAssistanceApproval";
+    public const string HrmEmployeeBenefitSummary = "HRM.EmployeeBenefitSummary";
+    public const string HrmBonusReport = "HRM.BonusReport";
+    public const string HrmProvidentFundReport = "HRM.ProvidentFundReport";
+    public const string HrmGratuityReport = "HRM.GratuityReport";
+    public const string HrmEmployeeLoanReport = "HRM.EmployeeLoanReport";
+    public const string HrmInsuranceReport = "HRM.InsuranceReport";
+    public const string HrmMedicalClaimReport = "HRM.MedicalClaimReport";
+    public const string HrmWelfareExpenseReport = "HRM.WelfareExpenseReport";
+
     public const string AutomationGoogleSheet = "Automation.GoogleSheet";
     public const string AutomationFacebookMessenger = "Automation.FacebookMessenger";
 }
@@ -1024,7 +1042,126 @@ public static class ModuleCatalog
                     "/HRM/LoanRecovery",
                     "Record loan installment recoveries and track outstanding balances.",
                     Section: "Employee Benefits & Welfare",
-                    Subsection: "Employee Loan Management")
+                    Subsection: "Employee Loan Management"),
+                new PageDefinition(
+                    PageKeys.HrmInsurancePolicySetup,
+                    "Insurance Policy Setup",
+                    "/HRM/InsurancePolicySetup",
+                    "Configure employee insurance policies, coverage, premiums and eligibility.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Insurance Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeInsuranceEnrollment,
+                    "Employee Insurance Enrollment",
+                    "/HRM/EmployeeInsuranceEnrollment",
+                    "Enroll employees under insurance policies with nominees, coverage and approval.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Insurance Management"),
+                new PageDefinition(
+                    PageKeys.HrmInsuranceClaim,
+                    "Insurance Claim",
+                    "/HRM/InsuranceClaim",
+                    "Record employee insurance claims, approve or reject and track settlement.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Insurance Management"),
+                new PageDefinition(
+                    PageKeys.HrmMedicalBenefitSetup,
+                    "Medical Benefit Setup",
+                    "/HRM/MedicalBenefitSetup",
+                    "Configure medical benefit plans with annual limits, per-visit caps and coverage.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Medical Benefits Management"),
+                new PageDefinition(
+                    PageKeys.HrmMedicalClaimEntry,
+                    "Medical Claim Entry",
+                    "/HRM/MedicalClaimEntry",
+                    "Enter employee medical expense claims with treatment, provider and diagnosis details.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Medical Benefits Management"),
+                new PageDefinition(
+                    PageKeys.HrmMedicalClaimApproval,
+                    "Medical Claim Approval",
+                    "/HRM/MedicalClaimApproval",
+                    "Review pending medical claims, approve or reject and mark approved claims paid.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Medical Benefits Management"),
+                new PageDefinition(
+                    PageKeys.HrmWelfareFundSetup,
+                    "Welfare Fund Setup",
+                    "/HRM/WelfareFundSetup",
+                    "Configure employee welfare funds with contributions, opening balance and assistance limits.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Welfare Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeWelfareRequest,
+                    "Employee Welfare Request",
+                    "/HRM/EmployeeWelfareRequest",
+                    "Record employee welfare assistance requests with fund, amount and reason.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Welfare Management"),
+                new PageDefinition(
+                    PageKeys.HrmWelfareAssistanceApproval,
+                    "Welfare Assistance Approval",
+                    "/HRM/WelfareAssistanceApproval",
+                    "Approve or reject welfare requests and record assistance disbursement.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Employee Welfare Management"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeBenefitSummary,
+                    "Employee Benefit Summary",
+                    "/HRM/EmployeeBenefitSummary",
+                    "Summarise employee benefits, insurance coverage and contributions by employee.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmBonusReport,
+                    "Bonus Report",
+                    "/HRM/BonusReport",
+                    "Review festival bonus entries, amounts, approval and payment status.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmProvidentFundReport,
+                    "Provident Fund Report",
+                    "/HRM/ProvidentFundReport",
+                    "Review monthly employee and employer provident fund contributions.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmGratuityReport,
+                    "Gratuity Report",
+                    "/HRM/GratuityReport",
+                    "Review gratuity settlements with amounts, payment references and status.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmEmployeeLoanReport,
+                    "Employee Loan Report",
+                    "/HRM/EmployeeLoanReport",
+                    "Review employee loans with installments, recovery and outstanding balances.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmInsuranceReport,
+                    "Insurance Report",
+                    "/HRM/InsuranceReport",
+                    "Review employee insurance enrollments with coverage, contributions and claims.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmMedicalClaimReport,
+                    "Medical Claim Report",
+                    "/HRM/MedicalClaimReport",
+                    "Review employee medical claims with treatment, approved amount and status.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports"),
+                new PageDefinition(
+                    PageKeys.HrmWelfareExpenseReport,
+                    "Welfare Expense Report",
+                    "/HRM/WelfareExpenseReport",
+                    "Review welfare assistance requests with approved amounts and disbursement.",
+                    Section: "Employee Benefits & Welfare",
+                    Subsection: "Benefits & Welfare Reports")
             ]),
 
         new ModuleDefinition(
