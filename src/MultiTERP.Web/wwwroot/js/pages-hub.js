@@ -1,4 +1,4 @@
-// Pages hub: accessible module dropdown + instant page search.
+// Pages hub: accessible module dropdown, section tab nav and instant page search.
 (function () {
     const root = document.querySelector('[data-pages-hub]');
     if (!root) return;
@@ -107,7 +107,7 @@
                 typeahead += event.key.toLowerCase();
                 typeaheadTimer = now;
 
-                const start = event.key.length === 1 && typeahead.length === 1
+                const start = typeahead.length === 1
                     ? (currentIndex + 1) % options.length
                     : currentIndex;
                 for (let offset = 0; offset < options.length; offset++) {
@@ -143,7 +143,7 @@
         });
     }
 
-    /* -------------------------- Page search ---------------------------- */
+    /* ------------------ Section navigation + search ------------------- */
     const search = root.querySelector('[data-pages-search]');
     if (!search) return;
 
@@ -152,72 +152,158 @@
     const resetButtons = Array.from(root.querySelectorAll('[data-pages-reset], [data-pages-empty-reset]'));
     const summary = root.querySelector('[data-pages-summary]');
     const emptyState = root.querySelector('[data-pages-empty]');
+    const contentTitle = root.querySelector('[data-pages-content-title]');
+    const sectionSelect = root.querySelector('[data-pages-section-select]');
+    const sectionTabs = Array.from(root.querySelectorAll('[data-section-tab]'));
+    const sections = Array.from(root.querySelectorAll('[data-page-section]'));
+    const subsections = Array.from(root.querySelectorAll('[data-page-subsection]'));
     const cards = Array.from(root.querySelectorAll('[data-page-card]')).map(function (card) {
+        const section = card.closest('[data-page-section]');
         return {
             element: card,
-            haystack: (card.getAttribute('data-search') || '').toLowerCase()
+            haystack: (card.getAttribute('data-search') || '').toLowerCase(),
+            sectionKey: section ? (section.getAttribute('data-section-key') || '') : ''
         };
     });
-    const subsections = Array.from(root.querySelectorAll('[data-page-subsection]'));
-    const sections = Array.from(root.querySelectorAll('[data-page-section]'));
+
     const total = summary ? Number(summary.getAttribute('data-total') || cards.length) : cards.length;
     const defaultSummary = summary ? summary.getAttribute('data-default-label') || '' : '';
+    const moduleKey = root.getAttribute('data-selected-module') || 'default';
+    const sectionStorageKey = 'mt.pages.section.' + moduleKey;
 
-    function applyFilter() {
+    let activeSection = '';
+    const initiallyActive = sectionTabs.find(function (tab) {
+        return tab.classList.contains('is-active');
+    });
+    if (initiallyActive) {
+        activeSection = initiallyActive.getAttribute('data-section-tab') || '';
+    } else if (sections.length > 0) {
+        activeSection = sections[0].getAttribute('data-section-key') || '';
+    }
+
+    try {
+        const remembered = window.sessionStorage.getItem(sectionStorageKey);
+        if (remembered && sectionTabs.some(function (tab) {
+            return (tab.getAttribute('data-section-tab') || '') === remembered;
+        })) {
+            activeSection = remembered;
+        }
+    } catch (error) {
+        // Storage may be disabled; keep the server-rendered section.
+    }
+
+    function rememberSection() {
+        try {
+            window.sessionStorage.setItem(sectionStorageKey, activeSection);
+        } catch (error) {
+            // Storage may be disabled; the in-page tab switch still works.
+        }
+    }
+
+    function syncTabs(searching) {
+        sectionTabs.forEach(function (tab) {
+            const isActive = !searching && (tab.getAttribute('data-section-tab') || '') === activeSection;
+            tab.classList.toggle('is-active', isActive);
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        if (sectionSelect && sectionSelect.value !== activeSection) {
+            sectionSelect.value = activeSection;
+        }
+    }
+
+    function applyState() {
         const rawTerm = search.value.trim();
         const term = rawTerm.toLowerCase();
         const tokens = term.length > 0 ? term.split(/\s+/) : [];
+        const searching = tokens.length > 0;
+
+        root.classList.toggle('is-searching', searching);
+        syncTabs(searching);
 
         let visibleCount = 0;
         cards.forEach(function (card) {
-            const matches = tokens.length === 0 || tokens.every(function (token) {
+            const matches = !searching || tokens.every(function (token) {
                 return card.haystack.indexOf(token) !== -1;
             });
             card.element.hidden = !matches;
             if (matches) visibleCount++;
         });
 
-        subsections.forEach(function (subsection) {
-            const hasVisibleCard = subsection.querySelector('[data-page-card]:not([hidden])') !== null;
-            subsection.hidden = !hasVisibleCard;
-        });
+        if (searching) {
+            subsections.forEach(function (subsection) {
+                subsection.hidden = subsection.querySelector('[data-page-card]:not([hidden])') === null;
+            });
 
-        sections.forEach(function (section) {
-            const hasVisibleCard = section.querySelector('[data-page-card]:not([hidden])') !== null;
-            section.hidden = !hasVisibleCard;
-        });
+            sections.forEach(function (section) {
+                section.hidden = section.querySelector('[data-page-card]:not([hidden])') === null;
+            });
 
-        if (emptyState) emptyState.hidden = visibleCount > 0;
+            if (emptyState) emptyState.hidden = visibleCount > 0;
+            if (contentTitle) contentTitle.textContent = 'Search results';
 
-        if (summary) {
-            if (!term) {
-                summary.textContent = defaultSummary;
-            } else if (visibleCount === 0) {
-                summary.textContent = 'No pages match \u201C' + rawTerm + '\u201D';
-            } else if (visibleCount === total) {
-                summary.textContent = 'All ' + total + ' ' + (total === 1 ? 'page matches ' : 'pages match ') + '\u201C' + rawTerm + '\u201D';
-            } else if (visibleCount === 1) {
-                summary.textContent = '1 of ' + total + ' pages matches \u201C' + rawTerm + '\u201D';
-            } else {
-                summary.textContent = visibleCount + ' of ' + total + ' pages match \u201C' + rawTerm + '\u201D';
+            if (summary) {
+                if (visibleCount === 0) {
+                    summary.textContent = 'No pages match \u201C' + rawTerm + '\u201D';
+                } else if (visibleCount === total) {
+                    summary.textContent = 'All ' + total + ' ' + (total === 1 ? 'page matches ' : 'pages match ') + '\u201C' + rawTerm + '\u201D';
+                } else if (visibleCount === 1) {
+                    summary.textContent = '1 of ' + total + ' pages matches \u201C' + rawTerm + '\u201D';
+                } else {
+                    summary.textContent = visibleCount + ' of ' + total + ' pages match \u201C' + rawTerm + '\u201D';
+                }
             }
+        } else {
+            if (!sections.some(function (section) {
+                return (section.getAttribute('data-section-key') || '') === activeSection;
+            })) {
+                activeSection = sections.length > 0 ? (sections[0].getAttribute('data-section-key') || '') : '';
+            }
+
+            subsections.forEach(function (subsection) {
+                subsection.hidden = false;
+            });
+            cards.forEach(function (card) {
+                card.element.hidden = false;
+            });
+
+            let activeTitle = '';
+            sections.forEach(function (section) {
+                const key = section.getAttribute('data-section-key') || '';
+                const isActive = key === activeSection;
+                section.hidden = !isActive;
+                if (isActive) {
+                    activeTitle = section.getAttribute('data-section-title') || key;
+                }
+            });
+
+            if (emptyState) emptyState.hidden = true;
+            if (contentTitle) contentTitle.textContent = activeTitle || 'Pages';
+            if (summary) summary.textContent = defaultSummary;
+            if (sectionSelect) sectionSelect.value = activeSection;
         }
 
-        const hasTerm = rawTerm.length > 0;
-        if (searchWrap) searchWrap.classList.toggle('has-value', hasTerm);
-        if (clearButton) clearButton.hidden = !hasTerm;
+        if (searchWrap) searchWrap.classList.toggle('has-value', rawTerm.length > 0);
+        if (clearButton) clearButton.hidden = rawTerm.length === 0;
         resetButtons.forEach(function (button) {
-            button.hidden = !hasTerm;
+            button.hidden = !searching;
         });
+    }
+
+    function activateSection(nextSection, clearSearchValue) {
+        if (!nextSection) return;
+        activeSection = nextSection;
+        if (clearSearchValue) search.value = '';
+        rememberSection();
+        applyState();
     }
 
     function clearSearch(focusSearch) {
         search.value = '';
-        applyFilter();
+        applyState();
         if (focusSearch) search.focus();
     }
 
-    search.addEventListener('input', applyFilter);
+    search.addEventListener('input', applyState);
 
     search.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && search.value.length > 0) {
@@ -237,6 +323,33 @@
             clearSearch(true);
         });
     });
+
+    sectionTabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+            activateSection(tab.getAttribute('data-section-tab') || '', true);
+        });
+
+        tab.addEventListener('keydown', function (event) {
+            let nextIndex = -1;
+            if (event.key === 'ArrowDown') nextIndex = (index + 1) % sectionTabs.length;
+            else if (event.key === 'ArrowUp') nextIndex = (index - 1 + sectionTabs.length) % sectionTabs.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = sectionTabs.length - 1;
+
+            if (nextIndex < 0) return;
+            event.preventDefault();
+            const nextTab = sectionTabs[nextIndex];
+            if (!nextTab) return;
+            nextTab.focus();
+            activateSection(nextTab.getAttribute('data-section-tab') || '', true);
+        });
+    });
+
+    if (sectionSelect) {
+        sectionSelect.addEventListener('change', function () {
+            activateSection(sectionSelect.value || '', true);
+        });
+    }
 
     // Press "/" anywhere (outside a form field) to focus the page search.
     document.addEventListener('keydown', function (event) {
@@ -259,4 +372,6 @@
         search.focus();
         search.select();
     });
+
+    applyState();
 })();
