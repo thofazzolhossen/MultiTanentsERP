@@ -155,8 +155,6 @@ public sealed class OfficeTimeSetupRequestValidator : AbstractValidator<OfficeTi
             .GreaterThan(x => x.StartTime)
             .WithMessage("Office end time must be after the start time.");
         RuleFor(x => x.BreakMinutes).InclusiveBetween(0, 480);
-        RuleFor(x => x.LateGraceMinutes).InclusiveBetween(0, 240);
-        RuleFor(x => x.EarlyGraceMinutes).InclusiveBetween(0, 240);
         RuleFor(x => x.StandardWorkHours).GreaterThan(0).LessThanOrEqualTo(24);
         RuleFor(x => x.HalfDayHours).GreaterThan(0).LessThanOrEqualTo(24);
         RuleFor(x => x.HalfDayHours)

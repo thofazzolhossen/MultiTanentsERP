@@ -223,8 +223,6 @@ public static class AttendanceMappings
             entity.StartTime,
             entity.EndTime,
             entity.BreakMinutes,
-            entity.LateGraceMinutes,
-            entity.EarlyGraceMinutes,
             entity.StandardWorkHours,
             entity.HalfDayHours,
             entity.OvertimeEnabled,
@@ -242,8 +240,6 @@ public static class AttendanceMappings
         entity.StartTime = request.StartTime;
         entity.EndTime = request.EndTime;
         entity.BreakMinutes = request.BreakMinutes;
-        entity.LateGraceMinutes = request.LateGraceMinutes;
-        entity.EarlyGraceMinutes = request.EarlyGraceMinutes;
         entity.StandardWorkHours = request.StandardWorkHours;
         entity.HalfDayHours = request.HalfDayHours;
         entity.OvertimeEnabled = request.OvertimeEnabled;

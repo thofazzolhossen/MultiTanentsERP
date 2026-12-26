@@ -99,10 +99,13 @@ internal sealed class AttendanceTimingCatalog
         var policy = DefaultPolicy;
         var lateEarlyOut = LateEarlyOutPolicies.FirstOrDefault();
         var overtimePolicy = OvertimePolicies.FirstOrDefault();
-        var lateGraceSetup = GraceSetups.FirstOrDefault(x =>
+        var effectiveGraceSetups = GraceSetups
+            .Where(x => x.EffectiveFrom.Date <= day)
+            .ToList();
+        var lateGraceSetup = effectiveGraceSetups.FirstOrDefault(x =>
             string.Equals(x.GraceType, "LateArrival", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(x.GraceType, "Both", StringComparison.OrdinalIgnoreCase));
-        var earlyGraceSetup = GraceSetups.FirstOrDefault(x =>
+        var earlyGraceSetup = effectiveGraceSetups.FirstOrDefault(x =>
             string.Equals(x.GraceType, "EarlyLeaving", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(x.GraceType, "Both", StringComparison.OrdinalIgnoreCase));
 
@@ -147,17 +150,15 @@ internal sealed class AttendanceTimingCatalog
         }
 
         var lateGraceMinutes = Math.Max(0,
-            schedule?.GraceMinutes
+            lateGraceSetup?.GraceMinutes
+            ?? schedule?.GraceMinutes
             ?? policy?.LateGraceMinutes
-            ?? lateGraceSetup?.GraceMinutes
             ?? lateEarlyOut?.LateAfterMinutes
-            ?? office?.LateGraceMinutes
             ?? 0);
         var earlyGraceMinutes = Math.Max(0,
-            policy?.EarlyLeavingGraceMinutes
-            ?? earlyGraceSetup?.GraceMinutes
+            earlyGraceSetup?.GraceMinutes
+            ?? policy?.EarlyLeavingGraceMinutes
             ?? lateEarlyOut?.EarlyOutBeforeMinutes
-            ?? office?.EarlyGraceMinutes
             ?? 0);
 
         var overtimeEnabled = policy is not null

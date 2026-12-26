@@ -29,8 +29,6 @@ public sealed class AttendanceCalculationTests
             StartTime = new TimeSpan(9, 0, 0),
             EndTime = new TimeSpan(18, 0, 0),
             BreakMinutes = 0,
-            LateGraceMinutes = 0,
-            EarlyGraceMinutes = 0,
             StandardWorkHours = 8m,
             HalfDayHours = 4m,
             IsDefault = true,
@@ -351,6 +349,80 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
+    public async Task Grace_time_setup_drives_office_time_grace_for_late_and_early_out()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        harness.Db.OfficeTimeSetups.Add(new OfficeTimeSetup
+        {
+            TenantId = tenantId,
+            Name = "Default Office Time",
+            Code = "DEFAULT",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            BreakMinutes = 0,
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
+        harness.Db.GraceTimeSetups.AddRange(
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Late Grace",
+                Code = "LATE",
+                GraceType = "LateArrival",
+                GraceMinutes = 20,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            },
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Early Grace",
+                Code = "EARLY",
+                GraceType = "EarlyLeaving",
+                GraceMinutes = 15,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            });
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-GRACE", "Grace", "Period");
+        await harness.Db.SaveChangesAsync();
+
+        var service = new AttendanceRecordService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        var withinGrace = await service.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day,
+            CheckInTime = Day.AddHours(9).AddMinutes(15),
+            CheckOutTime = Day.AddHours(17).AddMinutes(50),
+            Status = AttendanceStatusValues.Present
+        });
+        Assert.False(withinGrace.IsLate);
+        Assert.False(withinGrace.IsEarlyOut);
+
+        var outsideGrace = await service.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day.AddDays(1),
+            CheckInTime = Day.AddDays(1).AddHours(9).AddMinutes(21),
+            CheckOutTime = Day.AddDays(1).AddHours(17).AddMinutes(44),
+            Status = AttendanceStatusValues.Present
+        });
+        Assert.True(outsideGrace.IsLate);
+        Assert.True(outsideGrace.IsEarlyOut);
+    }
+
+    [Fact]
     public async Task Office_time_setup_crud_enforces_unique_code_and_single_default()
     {
         await using var harness = new TestHarness();
@@ -371,8 +443,6 @@ public sealed class AttendanceCalculationTests
             StartTime = new TimeSpan(9, 0, 0),
             EndTime = new TimeSpan(18, 0, 0),
             BreakMinutes = 30,
-            LateGraceMinutes = 10,
-            EarlyGraceMinutes = 5,
             StandardWorkHours = 8,
             HalfDayHours = 4,
             OvertimeEnabled = true,

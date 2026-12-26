@@ -205,8 +205,6 @@ public sealed record OfficeTimeSetupDto(
     TimeSpan StartTime,
     TimeSpan EndTime,
     int BreakMinutes,
-    int LateGraceMinutes,
-    int EarlyGraceMinutes,
     decimal StandardWorkHours,
     decimal HalfDayHours,
     bool OvertimeEnabled,
@@ -222,10 +220,8 @@ public sealed class OfficeTimeSetupRequest
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public TimeSpan StartTime { get; set; } = new(9, 0, 0);
-    public TimeSpan EndTime { get; set; } = new(17, 0, 0);
+    public TimeSpan EndTime { get; set; } = new(18, 0, 0);
     public int BreakMinutes { get; set; }
-    public int LateGraceMinutes { get; set; }
-    public int EarlyGraceMinutes { get; set; }
     public decimal StandardWorkHours { get; set; } = 8m;
     public decimal HalfDayHours { get; set; } = 4m;
     public bool OvertimeEnabled { get; set; }

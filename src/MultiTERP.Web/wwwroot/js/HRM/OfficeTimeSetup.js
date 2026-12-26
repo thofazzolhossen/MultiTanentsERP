@@ -72,8 +72,6 @@
             $("#officeTimeSetupStart").val("09:00");
             $("#officeTimeSetupEnd").val("18:00");
             $("#officeTimeSetupBreak").val("0");
-            $("#officeTimeSetupLateGrace").val("0");
-            $("#officeTimeSetupEarlyGrace").val("0");
             $("#officeTimeSetupStandardHours").val("8");
             $("#officeTimeSetupHalfDayHours").val("4");
             $("#officeTimeSetupOvertimeAfter").val("0");
@@ -100,8 +98,6 @@
             $("#officeTimeSetupStart").val(timeInputValue(data.startTime));
             $("#officeTimeSetupEnd").val(timeInputValue(data.endTime));
             $("#officeTimeSetupBreak").val(data.breakMinutes);
-            $("#officeTimeSetupLateGrace").val(data.lateGraceMinutes);
-            $("#officeTimeSetupEarlyGrace").val(data.earlyGraceMinutes);
             $("#officeTimeSetupStandardHours").val(data.standardWorkHours);
             $("#officeTimeSetupHalfDayHours").val(data.halfDayHours);
             $("#officeTimeSetupOvertimeAfter").val(data.overtimeAfterMinutes);
@@ -131,8 +127,6 @@
                 StartTime: $("#officeTimeSetupStart").val(),
                 EndTime: $("#officeTimeSetupEnd").val(),
                 BreakMinutes: $("#officeTimeSetupBreak").val() || 0,
-                LateGraceMinutes: $("#officeTimeSetupLateGrace").val() || 0,
-                EarlyGraceMinutes: $("#officeTimeSetupEarlyGrace").val() || 0,
                 StandardWorkHours: $("#officeTimeSetupStandardHours").val(),
                 HalfDayHours: $("#officeTimeSetupHalfDayHours").val(),
                 OvertimeEnabled: $("#officeTimeSetupOvertimeEnabled").is(":checked"),
@@ -261,18 +255,6 @@
                     minWidth: 90,
                     valueFormatter: function (params) {
                         return (params.value || 0) + " min";
-                    }
-                },
-                {
-                    colId: "grace",
-                    headerName: "Grace (Late / Early)",
-                    flex: 1,
-                    minWidth: 140,
-                    valueGetter: function (params) {
-                        if (!params.data) {
-                            return "";
-                        }
-                        return (params.data.lateGraceMinutes || 0) + " / " + (params.data.earlyGraceMinutes || 0) + " min";
                     }
                 },
                 {

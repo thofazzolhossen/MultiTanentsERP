@@ -1684,8 +1684,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["StartTime"] = "09:00",
                 ["EndTime"] = "18:00",
                 ["BreakMinutes"] = "30",
-                ["LateGraceMinutes"] = "10",
-                ["EarlyGraceMinutes"] = "5",
                 ["StandardWorkHours"] = "8",
                 ["HalfDayHours"] = "4",
                 ["OvertimeEnabled"] = "true",
@@ -1723,6 +1721,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         var officeList = await adminClient.GetStringAsync("/HRM/OfficeTimeSetup/List");
         Assert.Contains($"Updated Office Time {tag}", officeList);
         Assert.Contains("\"breakMinutes\":45", officeList);
+        Assert.DoesNotContain("lateGraceMinutes", officeList);
+        Assert.DoesNotContain("earlyGraceMinutes", officeList);
 
         // Tenant isolation: Globex does not see Acme attendance configuration.
         using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -1754,7 +1754,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                      "/HRM/EmployeeShiftAssignment",
                      "/HRM/ShiftRotation",
                      "/HRM/WeeklyOffSetup",
-                     "/HRM/HolidayCalendar"
+                     "/HRM/HolidayCalendar",
+                     "/HRM/OfficeTimeSetup"
                  })
         {
             var userPage = await userClient.GetAsync(route);

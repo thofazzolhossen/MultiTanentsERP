@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Office Time Setup";
-    ViewData["Subtitle"] = "Configure default office timings, breaks, grace and working hours used when an employee has no shift assigned.";
+    ViewData["Subtitle"] = "Configure default office timings, breaks and working hours used when an employee has no shift assigned. Grace time is taken from Grace Time Setup.";
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
@@ -54,16 +54,6 @@
                         <span>Break minutes</span>
                         <input id="officeTimeSetupBreak" name="BreakMinutes" type="number" min="0" max="480" step="1" required />
                         <span class="field-error" data-field-error="BreakMinutes"></span>
-                    </label>
-                    <label class="field">
-                        <span>Late grace minutes</span>
-                        <input id="officeTimeSetupLateGrace" name="LateGraceMinutes" type="number" min="0" max="240" step="1" required />
-                        <span class="field-error" data-field-error="LateGraceMinutes"></span>
-                    </label>
-                    <label class="field">
-                        <span>Early-out grace minutes</span>
-                        <input id="officeTimeSetupEarlyGrace" name="EarlyGraceMinutes" type="number" min="0" max="240" step="1" required />
-                        <span class="field-error" data-field-error="EarlyGraceMinutes"></span>
                     </label>
                     <label class="field">
                         <span>Standard work hours</span>

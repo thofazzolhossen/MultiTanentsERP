@@ -8344,9 +8344,6 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<int>("EarlyGraceMinutes")
-                        .HasColumnType("int");
-
                     b.Property<TimeSpan>("EndTime")
                         .HasColumnType("time");
 
@@ -8368,9 +8365,6 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("LastModifierId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("LateGraceMinutes")
-                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
