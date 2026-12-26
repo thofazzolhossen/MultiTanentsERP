@@ -68,6 +68,15 @@ public interface IGraceTimeSetupService
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
+public interface IOfficeTimeSetupService
+{
+    Task<IReadOnlyList<OfficeTimeSetupDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<OfficeTimeSetupDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<OfficeTimeSetupDto> CreateAsync(OfficeTimeSetupRequest request, CancellationToken cancellationToken = default);
+    Task UpdateAsync(Guid id, OfficeTimeSetupRequest request, CancellationToken cancellationToken = default);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
 public interface ILateEarlyOutPolicyService
 {
     Task<IReadOnlyList<LateEarlyOutPolicyDto>> GetAllAsync(CancellationToken cancellationToken = default);

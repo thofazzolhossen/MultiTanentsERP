@@ -67,7 +67,7 @@ public sealed class BulkAttendanceService : IBulkAttendanceService
             throw new ValidationAppException("No active employees were found to process.");
         }
 
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
         var now = _clock.UtcNow;
         var tenantId = _currentUser.TenantId ?? Guid.Empty;
         var actorId = _currentUser.UserId;
@@ -200,8 +200,9 @@ public sealed class BulkAttendanceService : IBulkAttendanceService
                      holiday.HolidayDate.Month == date.Month &&
                      holiday.HolidayDate.Day == date.Day));
 
+                var timing = catalog.ResolveForShift(date, shift, schedule);
                 var calculation = AttendanceCalculationEngine.Calculate(
-                    date, dayPunches, shift, schedule, policy, isWeeklyOff, isHoliday);
+                    date, dayPunches, timing, isWeeklyOff, isHoliday);
 
                 processed++;
 

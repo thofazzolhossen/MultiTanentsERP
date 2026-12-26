@@ -286,7 +286,7 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
             .GroupBy(r => (r.EmployeeId, r.AttendanceDate.Date))
             .ToDictionary(g => g.Key, g => g.First());
 
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
         var created = 0;
         var updated = 0;
         var skipped = 0;
@@ -313,12 +313,13 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
 
             var firstPunch = ordered[0].PunchTime;
             DateTime? lastPunch = ordered.Count > 1 ? ordered[^1].PunchTime : null;
-            AttendanceCalculationEngine.ComputeWork(
-                firstPunch,
-                lastPunch,
-                policy,
-                out var workMinutes,
-                out var overtimeMinutes);
+            var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+                _db, employee, date, catalog, cancellationToken);
+            var evaluation = AttendanceCalculationEngine.EvaluateTimes(
+                date, firstPunch, lastPunch, timing);
+            var status = lastPunch.HasValue
+                ? evaluation.DerivedStatus
+                : AttendanceStatusValues.MissingCheckOut;
 
             if (record is null)
             {
@@ -345,13 +346,13 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
 
             record.CheckInTime = firstPunch;
             record.CheckOutTime = lastPunch;
-            record.Status = AttendanceStatusValues.Present;
-            record.WorkMinutes = workMinutes;
-            record.OvertimeMinutes = overtimeMinutes;
-            record.IsLate = false;
-            record.IsEarlyOut = false;
+            record.Status = status;
+            record.WorkMinutes = evaluation.WorkMinutes;
+            record.OvertimeMinutes = evaluation.OvertimeMinutes;
+            record.IsLate = evaluation.IsLate;
+            record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = AttendanceSourceValues.DeviceLog;
-            record.Remarks = "Auto-marked Present from punch machine.";
+            record.Remarks = "Auto-marked from punch machine.";
         }
 
         await _db.SaveChangesAsync(cancellationToken);

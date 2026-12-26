@@ -198,6 +198,43 @@ public sealed class GraceTimeSetupRequest
     public bool IsActive { get; set; } = true;
 }
 
+public sealed record OfficeTimeSetupDto(
+    Guid Id,
+    string Name,
+    string Code,
+    TimeSpan StartTime,
+    TimeSpan EndTime,
+    int BreakMinutes,
+    int LateGraceMinutes,
+    int EarlyGraceMinutes,
+    decimal StandardWorkHours,
+    decimal HalfDayHours,
+    bool OvertimeEnabled,
+    int OvertimeAfterMinutes,
+    bool IsDefault,
+    string? Description,
+    bool IsActive,
+    DateTime CreationTime,
+    DateTime? LastModificationTime);
+
+public sealed class OfficeTimeSetupRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public TimeSpan StartTime { get; set; } = new(9, 0, 0);
+    public TimeSpan EndTime { get; set; } = new(17, 0, 0);
+    public int BreakMinutes { get; set; }
+    public int LateGraceMinutes { get; set; }
+    public int EarlyGraceMinutes { get; set; }
+    public decimal StandardWorkHours { get; set; } = 8m;
+    public decimal HalfDayHours { get; set; } = 4m;
+    public bool OvertimeEnabled { get; set; }
+    public int OvertimeAfterMinutes { get; set; }
+    public bool IsDefault { get; set; }
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
 public sealed record LateEarlyOutPolicyDto(
     Guid Id,
     string Name,

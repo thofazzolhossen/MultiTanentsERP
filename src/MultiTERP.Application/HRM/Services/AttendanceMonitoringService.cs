@@ -366,7 +366,19 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         if (!string.IsNullOrWhiteSpace(status) &&
             AttendanceStatusValues.TryCanonicalize(status, out var canonicalStatus))
         {
-            query = query.Where(x => x.Status == canonicalStatus);
+            if (canonicalStatus == AttendanceStatusValues.Present)
+            {
+                query = query.Where(x => PresentStatuses.Contains(x.Status));
+            }
+            else if (canonicalStatus == AttendanceStatusValues.Late)
+            {
+                query = query.Where(x =>
+                    x.IsLate || x.Status == AttendanceStatusValues.Late);
+            }
+            else
+            {
+                query = query.Where(x => x.Status == canonicalStatus);
+            }
         }
 
         var rows = (await query.ToListAsync(cancellationToken))

@@ -114,10 +114,10 @@ public sealed class AttendanceApprovalService : IAttendanceApprovalService
                     "Requested check-out time must be after requested check-in time.");
             }
 
-            if (!await _db.Employees.AnyAsync(e => e.Id == request.EmployeeId, cancellationToken))
-            {
-                throw new ValidationAppException("The employee for this request no longer exists.");
-            }
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == request.EmployeeId, cancellationToken)
+                ?? throw new ValidationAppException("The employee for this request no longer exists.");
 
             var date = request.AttendanceDate.Date;
             var record = await _db.AttendanceRecords
@@ -125,13 +125,11 @@ public sealed class AttendanceApprovalService : IAttendanceApprovalService
                     x => x.EmployeeId == request.EmployeeId && x.AttendanceDate == date,
                     cancellationToken);
 
-            var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
-            AttendanceCalculationEngine.ComputeWork(
-                request.RequestedCheckIn,
-                request.RequestedCheckOut,
-                policy,
-                out var workMinutes,
-                out var overtimeMinutes);
+            var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+            var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+                _db, employee, date, catalog, cancellationToken);
+            var evaluation = AttendanceCalculationEngine.EvaluateTimes(
+                date, request.RequestedCheckIn, request.RequestedCheckOut, timing);
 
             if (record is null)
             {
@@ -158,8 +156,10 @@ public sealed class AttendanceApprovalService : IAttendanceApprovalService
             record.Status = AttendanceStatusValues.CanonicalOr(
                 request.RequestedStatus,
                 AttendanceStatusValues.Present);
-            record.WorkMinutes = workMinutes;
-            record.OvertimeMinutes = overtimeMinutes;
+            record.WorkMinutes = evaluation.WorkMinutes;
+            record.OvertimeMinutes = evaluation.OvertimeMinutes;
+            record.IsLate = evaluation.IsLate;
+            record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = AttendanceSourceValues.Regularization;
             record.IsCorrected = true;
             record.CorrectionReason = BuildCorrectionReason(request.Reason);

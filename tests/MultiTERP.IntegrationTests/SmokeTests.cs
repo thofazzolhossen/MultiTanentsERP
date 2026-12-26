@@ -120,6 +120,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/WeeklyOffSetup",
             "/HRM/HolidayCalendar",
             "/HRM/GraceTimeSetup",
+            "/HRM/OfficeTimeSetup",
             "/HRM/LateEarlyOutPolicy",
             "/HRM/OvertimePolicy",
             "/HRM/AttendanceDeviceSetup",
@@ -308,6 +309,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.WeeklyOffSetup", matrixHtml);
         Assert.Contains("HRM.HolidayCalendar", matrixHtml);
         Assert.Contains("HRM.GraceTimeSetup", matrixHtml);
+        Assert.Contains("HRM.OfficeTimeSetup", matrixHtml);
         Assert.Contains("HRM.LateEarlyOutPolicy", matrixHtml);
         Assert.Contains("HRM.OvertimePolicy", matrixHtml);
         Assert.Contains("HRM.AttendanceDeviceSetup", matrixHtml);
@@ -1347,7 +1349,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                      "/HRM/EmployeeShiftAssignment",
                      "/HRM/ShiftRotation",
                      "/HRM/WeeklyOffSetup",
-                     "/HRM/HolidayCalendar"
+                     "/HRM/HolidayCalendar",
+                     "/HRM/OfficeTimeSetup"
                  })
         {
             var page = await adminClient.GetAsync(route);
@@ -1669,6 +1672,58 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains($"Updated Holiday {tag}", holidayList);
         Assert.Contains("National", holidayList);
 
+        // Office time setup (default timing fallback for unassigned employees).
+        var officeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OfficeTimeSetup");
+        var officeName = $"Head Office Time {tag}";
+        var officeCode = $"OT{tag}";
+        var officeCreate = await adminClient.PostAsync("/HRM/OfficeTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = officeName,
+                ["Code"] = officeCode.ToLowerInvariant(),
+                ["StartTime"] = "09:00",
+                ["EndTime"] = "18:00",
+                ["BreakMinutes"] = "30",
+                ["LateGraceMinutes"] = "10",
+                ["EarlyGraceMinutes"] = "5",
+                ["StandardWorkHours"] = "8",
+                ["HalfDayHours"] = "4",
+                ["OvertimeEnabled"] = "true",
+                ["OvertimeAfterMinutes"] = "30",
+                ["IsDefault"] = "true",
+                ["Description"] = "Office timing test",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = officeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, officeCreate.StatusCode);
+        Guid officeId;
+        using (var officeJson = JsonDocument.Parse(await officeCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(officeJson.RootElement.GetProperty("success").GetBoolean());
+            var data = officeJson.RootElement.GetProperty("data");
+            officeId = data.GetProperty("id").GetGuid();
+            Assert.Equal(officeCode, data.GetProperty("code").GetString());
+            Assert.True(data.GetProperty("isDefault").GetBoolean());
+        }
+
+        var officeUpdate = await adminClient.PostAsync($"/HRM/OfficeTimeSetup/Update/{officeId}", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Updated Office Time {tag}",
+                ["Code"] = officeCode,
+                ["StartTime"] = "10:00",
+                ["EndTime"] = "19:00",
+                ["BreakMinutes"] = "45",
+                ["StandardWorkHours"] = "8",
+                ["HalfDayHours"] = "4",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = officeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, officeUpdate.StatusCode);
+        var officeList = await adminClient.GetStringAsync("/HRM/OfficeTimeSetup/List");
+        Assert.Contains($"Updated Office Time {tag}", officeList);
+        Assert.Contains("\"breakMinutes\":45", officeList);
+
         // Tenant isolation: Globex does not see Acme attendance configuration.
         using var globexClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -1682,6 +1737,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/ShiftRotation/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/WeeklyOffSetup/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/HolidayCalendar/List"));
+        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/OfficeTimeSetup/List"));
 
         // Standard user can view every attendance page but cannot write.
         using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions

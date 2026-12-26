@@ -139,7 +139,8 @@ public sealed class MissingAttendanceService : IMissingAttendanceService
         }
 
         if (record.Status is AttendanceStatusValues.Leave or AttendanceStatusValues.Holiday or
-            AttendanceStatusValues.WeeklyOff or AttendanceStatusValues.Absent)
+            AttendanceStatusValues.WeeklyOff or AttendanceStatusValues.Absent or
+            AttendanceStatusValues.OutOfOffice)
         {
             return null;
         }

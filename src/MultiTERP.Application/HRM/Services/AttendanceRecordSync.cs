@@ -59,7 +59,7 @@ internal static class AttendanceRecordSync
         DateTime now,
         Employee employee,
         DateTime date,
-        AttendancePolicy? policy,
+        AttendanceTimingCatalog catalog,
         bool overwriteExisting,
         string source,
         CancellationToken cancellationToken)
@@ -74,43 +74,13 @@ internal static class AttendanceRecordSync
             .OrderBy(p => p.PunchTime)
             .ToListAsync(cancellationToken);
 
-        var assignment = await db.EmployeeShiftAssignments
-            .AsNoTracking()
-            .Where(x => x.EmployeeId == employee.Id &&
-                        x.IsActive &&
-                        x.EffectiveFrom.Date <= day &&
-                        (x.EffectiveTo == null || x.EffectiveTo.Value.Date >= day))
-            .OrderByDescending(x => x.EffectiveFrom)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        var shiftId = assignment?.ShiftId ?? employee.ShiftId;
-        var shift = shiftId.HasValue
-            ? await db.Shifts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == shiftId.Value, cancellationToken)
-            : null;
-
-        ShiftSchedule? schedule = null;
-        if (assignment?.ShiftScheduleId is Guid scheduleId)
-        {
-            schedule = await db.ShiftSchedules.AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == scheduleId, cancellationToken);
-        }
-        else if (shiftId.HasValue)
-        {
-            schedule = await db.ShiftSchedules
-                .AsNoTracking()
-                .Where(x => x.ShiftId == shiftId.Value &&
-                            x.IsActive &&
-                            x.EffectiveFrom.Date <= day &&
-                            (x.EffectiveTo == null || x.EffectiveTo.Value.Date >= day))
-                .OrderByDescending(x => x.EffectiveFrom)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-
+        var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+            db, employee, day, catalog, cancellationToken);
         var isWeeklyOff = await IsWeeklyOffAsync(db, day, cancellationToken);
         var isHoliday = await IsHolidayAsync(db, day, cancellationToken);
 
         var calculation = AttendanceCalculationEngine.Calculate(
-            day, punches, shift, schedule, policy, isWeeklyOff, isHoliday);
+            day, punches, timing, isWeeklyOff, isHoliday);
 
         var record = await db.AttendanceRecords
             .FirstOrDefaultAsync(x => x.EmployeeId == employee.Id && x.AttendanceDate == day, cancellationToken);
@@ -154,11 +124,14 @@ internal static class AttendanceRecordSync
         DateTime? checkOut,
         string status,
         string? remarks,
-        AttendancePolicy? policy,
+        AttendanceTimingCatalog catalog,
+        string source,
         CancellationToken cancellationToken)
     {
         var day = date.Date;
-        AttendanceCalculationEngine.ComputeWork(checkIn, checkOut, policy, out var workMinutes, out var overtimeMinutes);
+        var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+            db, employee, day, catalog, cancellationToken);
+        var evaluation = AttendanceCalculationEngine.EvaluateTimes(day, checkIn, checkOut, timing);
 
         var record = await db.AttendanceRecords
             .FirstOrDefaultAsync(x => x.EmployeeId == employee.Id && x.AttendanceDate == day, cancellationToken);
@@ -178,11 +151,11 @@ internal static class AttendanceRecordSync
             record.CheckInTime = checkIn;
             record.CheckOutTime = checkOut;
             record.Status = status;
-            record.WorkMinutes = workMinutes;
-            record.OvertimeMinutes = overtimeMinutes;
-            record.IsLate = false;
-            record.IsEarlyOut = false;
-            record.Source = AttendanceSourceValues.Import;
+            record.WorkMinutes = evaluation.WorkMinutes;
+            record.OvertimeMinutes = evaluation.OvertimeMinutes;
+            record.IsLate = evaluation.IsLate;
+            record.IsEarlyOut = evaluation.IsEarlyOut;
+            record.Source = source;
             record.Remarks = remarks;
             return AttendanceSyncOutcome.Created;
         }
@@ -190,11 +163,11 @@ internal static class AttendanceRecordSync
         record.CheckInTime = checkIn;
         record.CheckOutTime = checkOut;
         record.Status = status;
-        record.WorkMinutes = workMinutes;
-        record.OvertimeMinutes = overtimeMinutes;
-        record.IsLate = false;
-        record.IsEarlyOut = false;
-        record.Source = AttendanceSourceValues.Import;
+        record.WorkMinutes = evaluation.WorkMinutes;
+        record.OvertimeMinutes = evaluation.OvertimeMinutes;
+        record.IsLate = evaluation.IsLate;
+        record.IsEarlyOut = evaluation.IsEarlyOut;
+        record.Source = source;
         record.Remarks = remarks;
         record.LastModificationTime = now;
         record.LastModifierId = actorId;

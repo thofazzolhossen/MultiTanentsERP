@@ -188,7 +188,7 @@ public sealed class AttendanceImportService : IAttendanceImportService
                     .GroupBy(e => e.EmployeeNo.Trim(), StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
-                var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+                var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
                 var now = _clock.UtcNow;
                 var tenantId = _currentUser.TenantId ?? Guid.Empty;
                 var actorId = _currentUser.UserId;
@@ -320,7 +320,8 @@ public sealed class AttendanceImportService : IAttendanceImportService
                         checkOut,
                         status,
                         remarks,
-                        policy,
+                        catalog,
+                        AttendanceSourceValues.Import,
                         cancellationToken);
 
                     if (outcome == AttendanceSyncOutcome.Created)

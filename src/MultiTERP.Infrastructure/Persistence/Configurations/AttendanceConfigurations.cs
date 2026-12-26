@@ -157,6 +157,25 @@ public sealed class GraceTimeSetupConfiguration : IEntityTypeConfiguration<Grace
     }
 }
 
+public sealed class OfficeTimeSetupConfiguration : IEntityTypeConfiguration<OfficeTimeSetup>
+{
+    public void Configure(EntityTypeBuilder<OfficeTimeSetup> builder)
+    {
+        builder.ToTable("HrmOfficeTimeSetups");
+
+        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
+        builder.Property(x => x.StandardWorkHours).HasPrecision(5, 2);
+        builder.Property(x => x.HalfDayHours).HasPrecision(5, 2);
+        builder.Property(x => x.Description).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.Code })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.Name });
+    }
+}
+
 public sealed class LateEarlyOutPolicyConfiguration : IEntityTypeConfiguration<LateEarlyOutPolicy>
 {
     public void Configure(EntityTypeBuilder<LateEarlyOutPolicy> builder)

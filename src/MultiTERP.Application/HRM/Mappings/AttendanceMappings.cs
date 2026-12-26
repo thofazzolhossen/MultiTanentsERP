@@ -215,6 +215,44 @@ public static class AttendanceMappings
         entity.IsActive = request.IsActive;
     }
 
+    public static OfficeTimeSetupDto ToDto(this OfficeTimeSetup entity) =>
+        new(
+            entity.Id,
+            entity.Name,
+            entity.Code,
+            entity.StartTime,
+            entity.EndTime,
+            entity.BreakMinutes,
+            entity.LateGraceMinutes,
+            entity.EarlyGraceMinutes,
+            entity.StandardWorkHours,
+            entity.HalfDayHours,
+            entity.OvertimeEnabled,
+            entity.OvertimeAfterMinutes,
+            entity.IsDefault,
+            entity.Description,
+            entity.IsActive,
+            entity.CreationTime,
+            entity.LastModificationTime);
+
+    public static void Apply(this OfficeTimeSetup entity, OfficeTimeSetupRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Code = request.Code.Trim().ToUpperInvariant();
+        entity.StartTime = request.StartTime;
+        entity.EndTime = request.EndTime;
+        entity.BreakMinutes = request.BreakMinutes;
+        entity.LateGraceMinutes = request.LateGraceMinutes;
+        entity.EarlyGraceMinutes = request.EarlyGraceMinutes;
+        entity.StandardWorkHours = request.StandardWorkHours;
+        entity.HalfDayHours = request.HalfDayHours;
+        entity.OvertimeEnabled = request.OvertimeEnabled;
+        entity.OvertimeAfterMinutes = request.OvertimeAfterMinutes;
+        entity.IsDefault = request.IsDefault;
+        entity.Description = Clean(request.Description);
+        entity.IsActive = request.IsActive;
+    }
+
     public static LateEarlyOutPolicyDto ToDto(this LateEarlyOutPolicy entity) =>
         new(
             entity.Id,

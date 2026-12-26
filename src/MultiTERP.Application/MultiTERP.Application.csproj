@@ -3,6 +3,11 @@
     <RootNamespace>MultiTERP.Application</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>MultiTERP.UnitTests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\MultiTERP.Domain\MultiTERP.Domain.csproj" />
     <ProjectReference Include="..\MultiTERP.Shared\MultiTERP.Shared.csproj" />
   </ItemGroup>

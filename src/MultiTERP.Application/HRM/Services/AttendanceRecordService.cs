@@ -110,13 +110,11 @@ public sealed class AttendanceRecordService :
                 $"Attendance for {employee.EmployeeNo} on {date:yyyy-MM-dd} already exists.");
         }
 
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
-        AttendanceCalculationEngine.ComputeWork(
-            request.CheckInTime,
-            request.CheckOutTime,
-            policy,
-            out var workMinutes,
-            out var overtimeMinutes);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+            _db, employee, date, catalog, cancellationToken);
+        var evaluation = AttendanceCalculationEngine.EvaluateTimes(
+            date, request.CheckInTime, request.CheckOutTime, timing);
 
         var now = _clock.UtcNow;
         var entity = new AttendanceRecord
@@ -127,10 +125,10 @@ public sealed class AttendanceRecordService :
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
         entity.ApplyRequest(request);
-        entity.WorkMinutes = workMinutes;
-        entity.OvertimeMinutes = overtimeMinutes;
-        entity.IsLate = false;
-        entity.IsEarlyOut = false;
+        entity.WorkMinutes = evaluation.WorkMinutes;
+        entity.OvertimeMinutes = evaluation.OvertimeMinutes;
+        entity.IsLate = evaluation.IsLate;
+        entity.IsEarlyOut = evaluation.IsEarlyOut;
 
         _db.AttendanceRecords.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -153,10 +151,10 @@ public sealed class AttendanceRecordService :
             throw new ValidationAppException("Select the attendance date.");
         }
 
-        if (!await _db.Employees.AnyAsync(e => e.Id == request.EmployeeId, cancellationToken))
-        {
-            throw new ValidationAppException("The selected employee no longer exists.");
-        }
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == request.EmployeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
 
         EnsureValidTimes(request.CheckInTime, request.CheckOutTime);
 
@@ -168,19 +166,17 @@ public sealed class AttendanceRecordService :
                 $"Attendance for this employee on {date:yyyy-MM-dd} already exists.");
         }
 
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
-        AttendanceCalculationEngine.ComputeWork(
-            request.CheckInTime,
-            request.CheckOutTime,
-            policy,
-            out var workMinutes,
-            out var overtimeMinutes);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+            _db, employee, date, catalog, cancellationToken);
+        var evaluation = AttendanceCalculationEngine.EvaluateTimes(
+            date, request.CheckInTime, request.CheckOutTime, timing);
 
         entity.ApplyRequest(request);
-        entity.WorkMinutes = workMinutes;
-        entity.OvertimeMinutes = overtimeMinutes;
-        entity.IsLate = false;
-        entity.IsEarlyOut = false;
+        entity.WorkMinutes = evaluation.WorkMinutes;
+        entity.OvertimeMinutes = evaluation.OvertimeMinutes;
+        entity.IsLate = evaluation.IsLate;
+        entity.IsEarlyOut = evaluation.IsEarlyOut;
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;
         entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");
@@ -209,17 +205,26 @@ public sealed class AttendanceRecordService :
 
         EnsureValidTimes(request.CheckInTime, request.CheckOutTime);
 
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
-        AttendanceCalculationEngine.ComputeWork(
-            request.CheckInTime,
-            request.CheckOutTime,
-            policy,
-            out var workMinutes,
-            out var overtimeMinutes);
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == entity.EmployeeId, cancellationToken);
+        var date = entity.AttendanceDate.Date;
+        if (employee is not null)
+        {
+            var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+            var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+                _db, employee, date, catalog, cancellationToken);
+            var evaluation = AttendanceCalculationEngine.EvaluateTimes(
+                date, request.CheckInTime, request.CheckOutTime, timing);
+
+            entity.WorkMinutes = evaluation.WorkMinutes;
+            entity.OvertimeMinutes = evaluation.OvertimeMinutes;
+            entity.IsLate = evaluation.IsLate;
+            entity.IsEarlyOut = evaluation.IsEarlyOut;
+        }
 
         entity.ApplyCorrection(request);
-        entity.WorkMinutes = workMinutes;
-        entity.OvertimeMinutes = overtimeMinutes;
+        entity.Source = AttendanceSourceValues.Correction;
         entity.IsCorrected = true;
         entity.CorrectionReason = request.CorrectionReason.Trim();
         entity.CorrectedBy = _currentUser.UserId;

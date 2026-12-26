@@ -41,7 +41,7 @@ public static class DatabaseInitializer
         PageKeys.HrmAttendancePolicy, PageKeys.HrmShiftManagement,
         PageKeys.HrmShiftSchedule, PageKeys.HrmEmployeeShiftAssignment,
         PageKeys.HrmShiftRotation, PageKeys.HrmWeeklyOffSetup,
-        PageKeys.HrmHolidayCalendar, PageKeys.HrmGraceTimeSetup,
+        PageKeys.HrmHolidayCalendar, PageKeys.HrmGraceTimeSetup, PageKeys.HrmOfficeTimeSetup,
         PageKeys.HrmLateEarlyOutPolicy, PageKeys.HrmOvertimePolicy,
         PageKeys.HrmAttendanceDeviceSetup, PageKeys.HrmAttendanceLocationSetup,
         PageKeys.HrmDailyAttendance, PageKeys.HrmManualAttendanceEntry,
@@ -672,6 +672,48 @@ public static class DatabaseInitializer
                 StartTime = new TimeSpan(8, 0, 0),
                 EndTime = new TimeSpan(16, 0, 0),
                 Description = "General operations shift",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = globexAdmin.Id
+            });
+
+        db.OfficeTimeSetups.AddRange(
+            new OfficeTimeSetup
+            {
+                TenantId = acme.Id,
+                Name = "Default Office Time",
+                Code = "DEFAULT",
+                StartTime = new TimeSpan(9, 0, 0),
+                EndTime = new TimeSpan(18, 0, 0),
+                BreakMinutes = 0,
+                LateGraceMinutes = 0,
+                EarlyGraceMinutes = 0,
+                StandardWorkHours = 8m,
+                HalfDayHours = 4m,
+                OvertimeEnabled = false,
+                OvertimeAfterMinutes = 0,
+                IsDefault = true,
+                Description = "Default office hours used when an employee has no shift assignment.",
+                IsActive = true,
+                CreationTime = now,
+                CreatorId = acmeAdmin.Id
+            },
+            new OfficeTimeSetup
+            {
+                TenantId = globex.Id,
+                Name = "Default Office Time",
+                Code = "DEFAULT",
+                StartTime = new TimeSpan(9, 0, 0),
+                EndTime = new TimeSpan(18, 0, 0),
+                BreakMinutes = 0,
+                LateGraceMinutes = 0,
+                EarlyGraceMinutes = 0,
+                StandardWorkHours = 8m,
+                HalfDayHours = 4m,
+                OvertimeEnabled = false,
+                OvertimeAfterMinutes = 0,
+                IsDefault = true,
+                Description = "Default office hours used when an employee has no shift assignment.",
                 IsActive = true,
                 CreationTime = now,
                 CreatorId = globexAdmin.Id
@@ -3245,6 +3287,38 @@ public static class DatabaseInitializer
                 };
                 db.RolePermissions.Add(grant);
                 rolePermissions.Add(grant);
+                changed = true;
+            }
+        }
+
+        foreach (var tenant in tenants)
+        {
+            var hasOfficeTime = await db.OfficeTimeSetups
+                .IgnoreQueryFilters()
+                .AnyAsync(x => x.TenantId == tenant.Id && !x.IsDeleted, cancellationToken);
+
+            if (!hasOfficeTime)
+            {
+                db.OfficeTimeSetups.Add(new OfficeTimeSetup
+                {
+                    TenantId = tenant.Id,
+                    Name = "Default Office Time",
+                    Code = "DEFAULT",
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(18, 0, 0),
+                    BreakMinutes = 0,
+                    LateGraceMinutes = 0,
+                    EarlyGraceMinutes = 0,
+                    StandardWorkHours = 8m,
+                    HalfDayHours = 4m,
+                    OvertimeEnabled = false,
+                    OvertimeAfterMinutes = 0,
+                    IsDefault = true,
+                    Description = "Default office hours used when an employee has no shift assignment.",
+                    IsActive = true,
+                    CreationTime = now,
+                    ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                });
                 changed = true;
             }
         }

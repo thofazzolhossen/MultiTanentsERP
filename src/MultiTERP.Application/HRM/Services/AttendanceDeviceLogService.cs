@@ -296,7 +296,7 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
 
         if (affected.Count > 0)
         {
-            var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+            var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
             foreach (var item in affected.Values)
             {
                 await AttendanceRecordSync.SyncFromPunchesAsync(
@@ -306,7 +306,7 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
                     now,
                     item.Employee,
                     item.Date,
-                    policy,
+                    catalog,
                     overwriteExisting: true,
                     AttendanceSourceValues.DeviceLog,
                     cancellationToken);

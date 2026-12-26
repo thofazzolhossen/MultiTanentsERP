@@ -242,7 +242,7 @@ public sealed class EmployeeCheckInOutService : IEmployeeCheckInOutService
         string source,
         CancellationToken cancellationToken)
     {
-        var policy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(_db, cancellationToken);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
         await AttendanceRecordSync.SyncFromPunchesAsync(
             _db,
             _currentUser.TenantId ?? Guid.Empty,
@@ -250,7 +250,7 @@ public sealed class EmployeeCheckInOutService : IEmployeeCheckInOutService
             _clock.UtcNow,
             employee,
             date.Date,
-            policy,
+            catalog,
             overwriteExisting: true,
             source,
             cancellationToken);

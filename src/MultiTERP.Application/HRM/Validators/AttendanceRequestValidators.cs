@@ -139,6 +139,34 @@ public sealed class GraceTimeSetupRequestValidator : AbstractValidator<GraceTime
     }
 }
 
+public sealed class OfficeTimeSetupRequestValidator : AbstractValidator<OfficeTimeSetupRequest>
+{
+    public OfficeTimeSetupRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithMessage("Office time name is required.").MaximumLength(160);
+        RuleFor(x => x.Code).NotEmpty().WithMessage("Office time code is required.").MaximumLength(30);
+        RuleFor(x => x.StartTime)
+            .Must(time => time >= TimeSpan.Zero && time < TimeSpan.FromDays(1))
+            .WithMessage("Select a valid office start time.");
+        RuleFor(x => x.EndTime)
+            .Must(time => time > TimeSpan.Zero && time <= TimeSpan.FromDays(1))
+            .WithMessage("Select a valid office end time.");
+        RuleFor(x => x.EndTime)
+            .GreaterThan(x => x.StartTime)
+            .WithMessage("Office end time must be after the start time.");
+        RuleFor(x => x.BreakMinutes).InclusiveBetween(0, 480);
+        RuleFor(x => x.LateGraceMinutes).InclusiveBetween(0, 240);
+        RuleFor(x => x.EarlyGraceMinutes).InclusiveBetween(0, 240);
+        RuleFor(x => x.StandardWorkHours).GreaterThan(0).LessThanOrEqualTo(24);
+        RuleFor(x => x.HalfDayHours).GreaterThan(0).LessThanOrEqualTo(24);
+        RuleFor(x => x.HalfDayHours)
+            .LessThanOrEqualTo(x => x.StandardWorkHours)
+            .WithMessage("Half-day hours cannot exceed standard work hours.");
+        RuleFor(x => x.OvertimeAfterMinutes).InclusiveBetween(0, 720);
+        RuleFor(x => x.Description).MaximumLength(1000);
+    }
+}
+
 public sealed class LateEarlyOutPolicyRequestValidator : AbstractValidator<LateEarlyOutPolicyRequest>
 {
     public LateEarlyOutPolicyRequestValidator()
