@@ -119,6 +119,27 @@ public sealed class AttendanceCalculationTests
             IsDefault = true,
             IsActive = true
         });
+        harness.Db.GraceTimeSetups.AddRange(
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Late Grace",
+                Code = "LATE",
+                GraceType = "LateArrival",
+                GraceMinutes = 10,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            },
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Early Grace",
+                Code = "EARLY",
+                GraceType = "EarlyLeaving",
+                GraceMinutes = 5,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            });
         harness.Db.ShiftSchedules.Add(new ShiftSchedule
         {
             TenantId = tenantId,
@@ -346,6 +367,60 @@ public sealed class AttendanceCalculationTests
         Assert.Equal(1, history.LateDays);
         Assert.Equal(1, history.PresentDays);
         Assert.Equal(0, history.MissingPunchDays);
+    }
+
+    [Fact]
+    public async Task Empty_grace_time_setup_means_zero_grace_even_when_policy_has_grace()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        harness.Db.OfficeTimeSetups.Add(new OfficeTimeSetup
+        {
+            TenantId = tenantId,
+            Name = "Default Office Time",
+            Code = "DEFAULT",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
+        harness.Db.AttendancePolicies.Add(new AttendancePolicy
+        {
+            TenantId = tenantId,
+            Name = "Policy With Grace",
+            Code = "PWG",
+            LateGraceMinutes = 15,
+            EarlyLeavingGraceMinutes = 15,
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-NOG", "No", "Grace");
+        await harness.Db.SaveChangesAsync();
+
+        var service = new AttendanceRecordService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        var record = await service.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day,
+            CheckInTime = Day.AddHours(9).AddMinutes(1),
+            CheckOutTime = Day.AddHours(17).AddMinutes(59),
+            Status = AttendanceStatusValues.Present
+        });
+
+        Assert.True(record.IsLate);
+        Assert.True(record.IsEarlyOut);
     }
 
     [Fact]

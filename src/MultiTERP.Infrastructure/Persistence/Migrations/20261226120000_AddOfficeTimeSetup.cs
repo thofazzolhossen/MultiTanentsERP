@@ -22,6 +22,8 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     StartTime = table.Column<TimeSpan>(type: "time", nullable: false),
                     EndTime = table.Column<TimeSpan>(type: "time", nullable: false),
                     BreakMinutes = table.Column<int>(type: "int", nullable: false),
+                    LateGraceMinutes = table.Column<int>(type: "int", nullable: false),
+                    EarlyGraceMinutes = table.Column<int>(type: "int", nullable: false),
                     StandardWorkHours = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false),
                     HalfDayHours = table.Column<decimal>(type: "decimal(5,2)", precision: 5, scale: 2, nullable: false),
                     OvertimeEnabled = table.Column<bool>(type: "bit", nullable: false),

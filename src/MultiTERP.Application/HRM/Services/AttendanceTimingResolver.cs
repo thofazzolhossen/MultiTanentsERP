@@ -149,17 +149,10 @@ internal sealed class AttendanceTimingCatalog
             halfDayHours = standardWorkHours / 2m;
         }
 
-        var lateGraceMinutes = Math.Max(0,
-            lateGraceSetup?.GraceMinutes
-            ?? schedule?.GraceMinutes
-            ?? policy?.LateGraceMinutes
-            ?? lateEarlyOut?.LateAfterMinutes
-            ?? 0);
-        var earlyGraceMinutes = Math.Max(0,
-            earlyGraceSetup?.GraceMinutes
-            ?? policy?.EarlyLeavingGraceMinutes
-            ?? lateEarlyOut?.EarlyOutBeforeMinutes
-            ?? 0);
+        // Grace time is controlled exclusively by HrmGraceTimeSetups. If no
+        // active setup is effective for the day, there is no grace period.
+        var lateGraceMinutes = Math.Max(0, lateGraceSetup?.GraceMinutes ?? 0);
+        var earlyGraceMinutes = Math.Max(0, earlyGraceSetup?.GraceMinutes ?? 0);
 
         var overtimeEnabled = policy is not null
             ? policy.OvertimeEnabled
