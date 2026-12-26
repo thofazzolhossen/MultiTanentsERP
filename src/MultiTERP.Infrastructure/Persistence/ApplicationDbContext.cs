@@ -92,6 +92,8 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<AttendancePunch> AttendancePunches => Set<AttendancePunch>();
     public DbSet<AttendanceDeviceLog> AttendanceDeviceLogs => Set<AttendanceDeviceLog>();
+    public DbSet<EmployeeBiometricMapping> EmployeeBiometricMappings => Set<EmployeeBiometricMapping>();
+    public DbSet<AttendanceDeviceConnection> AttendanceDeviceConnections => Set<AttendanceDeviceConnection>();
     public DbSet<AttendanceRegularization> AttendanceRegularizations => Set<AttendanceRegularization>();
     public DbSet<AttendanceImportBatch> AttendanceImportBatches => Set<AttendanceImportBatch>();
     public DbSet<OvertimeRequest> OvertimeRequests => Set<OvertimeRequest>();
@@ -308,6 +310,10 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<AttendanceDeviceSetup>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<AttendanceLocationSetup>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<EmployeeBiometricMapping>()
+            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+        modelBuilder.Entity<AttendanceDeviceConnection>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<AttendanceRecord>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);

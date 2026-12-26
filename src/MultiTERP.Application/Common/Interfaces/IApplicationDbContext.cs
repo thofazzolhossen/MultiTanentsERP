@@ -80,6 +80,8 @@ public interface IApplicationDbContext
     DbSet<AttendanceRecord> AttendanceRecords { get; }
     DbSet<AttendancePunch> AttendancePunches { get; }
     DbSet<AttendanceDeviceLog> AttendanceDeviceLogs { get; }
+    DbSet<EmployeeBiometricMapping> EmployeeBiometricMappings { get; }
+    DbSet<AttendanceDeviceConnection> AttendanceDeviceConnections { get; }
     DbSet<AttendanceRegularization> AttendanceRegularizations { get; }
     DbSet<AttendanceImportBatch> AttendanceImportBatches { get; }
     DbSet<OvertimeRequest> OvertimeRequests { get; }

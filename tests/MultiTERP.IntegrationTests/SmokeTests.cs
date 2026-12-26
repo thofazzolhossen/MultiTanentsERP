@@ -124,7 +124,11 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/OvertimePolicy",
             "/HRM/AttendanceDeviceSetup",
             "/HRM/AttendanceLocationSetup",
+            "/HRM/EmployeeBiometricMapping",
+            "/HRM/DeviceConnectionCodes",
+            "/HRM/DeviceSyncStatus",
             "/HRM/DailyAttendance",
+            "/HRM/UnmatchedPunches",
             "/HRM/ManualAttendanceEntry",
             "/HRM/AttendanceCorrection",
             "/HRM/MissingAttendance",
@@ -319,6 +323,10 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.AttendanceImport", matrixHtml);
         Assert.Contains("HRM.AttendanceDeviceLogs", matrixHtml);
         Assert.Contains("HRM.PunchMachineAttendance", matrixHtml);
+        Assert.Contains("HRM.EmployeeBiometricMapping", matrixHtml);
+        Assert.Contains("HRM.UnmatchedPunches", matrixHtml);
+        Assert.Contains("HRM.DeviceSyncStatus", matrixHtml);
+        Assert.Contains("HRM.DeviceConnectionCodes", matrixHtml);
         Assert.Contains("HRM.AttendanceDashboard", matrixHtml);
         Assert.Contains("HRM.PresentEmployees", matrixHtml);
         Assert.Contains("HRM.AbsentEmployees", matrixHtml);
@@ -3906,6 +3914,862 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task Tenant_admin_can_ingest_biometric_device_punches_process_queue_and_monitor_devices()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var employeeNo = $"BM-{tag}";
+        var biometricId = $"BIO-{tag}";
+        var unknownBiometric = $"UNK-{tag}";
+        const string punchDate = "2033-07-10";
+        const string nextDate = "2033-07-11";
+
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        var employeeCreate = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeNo"] = employeeNo,
+                ["FirstName"] = "Biometric",
+                ["LastName"] = $"Machine {tag}",
+                ["Email"] = $"biometric.machine.{tag.ToLowerInvariant()}@acme.example",
+                ["JoinedOn"] = "2025-01-01",
+                ["EmploymentStatus"] = "Active",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = employeeToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, employeeCreate.StatusCode);
+        Guid employeeId;
+        using (var employeeJson = JsonDocument.Parse(await employeeCreate.Content.ReadAsStringAsync()))
+        {
+            employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        // Biometric mapping CRUD / duplicate guard.
+        var mappingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeBiometricMapping");
+        var mappingCreate = await adminClient.PostAsync("/HRM/EmployeeBiometricMapping/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BiometricId"] = biometricId,
+                ["Remarks"] = "Enrolled at main gate",
+                ["__RequestVerificationToken"] = mappingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, mappingCreate.StatusCode);
+        Guid mappingId;
+        using (var mappingJson = JsonDocument.Parse(await mappingCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(mappingJson.RootElement.GetProperty("success").GetBoolean());
+            var data = mappingJson.RootElement.GetProperty("data");
+            mappingId = data.GetProperty("id").GetGuid();
+            Assert.Equal(employeeId, data.GetProperty("employeeId").GetGuid());
+            Assert.Equal(employeeNo, data.GetProperty("employeeNo").GetString());
+            Assert.Equal(biometricId, data.GetProperty("biometricId").GetString());
+        }
+
+        var duplicateMapping = await adminClient.PostAsync("/HRM/EmployeeBiometricMapping/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["BiometricId"] = biometricId.ToLowerInvariant(),
+                ["__RequestVerificationToken"] = mappingToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateMapping.StatusCode);
+        Assert.Contains("already mapped", await duplicateMapping.Content.ReadAsStringAsync());
+
+        var mappingListRaw = await adminClient.GetStringAsync(
+            $"/HRM/EmployeeBiometricMapping/List?search={Uri.EscapeDataString(biometricId)}");
+        Assert.Contains(biometricId, mappingListRaw);
+        Assert.Contains(employeeNo, mappingListRaw);
+        Assert.Contains("Enrolled at main gate", mappingListRaw);
+        var mappingRows = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/EmployeeBiometricMapping/List?search={Uri.EscapeDataString(biometricId)}");
+        Assert.Contains(mappingRows, x => x.GetProperty("id").GetGuid() == mappingId);
+
+        // Attendance device and one-time connection code.
+        var deviceName = $"Biometric Gate {tag}";
+        var deviceCode = $"BG{tag}";
+        var serial = $"SN-BM-{tag}";
+        var deviceToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceDeviceSetup");
+        var deviceCreate = await adminClient.PostAsync("/HRM/AttendanceDeviceSetup/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = deviceName,
+                ["Code"] = deviceCode,
+                ["DeviceType"] = "Biometric",
+                ["SerialNumber"] = serial,
+                ["Location"] = "Main Gate",
+                ["Description"] = "Biometric ingress test device",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = deviceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deviceCreate.StatusCode);
+        Guid deviceId;
+        using (var deviceJson = JsonDocument.Parse(await deviceCreate.Content.ReadAsStringAsync()))
+        {
+            deviceId = deviceJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var connectionToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/DeviceConnectionCodes");
+        var generate = await adminClient.PostAsync("/HRM/DeviceConnectionCodes/Generate",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["deviceId"] = deviceId.ToString(),
+                ["__RequestVerificationToken"] = connectionToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
+        string connectionCode;
+        string connectionPrefix;
+        using (var generateJson = JsonDocument.Parse(await generate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(generateJson.RootElement.GetProperty("success").GetBoolean());
+            var data = generateJson.RootElement.GetProperty("data");
+            connectionCode = data.GetProperty("connectionCode").GetString()!;
+            connectionPrefix = data.GetProperty("connectionCodePrefix").GetString()!;
+            Assert.StartsWith("dev_", connectionCode);
+            Assert.StartsWith("dev_", connectionPrefix);
+            Assert.Equal(12, connectionPrefix.Length);
+            Assert.Equal(deviceId, data.GetProperty("deviceId").GetGuid());
+            Assert.Equal(deviceName, data.GetProperty("deviceName").GetString());
+            Assert.Equal("X-Device-Code", data.GetProperty("headerName").GetString());
+            Assert.Equal("/api/attendance/device/punches", data.GetProperty("punchEndpoint").GetString());
+            Assert.Equal("/api/attendance/device/heartbeat", data.GetProperty("heartbeatEndpoint").GetString());
+        }
+
+        var connectionListRaw = await adminClient.GetStringAsync("/HRM/DeviceConnectionCodes/List");
+        Assert.DoesNotContain(connectionCode, connectionListRaw);
+        var connectionRows = await ReadJsonArrayAsync(adminClient, "/HRM/DeviceConnectionCodes/List");
+        var connectionRow = Assert.Single(connectionRows, x => x.GetProperty("deviceId").GetGuid() == deviceId);
+        Assert.True(connectionRow.GetProperty("hasConnectionCode").GetBoolean());
+        Assert.Equal(connectionPrefix, connectionRow.GetProperty("connectionCodePrefix").GetString());
+        Assert.Equal(deviceName, connectionRow.GetProperty("deviceName").GetString());
+
+        static HttpRequestMessage DeviceJsonPost(string url, string? code, object body)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json")
+            };
+            if (code is not null)
+            {
+                request.Headers.Add("X-Device-Code", code);
+            }
+
+            return request;
+        }
+
+        static HttpRequestMessage HeartbeatPost(string? code)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/api/attendance/device/heartbeat");
+            if (code is not null)
+            {
+                request.Headers.Add("X-Device-Code", code);
+            }
+
+            return request;
+        }
+
+        static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
+        {
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return document.RootElement.Clone();
+        }
+
+        static JsonElement FindDeviceRow(JsonElement overview, Guid deviceId) =>
+            overview.GetProperty("devices").EnumerateArray()
+                .Single(x => x.GetProperty("deviceId").GetGuid() == deviceId);
+
+        // Before any machine traffic the configured device has never connected.
+        var overviewBefore = await ReadJsonAsync(await adminClient.GetAsync("/HRM/DeviceSyncStatus/Overview"));
+        var rowBefore = FindDeviceRow(overviewBefore, deviceId);
+        Assert.True(rowBefore.GetProperty("hasConnectionCode").GetBoolean());
+        Assert.False(rowBefore.GetProperty("isOnline").GetBoolean());
+        Assert.Equal("Never Connected", rowBefore.GetProperty("connectionState").GetString());
+        Assert.Equal(0, rowBefore.GetProperty("totalLogs").GetInt32());
+
+        using var deviceClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        // The device ingress is anonymous but requires a valid connection code.
+        var missingCode = await deviceClient.SendAsync(DeviceJsonPost(
+            "/api/attendance/device/punches",
+            null,
+            new
+            {
+                punches = new object[]
+                {
+                    new { biometricId, punchTime = punchDate + "T09:00:00Z", punchType = "CheckIn" }
+                }
+            }));
+        Assert.Equal(HttpStatusCode.Unauthorized, missingCode.StatusCode);
+        var missingCodeJson = await ReadJsonAsync(missingCode);
+        Assert.False(missingCodeJson.GetProperty("success").GetBoolean());
+        Assert.Equal("Unauthorized", missingCodeJson.GetProperty("status").GetString());
+        Assert.Contains("X-Device-Code", missingCodeJson.GetProperty("message").GetString());
+
+        var invalidCode = await deviceClient.SendAsync(DeviceJsonPost(
+            "/api/attendance/device/punches",
+            "dev_not_a_real_device_code",
+            new
+            {
+                punches = new object[]
+                {
+                    new { biometricId, punchTime = punchDate + "T09:00:00Z", punchType = "CheckIn" }
+                }
+            }));
+        Assert.Equal(HttpStatusCode.Unauthorized, invalidCode.StatusCode);
+        Assert.Equal("Unauthorized", (await ReadJsonAsync(invalidCode)).GetProperty("status").GetString());
+
+        var heartbeat = await deviceClient.SendAsync(HeartbeatPost(connectionCode));
+        Assert.Equal(HttpStatusCode.OK, heartbeat.StatusCode);
+        var heartbeatJson = await ReadJsonAsync(heartbeat);
+        Assert.True(heartbeatJson.GetProperty("success").GetBoolean());
+        Assert.Equal("Accepted", heartbeatJson.GetProperty("status").GetString());
+        Assert.Equal(deviceId, heartbeatJson.GetProperty("deviceId").GetGuid());
+        Assert.Equal(deviceName, heartbeatJson.GetProperty("deviceName").GetString());
+        Assert.NotEqual(JsonValueKind.Null, heartbeatJson.GetProperty("lastSeenAtUtc").ValueKind);
+
+        var overviewOnline = await ReadJsonAsync(await adminClient.GetAsync("/HRM/DeviceSyncStatus/Overview"));
+        var rowOnline = FindDeviceRow(overviewOnline, deviceId);
+        Assert.True(rowOnline.GetProperty("isOnline").GetBoolean());
+        Assert.Equal("Online", rowOnline.GetProperty("connectionState").GetString());
+
+        // Batch: mapping match, in-batch duplicate, UserId alias match, EmployeeNo
+        // fallback match, unmatched biometric and one invalid payload.
+        var batchResponse = await deviceClient.SendAsync(DeviceJsonPost(
+            "/api/attendance/device/punches",
+            connectionCode,
+            new
+            {
+                punches = new object[]
+                {
+                    new { biometricId, punchTime = punchDate + "T09:00:00Z", punchType = "CheckIn" },
+                    new { biometricId, punchTime = punchDate + "T09:00:00Z", punchType = "CheckIn" },
+                    new { userId = biometricId, punchTime = punchDate + "T18:00:00Z", punchType = "CheckOut" },
+                    new { employeeNo, punchTime = punchDate + "T09:05:00Z", punchType = "CheckIn" },
+                    new { biometricId = unknownBiometric, punchTime = punchDate + "T10:00:00Z", punchType = "CheckIn" },
+                    new { punchTime = punchDate + "T12:00:00Z", punchType = "CheckIn" }
+                }
+            }));
+        Assert.Equal(HttpStatusCode.OK, batchResponse.StatusCode);
+        var batchJson = await ReadJsonAsync(batchResponse);
+        Assert.True(batchJson.GetProperty("success").GetBoolean());
+        Assert.Equal("Accepted", batchJson.GetProperty("status").GetString());
+        Assert.Equal(deviceId, batchJson.GetProperty("deviceId").GetGuid());
+        Assert.Equal(6, batchJson.GetProperty("received").GetInt32());
+        Assert.Equal(4, batchJson.GetProperty("accepted").GetInt32());
+        Assert.Equal(1, batchJson.GetProperty("duplicates").GetInt32());
+        Assert.Equal(1, batchJson.GetProperty("invalid").GetInt32());
+        Assert.Equal(3, batchJson.GetProperty("matched").GetInt32());
+        Assert.Equal(1, batchJson.GetProperty("unmatched").GetInt32());
+        Assert.Equal(1, batchJson.GetProperty("errors").GetArrayLength());
+        Assert.Contains("Punch 6:", batchJson.GetProperty("errors")[0].GetString());
+
+        var logRows = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/AttendanceDeviceLogs/List?deviceId={deviceId}&fromDate={punchDate}&toDate={punchDate}");
+        Assert.Equal(4, logRows.Count);
+        var unknownLogRow = Assert.Single(logRows, x =>
+            x.GetProperty("biometricId").GetString() == unknownBiometric);
+        var unknownLogId = unknownLogRow.GetProperty("id").GetGuid();
+        Assert.Equal(JsonValueKind.Null, unknownLogRow.GetProperty("employeeId").ValueKind);
+        Assert.Equal("Pending", unknownLogRow.GetProperty("processStatus").GetString());
+        var mappedCheckInRow = Assert.Single(logRows, x =>
+            x.GetProperty("biometricId").GetString() == biometricId &&
+            x.GetProperty("punchType").GetString() == "CheckIn");
+        Assert.Equal(employeeId, mappedCheckInRow.GetProperty("employeeId").GetGuid());
+        Assert.Equal(employeeNo, mappedCheckInRow.GetProperty("employeeNo").GetString());
+        var fallbackRow = Assert.Single(logRows, x =>
+            x.GetProperty("biometricId").ValueKind == JsonValueKind.Null &&
+            x.GetProperty("punchType").GetString() == "CheckIn");
+        Assert.Equal(employeeId, fallbackRow.GetProperty("employeeId").GetGuid());
+        Assert.Equal(employeeNo, fallbackRow.GetProperty("employeeNo").GetString());
+
+        // Only the unmatched pending punch is in the queue; matched pending logs are not.
+        var queueBeforeProcess = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/UnmatchedPunches/List?deviceId={deviceId}&fromDate={punchDate}&toDate={punchDate}");
+        var queueUnmatchedRow = Assert.Single(queueBeforeProcess);
+        Assert.Equal(unknownLogId, queueUnmatchedRow.GetProperty("id").GetGuid());
+        Assert.Equal("Unmatched", queueUnmatchedRow.GetProperty("queueReason").GetString());
+        Assert.Equal("Pending", queueUnmatchedRow.GetProperty("processStatus").GetString());
+        Assert.Equal(unknownBiometric, queueUnmatchedRow.GetProperty("biometricId").GetString());
+        Assert.Equal(deviceName, queueUnmatchedRow.GetProperty("deviceName").GetString());
+
+        // Standard processing converts matched logs into punches and attendance.
+        var deviceLogToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/AttendanceDeviceLogs");
+        var process = await adminClient.PostAsync("/HRM/AttendanceDeviceLogs/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = punchDate,
+                ["ToDate"] = punchDate,
+                ["DeviceId"] = deviceId.ToString(),
+                ["__RequestVerificationToken"] = deviceLogToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, process.StatusCode);
+        var processJson = await ReadJsonAsync(process);
+        Assert.True(processJson.GetProperty("success").GetBoolean());
+        var processData = processJson.GetProperty("data");
+        Assert.Equal(4, processData.GetProperty("totalLogs").GetInt32());
+        Assert.Equal(3, processData.GetProperty("processed").GetInt32());
+        Assert.Equal(1, processData.GetProperty("failed").GetInt32());
+        Assert.Equal(0, processData.GetProperty("skipped").GetInt32());
+
+        var queueAfterFailure = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/UnmatchedPunches/List?deviceId={deviceId}&fromDate={punchDate}&toDate={punchDate}");
+        var failedQueueRow = Assert.Single(queueAfterFailure);
+        Assert.Equal(unknownLogId, failedQueueRow.GetProperty("id").GetGuid());
+        Assert.Equal("Failed", failedQueueRow.GetProperty("queueReason").GetString());
+        Assert.Equal("Failed", failedQueueRow.GetProperty("processStatus").GetString());
+        Assert.Contains("matched", failedQueueRow.GetProperty("errorMessage").GetString());
+
+        var dailyBeforeAssign = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/DailyAttendance/List?fromDate={punchDate}&toDate={punchDate}&employeeId={employeeId}");
+        var recordBeforeAssign = Assert.Single(dailyBeforeAssign);
+        Assert.Equal(employeeNo, recordBeforeAssign.GetProperty("employeeNo").GetString());
+        Assert.Equal("Present", recordBeforeAssign.GetProperty("status").GetString());
+        Assert.Equal("DeviceLog", recordBeforeAssign.GetProperty("source").GetString());
+
+        // Assign the failed punch, save the unknown biometric ID as a mapping, and reprocess it.
+        var assignToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/UnmatchedPunches");
+        var assign = await adminClient.PostAsync($"/HRM/UnmatchedPunches/Assign/{unknownLogId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["SaveBiometricMapping"] = "true",
+                ["__RequestVerificationToken"] = assignToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, assign.StatusCode);
+        var assignJson = await ReadJsonAsync(assign);
+        Assert.True(assignJson.GetProperty("success").GetBoolean());
+        var assignData = assignJson.GetProperty("data");
+        Assert.Equal(unknownLogId, assignData.GetProperty("logId").GetGuid());
+        Assert.Equal(employeeId, assignData.GetProperty("employeeId").GetGuid());
+        Assert.Equal(employeeNo, assignData.GetProperty("employeeNo").GetString());
+        Assert.Equal("Processed", assignData.GetProperty("processStatus").GetString());
+        Assert.True(assignData.GetProperty("processed").GetBoolean());
+        Assert.True(assignData.GetProperty("mappingSaved").GetBoolean());
+        Assert.Contains("processed", assignData.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+
+        Assert.Empty(await ReadJsonArrayAsync(adminClient,
+            $"/HRM/UnmatchedPunches/List?deviceId={deviceId}&fromDate={punchDate}&toDate={punchDate}"));
+
+        var savedMappings = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/EmployeeBiometricMapping/List?search={Uri.EscapeDataString(unknownBiometric)}");
+        var savedMapping = Assert.Single(savedMappings);
+        Assert.Equal(employeeId, savedMapping.GetProperty("employeeId").GetGuid());
+        Assert.Equal(unknownBiometric, savedMapping.GetProperty("biometricId").GetString());
+        Assert.Equal("Saved from unmatched punch queue.", savedMapping.GetProperty("remarks").GetString());
+
+        var logsAfterAssign = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/AttendanceDeviceLogs/List?deviceId={deviceId}&fromDate={punchDate}&toDate={punchDate}");
+        Assert.Equal(4, logsAfterAssign.Count);
+        Assert.All(logsAfterAssign, row =>
+        {
+            Assert.Equal("Processed", row.GetProperty("processStatus").GetString());
+            Assert.True(row.GetProperty("isProcessed").GetBoolean());
+        });
+
+        // A single punch endpoint call next day matches the queue-saved mapping, and retries dedupe.
+        var singlePayload = new
+        {
+            biometricId = unknownBiometric,
+            punchTime = nextDate + "T09:00:00Z",
+            punchType = "CheckIn",
+            remarks = "Single punch from saved mapping"
+        };
+        var single = await deviceClient.SendAsync(DeviceJsonPost(
+            "/api/attendance/device/punch", connectionCode, singlePayload));
+        Assert.Equal(HttpStatusCode.OK, single.StatusCode);
+        var singleJson = await ReadJsonAsync(single);
+        Assert.True(singleJson.GetProperty("success").GetBoolean());
+        Assert.Equal(1, singleJson.GetProperty("received").GetInt32());
+        Assert.Equal(1, singleJson.GetProperty("accepted").GetInt32());
+        Assert.Equal(0, singleJson.GetProperty("duplicates").GetInt32());
+        Assert.Equal(0, singleJson.GetProperty("invalid").GetInt32());
+        Assert.Equal(1, singleJson.GetProperty("matched").GetInt32());
+        Assert.Equal(0, singleJson.GetProperty("unmatched").GetInt32());
+
+        var duplicateSingle = await deviceClient.SendAsync(DeviceJsonPost(
+            "/api/attendance/device/punch", connectionCode, singlePayload));
+        Assert.Equal(HttpStatusCode.OK, duplicateSingle.StatusCode);
+        var duplicateSingleJson = await ReadJsonAsync(duplicateSingle);
+        Assert.Equal(0, duplicateSingleJson.GetProperty("accepted").GetInt32());
+        Assert.Equal(1, duplicateSingleJson.GetProperty("duplicates").GetInt32());
+        Assert.Equal(0, duplicateSingleJson.GetProperty("matched").GetInt32());
+
+        var processNext = await adminClient.PostAsync("/HRM/AttendanceDeviceLogs/Process",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = nextDate,
+                ["ToDate"] = nextDate,
+                ["DeviceId"] = deviceId.ToString(),
+                ["__RequestVerificationToken"] = deviceLogToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, processNext.StatusCode);
+        var processNextJson = await ReadJsonAsync(processNext);
+        var processNextData = processNextJson.GetProperty("data");
+        Assert.Equal(1, processNextData.GetProperty("totalLogs").GetInt32());
+        Assert.Equal(1, processNextData.GetProperty("processed").GetInt32());
+        Assert.Equal(0, processNextData.GetProperty("failed").GetInt32());
+
+        var dailyNext = await ReadJsonArrayAsync(adminClient,
+            $"/HRM/DailyAttendance/List?fromDate={nextDate}&toDate={nextDate}&employeeId={employeeId}");
+        var nextRecord = Assert.Single(dailyNext);
+        // Only the check-in arrived for this date; the attendance engine marks it missing check-out.
+        Assert.Equal("MissingCheckOut", nextRecord.GetProperty("status").GetString());
+        Assert.Equal("DeviceLog", nextRecord.GetProperty("source").GetString());
+
+        // Sync overview: online, queue counts cleared, totals aggregated consistently.
+        var overviewAfter = await ReadJsonAsync(await adminClient.GetAsync("/HRM/DeviceSyncStatus/Overview"));
+        var rowAfter = FindDeviceRow(overviewAfter, deviceId);
+        Assert.True(rowAfter.GetProperty("isActive").GetBoolean());
+        Assert.True(rowAfter.GetProperty("isOnline").GetBoolean());
+        Assert.Equal("Online", rowAfter.GetProperty("connectionState").GetString());
+        Assert.True(rowAfter.GetProperty("hasConnectionCode").GetBoolean());
+        Assert.Equal(connectionPrefix, rowAfter.GetProperty("connectionCodePrefix").GetString());
+        Assert.Equal(5, rowAfter.GetProperty("totalLogs").GetInt32());
+        Assert.Equal(0, rowAfter.GetProperty("pendingLogs").GetInt32());
+        Assert.Equal(0, rowAfter.GetProperty("failedLogs").GetInt32());
+        Assert.Equal(5, rowAfter.GetProperty("processedLogs").GetInt32());
+        Assert.Equal(0, rowAfter.GetProperty("skippedLogs").GetInt32());
+        Assert.NotEqual(JsonValueKind.Null, rowAfter.GetProperty("lastSeenAtUtc").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, rowAfter.GetProperty("lastDataReceivedAtUtc").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, rowAfter.GetProperty("lastPunchAtUtc").ValueKind);
+
+        var overviewRows = overviewAfter.GetProperty("devices").EnumerateArray().ToList();
+        Assert.Equal(overviewRows.Count, overviewAfter.GetProperty("totalDevices").GetInt32());
+        Assert.Equal(
+            overviewRows.Count(x => x.GetProperty("isActive").GetBoolean()),
+            overviewAfter.GetProperty("activeDevices").GetInt32());
+        Assert.Equal(
+            overviewRows.Count(x => x.GetProperty("isOnline").GetBoolean()),
+            overviewAfter.GetProperty("onlineDevices").GetInt32());
+        Assert.Equal(
+            overviewRows.Count(x => x.GetProperty("isActive").GetBoolean() &&
+                                     !x.GetProperty("isOnline").GetBoolean()),
+            overviewAfter.GetProperty("offlineDevices").GetInt32());
+        Assert.Equal(
+            overviewRows.Count(x => x.GetProperty("isActive").GetBoolean() &&
+                                     !x.GetProperty("isOnline").GetBoolean() &&
+                                     x.GetProperty("lastSeenAtUtc").ValueKind == JsonValueKind.Null &&
+                                     x.GetProperty("lastDataReceivedAtUtc").ValueKind == JsonValueKind.Null),
+            overviewAfter.GetProperty("neverConnectedDevices").GetInt32());
+        Assert.Equal(
+            overviewRows.Sum(x => x.GetProperty("pendingLogs").GetInt32()),
+            overviewAfter.GetProperty("pendingPunches").GetInt32());
+        Assert.Equal(
+            overviewRows.Sum(x => x.GetProperty("failedLogs").GetInt32()),
+            overviewAfter.GetProperty("failedPunches").GetInt32());
+
+        // Inactive devices are rejected with 403 and appear as Inactive.
+        var deactivate = await adminClient.PostAsync($"/HRM/AttendanceDeviceSetup/Update/{deviceId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = deviceName,
+                ["Code"] = deviceCode,
+                ["DeviceType"] = "Biometric",
+                ["SerialNumber"] = serial,
+                ["Location"] = "Main Gate",
+                ["Description"] = "Biometric ingress test device",
+                ["IsActive"] = "false",
+                ["__RequestVerificationToken"] = deviceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, deactivate.StatusCode);
+
+        var overviewInactive = await ReadJsonAsync(await adminClient.GetAsync("/HRM/DeviceSyncStatus/Overview"));
+        var rowInactive = FindDeviceRow(overviewInactive, deviceId);
+        Assert.False(rowInactive.GetProperty("isActive").GetBoolean());
+        Assert.False(rowInactive.GetProperty("isOnline").GetBoolean());
+        Assert.Equal("Inactive", rowInactive.GetProperty("connectionState").GetString());
+
+        var inactiveHeartbeat = await deviceClient.SendAsync(HeartbeatPost(connectionCode));
+        Assert.Equal(HttpStatusCode.Forbidden, inactiveHeartbeat.StatusCode);
+        var inactiveHeartbeatJson = await ReadJsonAsync(inactiveHeartbeat);
+        Assert.Equal("Disabled", inactiveHeartbeatJson.GetProperty("status").GetString());
+        Assert.Contains("inactive", inactiveHeartbeatJson.GetProperty("message").GetString(),
+            StringComparison.OrdinalIgnoreCase);
+
+        // Revoking clears the stored hash and invalidates the old code immediately.
+        var revoke = await adminClient.PostAsync("/HRM/DeviceConnectionCodes/Revoke",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["deviceId"] = deviceId.ToString(),
+                ["__RequestVerificationToken"] = connectionToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, revoke.StatusCode);
+        var revokedRows = await ReadJsonArrayAsync(adminClient, "/HRM/DeviceConnectionCodes/List");
+        var revokedRow = Assert.Single(revokedRows, x => x.GetProperty("deviceId").GetGuid() == deviceId);
+        Assert.False(revokedRow.GetProperty("hasConnectionCode").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, revokedRow.GetProperty("connectionCodePrefix").ValueKind);
+
+        var revokedHeartbeat = await deviceClient.SendAsync(HeartbeatPost(connectionCode));
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedHeartbeat.StatusCode);
+        var revokedHeartbeatJson = await ReadJsonAsync(revokedHeartbeat);
+        Assert.False(revokedHeartbeatJson.GetProperty("success").GetBoolean());
+        Assert.Equal("Unauthorized", revokedHeartbeatJson.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Attendance_machine_pages_and_device_api_are_tenant_isolated_and_read_only_for_standard_user()
+    {
+        using var acmeAdmin = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var acmeLoginToken = await GetAntiforgeryTokenAsync(acmeAdmin, "/Account/Login");
+        await PostLoginAsync(acmeAdmin, acmeLoginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        using var globexAdmin = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var globexLoginToken = await GetAntiforgeryTokenAsync(globexAdmin, "/Account/Login");
+        await PostLoginAsync(globexAdmin, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var sharedBiometric = $"SHARED-{tag}";
+        const string isolationDate = "2033-08-15";
+
+        async Task<(Guid Id, string EmployeeNo)> CreateEmployeeAsync(
+            HttpClient client,
+            string employeeNo,
+            string emailDomain,
+            string firstName,
+            string lastName)
+        {
+            var token = await GetAntiforgeryTokenAsync(client, "/HRM/EmployeeEntry");
+            var response = await client.PostAsync("/HRM/EmployeeInformation/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeNo"] = employeeNo,
+                    ["FirstName"] = firstName,
+                    ["LastName"] = lastName,
+                    ["Email"] = $"employee.{tag.ToLowerInvariant()}.{firstName.ToLowerInvariant()}@{emailDomain}",
+                    ["JoinedOn"] = "2025-01-01",
+                    ["EmploymentStatus"] = "Active",
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = token
+                }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return (json.RootElement.GetProperty("data").GetProperty("id").GetGuid(), employeeNo);
+        }
+
+        async Task<Guid> CreateDeviceAsync(HttpClient client, string name, string code, string serial)
+        {
+            var token = await GetAntiforgeryTokenAsync(client, "/HRM/AttendanceDeviceSetup");
+            var response = await client.PostAsync("/HRM/AttendanceDeviceSetup/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Name"] = name,
+                    ["Code"] = code,
+                    ["DeviceType"] = "Biometric",
+                    ["SerialNumber"] = serial,
+                    ["Location"] = name,
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = token
+                }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        async Task<Guid> CreateMappingAsync(HttpClient client, Guid employeeId, string biometricId)
+        {
+            var token = await GetAntiforgeryTokenAsync(client, "/HRM/EmployeeBiometricMapping");
+            var response = await client.PostAsync("/HRM/EmployeeBiometricMapping/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeId"] = employeeId.ToString(),
+                    ["BiometricId"] = biometricId,
+                    ["Remarks"] = "Tenant isolation mapping",
+                    ["__RequestVerificationToken"] = token
+                }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        async Task<string> GenerateCodeAsync(HttpClient client, Guid deviceId)
+        {
+            var token = await GetAntiforgeryTokenAsync(client, "/HRM/DeviceConnectionCodes");
+            var response = await client.PostAsync("/HRM/DeviceConnectionCodes/Generate",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["deviceId"] = deviceId.ToString(),
+                    ["__RequestVerificationToken"] = token
+                }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return json.RootElement.GetProperty("data").GetProperty("connectionCode").GetString()!;
+        }
+
+        var acmeEmployeeNo = $"BMA-{tag}";
+        var acmeEmployeeId = (await CreateEmployeeAsync(
+            acmeAdmin, acmeEmployeeNo, "acme.example", "Acme", $"Machine {tag}")).Id;
+        var acmeDeviceName = $"Acme Gate {tag}";
+        var acmeDeviceId = await CreateDeviceAsync(
+            acmeAdmin, acmeDeviceName, $"AG{tag}", $"SN-AG-{tag}");
+        var acmeMappingId = await CreateMappingAsync(acmeAdmin, acmeEmployeeId, sharedBiometric);
+        var acmeCode = await GenerateCodeAsync(acmeAdmin, acmeDeviceId);
+
+        var globexEmployeeNo = $"BMG-{tag}";
+        var globexEmployeeId = (await CreateEmployeeAsync(
+            globexAdmin, globexEmployeeNo, "globex.example", "Globex", $"Machine {tag}")).Id;
+        var globexDeviceName = $"Globex Gate {tag}";
+        var globexDeviceId = await CreateDeviceAsync(
+            globexAdmin, globexDeviceName, $"GG{tag}", $"SN-GG-{tag}");
+        var globexMappingId = await CreateMappingAsync(globexAdmin, globexEmployeeId, sharedBiometric);
+        var globexCode = await GenerateCodeAsync(globexAdmin, globexDeviceId);
+
+        // Lists stay tenant scoped even though both tenants use the same biometric ID.
+        var acmeMappings = await ReadJsonArrayAsync(acmeAdmin, "/HRM/EmployeeBiometricMapping/List");
+        var acmeMappingRow = Assert.Single(acmeMappings, x => x.GetProperty("id").GetGuid() == acmeMappingId);
+        Assert.Equal(acmeEmployeeId, acmeMappingRow.GetProperty("employeeId").GetGuid());
+        Assert.Equal(acmeEmployeeNo, acmeMappingRow.GetProperty("employeeNo").GetString());
+        Assert.DoesNotContain(acmeMappings, x => x.GetProperty("id").GetGuid() == globexMappingId);
+
+        var globexMappings = await ReadJsonArrayAsync(globexAdmin, "/HRM/EmployeeBiometricMapping/List");
+        var globexMappingRow = Assert.Single(globexMappings, x => x.GetProperty("id").GetGuid() == globexMappingId);
+        Assert.Equal(globexEmployeeId, globexMappingRow.GetProperty("employeeId").GetGuid());
+        Assert.Equal(globexEmployeeNo, globexMappingRow.GetProperty("employeeNo").GetString());
+        Assert.Equal(sharedBiometric, globexMappingRow.GetProperty("biometricId").GetString());
+        Assert.DoesNotContain(globexMappings, x => x.GetProperty("id").GetGuid() == acmeMappingId);
+
+        var acmeConnections = await ReadJsonArrayAsync(acmeAdmin, "/HRM/DeviceConnectionCodes/List");
+        Assert.Contains(acmeConnections, x => x.GetProperty("deviceId").GetGuid() == acmeDeviceId);
+        Assert.DoesNotContain(acmeConnections, x => x.GetProperty("deviceId").GetGuid() == globexDeviceId);
+        var globexConnections = await ReadJsonArrayAsync(globexAdmin, "/HRM/DeviceConnectionCodes/List");
+        Assert.Contains(globexConnections, x => x.GetProperty("deviceId").GetGuid() == globexDeviceId);
+        Assert.DoesNotContain(globexConnections, x => x.GetProperty("deviceId").GetGuid() == acmeDeviceId);
+
+        // Cross-tenant device mutations are denied as not found.
+        var globexConnectionToken = await GetAntiforgeryTokenAsync(globexAdmin, "/HRM/DeviceConnectionCodes");
+        var crossGenerate = await globexAdmin.PostAsync("/HRM/DeviceConnectionCodes/Generate",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["deviceId"] = acmeDeviceId.ToString(),
+                ["__RequestVerificationToken"] = globexConnectionToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, crossGenerate.StatusCode);
+        Assert.Contains("was not found", await crossGenerate.Content.ReadAsStringAsync());
+        var crossRevoke = await globexAdmin.PostAsync("/HRM/DeviceConnectionCodes/Revoke",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["deviceId"] = acmeDeviceId.ToString(),
+                ["__RequestVerificationToken"] = globexConnectionToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, crossRevoke.StatusCode);
+        Assert.Contains("was not found", await crossRevoke.Content.ReadAsStringAsync());
+
+        using var deviceClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        using (var crossBatchRequest = new HttpRequestMessage(
+                   HttpMethod.Post, "/api/attendance/device/punches"))
+        {
+            crossBatchRequest.Headers.Add("X-Device-Code", globexCode);
+            crossBatchRequest.Content = new StringContent(
+                JsonSerializer.Serialize(new
+                {
+                    punches = new object[]
+                    {
+                        new
+                        {
+                            biometricId = sharedBiometric,
+                            punchTime = isolationDate + "T09:00:00Z",
+                            punchType = "CheckIn"
+                        },
+                        new
+                        {
+                            employeeNo = acmeEmployeeNo,
+                            punchTime = isolationDate + "T09:05:00Z",
+                            punchType = "CheckIn"
+                        }
+                    }
+                }),
+                Encoding.UTF8,
+                "application/json");
+            var crossBatch = await deviceClient.SendAsync(crossBatchRequest);
+            Assert.Equal(HttpStatusCode.OK, crossBatch.StatusCode);
+            using var crossBatchJson = JsonDocument.Parse(await crossBatch.Content.ReadAsStringAsync());
+            var root = crossBatchJson.RootElement;
+            Assert.True(root.GetProperty("success").GetBoolean());
+            Assert.Equal(2, root.GetProperty("accepted").GetInt32());
+            Assert.Equal(1, root.GetProperty("matched").GetInt32());
+            Assert.Equal(1, root.GetProperty("unmatched").GetInt32());
+            Assert.Equal(0, root.GetProperty("duplicates").GetInt32());
+            Assert.Equal(0, root.GetProperty("invalid").GetInt32());
+        }
+
+        // Globex's code resolves Globex's mapping and employee numbers, never Acme's.
+        var globexLogs = await ReadJsonArrayAsync(globexAdmin,
+            $"/HRM/AttendanceDeviceLogs/List?deviceId={globexDeviceId}&fromDate={isolationDate}&toDate={isolationDate}");
+        Assert.Equal(2, globexLogs.Count);
+        var globexMatchedLog = Assert.Single(globexLogs, x =>
+            x.GetProperty("biometricId").GetString() == sharedBiometric);
+        Assert.Equal(globexEmployeeId, globexMatchedLog.GetProperty("employeeId").GetGuid());
+        Assert.Equal(globexEmployeeNo, globexMatchedLog.GetProperty("employeeNo").GetString());
+        Assert.NotEqual(acmeEmployeeId, globexMatchedLog.GetProperty("employeeId").GetGuid());
+        var globexUnmatchedLog = Assert.Single(globexLogs, x =>
+            x.GetProperty("biometricId").ValueKind == JsonValueKind.Null);
+        Assert.Equal(acmeEmployeeNo, globexUnmatchedLog.GetProperty("employeeNo").GetString());
+        Assert.Equal(JsonValueKind.Null, globexUnmatchedLog.GetProperty("employeeId").ValueKind);
+
+        Assert.Empty(await ReadJsonArrayAsync(acmeAdmin,
+            $"/HRM/AttendanceDeviceLogs/List?fromDate={isolationDate}&toDate={isolationDate}"));
+        Assert.Empty(await ReadJsonArrayAsync(acmeAdmin,
+            $"/HRM/AttendanceDeviceLogs/List?deviceId={globexDeviceId}&fromDate={isolationDate}&toDate={isolationDate}"));
+
+        var globexQueue = await ReadJsonArrayAsync(globexAdmin,
+            $"/HRM/UnmatchedPunches/List?deviceId={globexDeviceId}&fromDate={isolationDate}&toDate={isolationDate}");
+        var globexQueueRow = Assert.Single(globexQueue);
+        Assert.Equal(acmeEmployeeNo, globexQueueRow.GetProperty("employeeNo").GetString());
+        Assert.Equal("Unmatched", globexQueueRow.GetProperty("queueReason").GetString());
+        Assert.Equal(globexDeviceName, globexQueueRow.GetProperty("deviceName").GetString());
+        Assert.Empty(await ReadJsonArrayAsync(acmeAdmin,
+            $"/HRM/UnmatchedPunches/List?fromDate={isolationDate}&toDate={isolationDate}"));
+
+        var acmeOverviewResponse = await acmeAdmin.GetAsync("/HRM/DeviceSyncStatus/Overview");
+        Assert.Equal(HttpStatusCode.OK, acmeOverviewResponse.StatusCode);
+        JsonElement acmeOverview;
+        using (var doc = JsonDocument.Parse(await acmeOverviewResponse.Content.ReadAsStringAsync()))
+        {
+            acmeOverview = doc.RootElement.Clone();
+        }
+
+        var acmeOverviewIds = acmeOverview.GetProperty("devices").EnumerateArray()
+            .Select(x => x.GetProperty("deviceId").GetGuid()).ToList();
+        Assert.Contains(acmeDeviceId, acmeOverviewIds);
+        Assert.DoesNotContain(globexDeviceId, acmeOverviewIds);
+
+        var globexOverviewResponse = await globexAdmin.GetAsync("/HRM/DeviceSyncStatus/Overview");
+        Assert.Equal(HttpStatusCode.OK, globexOverviewResponse.StatusCode);
+        JsonElement globexOverview;
+        using (var doc = JsonDocument.Parse(await globexOverviewResponse.Content.ReadAsStringAsync()))
+        {
+            globexOverview = doc.RootElement.Clone();
+        }
+
+        var globexOverviewIds = globexOverview.GetProperty("devices").EnumerateArray()
+            .Select(x => x.GetProperty("deviceId").GetGuid()).ToList();
+        Assert.Contains(globexDeviceId, globexOverviewIds);
+        Assert.DoesNotContain(acmeDeviceId, globexOverviewIds);
+        var globexDeviceRow = globexOverview.GetProperty("devices").EnumerateArray()
+            .Single(x => x.GetProperty("deviceId").GetGuid() == globexDeviceId);
+        Assert.True(globexDeviceRow.GetProperty("isOnline").GetBoolean());
+        Assert.Equal("Online", globexDeviceRow.GetProperty("connectionState").GetString());
+        Assert.Equal(2, globexDeviceRow.GetProperty("totalLogs").GetInt32());
+        Assert.Equal(2, globexDeviceRow.GetProperty("pendingLogs").GetInt32());
+
+        // Standard user can read all four pages and endpoints but cannot mutate.
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+
+        var mappingPage = await userClient.GetAsync("/HRM/EmployeeBiometricMapping");
+        Assert.Equal(HttpStatusCode.OK, mappingPage.StatusCode);
+        var mappingHtml = await mappingPage.Content.ReadAsStringAsync();
+        Assert.Contains("EmployeeBiometricMappingGrid", mappingHtml);
+        Assert.Contains("data-can-create=\"false\"", mappingHtml);
+        Assert.Contains("data-can-update=\"false\"", mappingHtml);
+        Assert.Contains("data-can-delete=\"false\"", mappingHtml);
+
+        var queuePage = await userClient.GetAsync("/HRM/UnmatchedPunches");
+        Assert.Equal(HttpStatusCode.OK, queuePage.StatusCode);
+        var queueHtml = await queuePage.Content.ReadAsStringAsync();
+        Assert.Contains("unmatchedPunchesPage", queueHtml);
+        Assert.Contains("data-can-update=\"false\"", queueHtml);
+
+        var codesPage = await userClient.GetAsync("/HRM/DeviceConnectionCodes");
+        Assert.Equal(HttpStatusCode.OK, codesPage.StatusCode);
+        var codesHtml = await codesPage.Content.ReadAsStringAsync();
+        Assert.Contains("DeviceConnectionCodesGrid", codesHtml);
+        Assert.Contains("data-can-update=\"false\"", codesHtml);
+
+        var statusPage = await userClient.GetAsync("/HRM/DeviceSyncStatus");
+        Assert.Equal(HttpStatusCode.OK, statusPage.StatusCode);
+        Assert.Contains("deviceSyncStatusPage", await statusPage.Content.ReadAsStringAsync());
+
+        var userMappings = await ReadJsonArrayAsync(userClient, "/HRM/EmployeeBiometricMapping/List");
+        Assert.Contains(userMappings, x => x.GetProperty("id").GetGuid() == acmeMappingId);
+        Assert.DoesNotContain(userMappings, x => x.GetProperty("id").GetGuid() == globexMappingId);
+        var userConnections = await ReadJsonArrayAsync(userClient, "/HRM/DeviceConnectionCodes/List");
+        Assert.Contains(userConnections, x => x.GetProperty("deviceId").GetGuid() == acmeDeviceId);
+        Assert.DoesNotContain(userConnections, x => x.GetProperty("deviceId").GetGuid() == globexDeviceId);
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync($"/HRM/UnmatchedPunches/List?fromDate={isolationDate}&toDate={isolationDate}")).StatusCode);
+        var userOverview = await userClient.GetAsync("/HRM/DeviceSyncStatus/Overview");
+        Assert.Equal(HttpStatusCode.OK, userOverview.StatusCode);
+        using (var overviewDoc = JsonDocument.Parse(await userOverview.Content.ReadAsStringAsync()))
+        {
+            var ids = overviewDoc.RootElement.GetProperty("devices").EnumerateArray()
+                .Select(x => x.GetProperty("deviceId").GetGuid()).ToList();
+            Assert.Contains(acmeDeviceId, ids);
+            Assert.DoesNotContain(globexDeviceId, ids);
+        }
+
+        var userCodesToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/DeviceConnectionCodes");
+        var forbiddenGenerate = await userClient.PostAsync("/HRM/DeviceConnectionCodes/Generate",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["deviceId"] = acmeDeviceId.ToString(),
+                ["__RequestVerificationToken"] = userCodesToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenGenerate.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenGenerate.Headers.Location?.OriginalString ?? string.Empty);
+
+        var userMappingToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/EmployeeBiometricMapping");
+        var forbiddenMapping = await userClient.PostAsync("/HRM/EmployeeBiometricMapping/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = acmeEmployeeId.ToString(),
+                ["BiometricId"] = $"RO-{tag}",
+                ["__RequestVerificationToken"] = userMappingToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenMapping.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenMapping.Headers.Location?.OriginalString ?? string.Empty);
+
+        var userQueueToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/UnmatchedPunches");
+        var forbiddenAssign = await userClient.PostAsync(
+            $"/HRM/UnmatchedPunches/Assign/{globexQueueRow.GetProperty("id").GetGuid()}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = acmeEmployeeId.ToString(),
+                ["SaveBiometricMapping"] = "false",
+                ["__RequestVerificationToken"] = userQueueToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenAssign.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenAssign.Headers.Location?.OriginalString ?? string.Empty);
+
+        var forbiddenReprocess = await userClient.PostAsync("/HRM/UnmatchedPunches/Reprocess",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["FromDate"] = isolationDate,
+                ["ToDate"] = isolationDate,
+                ["__RequestVerificationToken"] = userQueueToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, forbiddenReprocess.StatusCode);
+        Assert.Contains("AccessDenied", forbiddenReprocess.Headers.Location?.OriginalString ?? string.Empty);
+
+        // Ensure the user could not use the code generation endpoint through the API either:
+        // the valid Globex code still works, and the Acme code remains separate.
+        Assert.StartsWith("dev_", acmeCode);
+        Assert.StartsWith("dev_", globexCode);
+        Assert.NotEqual(acmeCode, globexCode);
     }
 
     [Fact]

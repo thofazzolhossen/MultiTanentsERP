@@ -87,6 +87,11 @@ public static class DependencyInjection
         services.AddScoped<IBulkAttendanceService, BulkAttendanceService>();
         services.AddScoped<IAttendanceImportService, AttendanceImportService>();
         services.AddScoped<IAttendanceDeviceLogService, AttendanceDeviceLogService>();
+        services.AddScoped<IEmployeeBiometricMappingService, EmployeeBiometricMappingService>();
+        services.AddScoped<IAttendancePunchQueueService, AttendancePunchQueueService>();
+        services.AddScoped<IDeviceConnectionService, DeviceConnectionService>();
+        services.AddScoped<IDeviceSyncStatusService, DeviceSyncStatusService>();
+        services.AddScoped<IAttendanceDeviceIngressService, AttendanceDeviceIngressService>();
         services.AddScoped<IPunchMachineAttendanceService, PunchMachineAttendanceService>();
         services.AddScoped<IAttendanceMonitoringService, AttendanceMonitoringService>();
         services.AddScoped<IOvertimeRequestService, OvertimeRequestService>();

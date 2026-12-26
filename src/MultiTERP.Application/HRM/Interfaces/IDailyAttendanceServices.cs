@@ -117,5 +117,8 @@ public interface IAttendanceDeviceLogService
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<AttendanceDeviceLogDto> CreateAsync(AttendanceDeviceLogRequest request, CancellationToken cancellationToken = default);
     Task<DeviceLogProcessResultDto> ProcessAsync(DeviceLogProcessRequest request, CancellationToken cancellationToken = default);
+    Task<DeviceLogProcessResultDto> ProcessIdsAsync(
+        IReadOnlyCollection<Guid> logIds,
+        CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

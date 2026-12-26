@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Unmatched Punches Queue";
+    ViewData["Subtitle"] = "Review unmatched or failed device punches, assign an employee and reprocess them into attendance.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="unmatchedPunchesAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="unmatchedPunchesPage"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-assign-url="@Url.Action("Assign", new { id = "__id__" })"
+     data-reprocess-url="@Url.Action("Reprocess")"
+     data-can-update="@(canUpdate ? "true" : "false")">
+    <section class="card filter-card">
+        <form id="unmatchedPunchesFilterForm" class="form-grid filter-grid" novalidate>
+            <label class="field">
+                <span>Device</span>
+                <select id="unmatchedPunchesFilterDevice" data-placeholder="All devices">
+                    <option value="">All devices</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>From date</span>
+                <input id="unmatchedPunchesFromDate" type="date" />
+            </label>
+            <label class="field">
+                <span>To date</span>
+                <input id="unmatchedPunchesToDate" type="date" />
+            </label>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary" id="unmatchedPunchesApply">
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    <span>Apply</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="unmatchedPunchesReset">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                    <span>Reset</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="unmatchedPunchesReprocess"
+                        disabled="@(!canUpdate)">
+                    <i class="fa-solid fa-play" aria-hidden="true"></i>
+                    <span>Reprocess pending / failed</span>
+                </button>
+            </div>
+        </form>
+        <p class="muted" style="margin:12px 0 0;">
+            Punches that could not be matched to an employee wait here. Assign an employee to process a punch,
+            or optionally save the machine biometric ID as a permanent mapping for future punches.
+        </p>
+    </section>
+
+    <div id="UnmatchedPunchesGrid"></div>
+</div>
+
+<div class="modal" id="unmatchedPunchAssignModal" role="dialog" aria-modal="true" aria-labelledby="unmatchedPunchAssignTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="unmatchedPunchAssignTitle">Assign punch to employee</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="unmatchedPunchAssignForm" novalidate>
+            <input type="hidden" id="unmatchedPunchAssignId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="unmatchedPunchAssignError" hidden></div>
+                <dl class="detail-grid" id="unmatchedPunchAssignDetails">
+                    <dt>Device</dt><dd id="unmatchedPunchAssignDevice">—</dd>
+                    <dt>Biometric ID</dt><dd id="unmatchedPunchAssignBiometric">—</dd>
+                    <dt>Employee number</dt><dd id="unmatchedPunchAssignEmployeeNo">—</dd>
+                    <dt>Punch time</dt><dd id="unmatchedPunchAssignPunchTime">—</dd>
+                    <dt>Punch type</dt><dd id="unmatchedPunchAssignPunchType">—</dd>
+                    <dt>Queue reason</dt><dd id="unmatchedPunchAssignReason">—</dd>
+                </dl>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Assign to employee</span>
+                        <select id="unmatchedPunchAssignEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="checkline full">
+                        <input id="unmatchedPunchAssignSaveMapping" type="checkbox" checked />
+                        <span>Save biometric ID mapping for future punches</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="unmatchedPunchAssignSave">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    <span id="unmatchedPunchAssignSaveText">Assign &amp; reprocess</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/UnmatchedPunches.js" asp-append-version="true"></script>
+}

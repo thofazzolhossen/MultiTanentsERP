@@ -160,6 +160,33 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
             .OrderBy(x => x.PunchTime)
             .ToListAsync(cancellationToken);
 
+        return await ProcessLogsAsync(logs, cancellationToken);
+    }
+
+    public async Task<DeviceLogProcessResultDto> ProcessIdsAsync(
+        IReadOnlyCollection<Guid> logIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (logIds is null || logIds.Count == 0)
+        {
+            return new DeviceLogProcessResultDto(0, 0, 0, 0, "No pending device logs were found.");
+        }
+
+        var ids = logIds.Distinct().ToList();
+        var logs = await _db.AttendanceDeviceLogs
+            .Where(x => ids.Contains(x.Id) &&
+                        !x.IsProcessed &&
+                        (x.ProcessStatus == "Pending" || x.ProcessStatus == "Failed"))
+            .OrderBy(x => x.PunchTime)
+            .ToListAsync(cancellationToken);
+
+        return await ProcessLogsAsync(logs, cancellationToken);
+    }
+
+    private async Task<DeviceLogProcessResultDto> ProcessLogsAsync(
+        List<Domain.HRM.Entities.AttendanceDeviceLog> logs,
+        CancellationToken cancellationToken)
+    {
         if (logs.Count == 0)
         {
             return new DeviceLogProcessResultDto(0, 0, 0, 0, "No pending device logs were found.");
@@ -168,11 +195,12 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
         var employees = await _db.Employees
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+        var mappings = await _db.EmployeeBiometricMappings
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
         var employeesById = employees.ToDictionary(e => e.Id);
-        var employeesByNo = employees
-            .Where(e => !string.IsNullOrWhiteSpace(e.EmployeeNo))
-            .GroupBy(e => e.EmployeeNo.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var employeesByNo = AttendanceDeviceLogMatching.BuildByEmployeeNo(employees);
+        var employeesByBiometric = AttendanceDeviceLogMatching.BuildByBiometricId(mappings, employeesById);
 
         var now = _clock.UtcNow;
         var tenantId = _currentUser.TenantId ?? Guid.Empty;
@@ -185,22 +213,14 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
 
         foreach (var log in logs)
         {
-            Domain.HRM.Entities.Employee? employee = null;
-            if (log.EmployeeId.HasValue && employeesById.TryGetValue(log.EmployeeId.Value, out var byId))
-            {
-                employee = byId;
-            }
-            else if (!string.IsNullOrWhiteSpace(log.EmployeeNo) &&
-                     employeesByNo.TryGetValue(log.EmployeeNo.Trim(), out var byNo))
-            {
-                employee = byNo;
-            }
+            var employee = AttendanceDeviceLogMatching.Resolve(
+                log, employeesById, employeesByNo, employeesByBiometric);
 
             if (employee is null)
             {
                 log.IsProcessed = false;
                 log.ProcessStatus = "Failed";
-                log.ErrorMessage = "Employee could not be matched. Update the employee number and retry.";
+                log.ErrorMessage = "Employee could not be matched. Assign an employee or map the biometric ID, then retry.";
                 log.ProcessedAt = now;
                 log.LastModificationTime = now;
                 log.LastModifierId = actorId;

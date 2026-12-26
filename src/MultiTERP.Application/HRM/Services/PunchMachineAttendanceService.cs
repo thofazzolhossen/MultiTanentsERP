@@ -148,11 +148,10 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
         var tenantId = _currentUser.TenantId ?? Guid.Empty;
         var actorId = _currentUser.UserId;
         var employees = await _db.Employees.AsNoTracking().ToListAsync(cancellationToken);
+        var mappings = await _db.EmployeeBiometricMappings.AsNoTracking().ToListAsync(cancellationToken);
         var employeesById = employees.ToDictionary(e => e.Id);
-        var employeesByNo = employees
-            .Where(e => !string.IsNullOrWhiteSpace(e.EmployeeNo))
-            .GroupBy(e => e.EmployeeNo.Trim(), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var employeesByNo = AttendanceDeviceLogMatching.BuildByEmployeeNo(employees);
+        var employeesByBiometric = AttendanceDeviceLogMatching.BuildByBiometricId(mappings, employeesById);
 
         var logsProcessed = 0;
         var logsSkipped = 0;
@@ -178,20 +177,12 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
 
             foreach (var log in logs)
             {
-                Employee? employee = null;
-                if (log.EmployeeId.HasValue && employeesById.TryGetValue(log.EmployeeId.Value, out var byId))
-                {
-                    employee = byId;
-                }
-                else if (!string.IsNullOrWhiteSpace(log.EmployeeNo) &&
-                         employeesByNo.TryGetValue(log.EmployeeNo.Trim(), out var byNo))
-                {
-                    employee = byNo;
-                }
+                var employee = AttendanceDeviceLogMatching.Resolve(
+                    log, employeesById, employeesByNo, employeesByBiometric);
 
                 if (employee is null)
                 {
-                    MarkLogFailed(log, "Employee could not be matched. Update the employee number and retry.", now, actorId);
+                    MarkLogFailed(log, "Employee could not be matched. Assign an employee or map the biometric ID, then retry.", now, actorId);
                     logsFailed++;
                     continue;
                 }

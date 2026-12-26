@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Device Sync Status";
+    ViewData["Subtitle"] = "Monitor attendance device connectivity, last data received and punch queue counts.";
+    var canReadConnectionCodes = ViewBag.CanReadConnectionCodes == true;
+}
+
+<div id="deviceSyncStatusPage"
+     data-overview-url="@Url.Action("Overview")">
+    <section class="card" style="padding:16px;">
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+            <div>
+                <h2 style="margin:0; font-size:1.05rem;">Device connectivity overview</h2>
+                <p class="muted" id="deviceSyncStatusGeneratedAt" style="margin:4px 0 0;">Loading…</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <label class="checkline" style="margin:0;">
+                    <input id="deviceSyncStatusAutoRefresh" type="checkbox" />
+                    <span>Auto refresh (30s)</span>
+                </label>
+                <button type="button" class="btn btn-primary" id="deviceSyncStatusRefresh">
+                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <span>Refresh</span>
+                </button>
+                @if (canReadConnectionCodes)
+                {
+                    <a class="btn btn-outline" href="@Url.Action("Index", "DeviceConnectionCodes", new { area = "HRM" })">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <span>Connection codes</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <div class="attendance-stat-grid">
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Total devices</span>
+                <strong class="stat-value" id="deviceSyncStatusTotalDevices">0</strong>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Online</span>
+                <strong class="stat-value" id="deviceSyncStatusOnlineDevices">0</strong>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Offline</span>
+                <strong class="stat-value" id="deviceSyncStatusOfflineDevices">0</strong>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Never connected</span>
+                <strong class="stat-value" id="deviceSyncStatusNeverConnected">0</strong>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Pending punches</span>
+                <strong class="stat-value" id="deviceSyncStatusPendingPunches">0</strong>
+            </div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat">
+                <span class="stat-label">Failed punches</span>
+                <strong class="stat-value" id="deviceSyncStatusFailedPunches">0</strong>
+            </div>
+        </div>
+    </div>
+
+    <div id="DeviceSyncStatusGrid"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/DeviceSyncStatus.js" asp-append-version="true"></script>
+}

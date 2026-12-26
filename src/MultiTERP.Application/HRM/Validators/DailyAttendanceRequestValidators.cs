@@ -124,9 +124,11 @@ public sealed class AttendanceDeviceLogRequestValidator : AbstractValidator<Atte
         RuleFor(x => x.RawData).MaximumLength(4000);
         RuleFor(x => x.Remarks).MaximumLength(1000);
         RuleFor(x => x)
-            .Must(x => x.EmployeeId.HasValue || !string.IsNullOrWhiteSpace(x.EmployeeNo))
+            .Must(x => x.EmployeeId.HasValue ||
+                       !string.IsNullOrWhiteSpace(x.EmployeeNo) ||
+                       !string.IsNullOrWhiteSpace(x.BiometricId))
             .WithName("EmployeeId")
-            .WithMessage("Select an employee or enter an employee number.");
+            .WithMessage("Select an employee, enter an employee number, or enter a biometric ID.");
     }
 }
 

@@ -50,6 +50,8 @@ public static class DatabaseInitializer
         PageKeys.HrmEmployeeCheckInOut, PageKeys.HrmBulkAttendanceProcessing,
         PageKeys.HrmAttendanceImport, PageKeys.HrmAttendanceDeviceLogs,
         PageKeys.HrmPunchMachineAttendance,
+        PageKeys.HrmEmployeeBiometricMapping, PageKeys.HrmUnmatchedPunches,
+        PageKeys.HrmDeviceSyncStatus, PageKeys.HrmDeviceConnectionCodes,
         PageKeys.HrmAttendanceDashboard, PageKeys.HrmPresentEmployees,
         PageKeys.HrmAbsentEmployees, PageKeys.HrmLateEmployees,
         PageKeys.HrmEarlyOutEmployees, PageKeys.HrmMissingPunch,

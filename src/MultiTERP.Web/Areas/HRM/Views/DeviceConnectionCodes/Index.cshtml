@@ -1,0 +1,89 @@
+@{
+    ViewData["Title"] = "Device Connection Codes";
+    ViewData["Subtitle"] = "Generate and revoke connection codes used by attendance machines to push punches to the device API.";
+    var canUpdate = ViewBag.CanUpdate == true;
+}
+
+<form id="deviceConnectionCodesAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="DeviceConnectionCodesGrid"
+     data-list-url="@Url.Action("List")"
+     data-generate-url="@Url.Action("Generate")"
+     data-revoke-url="@Url.Action("Revoke")"
+     data-can-update="@(canUpdate ? "true" : "false")"></div>
+
+<div class="modal" id="deviceConnectionCodeIssuedModal" role="dialog" aria-modal="true" aria-labelledby="deviceConnectionCodeIssuedTitle" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-head">
+            <h2 id="deviceConnectionCodeIssuedTitle">Connection code generated</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-warning">
+                Copy this connection code now. For security it is stored as a hash and will not be shown again.
+            </div>
+            <div class="form-grid">
+                <label class="field full">
+                    <span>Device</span>
+                    <input id="deviceConnectionCodeIssuedDevice" type="text" readonly />
+                </label>
+                <label class="field full">
+                    <span>Connection code</span>
+                    <div style="display:flex; gap:8px;">
+                        <input id="deviceConnectionCodeIssuedCode" type="text" readonly style="font-family:monospace;" />
+                        <button type="button" class="btn btn-outline" id="deviceConnectionCodeIssuedCopy">
+                            <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                </label>
+                <label class="field full">
+                    <span>Header</span>
+                    <input id="deviceConnectionCodeIssuedHeader" type="text" readonly />
+                </label>
+                <label class="field full">
+                    <span>Batch punch endpoint</span>
+                    <input id="deviceConnectionCodeIssuedPunchUrl" type="text" readonly style="font-family:monospace;" />
+                </label>
+                <label class="field full">
+                    <span>Heartbeat endpoint</span>
+                    <input id="deviceConnectionCodeIssuedHeartbeatUrl" type="text" readonly style="font-family:monospace;" />
+                </label>
+            </div>
+            <p class="muted" style="margin:12px 0 0;">
+                Machines POST JSON to the batch endpoint with the connection code in the
+                <code>X-Device-Code</code> header. Punches are matched by biometric mapping first, then employee number.
+            </p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-primary" data-modal-close>Done</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deviceConnectionCodeRevokeModal" role="dialog" aria-modal="true" aria-labelledby="deviceConnectionCodeRevokeTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deviceConnectionCodeRevokeTitle">Revoke connection code</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deviceConnectionCodeRevokeError" hidden></div>
+            <p>Revoke the connection code for <strong id="deviceConnectionCodeRevokeName"></strong>?</p>
+            <p class="muted">The machine will no longer be able to push punches until a new code is generated.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeviceConnectionCodeRevoke">
+                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                <span>Revoke</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/DeviceConnectionCodes.js" asp-append-version="true"></script>
+}

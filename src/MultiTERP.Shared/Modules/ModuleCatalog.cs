@@ -105,6 +105,10 @@ public static class PageKeys
     public const string HrmAttendanceImport = "HRM.AttendanceImport";
     public const string HrmAttendanceDeviceLogs = "HRM.AttendanceDeviceLogs";
     public const string HrmPunchMachineAttendance = "HRM.PunchMachineAttendance";
+    public const string HrmEmployeeBiometricMapping = "HRM.EmployeeBiometricMapping";
+    public const string HrmUnmatchedPunches = "HRM.UnmatchedPunches";
+    public const string HrmDeviceSyncStatus = "HRM.DeviceSyncStatus";
+    public const string HrmDeviceConnectionCodes = "HRM.DeviceConnectionCodes";
 
     public const string HrmAttendanceDashboard = "HRM.AttendanceDashboard";
     public const string HrmPresentEmployees = "HRM.PresentEmployees";
@@ -521,6 +525,27 @@ public static class ModuleCatalog
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(
+                    PageKeys.HrmEmployeeBiometricMapping,
+                    "Employee Biometric Mapping",
+                    "/HRM/EmployeeBiometricMapping",
+                    "Map device biometric IDs to employees so machine punches match automatically.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmDeviceConnectionCodes,
+                    "Device Connection Codes",
+                    "/HRM/DeviceConnectionCodes",
+                    "Generate and revoke connection codes used by attendance machines to push punches.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
+                    PageKeys.HrmDeviceSyncStatus,
+                    "Device Sync Status",
+                    "/HRM/DeviceSyncStatus",
+                    "Monitor attendance device connectivity, last data received and punch queue counts.",
+                    Section: "Attendance Management",
+                    Subsection: "Attendance Configuration"),
+                new PageDefinition(
                     PageKeys.HrmDailyAttendance,
                     "Daily Attendance",
                     "/HRM/DailyAttendance",
@@ -595,6 +620,13 @@ public static class ModuleCatalog
                     "Punch Machine Attendance",
                     "/HRM/PunchMachineAttendance",
                     "Automatically mark Present attendance from punch machine data and skip records already marked Present.",
+                    Section: "Attendance Management",
+                    Subsection: "Daily Attendance Management"),
+                new PageDefinition(
+                    PageKeys.HrmUnmatchedPunches,
+                    "Unmatched Punches Queue",
+                    "/HRM/UnmatchedPunches",
+                    "Review unmatched or failed device punches, assign an employee and reprocess them into attendance.",
                     Section: "Attendance Management",
                     Subsection: "Daily Attendance Management"),
                 new PageDefinition(

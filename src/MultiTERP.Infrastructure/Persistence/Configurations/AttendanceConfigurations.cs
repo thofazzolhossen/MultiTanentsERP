@@ -319,6 +319,50 @@ public sealed class AttendanceDeviceLogConfiguration : IEntityTypeConfiguration<
     }
 }
 
+public sealed class EmployeeBiometricMappingConfiguration : IEntityTypeConfiguration<EmployeeBiometricMapping>
+{
+    public void Configure(EntityTypeBuilder<EmployeeBiometricMapping> builder)
+    {
+        builder.ToTable("HrmEmployeeBiometricMappings");
+
+        builder.Property(x => x.BiometricId).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.BiometricId })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.EmployeeId });
+
+        builder.HasOne(x => x.Employee)
+            .WithMany()
+            .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class AttendanceDeviceConnectionConfiguration : IEntityTypeConfiguration<AttendanceDeviceConnection>
+{
+    public void Configure(EntityTypeBuilder<AttendanceDeviceConnection> builder)
+    {
+        builder.ToTable("HrmAttendanceDeviceConnections");
+
+        builder.Property(x => x.ConnectionCodeHash).HasMaxLength(128).IsRequired();
+        builder.Property(x => x.ConnectionCodePrefix).HasMaxLength(24).IsRequired();
+        builder.Property(x => x.LastIpAddress).HasMaxLength(64);
+        builder.Property(x => x.Remarks).HasMaxLength(1000);
+
+        builder.HasIndex(x => new { x.TenantId, x.DeviceId })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(x => new { x.TenantId, x.ConnectionCodeHash });
+
+        builder.HasOne(x => x.Device)
+            .WithMany()
+            .HasForeignKey(x => x.DeviceId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class AttendanceRegularizationConfiguration : IEntityTypeConfiguration<AttendanceRegularization>
 {
     public void Configure(EntityTypeBuilder<AttendanceRegularization> builder)

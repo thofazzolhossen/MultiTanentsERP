@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "Employee Biometric Mapping";
+    ViewData["Subtitle"] = "Map biometric machine user IDs to employees so device punches match automatically.";
+    var canCreate = ViewBag.CanCreate == true;
+    var canUpdate = ViewBag.CanUpdate == true;
+    var canDelete = ViewBag.CanDelete == true;
+}
+
+<form id="employeeBiometricMappingAntiForgery" hidden>
+    @Html.AntiForgeryToken()
+</form>
+
+<div id="EmployeeBiometricMappingGrid"
+     data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
+     data-create-url="@Url.Action("Create")"
+     data-update-url="@Url.Action("Update", new { id = "__id__" })"
+     data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
+     data-can-create="@(canCreate ? "true" : "false")"
+     data-can-update="@(canUpdate ? "true" : "false")"
+     data-can-delete="@(canDelete ? "true" : "false")"></div>
+
+<div class="modal" id="employeeBiometricMappingModal" role="dialog" aria-modal="true" aria-labelledby="employeeBiometricMappingModalTitle" hidden>
+    <div class="modal-dialog">
+        <div class="modal-head">
+            <h2 id="employeeBiometricMappingModalTitle">New biometric mapping</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="employeeBiometricMappingForm" novalidate>
+            <input type="hidden" id="employeeBiometricMappingId" />
+            <div class="modal-body">
+                <div class="alert alert-error" id="employeeBiometricMappingFormError" hidden></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        <span>Employee</span>
+                        <select id="employeeBiometricMappingEmployee" name="EmployeeId" data-placeholder="Select employee" required>
+                            <option value="">Select employee</option>
+                        </select>
+                        <span class="field-error" data-field-error="EmployeeId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Biometric ID / machine user ID</span>
+                        <input id="employeeBiometricMappingBiometricId" name="BiometricId" type="text" maxlength="80" autocomplete="off" placeholder="e.g. 1001" required />
+                        <span class="field-error" data-field-error="BiometricId"></span>
+                    </label>
+                    <label class="field full">
+                        <span>Remarks</span>
+                        <textarea id="employeeBiometricMappingRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
+                        <span class="field-error" data-field-error="Remarks"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary" id="employeeBiometricMappingSave">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span id="employeeBiometricMappingSaveText">Save mapping</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="deleteEmployeeBiometricMappingModal" role="dialog" aria-modal="true" aria-labelledby="deleteEmployeeBiometricMappingTitle" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-head">
+            <h2 id="deleteEmployeeBiometricMappingTitle">Delete biometric mapping</h2>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="alert alert-error" id="deleteEmployeeBiometricMappingError" hidden></div>
+            <p>Are you sure you want to remove the mapping for <strong id="deleteEmployeeBiometricMappingName"></strong>?</p>
+            <p class="muted">Future punches with this biometric ID will no longer match automatically.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteEmployeeBiometricMapping">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/HRM/EmployeeBiometricMapping.js" asp-append-version="true"></script>
+}
