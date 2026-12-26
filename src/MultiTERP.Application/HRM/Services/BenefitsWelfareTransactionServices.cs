@@ -115,6 +115,13 @@ public sealed class FestivalBonusService : IFestivalBonusService
         };
 
         _db.FestivalBonusEntries.Add(entity);
+        await SalarySync.ApplyAsync(
+            _db,
+            employee,
+            entity.BasicSalary,
+            _currentUser,
+            now,
+            cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
     }
@@ -150,6 +157,8 @@ public sealed class FestivalBonusService : IFestivalBonusService
             throw new ValidationAppException("A festival bonus entry already exists for this employee, festival and year.");
         }
 
+        var previousEmployeeId = entity.EmployeeId;
+        var previousBasicSalary = entity.BasicSalary;
         entity.EmployeeId = employee.Id;
         entity.BranchId = branchId;
         entity.BonusSetupId = bonusSetupId;
@@ -158,7 +167,19 @@ public sealed class FestivalBonusService : IFestivalBonusService
         entity.BasicSalary = PayrollCalculator.Round2(request.BasicSalary);
         entity.BonusAmount = PayrollCalculator.Round2(request.BonusAmount);
         entity.Remarks = PayrollText.Clean(request.Remarks);
-        PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
+        var now = _clock.UtcNow;
+        PayrollAudit.MarkUpdated(entity, _currentUser, now);
+        if (previousEmployeeId != employee.Id || previousBasicSalary != entity.BasicSalary)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                entity.BasicSalary,
+                _currentUser,
+                now,
+                cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -339,6 +360,13 @@ public sealed class EmployeePfContributionService : IEmployeePfContributionServi
         };
 
         _db.EmployeePfContributions.Add(entity);
+        await SalarySync.ApplyAsync(
+            _db,
+            employee,
+            entity.BasicSalary,
+            _currentUser,
+            now,
+            cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
     }
@@ -370,6 +398,8 @@ public sealed class EmployeePfContributionService : IEmployeePfContributionServi
         }
 
         var amounts = CalculateAmounts(request.BasicSalary, request.InterestAmount, setup);
+        var previousEmployeeId = entity.EmployeeId;
+        var previousBasicSalary = entity.BasicSalary;
         entity.EmployeeId = employee.Id;
         entity.BranchId = branchId;
         entity.ProvidentFundSetupId = setup?.Id;
@@ -383,7 +413,19 @@ public sealed class EmployeePfContributionService : IEmployeePfContributionServi
         entity.Status = PayrollOptionValues.CanonicalOr(
             request.Status, BenefitsWelfareOptionValues.PfContributionStatuses, "Posted");
         entity.Remarks = PayrollText.Clean(request.Remarks);
-        PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
+        var now = _clock.UtcNow;
+        PayrollAudit.MarkUpdated(entity, _currentUser, now);
+        if (previousEmployeeId != employee.Id || previousBasicSalary != entity.BasicSalary)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                entity.BasicSalary,
+                _currentUser,
+                now,
+                cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -562,6 +604,13 @@ public sealed class GratuityCalculationService : IGratuityCalculationService
         };
 
         _db.GratuityCalculations.Add(entity);
+        await SalarySync.ApplyAsync(
+            _db,
+            employee,
+            entity.LastBasicSalary,
+            _currentUser,
+            now,
+            cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
     }
@@ -584,6 +633,8 @@ public sealed class GratuityCalculationService : IGratuityCalculationService
         var policy = await GetPolicyAsync(request, cancellationToken);
 
         var values = Calculate(request, policy);
+        var previousEmployeeId = entity.EmployeeId;
+        var previousBasicSalary = entity.LastBasicSalary;
         entity.EmployeeId = employee.Id;
         entity.BranchId = branchId;
         entity.GratuityPolicySetupId = policy.Id;
@@ -593,7 +644,19 @@ public sealed class GratuityCalculationService : IGratuityCalculationService
         entity.LastBasicSalary = PayrollCalculator.Round2(request.LastBasicSalary);
         entity.GratuityAmount = values.Amount;
         entity.Remarks = PayrollText.Clean(request.Remarks);
-        PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
+        var now = _clock.UtcNow;
+        PayrollAudit.MarkUpdated(entity, _currentUser, now);
+        if (previousEmployeeId != employee.Id || previousBasicSalary != entity.LastBasicSalary)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                entity.LastBasicSalary,
+                _currentUser,
+                now,
+                cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 

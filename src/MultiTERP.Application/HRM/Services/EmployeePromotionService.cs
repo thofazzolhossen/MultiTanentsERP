@@ -171,9 +171,23 @@ public sealed class EmployeePromotionService : IEmployeePromotionService
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
         employee.JobGradeId = promotion.FromJobGradeId;
-        employee.MonthlySalary = promotion.PreviousSalary;
+        if (promotion.PreviousSalary.HasValue)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                promotion.PreviousSalary,
+                _currentUser,
+                now,
+                cancellationToken);
+        }
+        else
+        {
+            employee.MonthlySalary = null;
+        }
 
         employee.LastModificationTime = now;
+        employee.LastModifierId = _currentUser.UserId;
         employee.ConcurrencyStamp = Guid.NewGuid().ToString("N");
     }
 
@@ -199,10 +213,17 @@ public sealed class EmployeePromotionService : IEmployeePromotionService
 
         if (request.NewSalary.HasValue)
         {
-            employee.MonthlySalary = request.NewSalary;
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                request.NewSalary,
+                _currentUser,
+                now,
+                cancellationToken);
         }
 
         employee.LastModificationTime = now;
+        employee.LastModifierId = _currentUser.UserId;
         employee.ConcurrencyStamp = Guid.NewGuid().ToString("N");
     }
 }

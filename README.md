@@ -22,18 +22,17 @@ Then open the URL printed by ASP.NET Core. The launch profile uses:
 - `https://localhost:7080`
 - `http://localhost:5080`
 
-The demo database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created and updated on every startup with EF Core migrations (`Database.MigrateAsync`) and seeded with two tenants. Change `ConnectionStrings:Default` in `appsettings.json` to target another SQL Server instance.
+The database (`MultiTERP_App` on `(localdb)\MSSQLLocalDB`) is created and updated on every startup with EF Core migrations (`Database.MigrateAsync`). Change `ConnectionStrings:Default` in `appsettings.json` to target another SQL Server instance.
 
-### Demo accounts
+### Initial host account
+
+Fresh databases are bootstrapped with a single host administrator so you can create tenants from the host console:
 
 | Role | E-mail | Password | Tenant code |
 |---|---|---|---|
 | Host admin | `host@multiterp.local` | `Host@12345` | *(leave blank)* |
-| Acme tenant admin | `admin@acme.local` | `Tenant@12345` | `acme` |
-| Acme standard user | `user@acme.local` | `User@12345` | `acme` |
-| Globex tenant admin | `admin@globex.local` | `Tenant@12345` | `globex` |
 
-`user@acme.local` has **read-only** role grants on CRM/HRM plus a **direct Create** grant on Customer Types, so the difference between role grants, direct grants and effective access is visible immediately.
+New tenants are created from **Administration → Tenants** with their own admin user. No demo tenants, users or business records are seeded.
 
 ### Google Sheets automation
 

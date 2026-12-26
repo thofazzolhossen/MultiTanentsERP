@@ -166,39 +166,17 @@ public sealed class SalaryIncrementService : ISalaryIncrementService
             .OrderByDescending(x => x.EffectiveFrom)
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (assignment is not null)
-        {
-            assignment.BasicSalary = entity.NewBasicSalary;
-            if (assignment.SalaryStructureId.HasValue)
+        await SalarySync.ApplyAsync(
+            _db,
+            employee,
+            entity.NewBasicSalary,
+            _currentUser,
+            now,
+            cancellationToken,
+            new SalarySyncOptions
             {
-                var items = await _db.SalaryStructureItems
-                    .AsNoTracking()
-                    .Include(x => x.SalaryComponent)
-                    .Where(x => x.SalaryStructureId == assignment.SalaryStructureId.Value)
-                    .ToListAsync(cancellationToken);
-                var totals = PayrollCalculator.CalculateStructure(items, entity.NewBasicSalary);
-                assignment.GrossSalary = totals.GrossSalary;
-                assignment.TotalDeductions = totals.TotalDeductions;
-                assignment.NetSalary = totals.NetSalary;
-            }
-            else
-            {
-                assignment.GrossSalary = entity.NewBasicSalary;
-                assignment.TotalDeductions = 0m;
-                assignment.NetSalary = entity.NewBasicSalary;
-            }
-
-            assignment.LastModificationTime = now;
-            assignment.LastModifierId = _currentUser.UserId;
-            assignment.ConcurrencyStamp = Guid.NewGuid().ToString("N");
-        }
-        else
-        {
-            employee.MonthlySalary = entity.NewBasicSalary;
-            employee.LastModificationTime = now;
-            employee.LastModifierId = _currentUser.UserId;
-            employee.ConcurrencyStamp = Guid.NewGuid().ToString("N");
-        }
+                Assignment = assignment
+            });
 
         entity.Status = "Applied";
         entity.AppliedAt = now;

@@ -11165,6 +11165,8 @@ public sealed class MultiTerpAppFactory : WebApplicationFactory<Program>
                 options.UseSqlServer(ConnectionString);
                 options.AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
             });
+
+            services.AddHostedService<TestDataSeedHostedService>();
         });
     }
 

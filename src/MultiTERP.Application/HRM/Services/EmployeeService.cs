@@ -11,10 +11,17 @@ namespace MultiTERP.Application.HRM.Services;
 public sealed class EmployeeService : IEmployeeService
 {
     private readonly IApplicationDbContext _db;
+    private readonly ICurrentUserService? _currentUser;
+    private readonly IDateTimeProvider? _clock;
 
-    public EmployeeService(IApplicationDbContext db)
+    public EmployeeService(
+        IApplicationDbContext db,
+        ICurrentUserService? currentUser = null,
+        IDateTimeProvider? clock = null)
     {
         _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<EmployeeDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -56,11 +63,24 @@ public sealed class EmployeeService : IEmployeeService
 
         await EnsureDepartmentExistsAsync(request.DepartmentId, cancellationToken);
 
+        var now = _clock?.UtcNow ?? DateTime.UtcNow;
         var employee = new Employee();
         employee.Apply(request);
 
         _db.Employees.Add(employee);
         await _db.SaveChangesAsync(cancellationToken);
+
+        if (employee.MonthlySalary.HasValue)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                employee.MonthlySalary,
+                _currentUser,
+                now,
+                cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
 
         var departmentName = await GetDepartmentNameAsync(employee.DepartmentId, cancellationToken);
         return employee.ToDto(departmentName);
@@ -81,7 +101,19 @@ public sealed class EmployeeService : IEmployeeService
 
         await EnsureDepartmentExistsAsync(request.DepartmentId, cancellationToken);
 
+        var previousSalary = employee.MonthlySalary;
         employee.Apply(request);
+        if (employee.MonthlySalary != previousSalary && employee.MonthlySalary.HasValue)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                employee.MonthlySalary,
+                _currentUser,
+                _clock?.UtcNow ?? DateTime.UtcNow,
+                cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 

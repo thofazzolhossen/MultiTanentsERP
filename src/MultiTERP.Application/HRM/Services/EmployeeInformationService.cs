@@ -319,10 +319,31 @@ public sealed class EmployeeInformationService : IEmployeeInformationService
 
         Apply(employee, request);
         employee.Designation = await GetDesignationNameAsync(request.DesignationId, cancellationToken);
+        var hasExplicitSalaryDetails = HasSalaryDetails(request);
 
         _db.Employees.Add(employee);
         AddChildren(employee, request);
         await _db.SaveChangesAsync(cancellationToken);
+
+        var salary = employee.MonthlySalary ??
+            (hasExplicitSalaryDetails
+                ? await GetLatestSalaryDetailBasicAsync(employee.Id, cancellationToken)
+                : null);
+        if (salary.HasValue)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                salary,
+                _currentUser,
+                now,
+                cancellationToken,
+                new SalarySyncOptions
+                {
+                    SyncSalaryDetail = !hasExplicitSalaryDetails
+                });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
 
         return (await GetAsync(employee.Id, cancellationToken))!;
     }
@@ -339,14 +360,55 @@ public sealed class EmployeeInformationService : IEmployeeInformationService
         await EnsureEmployeeNoUniqueAsync(employeeNo, id, cancellationToken);
         await EnsureReferencesAsync(request, id, cancellationToken);
 
+        var previousSalary = employee.MonthlySalary;
+        var previousDetailBasic = await GetLatestSalaryDetailBasicAsync(id, cancellationToken);
+        var hasExplicitSalaryDetails = HasSalaryDetails(request);
+        var now = _clock.UtcNow;
+
         Apply(employee, request);
         employee.Designation = await GetDesignationNameAsync(request.DesignationId, cancellationToken);
-        employee.LastModificationTime = _clock.UtcNow;
+        employee.LastModificationTime = now;
         employee.LastModifierId = _currentUser.UserId;
         employee.ConcurrencyStamp = Guid.NewGuid().ToString("N");
 
         await ReplaceChildrenAsync(employee, request, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
+
+        var salaryChanged = previousSalary != employee.MonthlySalary;
+        if (salaryChanged && employee.MonthlySalary.HasValue)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                employee.MonthlySalary,
+                _currentUser,
+                now,
+                cancellationToken,
+                new SalarySyncOptions
+                {
+                    SyncSalaryDetail = true
+                });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        else if (!salaryChanged && hasExplicitSalaryDetails)
+        {
+            var detailBasic = await GetLatestSalaryDetailBasicAsync(id, cancellationToken);
+            if (detailBasic.HasValue && detailBasic != previousDetailBasic)
+            {
+                await SalarySync.ApplyAsync(
+                    _db,
+                    employee,
+                    detailBasic,
+                    _currentUser,
+                    now,
+                    cancellationToken,
+                    new SalarySyncOptions
+                    {
+                        SyncSalaryDetail = false
+                    });
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+        }
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -699,6 +761,28 @@ public sealed class EmployeeInformationService : IEmployeeInformationService
         }
     }
 
+    private static bool HasSalaryDetails(EmployeeInformationRequest request) =>
+        (request.SalaryDetails ?? []).Any(item =>
+            item.EffectiveDate is not null ||
+            item.BasicSalary is not null ||
+            item.HouseAllowance is not null ||
+            item.MedicalAllowance is not null ||
+            item.TransportAllowance is not null ||
+            item.OtherAllowance is not null ||
+            item.GrossSalary is not null ||
+            item.TaxAmount is not null ||
+            item.OtherDeductions is not null ||
+            item.NetSalary is not null);
+
+    private Task<decimal?> GetLatestSalaryDetailBasicAsync(Guid employeeId, CancellationToken cancellationToken) =>
+        _db.EmployeeSalaryDetails
+            .AsNoTracking()
+            .Where(x => x.EmployeeId == employeeId)
+            .OrderByDescending(x => x.EffectiveDate ?? DateTime.MinValue)
+            .ThenByDescending(x => x.CreationTime)
+            .Select(x => x.BasicSalary)
+            .FirstOrDefaultAsync(cancellationToken);
+
     private async Task ReplaceChildrenAsync(
         Employee employee,
         EmployeeInformationRequest request,
@@ -792,7 +876,9 @@ public sealed class EmployeeInformationService : IEmployeeInformationService
         employee.EmploymentStatus = string.IsNullOrWhiteSpace(request.EmploymentStatus)
             ? "Active"
             : request.EmploymentStatus.Trim();
-        employee.MonthlySalary = request.MonthlySalary;
+        employee.MonthlySalary = request.MonthlySalary.HasValue
+            ? PayrollCalculator.Round2(request.MonthlySalary.Value)
+            : null;
         employee.IsActive = request.IsActive;
 
         employee.BankName = TrimOrNull(request.BankName);

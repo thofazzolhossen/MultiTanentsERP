@@ -116,8 +116,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-var seedDemoData = app.Configuration.GetValue("Database:SeedDemoData", true);
-await DatabaseInitializer.InitializeAsync(app.Services, seedDemoData);
+await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.Run();
 

@@ -481,6 +481,21 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
         };
 
         _db.EmployeeSalaryAssignments.Add(entity);
+        if (string.Equals(entity.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                entity.BasicSalary,
+                _currentUser,
+                now,
+                cancellationToken,
+                new SalarySyncOptions
+                {
+                    Assignment = entity
+                });
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
     }
@@ -502,6 +517,8 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
         }
 
         var totals = await CalculateTotalsAsync(request.SalaryStructureId, request.BasicSalary, cancellationToken);
+        var previousEmployeeId = entity.EmployeeId;
+        var previousStatus = entity.Status;
         entity.EmployeeId = request.EmployeeId;
         entity.SalaryStructureId = PayrollRequestValues.OptionalId(request.SalaryStructureId);
         entity.BranchId = branchId;
@@ -518,7 +535,55 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
         entity.Status = PayrollOptionValues.CanonicalOr(
             request.Status, PayrollOptionValues.AssignmentStatuses, "Active");
         entity.Remarks = PayrollText.Clean(request.Remarks);
-        PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
+        var now = _clock.UtcNow;
+        PayrollAudit.MarkUpdated(entity, _currentUser, now);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var wasActive = string.Equals(previousStatus, "Active", StringComparison.OrdinalIgnoreCase);
+        var isActive = string.Equals(entity.Status, "Active", StringComparison.OrdinalIgnoreCase);
+        if (previousEmployeeId != employee.Id)
+        {
+            if (wasActive)
+            {
+                await SyncEmployeeFromLatestAssignmentAsync(
+                    previousEmployeeId, null, now, cancellationToken);
+            }
+
+            if (isActive)
+            {
+                await SalarySync.ApplyAsync(
+                    _db,
+                    employee,
+                    entity.BasicSalary,
+                    _currentUser,
+                    now,
+                    cancellationToken,
+                    new SalarySyncOptions
+                    {
+                        Assignment = entity
+                    });
+            }
+        }
+        else if (isActive)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                entity.BasicSalary,
+                _currentUser,
+                now,
+                cancellationToken,
+                new SalarySyncOptions
+                {
+                    Assignment = entity
+                });
+        }
+        else if (wasActive)
+        {
+            await SyncEmployeeFromLatestAssignmentAsync(
+                employee.Id, entity.Id, now, cancellationToken);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -526,8 +591,73 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
     {
         var entity = await _db.EmployeeSalaryAssignments.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(EmployeeSalaryAssignment), id);
+        var isActive = string.Equals(entity.Status, "Active", StringComparison.OrdinalIgnoreCase);
+        Employee? employee = null;
+        EmployeeSalaryAssignment? remaining = null;
+        if (isActive)
+        {
+            employee = await _db.Employees.FirstOrDefaultAsync(x => x.Id == entity.EmployeeId, cancellationToken);
+            remaining = await _db.EmployeeSalaryAssignments
+                .Where(x => x.EmployeeId == entity.EmployeeId && x.Status == "Active" && x.Id != entity.Id)
+                .OrderByDescending(x => x.EffectiveFrom)
+                .ThenByDescending(x => x.CreationTime)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         _db.EmployeeSalaryAssignments.Remove(entity);
+        if (employee is not null && remaining is not null)
+        {
+            await SalarySync.ApplyAsync(
+                _db,
+                employee,
+                remaining.BasicSalary,
+                _currentUser,
+                _clock.UtcNow,
+                cancellationToken,
+                new SalarySyncOptions
+                {
+                    Assignment = remaining
+                });
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SyncEmployeeFromLatestAssignmentAsync(
+        Guid employeeId,
+        Guid? excludeAssignmentId,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var employee = await _db.Employees.FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
+        if (employee is null)
+        {
+            return;
+        }
+
+        var assignment = await _db.EmployeeSalaryAssignments
+            .Where(x => x.EmployeeId == employeeId &&
+                        x.Status == "Active" &&
+                        (!excludeAssignmentId.HasValue || x.Id != excludeAssignmentId.Value))
+            .OrderByDescending(x => x.EffectiveFrom)
+            .ThenByDescending(x => x.CreationTime)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (assignment is null)
+        {
+            return;
+        }
+
+        await SalarySync.ApplyAsync(
+            _db,
+            employee,
+            assignment.BasicSalary,
+            _currentUser,
+            now,
+            cancellationToken,
+            new SalarySyncOptions
+            {
+                Assignment = assignment
+            });
     }
 
     private async Task<PayrollStructureTotals> CalculateTotalsAsync(

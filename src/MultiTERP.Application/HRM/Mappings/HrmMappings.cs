@@ -33,7 +33,9 @@ public static class HrmMappings
         employee.Designation = request.Designation?.Trim();
         employee.DepartmentId = request.DepartmentId;
         employee.JoinedOn = request.JoinedOn.Date;
-        employee.MonthlySalary = request.MonthlySalary;
+        employee.MonthlySalary = request.MonthlySalary.HasValue
+            ? Math.Round(request.MonthlySalary.Value, 2, MidpointRounding.AwayFromZero)
+            : null;
         employee.IsActive = request.IsActive;
     }
 }
