@@ -139,6 +139,46 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             statusBreakdown);
     }
 
+    public async Task<AttendanceMonitoringTimingDto> GetTimingAsync(
+        DateTime? date,
+        Guid? employeeId,
+        CancellationToken cancellationToken = default)
+    {
+        // Treat resolved office clock values as wall-clock times, matching the
+        // date/clock values shown across the attendance screens.
+        var day = DateTime.SpecifyKind(ResolveDay(date), DateTimeKind.Unspecified);
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        AttendanceTimingRule timing;
+
+        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        {
+            var employee = await _db.Employees
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == employeeId.Value, cancellationToken);
+            timing = employee is not null
+                ? await AttendanceTimingResolver.ResolveForEmployeeAsync(
+                    _db, employee, day, catalog, cancellationToken)
+                : catalog.Resolve(day, null, null);
+        }
+        else
+        {
+            timing = catalog.Resolve(day, null, null);
+        }
+
+        var graceMinutes = Math.Max(0, timing.LateGraceMinutes);
+        var earlyGraceMinutes = Math.Max(0, timing.EarlyGraceMinutes);
+
+        return new AttendanceMonitoringTimingDto(
+            day,
+            timing.ShiftStart,
+            timing.ShiftEnd,
+            graceMinutes,
+            timing.ShiftStart?.AddMinutes(graceMinutes),
+            earlyGraceMinutes,
+            timing.ShiftEnd?.AddMinutes(-earlyGraceMinutes),
+            timing.TimingSource);
+    }
+
     public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
         DateTime? date,
         Guid? employeeId,

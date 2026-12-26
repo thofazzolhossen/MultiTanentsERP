@@ -85,3 +85,13 @@ public sealed record EmployeeAttendanceHistoryDto(
     int MissingPunchDays,
     int TotalWorkMinutes,
     IReadOnlyList<AttendanceMonitoringRowDto> Records);
+
+public sealed record AttendanceMonitoringTimingDto(
+    DateTime Date,
+    DateTime? OfficeInTime,
+    DateTime? OfficeOutTime,
+    int GraceMinutes,
+    DateTime? OfficeInTimeWithGrace,
+    int EarlyGraceMinutes,
+    DateTime? OfficeOutTimeWithGrace,
+    string TimingSource);

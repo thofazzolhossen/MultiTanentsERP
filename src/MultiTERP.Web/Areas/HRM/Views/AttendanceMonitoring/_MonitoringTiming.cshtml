@@ -1,0 +1,25 @@
+@{
+    var timingUrl = Url.Action("Timing");
+}
+
+<div class="attendance-timing-strip"
+     id="attendanceMonitoringTiming"
+     data-timing-url="@timingUrl"
+     aria-label="Office timing">
+    <div class="attendance-timing-item">
+        <span class="attendance-timing-label">Office In Time</span>
+        <strong id="attendanceTimingOfficeIn">-</strong>
+    </div>
+    <div class="attendance-timing-item">
+        <span class="attendance-timing-label">Office Out Time</span>
+        <strong id="attendanceTimingOfficeOut">-</strong>
+    </div>
+    <div class="attendance-timing-item">
+        <span class="attendance-timing-label">Grace Time</span>
+        <strong id="attendanceTimingGrace">-</strong>
+    </div>
+    <div class="attendance-timing-item">
+        <span class="attendance-timing-label">Office In Time + Grace Time</span>
+        <strong id="attendanceTimingInWithGrace">-</strong>
+    </div>
+</div>

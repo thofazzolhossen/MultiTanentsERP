@@ -564,6 +564,100 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
+    public async Task Monitoring_timing_summary_uses_resolved_office_and_grace_setup_timing()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        harness.Db.OfficeTimeSetups.Add(new OfficeTimeSetup
+        {
+            TenantId = tenantId,
+            Name = "Default Office Time",
+            Code = "DEFAULT",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            BreakMinutes = 0,
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
+        harness.Db.AttendancePolicies.Add(new AttendancePolicy
+        {
+            TenantId = tenantId,
+            Name = "Policy With Grace",
+            Code = "PWG",
+            LateGraceMinutes = 15,
+            EarlyLeavingGraceMinutes = 15,
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
+        var shift = new Shift
+        {
+            TenantId = tenantId,
+            Name = "Late Shift",
+            Code = "LATE",
+            StartTime = new TimeSpan(10, 0, 0),
+            EndTime = new TimeSpan(19, 0, 0),
+            IsActive = true
+        };
+        harness.Db.Shifts.Add(shift);
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-TIME", "Time", "Keeper");
+        employee.ShiftId = shift.Id;
+        await harness.Db.SaveChangesAsync();
+
+        var monitoring = new AttendanceMonitoringService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        var officeTiming = await monitoring.GetTimingAsync(Day, null);
+        Assert.Equal(Day.AddHours(9), officeTiming.OfficeInTime);
+        Assert.Equal(Day.AddHours(18), officeTiming.OfficeOutTime);
+        Assert.Equal(0, officeTiming.GraceMinutes);
+        Assert.Equal(Day.AddHours(9), officeTiming.OfficeInTimeWithGrace);
+        Assert.Equal(0, officeTiming.EarlyGraceMinutes);
+        Assert.Equal("OfficeTime", officeTiming.TimingSource);
+
+        harness.Db.GraceTimeSetups.AddRange(
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Late Grace",
+                Code = "LATE",
+                GraceType = "LateArrival",
+                GraceMinutes = 12,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            },
+            new GraceTimeSetup
+            {
+                TenantId = tenantId,
+                Name = "Early Grace",
+                Code = "EARLY",
+                GraceType = "EarlyLeaving",
+                GraceMinutes = 8,
+                EffectiveFrom = new DateTime(2026, 1, 1),
+                IsActive = true
+            });
+        await harness.Db.SaveChangesAsync();
+
+        var employeeTiming = await monitoring.GetTimingAsync(Day, employee.Id);
+        Assert.Equal(Day.AddHours(10), employeeTiming.OfficeInTime);
+        Assert.Equal(Day.AddHours(19), employeeTiming.OfficeOutTime);
+        Assert.Equal(12, employeeTiming.GraceMinutes);
+        Assert.Equal(Day.AddHours(10).AddMinutes(12), employeeTiming.OfficeInTimeWithGrace);
+        Assert.Equal(8, employeeTiming.EarlyGraceMinutes);
+        Assert.Equal(Day.AddHours(19).AddMinutes(-8), employeeTiming.OfficeOutTimeWithGrace);
+        Assert.Equal("Shift", employeeTiming.TimingSource);
+    }
+
+    [Fact]
     public void Overtime_policy_minimum_rounding_and_max_are_applied()
     {
         var timing = new AttendanceTimingRule(

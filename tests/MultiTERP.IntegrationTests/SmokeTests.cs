@@ -3974,6 +3974,105 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
+    public async Task Attendance_monitoring_pages_show_timing_summary_and_timing_endpoint_uses_grace_time_setup()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var adminLoginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, adminLoginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        foreach (var route in new[]
+                 {
+                     "/HRM/AttendanceMonitoring/Dashboard",
+                     "/HRM/AttendanceMonitoring/PresentEmployees",
+                     "/HRM/AttendanceMonitoring/AbsentEmployees",
+                     "/HRM/AttendanceMonitoring/LateEmployees",
+                     "/HRM/AttendanceMonitoring/EarlyOutEmployees",
+                     "/HRM/AttendanceMonitoring/MissingPunch",
+                     "/HRM/AttendanceMonitoring/OnLeaveEmployees",
+                     "/HRM/AttendanceMonitoring/OutOfOffice",
+                     "/HRM/AttendanceMonitoring/Live",
+                     "/HRM/AttendanceMonitoring/History"
+                 })
+        {
+            var page = await adminClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            var html = await page.Content.ReadAsStringAsync();
+            Assert.Contains("id=\"attendanceMonitoringTiming\"", html);
+            Assert.Contains("data-timing-url=\"/HRM/AttendanceMonitoring/Timing\"", html);
+            Assert.Contains("Office In Time", html);
+            Assert.Contains("Office Out Time", html);
+            Assert.Contains("Grace Time", html);
+            Assert.Contains("Office In Time + Grace Time", html);
+            Assert.Contains("id=\"attendanceTimingOfficeIn\"", html);
+            Assert.Contains("id=\"attendanceTimingOfficeOut\"", html);
+            Assert.Contains("id=\"attendanceTimingGrace\"", html);
+            Assert.Contains("id=\"attendanceTimingInWithGrace\"", html);
+            Assert.Contains("js/HRM/AttendanceMonitoring.js", html);
+        }
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var graceToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/GraceTimeSetup");
+        var graceCreate = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["Name"] = $"Monitoring Grace {tag}",
+                ["Code"] = $"MON{tag}",
+                ["GraceType"] = "Both",
+                ["GraceMinutes"] = "7",
+                ["MaxOccurrencesPerMonth"] = "0",
+                ["EffectiveFrom"] = "2099-01-01",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = graceToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, graceCreate.StatusCode);
+        Guid graceId;
+        using (var graceJson = JsonDocument.Parse(await graceCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.True(graceJson.RootElement.GetProperty("success").GetBoolean());
+            graceId = graceJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        try
+        {
+            var timingResponse = await adminClient.GetAsync(
+                "/HRM/AttendanceMonitoring/Timing?date=2099-06-15");
+            Assert.Equal(HttpStatusCode.OK, timingResponse.StatusCode);
+            using var timingJson = JsonDocument.Parse(await timingResponse.Content.ReadAsStringAsync());
+            var timing = timingJson.RootElement;
+            Assert.Equal("2099-06-15", timing.GetProperty("date").GetString()?[..10]);
+            Assert.Equal(7, timing.GetProperty("graceMinutes").GetInt32());
+            Assert.Equal(7, timing.GetProperty("earlyGraceMinutes").GetInt32());
+
+            var officeIn = timing.GetProperty("officeInTime").GetDateTime();
+            var officeOut = timing.GetProperty("officeOutTime").GetDateTime();
+            Assert.Equal(officeIn.AddMinutes(7), timing.GetProperty("officeInTimeWithGrace").GetDateTime());
+            Assert.Equal(officeOut.AddMinutes(-7), timing.GetProperty("officeOutTimeWithGrace").GetDateTime());
+            Assert.False(string.IsNullOrWhiteSpace(timing.GetProperty("timingSource").GetString()));
+        }
+        finally
+        {
+            var deleted = await adminClient.PostAsync($"/HRM/GraceTimeSetup/Delete/{graceId}",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["__RequestVerificationToken"] = graceToken
+                }));
+            Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        }
+
+        using var userClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var userLoginToken = await GetAntiforgeryTokenAsync(userClient, "/Account/Login");
+        await PostLoginAsync(userClient, userLoginToken, "user@acme.local", "User@12345", tenantSlug: "acme");
+        Assert.Equal(HttpStatusCode.OK,
+            (await userClient.GetAsync("/HRM/AttendanceMonitoring/Timing?date=2099-06-15")).StatusCode);
+    }
+
+    [Fact]
     public async Task Tenant_admin_can_ingest_biometric_device_punches_process_queue_and_monitor_devices()
     {
         using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions

@@ -24,6 +24,11 @@ public interface IAttendanceMonitoringService
         DateTime? date,
         CancellationToken cancellationToken = default);
 
+    Task<AttendanceMonitoringTimingDto> GetTimingAsync(
+        DateTime? date,
+        Guid? employeeId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
         DateTime? date,
         Guid? employeeId,

@@ -763,6 +763,41 @@ textarea { min-height: 90px; resize: vertical; }
 }
 .filter-grid > .filter-actions .btn { white-space: nowrap; }
 .filter-grid > .checkline { margin: 0 0 12px; }
+
+/* Read-only office timing summary shown beside monitoring filters. */
+.attendance-timing-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin-left: auto;
+    padding-bottom: 1px;
+}
+.attendance-timing-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 112px;
+    padding: 7px 10px;
+    background: #F5FAF8;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    line-height: 1.2;
+}
+.attendance-timing-label {
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.attendance-timing-item strong {
+    font-size: .86rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+}
 .field-error { color: var(--danger); font-size: .76rem; }
 .validation-summary { margin-bottom: 14px; }
 .validation-summary ul { margin: 0; padding-left: 18px; color: var(--danger); font-size: .84rem; }
@@ -1268,6 +1303,8 @@ body.modal-open {
     .filter-grid > .field { flex-basis: 100%; max-width: none; }
     .filter-grid > .filter-actions { width: 100%; }
     .filter-grid > .filter-actions .btn { flex: 1 1 auto; }
+    .attendance-timing-strip { width: 100%; margin-left: 0; }
+    .attendance-timing-item { flex: 1 1 130px; min-width: 0; }
     .card { padding: 16px; }
     .card-head { gap: 12px; }
     .topbar-subtitle { white-space: normal; overflow: visible; text-overflow: clip; }

@@ -21,6 +21,7 @@
         const mode = (page.dataset.mode || "").toLowerCase();
         const toast = App.toast;
         const ajax = App.ajax;
+        const timing = initTimingSummary();
 
         const statusLabels = {
             Present: "Present",
@@ -78,6 +79,88 @@
 
         function formatClock(value) {
             return value ? App.formatTime(value) : "-";
+        }
+
+        function formatTimingClock(value) {
+            if (!value) {
+                return "-";
+            }
+            return App.formatTime(value) || "-";
+        }
+
+        function formatGraceMinutes(value) {
+            return Math.max(0, Number(value) || 0) + " min";
+        }
+
+        function initTimingSummary() {
+            const container = document.getElementById("attendanceMonitoringTiming");
+            if (!container) {
+                return { load: function () { return Promise.resolve(null); } };
+            }
+
+            const timingUrl = container.dataset.timingUrl;
+            if (!timingUrl) {
+                return { load: function () { return Promise.resolve(null); } };
+            }
+
+            let requestSequence = 0;
+
+            function setTimingValue(id, text) {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.textContent = text;
+                }
+            }
+
+            function load(date, employeeId) {
+                const sequence = ++requestSequence;
+                const params = {};
+                if (date) {
+                    params.date = date;
+                }
+                if (employeeId) {
+                    params.employeeId = employeeId;
+                }
+
+                return new Promise(function (resolve) {
+                    ajax({ url: timingUrl, method: "GET", data: params })
+                        .done(function (data) {
+                            if (sequence !== requestSequence) {
+                                resolve(data || null);
+                                return;
+                            }
+                            data = data || {};
+                            setTimingValue(
+                                "attendanceTimingOfficeIn",
+                                formatTimingClock(data.officeInTime)
+                            );
+                            setTimingValue(
+                                "attendanceTimingOfficeOut",
+                                formatTimingClock(data.officeOutTime)
+                            );
+                            setTimingValue(
+                                "attendanceTimingGrace",
+                                formatGraceMinutes(data.graceMinutes)
+                            );
+                            setTimingValue(
+                                "attendanceTimingInWithGrace",
+                                formatTimingClock(data.officeInTimeWithGrace)
+                            );
+                            resolve(data);
+                        })
+                        .fail(function () {
+                            if (sequence === requestSequence) {
+                                setTimingValue("attendanceTimingOfficeIn", "-");
+                                setTimingValue("attendanceTimingOfficeOut", "-");
+                                setTimingValue("attendanceTimingGrace", "-");
+                                setTimingValue("attendanceTimingInWithGrace", "-");
+                            }
+                            resolve(null);
+                        });
+                });
+            }
+
+            return { load: load };
         }
 
         function formatDateTime(value) {
@@ -275,6 +358,13 @@
             const listUrl = page.dataset.listUrl;
             setDateValue("#attendanceMonitoringDate", App.localTodayIso());
 
+            function refreshTiming() {
+                timing.load(
+                    $("#attendanceMonitoringDate").val(),
+                    $("#attendanceMonitoringEmployee").val()
+                );
+            }
+
             const grid = window.initGrid(gridId, {
                 title: page.dataset.gridTitle || "Attendance",
                 exportFileName: page.dataset.exportFile || "attendance.csv",
@@ -304,6 +394,7 @@
 
             $("#attendanceMonitoringFilterForm").on("submit", function (event) {
                 event.preventDefault();
+                refreshTiming();
                 if (grid) {
                     grid.refresh();
                 }
@@ -312,11 +403,18 @@
             $("#attendanceMonitoringReset").on("click", function () {
                 setDateValue("#attendanceMonitoringDate", App.localTodayIso());
                 setSelectValue("#attendanceMonitoringEmployee", "");
+                refreshTiming();
                 if (grid) {
                     grid.refresh();
                 }
             });
 
+            $("#attendanceMonitoringDate").on("change", refreshTiming);
+            $("#attendanceMonitoringEmployee").on("change", function () {
+                refreshTiming();
+            });
+
+            refreshTiming();
             fetchLookups(page.dataset.lookupsUrl, "#attendanceMonitoringEmployee");
         }
 
@@ -421,6 +519,7 @@
                 if (date) {
                     params.date = date;
                 }
+                timing.load(date);
 
                 return new Promise(function (resolve) {
                     ajax({ url: dataUrl, method: "GET", data: params })
@@ -478,6 +577,8 @@
                 event.preventDefault();
                 loadDashboard();
             });
+
+            $("#attendanceDashboardDate").on("change", loadDashboard);
         }
 
         function initLiveMode() {
@@ -567,6 +668,7 @@
                 if (date) {
                     params.date = date;
                 }
+                timing.load(date);
 
                 return new Promise(function (resolve) {
                     ajax({ url: dataUrl, method: "GET", data: params })
@@ -613,6 +715,8 @@
                 event.preventDefault();
                 loadLive();
             });
+
+            $("#attendanceLiveDate").on("change", loadLive);
 
             $("#attendanceLiveAutoRefresh").on("change", function () {
                 if ($(this).is(":checked")) {
@@ -669,6 +773,7 @@
                 if (status) {
                     params.status = status;
                 }
+                timing.load(toDate || fromDate, employeeId);
 
                 return new Promise(function (resolve) {
                     ajax({ url: dataUrl, method: "GET", data: params })

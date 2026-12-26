@@ -53,6 +53,22 @@ public sealed class AttendanceMonitoringController : BaseController
     }
 
     [HttpGet]
+    public async Task<IActionResult> Timing(
+        DateTime? date,
+        Guid? employeeId,
+        CancellationToken cancellationToken)
+    {
+        var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
+        if (!MonitoringPageKeys.Any(key => snapshot.Can(key, CrudAction.Read)))
+        {
+            return Forbid();
+        }
+
+        var data = await _monitoring.GetTimingAsync(date, employeeId, cancellationToken);
+        return Json(data);
+    }
+
+    [HttpGet]
     [RequirePermission(PageKeys.HrmPresentEmployees, CrudAction.Read)]
     public IActionResult PresentEmployees() => View("PresentEmployees");
 
