@@ -1,4 +1,4 @@
-@using MultiTERP.Application.Common.Interfaces
+﻿@using MultiTERP.Application.Common.Interfaces
 @using MultiTERP.Application.Administration.Interfaces
 @inject NavigationService Navigation
 @inject ICurrentUserService CurrentUser
@@ -146,7 +146,7 @@
 
             <nav class="nav" aria-label="Modules">
                 <a class="nav-link nav-dashboard @(currentPath == "/" ? "active" : "")" asp-controller="Home" asp-action="Index" asp-area="" title="Dashboard">
-                    <span class="nav-icon">◉</span>
+                    <span class="nav-icon">â—‰</span>
                     <span class="nav-text">Dashboard</span>
                 </a>
 
@@ -159,7 +159,7 @@
                         var moduleUrl = PagesUrl(module.Key);
                         <a class="nav-link nav-module @(moduleActive ? "active" : "")"
                            href="@moduleUrl"
-                           title="@module.Name — @module.Pages.Count @(module.Pages.Count == 1 ? "page" : "pages")"
+                           title="@module.Name â€” @module.Pages.Count @(module.Pages.Count == 1 ? "page" : "pages")"
                            aria-current="@(moduleActive ? "page" : null)">
                             <span class="nav-icon" aria-hidden="true">@module.Icon</span>
                             <span class="nav-text">@module.Name</span>
@@ -191,7 +191,7 @@
                 </div>
                 <form method="post" asp-controller="Account" asp-action="Logout" asp-area="">
                     <button type="submit" class="btn btn-ghost btn-block" title="Sign out">
-                        <span class="nav-icon" aria-hidden="true">⎋</span>
+                        <span class="nav-icon" aria-hidden="true">âŽ‹</span>
                         <span class="btn-text">Sign out</span>
                     </button>
                 </form>
@@ -364,6 +364,7 @@
     <script src="~/lib/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
     <script src="~/js/common-grid.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/global-filter.js" asp-append-version="true"></script>
     <script src="~/js/report-tool.js" asp-append-version="true"></script>
     @if (showMessenger)
     {

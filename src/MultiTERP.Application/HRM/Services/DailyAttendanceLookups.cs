@@ -31,6 +31,13 @@ internal static class DailyAttendanceLookups
             .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
             .ToListAsync(cancellationToken);
 
-        return new DailyAttendanceLookupsDto(lifecycle.Employees, devices, locations, shifts);
+        return new DailyAttendanceLookupsDto(
+            lifecycle.Employees,
+            devices,
+            locations,
+            shifts,
+            lifecycle.Branches,
+            lifecycle.Departments,
+            lifecycle.Sections);
     }
 }

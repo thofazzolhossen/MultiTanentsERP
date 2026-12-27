@@ -339,7 +339,10 @@ public sealed record DailyAttendanceLookupsDto(
     IReadOnlyList<EmployeeMovementEmployeeDto> Employees,
     IReadOnlyList<HrmOptionDto> Devices,
     IReadOnlyList<HrmOptionDto> Locations,
-    IReadOnlyList<HrmOptionDto> Shifts);
+    IReadOnlyList<HrmOptionDto> Shifts,
+    IReadOnlyList<HrmOptionDto> Branches,
+    IReadOnlyList<HrmOptionDto> Departments,
+    IReadOnlyList<HrmOptionDto> Sections);
 
 public sealed record AttendanceShiftPreviewDto(
     Guid? ShiftId,

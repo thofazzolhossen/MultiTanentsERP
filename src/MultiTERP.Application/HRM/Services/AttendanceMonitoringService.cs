@@ -45,86 +45,241 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         return latest?.Date ?? ResolveDay(null);
     }
 
-    public async Task<AttendanceDashboardDto> GetDashboardAsync(
+    public Task<AttendanceDashboardDto> GetDashboardAsync(
         DateTime? date,
+        CancellationToken cancellationToken = default) =>
+        GetDashboardAsync(
+            new AttendanceMonitoringFilterRequest { Date = date },
+            cancellationToken);
+
+    public async Task<AttendanceDashboardDto> GetDashboardAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var day = ResolveDay(date);
-        var activeEmployees = await _db.Employees
+        filter ??= new AttendanceMonitoringFilterRequest();
+        var (from, to) = ResolveDailyRange(filter);
+
+        var activeQuery = _db.Employees
             .AsNoTracking()
             .Include(e => e.Department)
-            .Where(e => e.IsActive &&
-                        e.JoinedOn.Date <= day &&
-                        (e.TerminationDate == null || e.TerminationDate.Value.Date >= day))
-            .ToListAsync(cancellationToken);
+            .Where(e => e.JoinedOn.Date <= to &&
+                        (e.TerminationDate == null || e.TerminationDate.Value.Date >= from));
+        activeQuery = ApplyEmployeeFilter(activeQuery, filter);
+        var activeEmployees = await activeQuery.ToListAsync(cancellationToken);
 
         var activeIds = activeEmployees.Select(e => e.Id).ToHashSet();
-        var allRecords = await QueryRecords()
-            .Where(r => r.AttendanceDate == day)
+        var allRecords = await ApplyRecordFilter(
+                QueryRecords().Where(r => r.AttendanceDate >= from && r.AttendanceDate <= to),
+                filter)
             .ToListAsync(cancellationToken);
         var records = activeEmployees.Count > 0
             ? allRecords.Where(r => activeIds.Contains(r.EmployeeId)).ToList()
             : allRecords;
 
-        var recordByEmployee = records
-            .GroupBy(r => r.EmployeeId)
-            .ToDictionary(g => g.Key, g => g.First());
+        var recordsByEmployeeDate = records
+            .GroupBy(r => (r.EmployeeId, r.AttendanceDate.Date))
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var totalEmployees = activeEmployees.Count > 0
-            ? activeEmployees.Count
+            ? activeEmployees.Select(e => e.Id).Distinct().Count()
             : records.Select(r => r.EmployeeId).Distinct().Count();
-        var present = records.Count(r => PresentStatuses.Contains(r.Status));
-        var absent = records.Count(r => r.Status == AttendanceStatusValues.Absent);
-        var notMarked = activeEmployees.Count(e => !recordByEmployee.ContainsKey(e.Id));
-        var late = records.Count(r => r.IsLate || r.Status == AttendanceStatusValues.Late);
-        var earlyOut = records.Count(r => r.IsEarlyOut);
-        var halfDay = records.Count(r => r.Status == AttendanceStatusValues.HalfDay);
-        var missingPunch = records.Count(IsMissingPunch);
-        var onLeave = records.Count(r => r.Status == AttendanceStatusValues.Leave);
-        var outOfOffice = records.Count(r => r.Status == AttendanceStatusValues.OutOfOffice);
-        var holiday = records.Count(r => r.Status == AttendanceStatusValues.Holiday);
-        var weeklyOff = records.Count(r => r.Status == AttendanceStatusValues.WeeklyOff);
-        var attendanceRate = totalEmployees == 0
-            ? 0m
-            : Math.Round((decimal)present / totalEmployees * 100m, 1);
 
-        var departments = activeEmployees
-            .GroupBy(e => string.IsNullOrWhiteSpace(e.Department?.Name)
-                ? "Unassigned"
-                : e.Department!.Name)
-            .Select(group =>
+        var present = 0;
+        var absent = 0;
+        var notMarked = 0;
+        var late = 0;
+        var earlyOut = 0;
+        var halfDay = 0;
+        var missingPunch = 0;
+        var onLeave = 0;
+        var outOfOffice = 0;
+        var holiday = 0;
+        var weeklyOff = 0;
+        var totalEmployeeDays = 0;
+        var statusCounts = new Dictionary<string, int>();
+        var departments = new Dictionary<string, DepartmentAccumulator>();
+
+        if (activeEmployees.Count > 0)
+        {
+            for (var day = from; day <= to; day = day.AddDays(1))
             {
-                var groupIds = group.Select(e => e.Id).ToHashSet();
-                var deptRecords = records.Where(r => groupIds.Contains(r.EmployeeId)).ToList();
-                var deptTotal = group.Count();
-                var deptPresent = deptRecords.Count(r => PresentStatuses.Contains(r.Status));
-                var deptAbsent = deptRecords.Count(r => r.Status == AttendanceStatusValues.Absent) +
-                    group.Count(e => !recordByEmployee.ContainsKey(e.Id));
-                var deptLate = deptRecords.Count(r => r.IsLate || r.Status == AttendanceStatusValues.Late);
-                var deptLeave = deptRecords.Count(r => r.Status == AttendanceStatusValues.Leave);
-                var deptMissing = deptRecords.Count(IsMissingPunch);
-                var rate = deptTotal == 0
-                    ? 0m
-                    : Math.Round((decimal)deptPresent / deptTotal * 100m, 1);
+                var dayEmployees = activeEmployees
+                    .Where(e => e.JoinedOn.Date <= day &&
+                                (e.TerminationDate == null ||
+                                 e.TerminationDate.Value.Date >= day))
+                    .ToList();
+                totalEmployeeDays += dayEmployees.Count;
 
+                foreach (var employee in dayEmployees)
+                {
+                    var departmentName = string.IsNullOrWhiteSpace(employee.Department?.Name)
+                        ? "Unassigned"
+                        : employee.Department!.Name;
+                    if (!departments.TryGetValue(departmentName, out var department))
+                    {
+                        department = new DepartmentAccumulator(departmentName);
+                        departments.Add(departmentName, department);
+                    }
+
+                    department.EmployeeIds.Add(employee.Id);
+                    department.EmployeeDays++;
+
+                    if (!recordsByEmployeeDate.TryGetValue((employee.Id, day), out var dayRecords) ||
+                        dayRecords.Count == 0)
+                    {
+                        notMarked++;
+                        department.Absent++;
+                        continue;
+                    }
+
+                    foreach (var record in dayRecords)
+                    {
+                        statusCounts[record.Status] = statusCounts.GetValueOrDefault(record.Status) + 1;
+
+                        if (PresentStatuses.Contains(record.Status))
+                        {
+                            present++;
+                            department.Present++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.Absent)
+                        {
+                            absent++;
+                            department.Absent++;
+                        }
+
+                        if (record.IsLate || record.Status == AttendanceStatusValues.Late)
+                        {
+                            late++;
+                            department.Late++;
+                        }
+
+                        if (record.IsEarlyOut)
+                        {
+                            earlyOut++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.HalfDay)
+                        {
+                            halfDay++;
+                        }
+
+                        if (IsMissingPunch(record))
+                        {
+                            missingPunch++;
+                            department.MissingPunch++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.Leave)
+                        {
+                            onLeave++;
+                            department.OnLeave++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.OutOfOffice)
+                        {
+                            outOfOffice++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.Holiday)
+                        {
+                            holiday++;
+                        }
+
+                        if (record.Status == AttendanceStatusValues.WeeklyOff)
+                        {
+                            weeklyOff++;
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            totalEmployeeDays = totalEmployees;
+            foreach (var record in records)
+            {
+                statusCounts[record.Status] = statusCounts.GetValueOrDefault(record.Status) + 1;
+                if (PresentStatuses.Contains(record.Status))
+                {
+                    present++;
+                }
+
+                if (record.Status == AttendanceStatusValues.Absent)
+                {
+                    absent++;
+                }
+
+                if (record.IsLate || record.Status == AttendanceStatusValues.Late)
+                {
+                    late++;
+                }
+
+                if (record.IsEarlyOut)
+                {
+                    earlyOut++;
+                }
+
+                if (record.Status == AttendanceStatusValues.HalfDay)
+                {
+                    halfDay++;
+                }
+
+                if (IsMissingPunch(record))
+                {
+                    missingPunch++;
+                }
+
+                if (record.Status == AttendanceStatusValues.Leave)
+                {
+                    onLeave++;
+                }
+
+                if (record.Status == AttendanceStatusValues.OutOfOffice)
+                {
+                    outOfOffice++;
+                }
+
+                if (record.Status == AttendanceStatusValues.Holiday)
+                {
+                    holiday++;
+                }
+
+                if (record.Status == AttendanceStatusValues.WeeklyOff)
+                {
+                    weeklyOff++;
+                }
+            }
+        }
+
+        var attendanceRate = totalEmployeeDays == 0
+            ? 0m
+            : Math.Round((decimal)present / totalEmployeeDays * 100m, 1);
+
+        var departmentSummaries = departments.Values
+            .Select(department =>
+            {
+                var rate = department.EmployeeDays == 0
+                    ? 0m
+                    : Math.Round((decimal)department.Present / department.EmployeeDays * 100m, 1);
                 return new AttendanceDepartmentSummaryDto(
-                    group.Key,
-                    deptTotal,
-                    deptPresent,
-                    deptAbsent,
-                    deptLate,
-                    deptLeave,
-                    deptMissing,
+                    department.Name,
+                    department.EmployeeIds.Count,
+                    department.Present,
+                    department.Absent,
+                    department.Late,
+                    department.OnLeave,
+                    department.MissingPunch,
                     rate);
             })
             .OrderByDescending(x => x.TotalEmployees)
             .ThenBy(x => x.DepartmentName)
             .ToList();
 
-        var statusBreakdown = records
-            .GroupBy(r => r.Status)
-            .Select(g => new AttendanceStatusBreakdownDto(g.Key, g.Count()))
+        var statusBreakdown = statusCounts
+            .Select(item => new AttendanceStatusBreakdownDto(item.Key, item.Value))
             .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Status)
             .ToList();
 
         if (notMarked > 0)
@@ -133,7 +288,7 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         }
 
         return new AttendanceDashboardDto(
-            day,
+            to,
             totalEmployees,
             present,
             absent,
@@ -147,100 +302,141 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             holiday,
             weeklyOff,
             attendanceRate,
-            departments,
-            statusBreakdown);
+            departmentSummaries,
+            statusBreakdown)
+        {
+            FromDate = from,
+            ToDate = to
+        };
     }
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
         DateTime? date,
         Guid? employeeId,
-        CancellationToken cancellationToken = default)
-    {
-        var day = ResolveDay(date);
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day && PresentStatuses.Contains(x.Status));
-        query = ApplyEmployeeFilter(query, employeeId);
+        CancellationToken cancellationToken = default) =>
+        GetPresentAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
-    }
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default) =>
+        QueryRowsAsync(
+            filter,
+            query => query.Where(x => PresentStatuses.Contains(x.Status)),
+            cancellationToken);
+
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetAbsentAsync(
+        DateTime? date,
+        Guid? employeeId,
+        CancellationToken cancellationToken = default) =>
+        GetAbsentAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
     public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetAbsentAsync(
-        DateTime? date,
-        Guid? employeeId,
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var day = ResolveDay(date);
+        filter ??= new AttendanceMonitoringFilterRequest();
+        var (from, to) = ResolveDailyRange(filter);
+
         var recordQuery = QueryRecords()
-            .Where(x => x.AttendanceDate == day && x.Status == AttendanceStatusValues.Absent);
-        recordQuery = ApplyEmployeeFilter(recordQuery, employeeId);
+            .Where(x => x.AttendanceDate >= from &&
+                        x.AttendanceDate <= to &&
+                        x.Status == AttendanceStatusValues.Absent);
+        recordQuery = ApplyRecordFilter(recordQuery, filter);
         var absentRecords = await recordQuery.ToListAsync(cancellationToken);
 
-        var noRecordQuery = _db.Employees
+        var employeeQuery = _db.Employees
             .AsNoTracking()
             .Include(e => e.Department)
             .Include(e => e.DesignationRecord)
-            .Where(e => e.IsActive &&
-                        e.JoinedOn.Date <= day &&
-                        (e.TerminationDate == null || e.TerminationDate.Value.Date >= day) &&
-                        !_db.AttendanceRecords.Any(r => r.EmployeeId == e.Id && r.AttendanceDate == day));
-        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+            .Where(e => e.JoinedOn.Date <= to &&
+                        (e.TerminationDate == null || e.TerminationDate.Value.Date >= from));
+        employeeQuery = ApplyEmployeeFilter(employeeQuery, filter);
+        var employees = await employeeQuery.ToListAsync(cancellationToken);
+
+        var existingKeys = new HashSet<(Guid EmployeeId, DateTime Day)>();
+        var existingRows = await _db.AttendanceRecords
+            .AsNoTracking()
+            .Where(r => r.AttendanceDate >= from && r.AttendanceDate <= to)
+            .Select(r => new { r.EmployeeId, r.AttendanceDate })
+            .ToListAsync(cancellationToken);
+        foreach (var row in existingRows)
         {
-            noRecordQuery = noRecordQuery.Where(e => e.Id == employeeId.Value);
+            existingKeys.Add((row.EmployeeId, row.AttendanceDate.Date));
         }
 
-        var noRecordEmployees = await noRecordQuery.ToListAsync(cancellationToken);
+        var noRecordRows = new List<AttendanceMonitoringRowDto>();
+        foreach (var employee in employees)
+        {
+            var start = employee.JoinedOn.Date > from ? employee.JoinedOn.Date : from;
+            var end = employee.TerminationDate.HasValue && employee.TerminationDate.Value.Date < to
+                ? employee.TerminationDate.Value.Date
+                : to;
+            for (var day = start; day <= end; day = day.AddDays(1))
+            {
+                if (!existingKeys.Contains((employee.Id, day)))
+                {
+                    noRecordRows.Add(MapNoRecord(employee, day));
+                }
+            }
+        }
+
         return absentRecords
             .Select(Map)
-            .Concat(noRecordEmployees.Select(e => MapNoRecord(e, day)))
+            .Concat(noRecordRows)
             .OrderBy(x => x.EmployeeNo)
+            .ThenBy(x => x.AttendanceDate)
             .ToList();
     }
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetLateAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetLateAsync(
         DateTime? date,
         Guid? employeeId,
-        CancellationToken cancellationToken = default)
-    {
-        var day = ResolveDay(date);
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day &&
-                        (x.IsLate || x.Status == AttendanceStatusValues.Late));
-        query = ApplyEmployeeFilter(query, employeeId);
+        CancellationToken cancellationToken = default) =>
+        GetLateAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
-    }
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetLateAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default) =>
+        QueryRowsAsync(
+            filter,
+            query => query.Where(x =>
+                x.IsLate || x.Status == AttendanceStatusValues.Late),
+            cancellationToken);
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetEarlyOutAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetEarlyOutAsync(
         DateTime? date,
         Guid? employeeId,
-        CancellationToken cancellationToken = default)
-    {
-        var day = ResolveDay(date);
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day && x.IsEarlyOut);
-        query = ApplyEmployeeFilter(query, employeeId);
+        CancellationToken cancellationToken = default) =>
+        GetEarlyOutAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
-    }
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetEarlyOutAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default) =>
+        QueryRowsAsync(
+            filter,
+            query => query.Where(x => x.IsEarlyOut),
+            cancellationToken);
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetMissingPunchAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetMissingPunchAsync(
         DateTime? date,
         Guid? employeeId,
+        CancellationToken cancellationToken = default) =>
+        GetMissingPunchAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
+
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetMissingPunchAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var day = ResolveDay(date);
         var excluded = new[]
         {
             AttendanceStatusValues.Absent,
@@ -250,67 +446,73 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             AttendanceStatusValues.WeeklyOff
         };
 
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day &&
-                        (x.Status == AttendanceStatusValues.MissingCheckIn ||
-                         x.Status == AttendanceStatusValues.MissingCheckOut ||
-                         (!excluded.Contains(x.Status) &&
-                          (!x.CheckInTime.HasValue || !x.CheckOutTime.HasValue))));
-        query = ApplyEmployeeFilter(query, employeeId);
-
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
+        return QueryRowsAsync(
+            filter,
+            query => query.Where(x =>
+                x.Status == AttendanceStatusValues.MissingCheckIn ||
+                x.Status == AttendanceStatusValues.MissingCheckOut ||
+                (!excluded.Contains(x.Status) &&
+                 (!x.CheckInTime.HasValue || !x.CheckOutTime.HasValue))),
+            cancellationToken);
     }
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOnLeaveAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOnLeaveAsync(
         DateTime? date,
         Guid? employeeId,
-        CancellationToken cancellationToken = default)
-    {
-        var day = ResolveDay(date);
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day && x.Status == AttendanceStatusValues.Leave);
-        query = ApplyEmployeeFilter(query, employeeId);
+        CancellationToken cancellationToken = default) =>
+        GetOnLeaveAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
-    }
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOnLeaveAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default) =>
+        QueryRowsAsync(
+            filter,
+            query => query.Where(x => x.Status == AttendanceStatusValues.Leave),
+            cancellationToken);
 
-    public async Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOutOfOfficeAsync(
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOutOfOfficeAsync(
         DateTime? date,
         Guid? employeeId,
-        CancellationToken cancellationToken = default)
-    {
-        var day = ResolveDay(date);
-        var query = QueryRecords()
-            .Where(x => x.AttendanceDate == day && x.Status == AttendanceStatusValues.OutOfOffice);
-        query = ApplyEmployeeFilter(query, employeeId);
+        CancellationToken cancellationToken = default) =>
+        GetOutOfOfficeAsync(
+            new AttendanceMonitoringFilterRequest { Date = date, EmployeeId = employeeId },
+            cancellationToken);
 
-        var rows = await query.ToListAsync(cancellationToken);
-        return rows
-            .OrderBy(x => x.Employee?.EmployeeNo)
-            .Select(Map)
-            .ToList();
-    }
+    public Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOutOfOfficeAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default) =>
+        QueryRowsAsync(
+            filter,
+            query => query.Where(x => x.Status == AttendanceStatusValues.OutOfOffice),
+            cancellationToken);
+
+    public Task<AttendanceLiveSnapshotDto> GetLiveAsync(
+        DateTime? date,
+        CancellationToken cancellationToken = default) =>
+        GetLiveAsync(
+            new AttendanceMonitoringFilterRequest { Date = date },
+            cancellationToken);
 
     public async Task<AttendanceLiveSnapshotDto> GetLiveAsync(
-        DateTime? date,
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default)
     {
-        var day = ResolveDay(date);
-        var punches = await _db.AttendancePunches
+        filter ??= new AttendanceMonitoringFilterRequest();
+        var (from, to) = ResolveDailyRange(filter);
+        var endExclusive = to.AddDays(1);
+
+        var punchQuery = _db.AttendancePunches
             .AsNoTracking()
             .Include(p => p.Employee)
             .ThenInclude(e => e!.Department)
             .Include(p => p.Device)
             .Include(p => p.Location)
-            .Where(p => p.PunchTime >= day && p.PunchTime < day.AddDays(1))
+            .Where(p => p.PunchTime >= from && p.PunchTime < endExclusive);
+        punchQuery = ApplyPunchFilter(punchQuery, filter);
+
+        var punches = await punchQuery
             .OrderBy(p => p.PunchTime)
             .ToListAsync(cancellationToken);
 
@@ -322,9 +524,10 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
                 return string.Equals(last.PunchType, "CheckIn", StringComparison.OrdinalIgnoreCase);
             });
 
-        var records = await QueryRecords()
-            .Where(x => x.AttendanceDate == day)
-            .ToListAsync(cancellationToken);
+        var recordQuery = ApplyRecordFilter(
+            QueryRecords().Where(x => x.AttendanceDate >= from && x.AttendanceDate <= to),
+            filter);
+        var records = await recordQuery.ToListAsync(cancellationToken);
         var presentToday = records.Count(r => PresentStatuses.Contains(r.Status));
 
         var recent = punches
@@ -345,36 +548,44 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
 
         return new AttendanceLiveSnapshotDto(
             _clock.UtcNow,
-            day,
+            to,
             presentToday,
             currentlyIn,
             punches.Count,
-            recent);
+            recent)
+        {
+            FromDate = from,
+            ToDate = to
+        };
     }
 
-    public async Task<EmployeeAttendanceHistoryDto> GetHistoryAsync(
+    public Task<EmployeeAttendanceHistoryDto> GetHistoryAsync(
         Guid? employeeId,
         DateTime? fromDate,
         DateTime? toDate,
         string? status,
+        CancellationToken cancellationToken = default) =>
+        GetHistoryAsync(
+            new AttendanceMonitoringFilterRequest
+            {
+                EmployeeId = employeeId,
+                FromDate = fromDate,
+                ToDate = toDate
+            },
+            status,
+            cancellationToken);
+
+    public async Task<EmployeeAttendanceHistoryDto> GetHistoryAsync(
+        AttendanceMonitoringFilterRequest filter,
+        string? status,
         CancellationToken cancellationToken = default)
     {
-        var today = _clock.UtcNow.Date;
-        var to = (toDate ?? today).Date;
-        var from = (fromDate ?? to.AddDays(-30)).Date;
-        if (from == default)
-        {
-            from = to.AddDays(-30);
-        }
-
-        if (to < from)
-        {
-            (from, to) = (to, from);
-        }
+        filter ??= new AttendanceMonitoringFilterRequest();
+        var (from, to) = ResolveHistoryRange(filter);
 
         var query = QueryRecords()
             .Where(x => x.AttendanceDate >= from && x.AttendanceDate <= to);
-        query = ApplyEmployeeFilter(query, employeeId);
+        query = ApplyRecordFilter(query, filter);
         if (!string.IsNullOrWhiteSpace(status) &&
             AttendanceStatusValues.TryCanonicalize(status, out var canonicalStatus))
         {
@@ -399,13 +610,15 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             .Select(Map)
             .ToList();
 
+        var employeeIds = EffectiveEmployeeIds(filter);
+        Guid? singleEmployeeId = employeeIds.Length == 1 ? employeeIds[0] : null;
         string? employeeNo = null;
         string? employeeName = null;
-        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        if (singleEmployeeId is Guid id)
         {
             var employee = await _db.Employees
                 .AsNoTracking()
-                .FirstOrDefaultAsync(e => e.Id == employeeId.Value, cancellationToken);
+                .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
             if (employee is not null)
             {
                 employeeNo = employee.EmployeeNo;
@@ -427,7 +640,7 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         var totalWorkMinutes = rows.Sum(r => r.WorkMinutes);
 
         return new EmployeeAttendanceHistoryDto(
-            employeeId is Guid id && id != Guid.Empty ? id : null,
+            singleEmployeeId,
             employeeNo,
             employeeName,
             from,
@@ -443,6 +656,26 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             rows);
     }
 
+    private async Task<IReadOnlyList<AttendanceMonitoringRowDto>> QueryRowsAsync(
+        AttendanceMonitoringFilterRequest filter,
+        Func<IQueryable<AttendanceRecord>, IQueryable<AttendanceRecord>> criteria,
+        CancellationToken cancellationToken)
+    {
+        filter ??= new AttendanceMonitoringFilterRequest();
+        var (from, to) = ResolveDailyRange(filter);
+        var query = QueryRecords()
+            .Where(x => x.AttendanceDate >= from && x.AttendanceDate <= to);
+        query = criteria(query);
+        query = ApplyRecordFilter(query, filter);
+
+        var rows = await query.ToListAsync(cancellationToken);
+        return rows
+            .OrderByDescending(x => x.AttendanceDate)
+            .ThenBy(x => x.Employee?.EmployeeNo)
+            .Select(Map)
+            .ToList();
+    }
+
     private DateTime ResolveDay(DateTime? date)
     {
         var today = _clock.UtcNow.Date;
@@ -454,12 +687,206 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         return date.Value.Date;
     }
 
-    private static IQueryable<AttendanceRecord> ApplyEmployeeFilter(
+    private (DateTime From, DateTime To) ResolveDailyRange(AttendanceMonitoringFilterRequest filter)
+    {
+        if (filter.FromDate.HasValue || filter.ToDate.HasValue)
+        {
+            var from = (filter.FromDate ?? filter.ToDate ?? ResolveDay(null)).Date;
+            var to = (filter.ToDate ?? filter.FromDate ?? ResolveDay(null)).Date;
+            if (to < from)
+            {
+                (from, to) = (to, from);
+            }
+
+            return (from, to);
+        }
+
+        var day = ResolveDay(filter.Date);
+        return (day, day);
+    }
+
+    private (DateTime From, DateTime To) ResolveHistoryRange(AttendanceMonitoringFilterRequest filter)
+    {
+        if (!filter.FromDate.HasValue && !filter.ToDate.HasValue && !filter.Date.HasValue)
+        {
+            var defaultTo = ResolveDay(null);
+            return (defaultTo.AddDays(-30), defaultTo);
+        }
+
+        var today = ResolveDay(null);
+        DateTime to;
+        if (filter.ToDate.HasValue)
+        {
+            to = filter.ToDate.Value.Date;
+        }
+        else if (filter.Date.HasValue)
+        {
+            to = filter.Date.Value.Date;
+        }
+        else
+        {
+            to = today;
+        }
+
+        DateTime from;
+        if (filter.FromDate.HasValue)
+        {
+            from = filter.FromDate.Value.Date;
+        }
+        else if (filter.Date.HasValue && !filter.ToDate.HasValue)
+        {
+            from = filter.Date.Value.Date;
+        }
+        else
+        {
+            from = to.AddDays(-30);
+        }
+
+        if (from == default)
+        {
+            from = to.AddDays(-30);
+        }
+
+        if (to < from)
+        {
+            (from, to) = (to, from);
+        }
+
+        return (from, to);
+    }
+
+    private static Guid[] CleanIds(IEnumerable<Guid>? ids) =>
+        (ids ?? [])
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToArray();
+
+    private static Guid[] EffectiveEmployeeIds(AttendanceMonitoringFilterRequest filter)
+    {
+        var ids = CleanIds(filter.EmployeeIds);
+        if (ids.Length == 0 &&
+            filter.EmployeeId.HasValue &&
+            filter.EmployeeId.Value != Guid.Empty)
+        {
+            return [filter.EmployeeId.Value];
+        }
+
+        return ids;
+    }
+
+    private static IQueryable<AttendanceRecord> ApplyRecordFilter(
         IQueryable<AttendanceRecord> query,
-        Guid? employeeId) =>
-        employeeId.HasValue && employeeId.Value != Guid.Empty
-            ? query.Where(x => x.EmployeeId == employeeId.Value)
-            : query;
+        AttendanceMonitoringFilterRequest filter)
+    {
+        var employeeIds = EffectiveEmployeeIds(filter);
+        if (employeeIds.Length > 0)
+        {
+            query = query.Where(x => employeeIds.Contains(x.EmployeeId));
+        }
+
+        var branchIds = CleanIds(filter.BranchIds);
+        if (branchIds.Length > 0)
+        {
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.BranchId.HasValue &&
+                branchIds.Contains(x.Employee.BranchId.Value));
+        }
+
+        var departmentIds = CleanIds(filter.DepartmentIds);
+        if (departmentIds.Length > 0)
+        {
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.DepartmentId.HasValue &&
+                departmentIds.Contains(x.Employee.DepartmentId.Value));
+        }
+
+        var sectionIds = CleanIds(filter.SectionIds);
+        if (sectionIds.Length > 0)
+        {
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.SectionId.HasValue &&
+                sectionIds.Contains(x.Employee.SectionId.Value));
+        }
+
+        return query;
+    }
+
+    private static IQueryable<Employee> ApplyEmployeeFilter(
+        IQueryable<Employee> query,
+        AttendanceMonitoringFilterRequest filter)
+    {
+        var employeeIds = EffectiveEmployeeIds(filter);
+        if (employeeIds.Length > 0)
+        {
+            query = query.Where(e => employeeIds.Contains(e.Id));
+        }
+
+        var branchIds = CleanIds(filter.BranchIds);
+        if (branchIds.Length > 0)
+        {
+            query = query.Where(e =>
+                e.BranchId.HasValue && branchIds.Contains(e.BranchId.Value));
+        }
+
+        var departmentIds = CleanIds(filter.DepartmentIds);
+        if (departmentIds.Length > 0)
+        {
+            query = query.Where(e =>
+                e.DepartmentId.HasValue && departmentIds.Contains(e.DepartmentId.Value));
+        }
+
+        var sectionIds = CleanIds(filter.SectionIds);
+        if (sectionIds.Length > 0)
+        {
+            query = query.Where(e =>
+                e.SectionId.HasValue && sectionIds.Contains(e.SectionId.Value));
+        }
+
+        return query;
+    }
+
+    private static IQueryable<AttendancePunch> ApplyPunchFilter(
+        IQueryable<AttendancePunch> query,
+        AttendanceMonitoringFilterRequest filter)
+    {
+        var employeeIds = EffectiveEmployeeIds(filter);
+        if (employeeIds.Length > 0)
+        {
+            query = query.Where(p => employeeIds.Contains(p.EmployeeId));
+        }
+
+        var branchIds = CleanIds(filter.BranchIds);
+        if (branchIds.Length > 0)
+        {
+            query = query.Where(p =>
+                p.Employee != null &&
+                p.Employee.BranchId.HasValue &&
+                branchIds.Contains(p.Employee.BranchId.Value));
+        }
+
+        var departmentIds = CleanIds(filter.DepartmentIds);
+        if (departmentIds.Length > 0)
+        {
+            query = query.Where(p =>
+                p.Employee != null &&
+                p.Employee.DepartmentId.HasValue &&
+                departmentIds.Contains(p.Employee.DepartmentId.Value));
+        }
+
+        var sectionIds = CleanIds(filter.SectionIds);
+        if (sectionIds.Length > 0)
+        {
+            query = query.Where(p =>
+                p.Employee != null &&
+                p.Employee.SectionId.HasValue &&
+                sectionIds.Contains(p.Employee.SectionId.Value));
+        }
+
+        return query;
+    }
 
     private IQueryable<AttendanceRecord> QueryRecords() =>
         _db.AttendanceRecords
@@ -523,5 +950,22 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         }
 
         return !record.CheckInTime.HasValue || !record.CheckOutTime.HasValue;
+    }
+
+    private sealed class DepartmentAccumulator
+    {
+        public DepartmentAccumulator(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+        public HashSet<Guid> EmployeeIds { get; } = [];
+        public int EmployeeDays { get; set; }
+        public int Present { get; set; }
+        public int Absent { get; set; }
+        public int Late { get; set; }
+        public int OnLeave { get; set; }
+        public int MissingPunch { get; set; }
     }
 }

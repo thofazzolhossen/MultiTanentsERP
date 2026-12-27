@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Employee Attendance History";
     ViewData["Subtitle"] = "Individual attendance history with check-in, check-out and summary totals.";
 }
@@ -8,50 +8,36 @@
      data-data-url="@Url.Action("HistoryData")"
      data-lookups-url="@Url.Action("Lookups")"
      data-default-date-url="@Url.Action("DefaultDate")">
-    <section class="card filter-card">
-        <form id="attendanceHistoryFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Employee</span>
-                <select id="attendanceHistoryEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>From date</span>
-                <input id="attendanceHistoryFromDate" type="date" />
-            </label>
-            <label class="field">
-                <span>To date</span>
-                <input id="attendanceHistoryToDate" type="date" />
-            </label>
-            <label class="field">
-                <span>Status</span>
-                <select id="attendanceHistoryStatus">
-                    <option value="">All statuses</option>
-                    <option value="Present">Present</option>
-                    <option value="Absent">Absent</option>
-                    <option value="Late">Late</option>
-                    <option value="HalfDay">Half day</option>
-                    <option value="Leave">Leave</option>
-                    <option value="OutOfOffice">Out of office</option>
-                    <option value="Holiday">Holiday</option>
-                    <option value="WeeklyOff">Weekly off</option>
-                    <option value="MissingCheckIn">Missing check-in</option>
-                    <option value="MissingCheckOut">Missing check-out</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary" id="attendanceHistoryApply">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="attendanceHistoryReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+    {
+        FilterId = "attendanceHistoryFilterForm",
+        Prefix = "attendanceHistory",
+        LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+        DefaultDateUrl = Url.Action("DefaultDate") ?? string.Empty,
+        DefaultRange = "month",
+        ApplyLabel = "Apply filters",
+        ExtraFields =
+        [
+            new MultiTERP.Web.Models.GlobalFilterExtraField(
+                "select",
+                "attendanceHistoryStatus",
+                "Status",
+                "status",
+                "All statuses",
+                [
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Present", "Present"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Absent", "Absent"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Late", "Late"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("HalfDay", "Half day"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Leave", "Leave"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("OutOfOffice", "Out of office"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Holiday", "Holiday"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("WeeklyOff", "Weekly off"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("MissingCheckIn", "Missing check-in"),
+                    new MultiTERP.Web.Models.GlobalFilterExtraOption("MissingCheckOut", "Missing check-out")
+                ])
+        ]
+    })
 
     <section class="card">
         <div class="card-head">
@@ -102,3 +88,4 @@
 @section Scripts {
     <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
 }
+

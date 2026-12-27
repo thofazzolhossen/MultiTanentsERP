@@ -1,5 +1,17 @@
 namespace MultiTERP.Application.HRM.DTOs;
 
+public sealed class AttendanceMonitoringFilterRequest
+{
+    public DateTime? Date { get; set; }
+    public Guid? EmployeeId { get; set; }
+    public DateTime? FromDate { get; set; }
+    public DateTime? ToDate { get; set; }
+    public Guid[] BranchIds { get; set; } = [];
+    public Guid[] DepartmentIds { get; set; } = [];
+    public Guid[] SectionIds { get; set; } = [];
+    public Guid[] EmployeeIds { get; set; } = [];
+}
+
 public sealed record AttendanceDepartmentSummaryDto(
     string DepartmentName,
     int TotalEmployees,
@@ -30,7 +42,11 @@ public sealed record AttendanceDashboardDto(
     int WeeklyOff,
     decimal AttendanceRate,
     IReadOnlyList<AttendanceDepartmentSummaryDto> Departments,
-    IReadOnlyList<AttendanceStatusBreakdownDto> StatusBreakdown);
+    IReadOnlyList<AttendanceStatusBreakdownDto> StatusBreakdown)
+{
+    public DateTime FromDate { get; init; }
+    public DateTime ToDate { get; init; }
+}
 
 public sealed record AttendanceMonitoringRowDto(
     Guid? RecordId,
@@ -68,7 +84,11 @@ public sealed record AttendanceLiveSnapshotDto(
     int PresentToday,
     int CurrentlyIn,
     int TotalPunches,
-    IReadOnlyList<AttendanceLivePunchDto> Punches);
+    IReadOnlyList<AttendanceLivePunchDto> Punches)
+{
+    public DateTime FromDate { get; init; }
+    public DateTime ToDate { get; init; }
+}
 
 public sealed record EmployeeAttendanceHistoryDto(
     Guid? EmployeeId,

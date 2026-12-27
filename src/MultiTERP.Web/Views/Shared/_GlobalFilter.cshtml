@@ -1,0 +1,113 @@
+﻿@model MultiTERP.Web.Models.GlobalFilterModel
+@{
+    var prefix = Model.Prefix;
+}
+<section class="card filter-card global-filter-card">
+    <form id="@Model.FilterId"
+          class="global-filter-grid"
+          data-global-filter
+          data-lookups-url="@Model.LookupsUrl"
+          data-default-date-url="@Model.DefaultDateUrl"
+          data-default-range="@Model.DefaultRange"
+          novalidate>
+        <label class="field">
+            <span>From Date</span>
+            <input id="@(prefix)FromDate" data-global-filter-field="fromDate" type="date" autocomplete="off" />
+        </label>
+        <label class="field">
+            <span>To Date</span>
+            <input id="@(prefix)ToDate" data-global-filter-field="toDate" type="date" autocomplete="off" />
+        </label>
+        <label class="field">
+            <span>Branch</span>
+            <select id="@(prefix)Branch"
+                    data-global-filter-field="branch"
+                    data-filter-multi
+                    multiple
+                    data-placeholder="All branches">
+                <option value="__all__" selected>Select All</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Department</span>
+            <select id="@(prefix)Department"
+                    data-global-filter-field="department"
+                    data-filter-multi
+                    multiple
+                    data-placeholder="All departments">
+                <option value="__all__" selected>Select All</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Section</span>
+            <select id="@(prefix)Section"
+                    data-global-filter-field="section"
+                    data-filter-multi
+                    multiple
+                    data-placeholder="All sections">
+                <option value="__all__" selected>Select All</option>
+            </select>
+        </label>
+        <label class="field">
+            <span>Employee Name</span>
+            <select id="@(prefix)Employee"
+                    data-global-filter-field="employee"
+                    data-filter-multi
+                    multiple
+                    data-placeholder="All employees">
+                <option value="__all__" selected>Select All</option>
+            </select>
+        </label>
+
+        @foreach (var field in Model.ExtraFields)
+        {
+            if (string.Equals(field.Kind, "date", StringComparison.OrdinalIgnoreCase))
+            {
+                <label class="field">
+                    <span>@field.Label</span>
+                    <input id="@field.Id"
+                           data-global-filter-field="@field.FieldName"
+                           type="date"
+                           autocomplete="off" />
+                </label>
+            }
+            else if (string.Equals(field.Kind, "select", StringComparison.OrdinalIgnoreCase))
+            {
+                <label class="field">
+                    <span>@field.Label</span>
+                    <select id="@field.Id"
+                            data-global-filter-field="@field.FieldName"
+                            data-placeholder="@field.Placeholder"
+                            @(field.Multi ? "multiple data-filter-multi" : null)>
+                        @if (field.Multi)
+                        {
+                            <option value="__all__" selected>Select All</option>
+                        }
+                        else
+                        {
+                            <option value="">@field.Placeholder</option>
+                        }
+                        @foreach (var option in field.Options ?? [])
+                        {
+                            <option value="@option.Value">@option.Text</option>
+                        }
+                    </select>
+                </label>
+            }
+        }
+
+        <div class="filter-actions global-filter-actions">
+            <button type="submit" class="btn btn-primary" data-global-filter-action="apply">
+                <i class="@Model.ApplyIcon" aria-hidden="true"></i>
+                <span>@Model.ApplyLabel</span>
+            </button>
+            @if (Model.ShowReset)
+            {
+                <button type="button" class="btn btn-outline" data-global-filter-action="reset">
+                    <i class="@Model.ResetIcon" aria-hidden="true"></i>
+                    <span>@Model.ResetLabel</span>
+                </button>
+            }
+        </div>
+    </form>
+</section>

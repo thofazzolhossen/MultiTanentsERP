@@ -3759,10 +3759,26 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Present", dashboard);
         Assert.Contains("departments", dashboard);
 
+        var rangeDashboard = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/DashboardData?fromDate={punchDate}&toDate={punchDate}");
+        Assert.Contains("\"fromDate\"", rangeDashboard);
+        Assert.Contains(employeeNo, await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/PresentEmployeesList?fromDate={punchDate}&toDate={punchDate}&employeeIds={employeeId}&employeeIds={Guid.NewGuid()}"));
+
+        var monitoringLookups = await adminClient.GetStringAsync("/HRM/AttendanceMonitoring/Lookups");
+        Assert.Contains("\"branches\"", monitoringLookups);
+        Assert.Contains("\"departments\"", monitoringLookups);
+        Assert.Contains("\"sections\"", monitoringLookups);
+
         var history = await adminClient.GetStringAsync(
             $"/HRM/AttendanceMonitoring/HistoryData?employeeId={employeeId}&fromDate={punchDate}&toDate={punchDate}");
         Assert.Contains(employeeNo, history);
         Assert.Contains("\"presentDays\":1", history);
+
+        var multiEmployeeHistory = await adminClient.GetStringAsync(
+            $"/HRM/AttendanceMonitoring/HistoryData?fromDate={punchDate}&toDate={punchDate}&employeeIds={employeeId}&employeeIds={Guid.NewGuid()}");
+        Assert.Contains(employeeNo, multiEmployeeHistory);
+        Assert.Contains("\"presentDays\":1", multiEmployeeHistory);
 
         var live = await adminClient.GetStringAsync(
             $"/HRM/AttendanceMonitoring/LiveData?date={punchDate}");

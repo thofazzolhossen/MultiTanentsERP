@@ -1,4 +1,4 @@
-@model MultiTERP.Web.Models.AttendanceMonitoringListModel
+﻿@model MultiTERP.Web.Models.AttendanceMonitoringListModel
 
 <div id="attendanceMonitoringPage"
      data-mode="@Model.Mode"
@@ -8,30 +8,15 @@
      data-list-url="@Model.ListUrl"
      data-lookups-url="@Model.LookupsUrl"
      data-default-date-url="@Url.Action("DefaultDate")">
-    <section class="card filter-card">
-        <form id="attendanceMonitoringFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Date</span>
-                <input id="attendanceMonitoringDate" type="date" />
-            </label>
-            <label class="field">
-                <span>Employee</span>
-                <select id="attendanceMonitoringEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary" id="attendanceMonitoringApply">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="attendanceMonitoringReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+    {
+        FilterId = "attendanceMonitoringFilterForm",
+        Prefix = "attendanceMonitoring",
+        LookupsUrl = Model.LookupsUrl,
+        DefaultDateUrl = Url.Action("DefaultDate") ?? string.Empty,
+        DefaultRange = "single",
+        ApplyLabel = "Apply filters"
+    })
 
     <div id="@Model.GridId"></div>
 </div>

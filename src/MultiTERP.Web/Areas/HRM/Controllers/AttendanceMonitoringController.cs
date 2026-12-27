@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
@@ -46,9 +46,11 @@ public sealed class AttendanceMonitoringController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmAttendanceDashboard, CrudAction.Read)]
-    public async Task<IActionResult> DashboardData(DateTime? date, CancellationToken cancellationToken)
+    public async Task<IActionResult> DashboardData(
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken)
     {
-        var data = await _monitoring.GetDashboardAsync(date, cancellationToken);
+        var data = await _monitoring.GetDashboardAsync(filter, cancellationToken);
         return Json(data);
     }
 
@@ -59,8 +61,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmPresentEmployees, CrudAction.Read)]
     public async Task<IActionResult> PresentEmployeesList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetPresentAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetPresentAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmAbsentEmployees, CrudAction.Read)]
@@ -69,8 +72,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmAbsentEmployees, CrudAction.Read)]
     public async Task<IActionResult> AbsentEmployeesList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetAbsentAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetAbsentAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLateEmployees, CrudAction.Read)]
@@ -79,8 +83,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmLateEmployees, CrudAction.Read)]
     public async Task<IActionResult> LateEmployeesList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetLateAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetLateAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmEarlyOutEmployees, CrudAction.Read)]
@@ -89,8 +94,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmEarlyOutEmployees, CrudAction.Read)]
     public async Task<IActionResult> EarlyOutEmployeesList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetEarlyOutAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetEarlyOutAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmMissingPunch, CrudAction.Read)]
@@ -99,8 +105,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmMissingPunch, CrudAction.Read)]
     public async Task<IActionResult> MissingPunchList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetMissingPunchAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetMissingPunchAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmOnLeaveEmployees, CrudAction.Read)]
@@ -109,8 +116,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmOnLeaveEmployees, CrudAction.Read)]
     public async Task<IActionResult> OnLeaveEmployeesList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetOnLeaveAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetOnLeaveAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmOutOfOffice, CrudAction.Read)]
@@ -119,8 +127,9 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmOutOfOffice, CrudAction.Read)]
     public async Task<IActionResult> OutOfOfficeList(
-        DateTime? date, Guid? employeeId, CancellationToken cancellationToken) =>
-        Json(await _monitoring.GetOutOfOfficeAsync(date, employeeId, cancellationToken));
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken) =>
+        Json(await _monitoring.GetOutOfOfficeAsync(filter, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLiveAttendance, CrudAction.Read)]
@@ -128,9 +137,11 @@ public sealed class AttendanceMonitoringController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLiveAttendance, CrudAction.Read)]
-    public async Task<IActionResult> LiveData(DateTime? date, CancellationToken cancellationToken)
+    public async Task<IActionResult> LiveData(
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken)
     {
-        var data = await _monitoring.GetLiveAsync(date, cancellationToken);
+        var data = await _monitoring.GetLiveAsync(filter, cancellationToken);
         return Json(data);
     }
 
@@ -141,14 +152,11 @@ public sealed class AttendanceMonitoringController : BaseController
     [HttpGet]
     [RequirePermission(PageKeys.HrmEmployeeAttendanceHistory, CrudAction.Read)]
     public async Task<IActionResult> HistoryData(
-        Guid? employeeId,
-        DateTime? fromDate,
-        DateTime? toDate,
+        [FromQuery] AttendanceMonitoringFilterRequest filter,
         string? status,
         CancellationToken cancellationToken)
     {
-        var data = await _monitoring.GetHistoryAsync(
-            employeeId, fromDate, toDate, status, cancellationToken);
+        var data = await _monitoring.GetHistoryAsync(filter, status, cancellationToken);
         return Json(data);
     }
 

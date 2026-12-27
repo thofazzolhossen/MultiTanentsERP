@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Attendance Dashboard";
     ViewData["Subtitle"] = "Overall attendance overview with daily totals, attendance rate and department breakdown.";
 }
@@ -7,20 +7,17 @@
      data-mode="dashboard"
      data-data-url="@Url.Action("DashboardData")"
      data-default-date-url="@Url.Action("DefaultDate")">
-    <section class="card filter-card">
-        <form id="attendanceDashboardFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Date</span>
-                <input id="attendanceDashboardDate" type="date" />
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary" id="attendanceDashboardRefresh">
-                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-                    <span>Refresh</span>
-                </button>
-            </div>
-        </form>
-    </section>
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+    {
+        FilterId = "attendanceDashboardFilterForm",
+        Prefix = "attendanceDashboard",
+        LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+        DefaultDateUrl = Url.Action("DefaultDate") ?? string.Empty,
+        DefaultRange = "single",
+        ApplyLabel = "Refresh",
+        ApplyIcon = "fa-solid fa-rotate",
+        ShowReset = false
+    })
 
     <div class="attendance-stat-grid">
         <div class="card stat-card">
@@ -120,3 +117,4 @@
 @section Scripts {
     <script src="~/js/HRM/AttendanceMonitoring.js" asp-append-version="true"></script>
 }
+

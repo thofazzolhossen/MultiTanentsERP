@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Attendance Monitoring
  * Shared page script for the attendance monitoring pages:
  * dashboard, present/absent/late/early-out/missing-punch/
@@ -98,19 +98,6 @@
             return labels[value] || value || "-";
         }
 
-        function setDateValue(selector, value) {
-            const $input = $(selector);
-            $input.val(value || "");
-            $input.trigger("input").trigger("change");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
         function setStat(id, value) {
             const element = document.getElementById(id);
             if (element) {
@@ -118,32 +105,16 @@
             }
         }
 
-        function monthStartIso(value) {
-            return String(value).slice(0, 8) + "01";
-        }
-
-        let defaultDatePromise = null;
-
-        function loadDefaultDate() {
-            if (!defaultDatePromise) {
-                const fallback = App.localTodayIso();
-                const url = page.dataset.defaultDateUrl;
-                if (!url) {
-                    defaultDatePromise = Promise.resolve(fallback);
-                } else {
-                    defaultDatePromise = new Promise(function (resolve) {
-                        ajax({ url: url, method: "GET" })
-                            .done(function (data) {
-                                const date = data && data.date;
-                                resolve(/^\d{4}-\d{2}-\d{2}$/.test(date || "") ? date : fallback);
-                            })
-                            .fail(function () {
-                                resolve(fallback);
-                            });
-                    });
-                }
+        function dateRangeLabel(fromDate, toDate) {
+            const from = fromDate || toDate;
+            const to = toDate || fromDate;
+            if (!from && !to) {
+                return "-";
             }
-            return defaultDatePromise;
+            if (from === to) {
+                return App.formatDate(from);
+            }
+            return App.formatDate(from) + " to " + App.formatDate(to);
         }
 
         function employeeCellRenderer(params) {
@@ -155,33 +126,6 @@
                 .join(" - ");
             return "<strong>" + App.escapeHtml(params.data.employeeName) + "</strong>" +
                 (details ? '<div class="muted">' + App.escapeHtml(details) + "</div>" : "");
-        }
-
-        function fetchLookups(url, employeeSelector) {
-            if (!url) {
-                return Promise.resolve(null);
-            }
-            return new Promise(function (resolve) {
-                ajax({ url: url, method: "GET" })
-                    .done(function (data) {
-                        const employees = (data && data.employees) || [];
-                        const items = employees.map(function (employee) {
-                            return {
-                                id: employee.id,
-                                name: employee.employeeNo + " - " + employee.name
-                            };
-                        });
-                        App.fillSelect($(employeeSelector), items, "All employees");
-                        if (typeof window.syncSelect2 === "function") {
-                            window.syncSelect2(employeeSelector);
-                        }
-                        resolve(data || {});
-                    })
-                    .fail(function () {
-                        toast("error", "Failed to load attendance options.");
-                        resolve(null);
-                    });
-            });
         }
 
         function monitoringColumnDefs() {
@@ -293,31 +237,27 @@
             ];
         }
 
+        function requestData(formSelector) {
+            return GlobalFilter.getQuery($(formSelector));
+        }
+
         function initListMode() {
             const gridId = page.dataset.gridId || "AttendanceMonitoringGrid";
             const listUrl = page.dataset.listUrl;
+            const formSelector = "#attendanceMonitoringFilterForm";
+            const $form = $(formSelector);
             let grid = null;
-            let defaultDate = App.localTodayIso();
 
-            loadDefaultDate().then(function (resolvedDate) {
-                defaultDate = resolvedDate;
-                setDateValue("#attendanceMonitoringDate", defaultDate);
+            GlobalFilter.resolveDefaultDate($form).then(function (defaultDate) {
+                GlobalFilter.setDefaultDates($form, defaultDate);
 
                 grid = window.initGrid(gridId, {
                     title: page.dataset.gridTitle || "Attendance",
                     exportFileName: page.dataset.exportFile || "attendance.csv",
                     rowData: function () {
                         return new Promise(function (resolve) {
-                            const params = {};
-                            const date = $("#attendanceMonitoringDate").val();
-                            const employeeId = $("#attendanceMonitoringEmployee").val();
-                            if (date) {
-                                params.date = date;
-                            }
-                            if (employeeId) {
-                                params.employeeId = employeeId;
-                            }
-                            ajax({ url: listUrl, method: "GET", data: params })
+                            const params = requestData(formSelector);
+                            ajax({ url: listUrl, method: "GET", data: params, traditional: true })
                                 .done(function (data) {
                                     resolve(Array.isArray(data) ? data : []);
                                 })
@@ -330,27 +270,27 @@
                     columnDefs: monitoringColumnDefs()
                 });
 
-                $("#attendanceMonitoringFilterForm").on("submit", function (event) {
+                $form.on("submit", function (event) {
                     event.preventDefault();
                     if (grid) {
                         grid.refresh();
                     }
                 });
 
-                $("#attendanceMonitoringReset").on("click", function () {
-                    setDateValue("#attendanceMonitoringDate", defaultDate);
-                    setSelectValue("#attendanceMonitoringEmployee", "");
+                $form.on("globalfilter:reset", function () {
                     if (grid) {
                         grid.refresh();
                     }
                 });
 
-                fetchLookups(page.dataset.lookupsUrl, "#attendanceMonitoringEmployee");
+                GlobalFilter.loadLookups($form);
             });
         }
 
         function initDashboardMode() {
             const dataUrl = page.dataset.dataUrl;
+            const formSelector = "#attendanceDashboardFilterForm";
+            const $form = $(formSelector);
 
             const departmentGrid = window.initGrid("AttendanceMonitoringDepartmentGrid", {
                 title: "Department Breakdown",
@@ -444,14 +384,10 @@
             });
 
             function loadDashboard() {
-                const params = {};
-                const date = $("#attendanceDashboardDate").val();
-                if (date) {
-                    params.date = date;
-                }
+                const params = requestData(formSelector);
 
                 return new Promise(function (resolve) {
-                    ajax({ url: dataUrl, method: "GET", data: params })
+                    ajax({ url: dataUrl, method: "GET", data: params, traditional: true })
                         .done(function (data) {
                             data = data || {};
                             setStat("attendanceDashboardTotal", Number(data.totalEmployees) || 0);
@@ -470,7 +406,10 @@
 
                             const dateLabel = document.getElementById("attendanceDashboardDateLabel");
                             if (dateLabel) {
-                                dateLabel.textContent = App.formatDate(data.date || date);
+                                dateLabel.textContent = dateRangeLabel(
+                                    data.fromDate || data.date || params.fromDate,
+                                    data.toDate || data.date || params.toDate
+                                );
                             }
 
                             departmentGrid.setRowData(
@@ -500,19 +439,26 @@
                 });
             }
 
-            $("#attendanceDashboardFilterForm").on("submit", function (event) {
+            $form.on("submit", function (event) {
                 event.preventDefault();
                 loadDashboard();
             });
 
-            loadDefaultDate().then(function (defaultDate) {
-                setDateValue("#attendanceDashboardDate", defaultDate);
+            $form.on("globalfilter:reset", function () {
+                loadDashboard();
+            });
+
+            GlobalFilter.resolveDefaultDate($form).then(function (defaultDate) {
+                GlobalFilter.setDefaultDates($form, defaultDate);
+                GlobalFilter.loadLookups($form);
                 loadDashboard();
             });
         }
 
         function initLiveMode() {
             const dataUrl = page.dataset.dataUrl;
+            const formSelector = "#attendanceLiveFilterForm";
+            const $form = $(formSelector);
 
             let refreshTimer = null;
             let loading = false;
@@ -592,14 +538,10 @@
                 }
                 loading = true;
 
-                const params = {};
-                const date = $("#attendanceLiveDate").val();
-                if (date) {
-                    params.date = date;
-                }
+                const params = requestData(formSelector);
 
                 return new Promise(function (resolve) {
-                    ajax({ url: dataUrl, method: "GET", data: params })
+                    ajax({ url: dataUrl, method: "GET", data: params, traditional: true })
                         .done(function (data) {
                             data = data || {};
                             setStat("attendanceLivePresentToday", Number(data.presentToday) || 0);
@@ -612,7 +554,10 @@
                             }
                             const dateLabel = document.getElementById("attendanceLiveDateLabel");
                             if (dateLabel) {
-                                dateLabel.textContent = App.formatDate(data.date || date);
+                                dateLabel.textContent = dateRangeLabel(
+                                    data.fromDate || data.date || params.fromDate,
+                                    data.toDate || data.date || params.toDate
+                                );
                             }
 
                             grid.setRowData(Array.isArray(data.punches) ? data.punches : []);
@@ -639,7 +584,7 @@
                 }, 15000);
             }
 
-            $("#attendanceLiveFilterForm").on("submit", function (event) {
+            $form.on("submit", function (event) {
                 event.preventDefault();
                 loadLive();
             });
@@ -660,8 +605,9 @@
                 }
             });
 
-            loadDefaultDate().then(function (defaultDate) {
-                setDateValue("#attendanceLiveDate", defaultDate);
+            GlobalFilter.resolveDefaultDate($form).then(function (defaultDate) {
+                GlobalFilter.setDefaultDates($form, defaultDate);
+                GlobalFilter.loadLookups($form);
                 loadLive();
                 schedule();
             });
@@ -669,12 +615,8 @@
 
         function initHistoryMode() {
             const dataUrl = page.dataset.dataUrl;
-            let defaultDate = App.localTodayIso();
-
-            function applyDefaultDates(value) {
-                setDateValue("#attendanceHistoryFromDate", monthStartIso(value));
-                setDateValue("#attendanceHistoryToDate", value);
-            }
+            const formSelector = "#attendanceHistoryFilterForm";
+            const $form = $(formSelector);
 
             const grid = window.initGrid("AttendanceHistoryGrid", {
                 title: "Employee Attendance History",
@@ -684,26 +626,10 @@
             });
 
             function loadHistory() {
-                const params = {};
-                const employeeId = $("#attendanceHistoryEmployee").val();
-                const fromDate = $("#attendanceHistoryFromDate").val();
-                const toDate = $("#attendanceHistoryToDate").val();
-                const status = $("#attendanceHistoryStatus").val();
-                if (employeeId) {
-                    params.employeeId = employeeId;
-                }
-                if (fromDate) {
-                    params.fromDate = fromDate;
-                }
-                if (toDate) {
-                    params.toDate = toDate;
-                }
-                if (status) {
-                    params.status = status;
-                }
+                const params = requestData(formSelector);
 
                 return new Promise(function (resolve) {
-                    ajax({ url: dataUrl, method: "GET", data: params })
+                    ajax({ url: dataUrl, method: "GET", data: params, traditional: true })
                         .done(function (data) {
                             data = data || {};
                             grid.setRowData(Array.isArray(data.records) ? data.records : []);
@@ -722,12 +648,18 @@
 
                             const scope = document.getElementById("attendanceHistoryScope");
                             if (scope) {
-                                const who = data.employeeName
-                                    ? data.employeeName + (data.employeeNo ? " (" + data.employeeNo + ")" : "")
-                                    : "All employees";
+                                let who = "All employees";
+                                if (data.employeeName) {
+                                    who = data.employeeName +
+                                        (data.employeeNo ? " (" + data.employeeNo + ")" : "");
+                                } else if (params.employeeIds && params.employeeIds.length > 0) {
+                                    who = params.employeeIds.length === 1
+                                        ? "1 employee selected"
+                                        : params.employeeIds.length + " employees selected";
+                                }
                                 scope.textContent = who + " from " +
-                                    App.formatDate(data.fromDate) + " to " +
-                                    App.formatDate(data.toDate);
+                                    App.formatDate(data.fromDate || params.fromDate) + " to " +
+                                    App.formatDate(data.toDate || params.toDate);
                             }
                             resolve(true);
                         })
@@ -738,22 +670,18 @@
                 });
             }
 
-            $("#attendanceHistoryFilterForm").on("submit", function (event) {
+            $form.on("submit", function (event) {
                 event.preventDefault();
                 loadHistory();
             });
 
-            $("#attendanceHistoryReset").on("click", function () {
-                applyDefaultDates(defaultDate);
-                setSelectValue("#attendanceHistoryEmployee", "");
-                setSelectValue("#attendanceHistoryStatus", "");
+            $form.on("globalfilter:reset", function () {
                 loadHistory();
             });
 
-            fetchLookups(page.dataset.lookupsUrl, "#attendanceHistoryEmployee");
-            loadDefaultDate().then(function (resolvedDate) {
-                defaultDate = resolvedDate;
-                applyDefaultDates(defaultDate);
+            GlobalFilter.resolveDefaultDate($form).then(function (defaultDate) {
+                GlobalFilter.setDefaultDates($form, defaultDate);
+                GlobalFilter.loadLookups($form);
                 loadHistory();
             });
         }

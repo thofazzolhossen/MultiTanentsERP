@@ -26,9 +26,17 @@ public interface IAttendanceMonitoringService
         DateTime? date,
         CancellationToken cancellationToken = default);
 
+    Task<AttendanceDashboardDto> GetDashboardAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
         DateTime? date,
         Guid? employeeId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetPresentAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetAbsentAsync(
@@ -36,9 +44,17 @@ public interface IAttendanceMonitoringService
         Guid? employeeId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetAbsentAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetLateAsync(
         DateTime? date,
         Guid? employeeId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetLateAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetEarlyOutAsync(
@@ -46,9 +62,17 @@ public interface IAttendanceMonitoringService
         Guid? employeeId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetEarlyOutAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetMissingPunchAsync(
         DateTime? date,
         Guid? employeeId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetMissingPunchAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOnLeaveAsync(
@@ -56,19 +80,36 @@ public interface IAttendanceMonitoringService
         Guid? employeeId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOnLeaveAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOutOfOfficeAsync(
         DateTime? date,
         Guid? employeeId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AttendanceMonitoringRowDto>> GetOutOfOfficeAsync(
+        AttendanceMonitoringFilterRequest filter,
         CancellationToken cancellationToken = default);
 
     Task<AttendanceLiveSnapshotDto> GetLiveAsync(
         DateTime? date,
         CancellationToken cancellationToken = default);
 
+    Task<AttendanceLiveSnapshotDto> GetLiveAsync(
+        AttendanceMonitoringFilterRequest filter,
+        CancellationToken cancellationToken = default);
+
     Task<EmployeeAttendanceHistoryDto> GetHistoryAsync(
         Guid? employeeId,
         DateTime? fromDate,
         DateTime? toDate,
+        string? status,
+        CancellationToken cancellationToken = default);
+
+    Task<EmployeeAttendanceHistoryDto> GetHistoryAsync(
+        AttendanceMonitoringFilterRequest filter,
         string? status,
         CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,4 @@
-using MultiTERP.Application.Common.Exceptions;
+﻿using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
 using MultiTERP.Application.HRM.Services;
@@ -853,5 +853,169 @@ public sealed class AttendanceCalculationTests
         Assert.Equal(0, AttendanceCalculationEngine.CalculateOvertimeMinutes(
             900,
             timing with { OvertimeEnabled = false }));
+    }
+    [Fact]
+    public async Task Monitoring_supports_date_range_and_multi_select_org_filters()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var branchA = new Branch { TenantId = tenantId, Name = "Branch A", Code = "BA", IsActive = true };
+        var branchB = new Branch { TenantId = tenantId, Name = "Branch B", Code = "BB", IsActive = true };
+        var departmentA = new Department { TenantId = tenantId, Name = "Department A", Code = "DA", IsActive = true };
+        var departmentB = new Department { TenantId = tenantId, Name = "Department B", Code = "DB", IsActive = true };
+        harness.Db.Branches.AddRange(branchA, branchB);
+        harness.Db.Departments.AddRange(departmentA, departmentB);
+        await harness.Db.SaveChangesAsync();
+
+        var sectionA = new Section
+        {
+            TenantId = tenantId,
+            DepartmentId = departmentA.Id,
+            Name = "Section A",
+            Code = "SA",
+            IsActive = true
+        };
+        var sectionB = new Section
+        {
+            TenantId = tenantId,
+            DepartmentId = departmentB.Id,
+            Name = "Section B",
+            Code = "SB",
+            IsActive = true
+        };
+        harness.Db.Sections.AddRange(sectionA, sectionB);
+        await harness.Db.SaveChangesAsync();
+
+        var employeeA = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-ORG-A", "Alpha", "Worker");
+        var employeeB = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-ORG-B", "Beta", "Worker");
+        var employeeC = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-ORG-C", "Gamma", "Worker");
+        employeeA.BranchId = branchA.Id;
+        employeeA.DepartmentId = departmentA.Id;
+        employeeA.SectionId = sectionA.Id;
+        employeeB.BranchId = branchA.Id;
+        employeeB.DepartmentId = departmentB.Id;
+        employeeB.SectionId = sectionB.Id;
+        employeeC.BranchId = branchB.Id;
+        employeeC.DepartmentId = departmentA.Id;
+        employeeC.SectionId = sectionA.Id;
+
+        harness.Db.AttendanceRecords.AddRange(
+            new AttendanceRecord
+            {
+                TenantId = tenantId,
+                EmployeeId = employeeA.Id,
+                AttendanceDate = Day,
+                CheckInTime = Day.AddHours(9).AddMinutes(40),
+                CheckOutTime = Day.AddHours(18),
+                Status = AttendanceStatusValues.Present,
+                IsLate = true,
+                WorkMinutes = 500,
+                Source = AttendanceSourceValues.Manual
+            },
+            new AttendanceRecord
+            {
+                TenantId = tenantId,
+                EmployeeId = employeeB.Id,
+                AttendanceDate = Day,
+                CheckInTime = Day.AddHours(9),
+                CheckOutTime = Day.AddHours(18),
+                Status = AttendanceStatusValues.Present,
+                WorkMinutes = 540,
+                Source = AttendanceSourceValues.Manual
+            },
+            new AttendanceRecord
+            {
+                TenantId = tenantId,
+                EmployeeId = employeeC.Id,
+                AttendanceDate = Day.AddDays(1),
+                CheckInTime = Day.AddDays(1).AddHours(10),
+                CheckOutTime = Day.AddDays(1).AddHours(18),
+                Status = AttendanceStatusValues.Present,
+                IsLate = true,
+                WorkMinutes = 480,
+                Source = AttendanceSourceValues.Manual
+            });
+        await harness.Db.SaveChangesAsync();
+
+        var monitoring = new AttendanceMonitoringService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        var combinedFilter = new AttendanceMonitoringFilterRequest
+        {
+            FromDate = Day,
+            ToDate = Day,
+            BranchIds = [branchA.Id],
+            DepartmentIds = [departmentB.Id],
+            SectionIds = [sectionB.Id],
+            EmployeeIds = [employeeB.Id]
+        };
+        var combinedRows = await monitoring.GetPresentAsync(combinedFilter);
+        Assert.Single(combinedRows);
+        Assert.Equal(employeeB.Id, combinedRows[0].EmployeeId);
+
+        var branchRows = await monitoring.GetPresentAsync(new AttendanceMonitoringFilterRequest
+        {
+            FromDate = Day,
+            ToDate = Day.AddDays(1),
+            BranchIds = [branchA.Id]
+        });
+        Assert.Equal(2, branchRows.Count);
+        Assert.Contains(branchRows, row => row.EmployeeId == employeeA.Id);
+        Assert.Contains(branchRows, row => row.EmployeeId == employeeB.Id);
+
+        var multiEmployeeRows = await monitoring.GetPresentAsync(new AttendanceMonitoringFilterRequest
+        {
+            FromDate = Day,
+            ToDate = Day.AddDays(1),
+            EmployeeIds = [employeeA.Id, employeeC.Id]
+        });
+        Assert.Equal(2, multiEmployeeRows.Count);
+        Assert.DoesNotContain(multiEmployeeRows, row => row.EmployeeId == employeeB.Id);
+
+        var lateRows = await monitoring.GetLateAsync(new AttendanceMonitoringFilterRequest
+        {
+            FromDate = Day,
+            ToDate = Day.AddDays(1),
+            BranchIds = [branchA.Id]
+        });
+        Assert.Single(lateRows);
+        Assert.Equal(employeeA.Id, lateRows[0].EmployeeId);
+
+        var dashboard = await monitoring.GetDashboardAsync(combinedFilter);
+        Assert.Equal(1, dashboard.TotalEmployees);
+        Assert.Equal(1, dashboard.Present);
+        Assert.Equal(0, dashboard.Late);
+        Assert.Equal(100m, dashboard.AttendanceRate);
+        Assert.Single(dashboard.Departments);
+        Assert.Equal("Department B", dashboard.Departments[0].DepartmentName);
+        Assert.Equal(Day, dashboard.FromDate);
+        Assert.Equal(Day, dashboard.ToDate);
+
+        var history = await monitoring.GetHistoryAsync(
+            new AttendanceMonitoringFilterRequest
+            {
+                FromDate = Day,
+                ToDate = Day.AddDays(1),
+                BranchIds = [branchA.Id],
+                EmployeeIds = [employeeA.Id, employeeB.Id]
+            },
+            null);
+        Assert.Equal(2, history.TotalRecords);
+        Assert.Equal(2, history.PresentDays);
+        Assert.Equal(1, history.LateDays);
+        Assert.Null(history.EmployeeId);
+        Assert.Null(history.EmployeeName);
+
+        var lookups = await monitoring.GetLookupsAsync();
+        Assert.Contains(lookups.Branches, option => option.Name == "Branch A");
+        Assert.Contains(lookups.Departments, option => option.Name == "Department B");
+        Assert.Contains(lookups.Sections, option => option.Name == "Section B");
+        Assert.Contains(lookups.Employees, option => option.Id == employeeA.Id && option.BranchId == branchA.Id);
     }
 }
