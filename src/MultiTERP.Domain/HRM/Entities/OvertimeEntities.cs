@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Employee request for overtime on a specific date.</summary>
-public sealed class OvertimeRequest : AuditableEntity, ITenantEntity
+public sealed partial class OvertimeRequest : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -24,7 +24,7 @@ public sealed class OvertimeRequest : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Recorded overtime for one employee on one date, manual or approved from a request.</summary>
-public sealed class OvertimeEntry : AuditableEntity, ITenantEntity
+public sealed partial class OvertimeEntry : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -47,7 +47,7 @@ public sealed class OvertimeEntry : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Auditable adjustment applied to an overtime entry.</summary>
-public sealed class OvertimeAdjustment : AuditableEntity, ITenantEntity
+public sealed partial class OvertimeAdjustment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

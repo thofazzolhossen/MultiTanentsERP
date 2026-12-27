@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
 
-public sealed class EmployeeTransfer : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeTransfer : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid EmployeeId { get; set; }
@@ -33,7 +33,7 @@ public sealed class EmployeeTransfer : AuditableEntity, ITenantEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeePromotion : AuditableEntity, ITenantEntity
+public sealed partial class EmployeePromotion : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid EmployeeId { get; set; }
@@ -56,7 +56,7 @@ public sealed class EmployeePromotion : AuditableEntity, ITenantEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeTermination : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeTermination : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid EmployeeId { get; set; }
@@ -68,7 +68,7 @@ public sealed class EmployeeTermination : AuditableEntity, ITenantEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeNominee : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeNominee : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid EmployeeId { get; set; }

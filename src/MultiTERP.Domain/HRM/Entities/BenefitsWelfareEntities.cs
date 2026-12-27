@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Benefit programme assigned to an employee (insurance, pension, allowance, wellness, etc.).</summary>
-public sealed class EmployeeBenefitAssignment : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeBenefitAssignment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -26,7 +26,7 @@ public sealed class EmployeeBenefitAssignment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Reusable bonus plan/setup defining calculation method and eligibility.</summary>
-public sealed class BonusSetup : AuditableEntity, ITenantEntity
+public sealed partial class BonusSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -45,7 +45,7 @@ public sealed class BonusSetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Festival bonus payable to an employee for a festival and bonus year.</summary>
-public sealed class FestivalBonusEntry : AuditableEntity, ITenantEntity
+public sealed partial class FestivalBonusEntry : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -67,7 +67,7 @@ public sealed class FestivalBonusEntry : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Provident fund scheme setup defining contribution rates, base and eligibility.</summary>
-public sealed class ProvidentFundSetup : AuditableEntity, ITenantEntity
+public sealed partial class ProvidentFundSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -84,7 +84,7 @@ public sealed class ProvidentFundSetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Monthly provident fund contribution for an employee.</summary>
-public sealed class EmployeePfContribution : AuditableEntity, ITenantEntity
+public sealed partial class EmployeePfContribution : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -107,7 +107,7 @@ public sealed class EmployeePfContribution : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Gratuity policy defining benefit formula, eligibility and cap.</summary>
-public sealed class GratuityPolicySetup : AuditableEntity, ITenantEntity
+public sealed partial class GratuityPolicySetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -124,7 +124,7 @@ public sealed class GratuityPolicySetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Computed gratuity amount for an employee based on a selected policy.</summary>
-public sealed class GratuityCalculation : AuditableEntity, ITenantEntity
+public sealed partial class GratuityCalculation : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -145,7 +145,7 @@ public sealed class GratuityCalculation : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Gratuity settlement/payment record for an employee.</summary>
-public sealed class GratuitySettlement : AuditableEntity, ITenantEntity
+public sealed partial class GratuitySettlement : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -165,7 +165,7 @@ public sealed class GratuitySettlement : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee loan application flowing through approval, disbursement and recovery.</summary>
-public sealed class EmployeeLoanApplication : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeLoanApplication : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -198,7 +198,7 @@ public sealed class EmployeeLoanApplication : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Loan installment recovered from an employee against a disbursed loan.</summary>
-public sealed class EmployeeLoanRecovery : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeLoanRecovery : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

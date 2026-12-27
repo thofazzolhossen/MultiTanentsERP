@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
 
-public sealed class EmployeeType : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeType : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

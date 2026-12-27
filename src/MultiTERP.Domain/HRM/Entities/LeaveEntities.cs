@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Master definition of a leave category (casual, sick, annual, etc.).</summary>
-public sealed class LeaveType : AuditableEntity, ITenantEntity
+public sealed partial class LeaveType : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -18,7 +18,7 @@ public sealed class LeaveType : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Policy that governs entitlement, approval levels, carry forward and encashment for a leave type.</summary>
-public sealed class LeavePolicy : AuditableEntity, ITenantEntity
+public sealed partial class LeavePolicy : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -48,7 +48,7 @@ public sealed class LeavePolicy : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee-wise annual leave entitlement allocated for a leave type and year.</summary>
-public sealed class LeaveEntitlement : AuditableEntity, ITenantEntity
+public sealed partial class LeaveEntitlement : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -62,7 +62,7 @@ public sealed class LeaveEntitlement : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee-wise opening leave balance carried into a leave year.</summary>
-public sealed class LeaveOpeningBalance : AuditableEntity, ITenantEntity
+public sealed partial class LeaveOpeningBalance : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -76,7 +76,7 @@ public sealed class LeaveOpeningBalance : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee leave application with optional supporting document and approval workflow state.</summary>
-public sealed class LeaveApplication : AuditableEntity, ITenantEntity
+public sealed partial class LeaveApplication : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -107,7 +107,7 @@ public sealed class LeaveApplication : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Audit trail entry for one level of leave application approval.</summary>
-public sealed class LeaveApproval : AuditableEntity, ITenantEntity
+public sealed partial class LeaveApproval : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -121,7 +121,7 @@ public sealed class LeaveApproval : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Manual leave balance adjustment with auditable before/after balance.</summary>
-public sealed class LeaveAdjustment : AuditableEntity, ITenantEntity
+public sealed partial class LeaveAdjustment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -137,7 +137,7 @@ public sealed class LeaveAdjustment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Standalone carry-forward rule configured for a leave type.</summary>
-public sealed class LeaveCarryForwardRule : AuditableEntity, ITenantEntity
+public sealed partial class LeaveCarryForwardRule : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -152,7 +152,7 @@ public sealed class LeaveCarryForwardRule : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Standalone leave encashment rule configured for a leave type.</summary>
-public sealed class LeaveEncashmentRule : AuditableEntity, ITenantEntity
+public sealed partial class LeaveEncashmentRule : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -167,7 +167,7 @@ public sealed class LeaveEncashmentRule : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Leave year configuration used for opening balances, applications and reporting.</summary>
-public sealed class LeaveYearSetting : AuditableEntity, ITenantEntity
+public sealed partial class LeaveYearSetting : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -182,7 +182,7 @@ public sealed class LeaveYearSetting : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Half-day or full-day option available while applying for leave.</summary>
-public sealed class LeaveDayType : AuditableEntity, ITenantEntity
+public sealed partial class LeaveDayType : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -196,7 +196,7 @@ public sealed class LeaveDayType : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Reusable leave reason master data.</summary>
-public sealed class LeaveReason : AuditableEntity, ITenantEntity
+public sealed partial class LeaveReason : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -208,7 +208,7 @@ public sealed class LeaveReason : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Supporting document uploaded against a leave application or kept in the document library.</summary>
-public sealed class LeaveSupportingDocument : AuditableEntity, ITenantEntity
+public sealed partial class LeaveSupportingDocument : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -221,7 +221,7 @@ public sealed class LeaveSupportingDocument : AuditableEntity, ITenantEntity
 }
 
 /// <summary>One configured approval level for a leave policy.</summary>
-public sealed class LeaveApprovalLevel : AuditableEntity, ITenantEntity
+public sealed partial class LeaveApprovalLevel : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -235,7 +235,7 @@ public sealed class LeaveApprovalLevel : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Standalone add or deduct leave balance transaction with before/after balance.</summary>
-public sealed class LeaveBalanceAdjustment : AuditableEntity, ITenantEntity
+public sealed partial class LeaveBalanceAdjustment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -253,7 +253,7 @@ public sealed class LeaveBalanceAdjustment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Manual correction that sets an employee's leave balance to a corrected value.</summary>
-public sealed class LeaveManualCorrection : AuditableEntity, ITenantEntity
+public sealed partial class LeaveManualCorrection : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -270,7 +270,7 @@ public sealed class LeaveManualCorrection : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Reusable reason master for leave balance adjustments and corrections.</summary>
-public sealed class LeaveAdjustmentReason : AuditableEntity, ITenantEntity
+public sealed partial class LeaveAdjustmentReason : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

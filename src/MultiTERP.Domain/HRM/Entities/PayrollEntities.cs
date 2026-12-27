@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Master salary component (earning or deduction) used inside salary structures.</summary>
-public sealed class SalaryComponent : AuditableEntity, ITenantEntity
+public sealed partial class SalaryComponent : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -23,7 +23,7 @@ public sealed class SalaryComponent : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Reusable salary structure (template) that groups salary components.</summary>
-public sealed class SalaryStructure : AuditableEntity, ITenantEntity
+public sealed partial class SalaryStructure : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -42,7 +42,7 @@ public sealed class SalaryStructure : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Component line inside a salary structure with its fixed or percentage rule.</summary>
-public sealed class SalaryStructureItem : AuditableEntity, ITenantEntity
+public sealed partial class SalaryStructureItem : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -59,7 +59,7 @@ public sealed class SalaryStructureItem : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee-level salary assignment referencing a structure and basic salary.</summary>
-public sealed class EmployeeSalaryAssignment : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeSalaryAssignment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -83,7 +83,7 @@ public sealed class EmployeeSalaryAssignment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Company payroll policy and calculation rules applied while processing payroll.</summary>
-public sealed class PayrollPolicyRule : AuditableEntity, ITenantEntity
+public sealed partial class PayrollPolicyRule : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -116,7 +116,7 @@ public sealed class PayrollPolicyRule : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Recorded salary increment or basic salary adjustment for an employee.</summary>
-public sealed class SalaryIncrementAdjustment : AuditableEntity, ITenantEntity
+public sealed partial class SalaryIncrementAdjustment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -137,7 +137,7 @@ public sealed class SalaryIncrementAdjustment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Bonus, incentive, commission or ex-gratia entry paid in a payroll period.</summary>
-public sealed class BonusIncentiveEntry : AuditableEntity, ITenantEntity
+public sealed partial class BonusIncentiveEntry : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -157,7 +157,7 @@ public sealed class BonusIncentiveEntry : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Deduction or other adjustment (loan, advance, fine) recovered in a payroll period.</summary>
-public sealed class PayrollDeductionAdjustment : AuditableEntity, ITenantEntity
+public sealed partial class PayrollDeductionAdjustment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -177,7 +177,7 @@ public sealed class PayrollDeductionAdjustment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Monthly payroll input for one employee, manual or imported from attendance.</summary>
-public sealed class PayrollInput : AuditableEntity, ITenantEntity
+public sealed partial class PayrollInput : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -198,7 +198,7 @@ public sealed class PayrollInput : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Payroll run (batch) for a company/branch and pay period with approval workflow state.</summary>
-public sealed class PayrollRun : AuditableEntity, ITenantEntity
+public sealed partial class PayrollRun : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -235,7 +235,7 @@ public sealed class PayrollRun : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee salary line produced by processing a payroll run.</summary>
-public sealed class PayrollRunLine : AuditableEntity, ITenantEntity
+public sealed partial class PayrollRunLine : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

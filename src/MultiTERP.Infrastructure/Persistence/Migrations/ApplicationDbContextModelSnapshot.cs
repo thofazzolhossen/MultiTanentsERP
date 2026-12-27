@@ -2093,6 +2093,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -2119,6 +2122,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("DeviceId")
                         .HasColumnType("uniqueidentifier");
@@ -2149,18 +2155,33 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("DeviceId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "ConnectionCodeHash");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "DeviceId")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmAttendanceDeviceConnections", (string)null);
                 });
@@ -2174,6 +2195,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("BiometricId")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -2191,6 +2215,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("DeviceId")
                         .HasColumnType("uniqueidentifier");
@@ -2242,20 +2269,35 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("DeviceId");
 
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "DeviceId");
 
                     b.HasIndex("TenantId", "ProcessStatus");
 
                     b.HasIndex("TenantId", "PunchTime");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmAttendanceDeviceLogs", (string)null);
                 });
@@ -2264,6 +2306,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -2287,6 +2332,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -2325,6 +2373,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Port")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SerialNumber")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -2335,11 +2386,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "SerialNumber")
                         .IsUnique()
@@ -2352,6 +2415,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -2370,6 +2436,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ErrorSummary")
                         .HasMaxLength(4000)
@@ -2406,6 +2475,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LastModifierId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("SkippedRows")
                         .HasColumnType("int");
 
@@ -2425,7 +2497,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "ImportedAt");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmAttendanceImportBatches", (string)null);
                 });
@@ -2439,6 +2523,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -2461,6 +2548,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -2494,16 +2584,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmAttendanceLocations", (string)null);
                 });
@@ -2512,6 +2617,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -2535,6 +2643,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -2576,6 +2687,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("OvertimeEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("StandardWorkHours")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -2585,11 +2699,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmAttendancePolicies", (string)null);
                 });
@@ -2855,6 +2981,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("AttendanceDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -2871,6 +3000,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -2905,6 +3037,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -2915,7 +3050,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -2957,6 +3104,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2987,6 +3137,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3004,9 +3157,17 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -3029,6 +3190,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CalculationType")
                         .IsRequired()
@@ -3056,6 +3220,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -3096,16 +3263,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmBonusSetups", (string)null);
                 });
@@ -3380,6 +3562,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -3402,6 +3587,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -3423,16 +3611,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmDesignations", (string)null);
                 });
@@ -3757,6 +3960,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -3773,6 +3979,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -3810,6 +4019,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Subjects")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -3819,9 +4031,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeAcademicRecords", (string)null);
                 });
@@ -3871,6 +4095,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("EffectiveFrom")
                         .HasColumnType("datetime2");
 
@@ -3904,6 +4131,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3916,9 +4146,17 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -3940,6 +4178,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -3957,6 +4198,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -3973,18 +4217,33 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("TenantId", "BiometricId")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeBiometricMappings", (string)null);
                 });
@@ -3993,6 +4252,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -4014,6 +4276,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -4051,14 +4316,29 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeChildren", (string)null);
                 });
@@ -4067,6 +4347,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -4085,6 +4368,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -4125,6 +4411,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -4133,9 +4422,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeEducations", (string)null);
                 });
@@ -4154,6 +4455,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -4170,6 +4474,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
@@ -4207,14 +4514,29 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeEmergencyContacts", (string)null);
                 });
@@ -4223,6 +4545,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CompanyName")
@@ -4250,6 +4575,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Department")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -4297,6 +4625,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -4305,9 +4636,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeEmploymentRecords", (string)null);
                 });
@@ -4316,6 +4659,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -4339,6 +4685,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DocumentType")
                         .HasMaxLength(100)
@@ -4372,6 +4721,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -4382,9 +4734,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeFiles", (string)null);
                 });
@@ -4421,6 +4785,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("EffectiveFrom")
                         .HasColumnType("datetime2");
@@ -4471,6 +4838,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4483,15 +4853,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("InsurancePolicySetupId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "EnrollmentNo")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -4504,6 +4882,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -4522,6 +4903,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
@@ -4557,6 +4941,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -4570,9 +4957,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeJobResponsibilities", (string)null);
                 });
@@ -4615,6 +5014,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DisbursedAt")
                         .HasColumnType("datetime2");
@@ -4680,6 +5082,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4696,15 +5101,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "EmployeeId");
 
                     b.HasIndex("TenantId", "LoanNo")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -4741,6 +5154,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -4771,6 +5187,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -4783,15 +5202,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("EmployeeLoanApplicationId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "EmployeeId");
 
                     b.HasIndex("TenantId", "EmployeeLoanApplicationId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeLoanRecoveries", (string)null);
                 });
@@ -4805,6 +5232,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -4825,6 +5255,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
@@ -4875,6 +5308,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("SharePercentage")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -4884,9 +5320,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeNominees", (string)null);
                 });
@@ -4900,6 +5348,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Address")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -4920,6 +5371,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
@@ -4970,14 +5424,29 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeParents", (string)null);
                 });
@@ -5011,6 +5480,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("EmployeeContribution")
                         .HasPrecision(18, 2)
@@ -5049,6 +5521,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5065,11 +5540,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("ProvidentFundSetupId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -5088,6 +5571,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -5104,6 +5590,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("EffectiveDate")
                         .HasColumnType("datetime2");
@@ -5142,6 +5631,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5153,19 +5645,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("FromDesignationId");
 
                     b.HasIndex("FromJobGradeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("ToDesignationId");
 
                     b.HasIndex("ToJobGradeId");
 
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EffectiveDate");
 
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeePromotions", (string)null);
                 });
@@ -5204,6 +5708,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("EffectiveFrom")
                         .HasColumnType("datetime2");
@@ -5245,6 +5752,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("SalaryStructureId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5261,11 +5771,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("SalaryStructureId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -5283,6 +5801,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("BasicSalary")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -5305,6 +5826,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("EffectiveDate")
                         .HasColumnType("datetime2");
@@ -5357,6 +5881,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal?>("TaxAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -5370,9 +5897,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeSalaryDetails", (string)null);
                 });
@@ -5381,6 +5920,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -5399,6 +5941,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("EffectiveFrom")
                         .HasColumnType("datetime2");
@@ -5425,6 +5970,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ShiftId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5436,15 +5984,27 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("ShiftId");
 
                     b.HasIndex("ShiftScheduleId");
 
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EffectiveFrom");
 
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "ShiftId");
 
@@ -5455,6 +6015,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -5473,6 +6036,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -5497,6 +6063,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5510,9 +6079,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "TerminationDate");
 
@@ -5523,6 +6104,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -5541,6 +6125,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -5574,6 +6161,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5594,6 +6184,10 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("FromBranchId");
@@ -5604,6 +6198,8 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FromSectionId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("ToBranchId");
 
                     b.HasIndex("ToDepartmentId");
@@ -5612,7 +6208,13 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ToSectionId");
 
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "TransferDate");
 
@@ -5623,6 +6225,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -5647,6 +6252,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -5668,16 +6276,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmEmployeeTypes", (string)null);
                 });
@@ -5726,6 +6349,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DisbursedAt")
                         .HasColumnType("datetime2");
@@ -5777,6 +6403,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("RequiredDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5792,17 +6421,25 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("WelfareFundSetupId");
 
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "EmployeeId");
 
                     b.HasIndex("TenantId", "RequestNo")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -5852,6 +6489,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5876,6 +6516,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5890,11 +6533,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("TenantId", "BonusYear");
 
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -5934,6 +6585,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -5964,6 +6618,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -5980,13 +6637,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("GratuityPolicySetupId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -5997,6 +6662,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CalculationBase")
@@ -6025,6 +6693,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -6062,6 +6733,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -6071,11 +6745,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmGratuityPolicySetups", (string)null);
                 });
@@ -6106,6 +6792,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -6135,6 +6824,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("SettledAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -6154,13 +6846,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("GratuityCalculationId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -6171,6 +6871,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -6189,6 +6892,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -6222,14 +6928,29 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "HolidayDate");
 
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmHolidayCalendars", (string)null);
                 });
@@ -6291,6 +7012,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Diagnosis")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -6326,6 +7050,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("SettledAt")
                         .HasColumnType("datetime2");
 
@@ -6345,11 +7072,15 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("EmployeeInsuranceEnrollmentId");
 
                     b.HasIndex("InsurancePolicySetupId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("TenantId", "BranchId");
 
@@ -6357,7 +7088,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -6373,6 +7108,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("AnnualPremium")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("ClaimLimit")
                         .HasPrecision(18, 2)
@@ -6403,6 +7141,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -6452,16 +7193,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmInsurancePolicySetups", (string)null);
                 });
@@ -6470,6 +7226,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -6494,6 +7253,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -6515,16 +7277,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmJobGrades", (string)null);
                 });
@@ -6538,6 +7315,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("AdjustmentDays")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -6555,6 +7335,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -6587,16 +7370,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "LeaveYear");
 
@@ -6613,6 +7411,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -6635,6 +7436,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -6660,16 +7464,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RequiresDetails")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveAdjustmentReasons", (string)null);
                 });
@@ -6690,6 +7509,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -6709,6 +7531,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -6746,6 +7571,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("RequiredApprovalLevels")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -6771,11 +7599,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeavePolicyId");
 
                     b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -6791,6 +7631,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ApproverUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -6818,6 +7661,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -6837,14 +7683,29 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeaveApplicationId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveApplicationId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveApprovals", (string)null);
                 });
@@ -6859,6 +7720,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -6876,6 +7740,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -6902,12 +7769,27 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("LevelNumber")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeavePolicyId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "LeavePolicyId", "LevelNumber")
                         .IsUnique()
@@ -6930,6 +7812,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -6950,6 +7835,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -6982,16 +7870,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "LeaveYear");
 
@@ -7002,6 +7905,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -7025,6 +7931,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7057,20 +7966,35 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
 
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveCarryForwardRules", (string)null);
                 });
@@ -7079,6 +8003,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -7107,6 +8034,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -7131,6 +8061,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Session")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -7140,11 +8073,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveDayTypes", (string)null);
                 });
@@ -7153,6 +8098,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -7176,6 +8124,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7209,20 +8160,35 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
 
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveEncashmentRules", (string)null);
                 });
@@ -7231,6 +8197,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -7249,6 +8218,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -7276,16 +8248,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveYear");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "LeaveTypeId", "LeaveYear")
                         .IsUnique()
@@ -7303,6 +8290,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("AdjustmentDays")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -7327,6 +8317,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -7355,16 +8348,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "LeaveYear");
 
@@ -7375,6 +8383,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -7393,6 +8404,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -7420,16 +8434,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveYear");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "LeaveTypeId", "LeaveYear")
                         .IsUnique()
@@ -7453,6 +8482,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ApprovalLevels")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("CarryForwardEnabled")
                         .HasColumnType("bit");
@@ -7481,6 +8513,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7533,20 +8568,35 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RequiresDocument")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "LeaveTypeId");
 
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeavePolicies", (string)null);
                 });
@@ -7555,6 +8605,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -7578,6 +8631,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7603,16 +8659,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RequiresDetails")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveReasons", (string)null);
                 });
@@ -7621,6 +8692,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -7639,6 +8713,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DocumentName")
                         .IsRequired()
@@ -7669,16 +8746,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("LeaveApplicationId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "DocumentPath");
 
                     b.HasIndex("TenantId", "LeaveApplicationId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveSupportingDocuments", (string)null);
                 });
@@ -7695,6 +8787,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("AnnualEntitlementDays")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -7717,6 +8812,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7745,16 +8843,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("RequiresDocument")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmLeaveTypes", (string)null);
                 });
@@ -7763,6 +8876,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -7781,6 +8897,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7812,6 +8931,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -7822,6 +8944,18 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Year")
                         .IsUnique()
@@ -7844,6 +8978,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -7870,6 +9007,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -7902,16 +9042,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmMedicalBenefitSetups", (string)null);
                 });
@@ -7973,6 +9128,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Diagnosis")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -8013,6 +9171,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -8028,9 +9189,13 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("MedicalBenefitSetupId");
+
+                    b.HasIndex("SectionId");
 
                     b.HasIndex("TenantId", "BranchId");
 
@@ -8038,7 +9203,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -8049,6 +9218,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("BreakMinutes")
@@ -8075,6 +9247,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -8113,6 +9288,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<bool>("OvertimeEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("StandardWorkHours")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -8125,11 +9303,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmOfficeTimeSetups", (string)null);
                 });
@@ -8142,6 +9332,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("AdjustmentMinutes")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
@@ -8159,6 +9352,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -8189,16 +9385,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("OvertimeEntryId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "OvertimeEntryId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "OvertimeDate");
 
@@ -8209,6 +9420,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("CalculatedAt")
@@ -8230,6 +9444,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -8274,6 +9491,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("RequestId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -8284,11 +9504,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("PolicyId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "OvertimeDate");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "EmployeeId", "OvertimeDate")
                         .IsUnique()
@@ -8301,6 +9533,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -8324,6 +9559,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -8373,16 +9611,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("RoundingMinutes")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmOvertimePolicies", (string)null);
                 });
@@ -8403,6 +9656,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -8419,6 +9675,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
@@ -8451,6 +9710,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("RequestedMinutes")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("StartTime")
                         .HasColumnType("datetime2");
 
@@ -8464,7 +9726,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -8511,6 +9785,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -8543,6 +9820,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -8555,9 +9835,17 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -8596,6 +9884,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -8633,6 +9924,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -8649,9 +9943,17 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "PayYear", "PayMonth");
 
@@ -8704,6 +10006,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -8766,6 +10071,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("TaxEnabled")
                         .HasColumnType("bit");
 
@@ -8788,13 +10096,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmPayrollPolicyRules", (string)null);
                 });
@@ -8838,6 +10154,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DisbursedAt")
                         .HasColumnType("datetime2");
@@ -8916,6 +10235,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -8933,11 +10255,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
 
                     b.HasIndex("TenantId", "RunNo")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -8964,6 +10294,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("BranchName")
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
@@ -8989,6 +10322,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("DepartmentName")
                         .HasMaxLength(160)
@@ -9071,6 +10407,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("StructureGross")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -9102,13 +10441,25 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("PayrollRunId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "EmployeeId");
 
                     b.HasIndex("TenantId", "PayrollRunId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmPayrollRunLines", (string)null);
                 });
@@ -9117,6 +10468,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -9145,6 +10499,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -9185,16 +10542,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmProvidentFundSetups", (string)null);
                 });
@@ -9203,6 +10575,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CalculationType")
@@ -9240,6 +10615,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -9283,16 +10661,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmSalaryComponents", (string)null);
                 });
@@ -9334,6 +10727,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("EffectiveDate")
                         .HasColumnType("datetime2");
 
@@ -9370,6 +10766,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -9382,9 +10781,17 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "Status");
 
@@ -9429,6 +10836,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -9461,6 +10871,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -9468,13 +10881,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BranchId");
 
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "BranchId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmSalaryStructures", (string)null);
                 });
@@ -9488,6 +10909,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CalculationType")
                         .IsRequired()
@@ -9510,6 +10934,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
@@ -9538,18 +10965,33 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SalaryStructureId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("SalaryComponentId");
 
                     b.HasIndex("SalaryStructureId");
 
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "SalaryComponentId");
 
                     b.HasIndex("TenantId", "SalaryStructureId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmSalaryStructureItems", (string)null);
                 });
@@ -9628,6 +11070,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -9649,6 +11094,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -9674,6 +11122,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<TimeSpan>("StartTime")
                         .HasColumnType("time");
 
@@ -9682,11 +11133,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmShifts", (string)null);
                 });
@@ -9695,6 +11158,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -9719,6 +11185,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -9740,6 +11209,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
@@ -9748,11 +11220,23 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmShiftRotations", (string)null);
                 });
@@ -9761,6 +11245,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -9783,6 +11270,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -9790,6 +11280,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SectionId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Sequence")
@@ -9806,9 +11299,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("ShiftId");
 
                     b.HasIndex("ShiftRotationId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "ShiftRotationId");
 
@@ -9819,6 +11324,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("BreakMinutes")
@@ -9840,6 +11348,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -9869,6 +11380,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("OvertimeAfterMinutes")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ShiftId")
                         .HasColumnType("uniqueidentifier");
 
@@ -9886,7 +11400,19 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("ShiftId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.HasIndex("TenantId", "ShiftId");
 
@@ -9899,6 +11425,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -9928,6 +11457,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -9952,16 +11484,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmWeeklyOffSetups", (string)null);
                 });
@@ -9970,6 +11517,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Code")
@@ -9993,6 +11543,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("DeletionTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -10042,16 +11595,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TenantId", "BranchId");
+
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
 
+                    b.HasIndex("TenantId", "DepartmentId");
+
                     b.HasIndex("TenantId", "Name");
+
+                    b.HasIndex("TenantId", "SectionId");
 
                     b.ToTable("HrmWelfareFundSetups", (string)null);
                 });
@@ -10773,17 +12341,42 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceDeviceConnection", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.AttendanceDeviceSetup", "Device")
                         .WithMany()
                         .HasForeignKey("DeviceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Device");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceDeviceLog", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.AttendanceDeviceSetup", "Device")
                         .WithMany()
                         .HasForeignKey("DeviceId")
@@ -10794,9 +12387,86 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Device");
 
                     b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceDeviceSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceImportBatch", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceLocationSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendancePolicy", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendancePunch", b =>
@@ -10886,11 +12556,26 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.AttendanceRegularization", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -10902,15 +12587,61 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.BonusSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.Designation", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.Employee", b =>
@@ -10974,11 +12705,26 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeAcademicRecord", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("AcademicRecords")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -10990,11 +12736,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
 
@@ -11003,66 +12759,156 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeBiometricMapping", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeChild", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("Children")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeEducation", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("Educations")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeEmergencyContact", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("EmergencyContacts")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeEmploymentRecord", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("EmploymentRecords")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeFile", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("Files")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -11073,6 +12919,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
@@ -11085,6 +12936,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("InsurancePolicySetupId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11094,11 +12950,26 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeJobResponsibility", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("JobResponsibilities")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -11110,11 +12981,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
 
@@ -11128,6 +13009,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11140,6 +13026,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11149,22 +13040,52 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeNominee", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeParent", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("Parents")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -11175,6 +13096,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
@@ -11187,6 +13113,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProvidentFundSetupId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11196,6 +13127,16 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeePromotion", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11211,6 +13152,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("FromJobGradeId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Designation", "ToDesignation")
                         .WithMany()
@@ -11240,6 +13186,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11251,6 +13202,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SalaryStructureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11260,22 +13216,52 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeSalaryDetail", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany("SalaryDetails")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeShiftAssignment", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Shift", "Shift")
                         .WithMany()
@@ -11297,17 +13283,42 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeTermination", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeTransfer", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11333,6 +13344,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("FromSectionId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", "ToBranch")
                         .WithMany()
@@ -11373,6 +13389,24 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Navigation("ToSection");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeType", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.EmployeeWelfareRequest", b =>
                 {
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", "Branch")
@@ -11380,11 +13414,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.WelfareFundSetup", "WelfareFundSetup")
                         .WithMany()
@@ -11410,11 +13454,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("BonusSetup");
 
@@ -11430,6 +13484,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11441,11 +13500,34 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("GratuityPolicySetupId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
 
                     b.Navigation("GratuityPolicySetup");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.GratuityPolicySetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.GratuitySettlement", b =>
@@ -11454,6 +13536,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
@@ -11466,11 +13553,34 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("GratuityCalculationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
 
                     b.Navigation("GratuityCalculation");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.HolidayCalendar", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.InsuranceClaim", b =>
@@ -11479,6 +13589,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
@@ -11496,6 +13611,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("InsurancePolicySetupId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11505,8 +13625,54 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Navigation("InsurancePolicySetup");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.InsurancePolicySetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.JobGrade", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveAdjustment", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11519,13 +13685,46 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveAdjustmentReason", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveApplication", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11542,6 +13741,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
 
@@ -11552,28 +13756,68 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveApproval", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveApplication", "LeaveApplication")
                         .WithMany("Approvals")
                         .HasForeignKey("LeaveApplicationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("LeaveApplication");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveApprovalLevel", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeavePolicy", "LeavePolicy")
                         .WithMany()
                         .HasForeignKey("LeavePolicyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("LeavePolicy");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveBalanceAdjustment", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11585,6 +13829,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
 
@@ -11593,28 +13842,86 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveCarryForwardRule", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveType", "LeaveType")
                         .WithMany()
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("LeaveType");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveDayType", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveEncashmentRule", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveType", "LeaveType")
                         .WithMany()
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("LeaveType");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveEntitlement", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11626,6 +13933,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
 
@@ -11634,6 +13946,16 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveManualCorrection", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11645,6 +13967,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
 
@@ -11653,6 +13980,16 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveOpeningBalance", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11665,6 +14002,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
@@ -11672,23 +14014,125 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeavePolicy", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveType", "LeaveType")
                         .WithMany()
                         .HasForeignKey("LeaveTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("LeaveType");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveReason", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveSupportingDocument", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveApplication", "LeaveApplication")
                         .WithMany()
                         .HasForeignKey("LeaveApplicationId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("LeaveApplication");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveType", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveYearSetting", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.MedicalBenefitSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.MedicalClaimEntry", b =>
@@ -11697,6 +14141,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
@@ -11709,6 +14158,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MedicalBenefitSetupId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Employee");
@@ -11716,8 +14170,36 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Navigation("MedicalBenefitSetup");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.OfficeTimeSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.OvertimeAdjustment", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11730,6 +14212,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
 
                     b.Navigation("OvertimeEntry");
@@ -11737,6 +14224,16 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.OvertimeEntry", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11748,18 +14245,56 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PolicyId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
 
                     b.Navigation("Policy");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.OvertimePolicy", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.OvertimeRequest", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Employee");
                 });
@@ -11771,11 +14306,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
 
@@ -11789,11 +14334,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
 
@@ -11807,6 +14362,16 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
                 });
 
@@ -11817,11 +14382,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.PayrollRunLine", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
@@ -11834,9 +14419,50 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Employee");
 
                     b.Navigation("PayrollRun");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.ProvidentFundSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.SalaryComponent", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.SalaryIncrementAdjustment", b =>
@@ -11846,11 +14472,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Branch");
 
@@ -11864,11 +14500,31 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.SalaryStructureItem", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.SalaryComponent", "SalaryComponent")
                         .WithMany()
                         .HasForeignKey("SalaryComponentId")
@@ -11880,6 +14536,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SalaryStructureId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("SalaryComponent");
 
@@ -11897,8 +14558,59 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.Shift", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.ShiftRotation", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.ShiftRotationItem", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Shift", "Shift")
                         .WithMany()
                         .HasForeignKey("ShiftId")
@@ -11918,6 +14630,21 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.ShiftSchedule", b =>
                 {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Shift", "Shift")
                         .WithMany()
                         .HasForeignKey("ShiftId")
@@ -11925,6 +14652,42 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Shift");
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.WeeklyOffSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.WelfareFundSetup", b =>
+                {
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.Sales.Entities.CustomerCollectionAllocations", b =>

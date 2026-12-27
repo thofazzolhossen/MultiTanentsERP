@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Insurance policy/plan setup (health, life, accident) offered to employees.</summary>
-public sealed class InsurancePolicySetup : AuditableEntity, ITenantEntity
+public sealed partial class InsurancePolicySetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -24,7 +24,7 @@ public sealed class InsurancePolicySetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee enrollment under an insurance policy.</summary>
-public sealed class EmployeeInsuranceEnrollment : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeInsuranceEnrollment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -50,7 +50,7 @@ public sealed class EmployeeInsuranceEnrollment : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Insurance claim raised by an employee against an enrollment/policy.</summary>
-public sealed class InsuranceClaim : AuditableEntity, ITenantEntity
+public sealed partial class InsuranceClaim : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -81,7 +81,7 @@ public sealed class InsuranceClaim : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Medical benefit plan setup defining limits, coverage and eligibility.</summary>
-public sealed class MedicalBenefitSetup : AuditableEntity, ITenantEntity
+public sealed partial class MedicalBenefitSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -98,7 +98,7 @@ public sealed class MedicalBenefitSetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Medical expense claim entered by an employee and later approved/rejected.</summary>
-public sealed class MedicalClaimEntry : AuditableEntity, ITenantEntity
+public sealed partial class MedicalClaimEntry : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -128,7 +128,7 @@ public sealed class MedicalClaimEntry : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee welfare fund setup defining contributions, limits and eligibility.</summary>
-public sealed class WelfareFundSetup : AuditableEntity, ITenantEntity
+public sealed partial class WelfareFundSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -146,7 +146,7 @@ public sealed class WelfareFundSetup : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Welfare assistance request submitted by an employee against a welfare fund.</summary>
-public sealed class EmployeeWelfareRequest : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeWelfareRequest : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

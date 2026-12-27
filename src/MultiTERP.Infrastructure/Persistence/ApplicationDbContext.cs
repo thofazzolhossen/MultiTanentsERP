@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Domain.Accounts.Entities;
 using MultiTERP.Domain.Administration.Entities;
@@ -442,5 +443,251 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<AutomationFacebookMessage>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
+
+        ApplyOrganizationScope(modelBuilder);
+    }
+
+    private static void ApplyOrganizationScope(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(t => typeof(IOrganizationScoped).IsAssignableFrom(t.ClrType))
+                     .ToList())
+        {
+            var builder = modelBuilder.Entity(entityType.ClrType);
+            ConfigureOrganizationColumn(builder, nameof(IOrganizationScoped.BranchId), typeof(Branch));
+            ConfigureOrganizationColumn(builder, nameof(IOrganizationScoped.DepartmentId), typeof(Department));
+            ConfigureOrganizationColumn(builder, nameof(IOrganizationScoped.SectionId), typeof(Section));
+        }
+    }
+
+    private static void ConfigureOrganizationColumn(
+        Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder builder,
+        string columnName,
+        Type relatedType)
+    {
+        builder.Property<Guid?>(columnName);
+
+        var metadata = builder.Metadata;
+        var hasIndex = metadata.GetIndexes().Any(i =>
+            i.Properties.Count == 2 &&
+            i.Properties.Any(p => p.Name == nameof(ITenantEntity.TenantId)) &&
+            i.Properties.Any(p => p.Name == columnName));
+        if (!hasIndex)
+        {
+            builder.HasIndex(nameof(ITenantEntity.TenantId), columnName);
+        }
+
+        var hasForeignKey = metadata.GetForeignKeys().Any(fk =>
+            fk.Properties.Count == 1 && fk.Properties[0].Name == columnName);
+        if (!hasForeignKey)
+        {
+            builder.HasOne(relatedType, null)
+                .WithMany()
+                .HasForeignKey(columnName)
+                .OnDelete(DeleteBehavior.SetNull);
+        }
+    }
+
+    private readonly record struct OrganizationSnapshot(Guid? BranchId, Guid? DepartmentId, Guid? SectionId);
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ApplyOrganizationSnapshotsAsync(CancellationToken.None).GetAwaiter().GetResult();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        await ApplyOrganizationSnapshotsAsync(cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private async Task ApplyOrganizationSnapshotsAsync(CancellationToken cancellationToken)
+    {
+        ChangeTracker.DetectChanges();
+
+        var scopedEntries = ChangeTracker.Entries<IOrganizationScoped>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified)
+            .ToList();
+        if (scopedEntries.Count == 0)
+        {
+            return;
+        }
+
+        // Resolve linked parent records for child entities that do not hold an EmployeeId directly.
+        var parents = new Dictionary<EntityEntry<IOrganizationScoped>, object?>();
+        var employeeIds = new HashSet<Guid>();
+        var directEmployeeIds = new Dictionary<EntityEntry<IOrganizationScoped>, Guid>();
+
+        foreach (var entry in scopedEntries)
+        {
+            if (GetGuidProperty(entry.Entity, "EmployeeId") is Guid employeeId)
+            {
+                directEmployeeIds[entry] = employeeId;
+                employeeIds.Add(employeeId);
+                continue;
+            }
+
+            var parentLink = ResolveParentLink(entry.Entity);
+            if (parentLink is null)
+            {
+                continue;
+            }
+
+            var parent = await FindTrackedOrStoredAsync(parentLink.Value.ParentType, parentLink.Value.ParentId, cancellationToken);
+            if (parent is null)
+            {
+                continue;
+            }
+
+            parents[entry] = parent;
+            if (GetGuidProperty(parent, "EmployeeId") is Guid parentEmployeeId)
+            {
+                employeeIds.Add(parentEmployeeId);
+            }
+        }
+
+        var employees = await LoadEmployeeSnapshotsAsync(employeeIds, cancellationToken);
+
+        foreach (var entry in scopedEntries)
+        {
+            if (directEmployeeIds.TryGetValue(entry, out var employeeId) &&
+                employees.TryGetValue(employeeId, out var employeeSnapshot))
+            {
+                ApplySnapshot(entry, employeeSnapshot);
+                continue;
+            }
+
+            if (!parents.TryGetValue(entry, out var parent) || parent is null)
+            {
+                continue;
+            }
+
+            if (parent is IOrganizationScoped parentScoped)
+            {
+                var parentSnapshot = new OrganizationSnapshot(
+                    parentScoped.BranchId,
+                    parentScoped.DepartmentId,
+                    parentScoped.SectionId);
+                if (parentSnapshot.BranchId.HasValue ||
+                    parentSnapshot.DepartmentId.HasValue ||
+                    parentSnapshot.SectionId.HasValue)
+                {
+                    ApplySnapshot(entry, parentSnapshot);
+                    continue;
+                }
+            }
+
+            if (GetGuidProperty(parent, "EmployeeId") is Guid parentEmployeeId &&
+                employees.TryGetValue(parentEmployeeId, out var parentEmployeeSnapshot))
+            {
+                ApplySnapshot(entry, parentEmployeeSnapshot);
+            }
+        }
+    }
+
+    private static void ApplySnapshot(EntityEntry<IOrganizationScoped> entry, OrganizationSnapshot snapshot)
+    {
+        var entity = entry.Entity;
+        var employeeChanged = entry.State == EntityState.Modified &&
+                              entry.Metadata.FindProperty("EmployeeId") is not null &&
+                              entry.Property("EmployeeId").IsModified;
+
+        if (employeeChanged && snapshot.BranchId.HasValue)
+        {
+            entity.BranchId = snapshot.BranchId;
+        }
+        else
+        {
+            entity.BranchId ??= snapshot.BranchId;
+        }
+
+        if (snapshot.DepartmentId.HasValue)
+        {
+            entity.DepartmentId = snapshot.DepartmentId;
+        }
+
+        if (snapshot.SectionId.HasValue)
+        {
+            entity.SectionId = snapshot.SectionId;
+        }
+    }
+
+    private async Task<Dictionary<Guid, OrganizationSnapshot>> LoadEmployeeSnapshotsAsync(
+        HashSet<Guid> employeeIds,
+        CancellationToken cancellationToken)
+    {
+        var snapshots = new Dictionary<Guid, OrganizationSnapshot>();
+        if (employeeIds.Count == 0)
+        {
+            return snapshots;
+        }
+
+        foreach (var tracked in ChangeTracker.Entries<Employee>()
+                     .Where(e => e.State != EntityState.Deleted))
+        {
+            var employee = tracked.Entity;
+            if (employeeIds.Contains(employee.Id))
+            {
+                snapshots[employee.Id] = new OrganizationSnapshot(
+                    employee.BranchId,
+                    employee.DepartmentId,
+                    employee.SectionId);
+            }
+        }
+
+        var missingIds = employeeIds.Where(id => !snapshots.ContainsKey(id)).ToList();
+        if (missingIds.Count > 0)
+        {
+            var rows = await Employees
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(e => missingIds.Contains(e.Id))
+                .Select(e => new { e.Id, e.BranchId, e.DepartmentId, e.SectionId })
+                .ToListAsync(cancellationToken);
+            foreach (var row in rows)
+            {
+                snapshots[row.Id] = new OrganizationSnapshot(row.BranchId, row.DepartmentId, row.SectionId);
+            }
+        }
+
+        return snapshots;
+    }
+
+    private async Task<object?> FindTrackedOrStoredAsync(
+        Type parentType,
+        Guid parentId,
+        CancellationToken cancellationToken)
+    {
+        foreach (var tracked in ChangeTracker.Entries())
+        {
+            if (tracked.State != EntityState.Deleted &&
+                tracked.Metadata.ClrType == parentType &&
+                GetGuidProperty(tracked.Entity, "Id") == parentId)
+            {
+                return tracked.Entity;
+            }
+        }
+
+        return await FindAsync(parentType, [parentId], cancellationToken);
+    }
+
+    private static (Type ParentType, Guid ParentId)? ResolveParentLink(object entity) => entity switch
+    {
+        LeaveApproval x when x.LeaveApplicationId != Guid.Empty => (typeof(LeaveApplication), x.LeaveApplicationId),
+        LeaveSupportingDocument x when x.LeaveApplicationId is Guid id && id != Guid.Empty => (typeof(LeaveApplication), id),
+        SalaryStructureItem x when x.SalaryStructureId != Guid.Empty => (typeof(SalaryStructure), x.SalaryStructureId),
+        ShiftRotationItem x when x.ShiftRotationId != Guid.Empty => (typeof(ShiftRotation), x.ShiftRotationId),
+        AttendanceDeviceConnection x when x.DeviceId != Guid.Empty => (typeof(AttendanceDeviceSetup), x.DeviceId),
+        LeaveApprovalLevel x when x.LeavePolicyId != Guid.Empty => (typeof(LeavePolicy), x.LeavePolicyId),
+        _ => null
+    };
+
+    private static Guid? GetGuidProperty(object entity, string propertyName)
+    {
+        var value = entity.GetType().GetProperty(propertyName)?.GetValue(entity);
+        return value is Guid guid && guid != Guid.Empty ? guid : null;
     }
 }

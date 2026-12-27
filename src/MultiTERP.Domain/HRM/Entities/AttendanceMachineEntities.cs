@@ -6,7 +6,7 @@ namespace MultiTERP.Domain.HRM.Entities;
 /// Maps a biometric machine user ID (the ID enrolled on the device) to an
 /// employee so raw device punches can be matched automatically.
 /// </summary>
-public sealed class EmployeeBiometricMapping : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeBiometricMapping : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -21,7 +21,7 @@ public sealed class EmployeeBiometricMapping : AuditableEntity, ITenantEntity
 /// API credential and connectivity state for an attendance device. Only the
 /// SHA-256 hash of the generated connection code is persisted.
 /// </summary>
-public sealed class AttendanceDeviceConnection : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceDeviceConnection : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

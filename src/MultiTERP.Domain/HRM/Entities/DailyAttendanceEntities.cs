@@ -3,7 +3,7 @@ using MultiTERP.Domain.Common;
 namespace MultiTERP.Domain.HRM.Entities;
 
 /// <summary>Daily attendance record for one employee on one date.</summary>
-public sealed class AttendanceRecord : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceRecord : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -46,7 +46,7 @@ public sealed class AttendanceRecord : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Raw check-in / check-out punch captured for an employee.</summary>
-public sealed class AttendancePunch : AuditableEntity, ITenantEntity
+public sealed partial class AttendancePunch : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -75,7 +75,7 @@ public sealed class AttendancePunch : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Raw log row received from a biometric or attendance device.</summary>
-public sealed class AttendanceDeviceLog : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceDeviceLog : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -99,7 +99,7 @@ public sealed class AttendanceDeviceLog : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Employee request to regularize an attendance day.</summary>
-public sealed class AttendanceRegularization : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceRegularization : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -120,7 +120,7 @@ public sealed class AttendanceRegularization : AuditableEntity, ITenantEntity
 }
 
 /// <summary>Summary of an attendance file import.</summary>
-public sealed class AttendanceImportBatch : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceImportBatch : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

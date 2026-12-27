@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
 
-public sealed class AttendancePolicy : AuditableEntity, ITenantEntity
+public sealed partial class AttendancePolicy : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -22,7 +22,7 @@ public sealed class AttendancePolicy : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class ShiftSchedule : AuditableEntity, ITenantEntity
+public sealed partial class ShiftSchedule : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -42,7 +42,7 @@ public sealed class ShiftSchedule : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class EmployeeShiftAssignment : AuditableEntity, ITenantEntity
+public sealed partial class EmployeeShiftAssignment : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -62,7 +62,7 @@ public sealed class EmployeeShiftAssignment : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class ShiftRotation : AuditableEntity, ITenantEntity
+public sealed partial class ShiftRotation : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -75,7 +75,7 @@ public sealed class ShiftRotation : AuditableEntity, ITenantEntity
     public List<ShiftRotationItem> Items { get; set; } = [];
 }
 
-public sealed class ShiftRotationItem : AuditableEntity, ITenantEntity
+public sealed partial class ShiftRotationItem : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -89,7 +89,7 @@ public sealed class ShiftRotationItem : AuditableEntity, ITenantEntity
     public int Days { get; set; } = 1;
 }
 
-public sealed class WeeklyOffSetup : AuditableEntity, ITenantEntity
+public sealed partial class WeeklyOffSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -101,7 +101,7 @@ public sealed class WeeklyOffSetup : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class HolidayCalendar : AuditableEntity, ITenantEntity
+public sealed partial class HolidayCalendar : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -113,7 +113,7 @@ public sealed class HolidayCalendar : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class OfficeTimeSetup : AuditableEntity, ITenantEntity
+public sealed partial class OfficeTimeSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -131,7 +131,7 @@ public sealed class OfficeTimeSetup : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class OvertimePolicy : AuditableEntity, ITenantEntity
+public sealed partial class OvertimePolicy : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -149,7 +149,7 @@ public sealed class OvertimePolicy : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class AttendanceDeviceSetup : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceDeviceSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
@@ -164,7 +164,7 @@ public sealed class AttendanceDeviceSetup : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class AttendanceLocationSetup : AuditableEntity, ITenantEntity
+public sealed partial class AttendanceLocationSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 

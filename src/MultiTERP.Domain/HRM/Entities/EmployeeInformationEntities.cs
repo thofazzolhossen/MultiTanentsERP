@@ -2,14 +2,14 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
 
-public abstract class EmployeeChildEntity : AuditableEntity, ITenantEntity
+public abstract partial class EmployeeChildEntity : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid EmployeeId { get; set; }
     public Employee? Employee { get; set; }
 }
 
-public sealed class EmployeeEducation : EmployeeChildEntity
+public sealed partial class EmployeeEducation : EmployeeChildEntity
 {
     public string Qualification { get; set; } = string.Empty;
     public string? Institution { get; set; }
@@ -21,7 +21,7 @@ public sealed class EmployeeEducation : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeAcademicRecord : EmployeeChildEntity
+public sealed partial class EmployeeAcademicRecord : EmployeeChildEntity
 {
     public string Examination { get; set; } = string.Empty;
     public string? BoardOrUniversity { get; set; }
@@ -33,7 +33,7 @@ public sealed class EmployeeAcademicRecord : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeEmploymentRecord : EmployeeChildEntity
+public sealed partial class EmployeeEmploymentRecord : EmployeeChildEntity
 {
     public string CompanyName { get; set; } = string.Empty;
     public string? JobTitle { get; set; }
@@ -49,7 +49,7 @@ public sealed class EmployeeEmploymentRecord : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeParent : EmployeeChildEntity
+public sealed partial class EmployeeParent : EmployeeChildEntity
 {
     public string Relationship { get; set; } = "Father";
     public string Name { get; set; } = string.Empty;
@@ -64,7 +64,7 @@ public sealed class EmployeeParent : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeJobResponsibility : EmployeeChildEntity
+public sealed partial class EmployeeJobResponsibility : EmployeeChildEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
@@ -76,7 +76,7 @@ public sealed class EmployeeJobResponsibility : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeSalaryDetail : EmployeeChildEntity
+public sealed partial class EmployeeSalaryDetail : EmployeeChildEntity
 {
     public DateTime? EffectiveDate { get; set; }
     public decimal? BasicSalary { get; set; }
@@ -94,7 +94,7 @@ public sealed class EmployeeSalaryDetail : EmployeeChildEntity
     public string? Notes { get; set; }
 }
 
-public sealed class EmployeeChild : EmployeeChildEntity
+public sealed partial class EmployeeChild : EmployeeChildEntity
 {
     public string Name { get; set; } = string.Empty;
     public string? Gender { get; set; }
@@ -105,7 +105,7 @@ public sealed class EmployeeChild : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeEmergencyContact : EmployeeChildEntity
+public sealed partial class EmployeeEmergencyContact : EmployeeChildEntity
 {
     public string Name { get; set; } = string.Empty;
     public string? Relationship { get; set; }
@@ -117,7 +117,7 @@ public sealed class EmployeeEmergencyContact : EmployeeChildEntity
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeFile : EmployeeChildEntity
+public sealed partial class EmployeeFile : EmployeeChildEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? DocumentType { get; set; }

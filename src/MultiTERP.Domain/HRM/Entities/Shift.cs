@@ -2,7 +2,7 @@ using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
 
-public sealed class Shift : AuditableEntity, ITenantEntity
+public sealed partial class Shift : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
 
