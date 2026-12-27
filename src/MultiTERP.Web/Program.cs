@@ -77,7 +77,13 @@ if (!app.Environment.IsEnvironment("Testing"))
     app.UseHttpsRedirection();
 }
 
-app.UseResponseCompression();
+// Hot Reload injects its browser-tools script into HTML responses; response
+// compression can corrupt those responses in Development and leave pages blank.
+// Keep compression enabled for non-Development environments.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseResponseCompression();
+}
 
 // Never reuse stale HTML that points at an old hashed script bundle.
 app.Use(async (context, next) =>

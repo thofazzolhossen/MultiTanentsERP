@@ -131,17 +131,17 @@ public static class DatabaseInitializer
             return;
         }
 
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var now = DateTime.UtcNow;
+
         var alreadySeeded = await db.Users.IgnoreQueryFilters().AnyAsync(cancellationToken);
         if (alreadySeeded)
         {
-            // Existing databases still receive the payroll demo dataset so every
-            // payroll page has enough rows to exercise. The routine is idempotent.
-            await SeedPayrollDemoDataAsync(db, DateTime.UtcNow, cancellationToken);
+            // Existing databases still receive the demo login accounts so the
+            // seeded logins work. The routine is idempotent.
+            await EnsureDemoAccountsAsync(db, hasher, now, cancellationToken);
             return;
         }
-
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-        var now = DateTime.UtcNow;
 
         var hostRole = new AppRole
         {
@@ -802,6 +802,297 @@ public static class DatabaseInitializer
 
         await db.SaveChangesAsync(cancellationToken);
         await SeedPayrollDemoDataAsync(db, now, cancellationToken);
+    }
+
+    /// <summary>
+    /// Idempotently restores the demo tenants and their login accounts for
+    /// databases that were already seeded (for example after a host-only
+    /// bootstrap). Existing passwords and user changes are left untouched.
+    /// </summary>
+    private static async Task EnsureDemoAccountsAsync(
+        ApplicationDbContext db,
+        IPasswordHasher hasher,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var acme = await EnsureDemoTenantAsync(
+            db,
+            Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            "Acme Corporation",
+            "acme",
+            "Enterprise",
+            now,
+            cancellationToken);
+        var globex = await EnsureDemoTenantAsync(
+            db,
+            Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            "Globex Inc.",
+            "globex",
+            "Standard",
+            now,
+            cancellationToken);
+
+        var acmeAdminRole = await EnsureTenantRoleAsync(db, acme, SystemRoleNames.TenantAdmin, cancellationToken);
+        var acmeUserRole = await EnsureTenantRoleAsync(db, acme, SystemRoleNames.TenantUser, cancellationToken);
+        var globexAdminRole = await EnsureTenantRoleAsync(db, globex, SystemRoleNames.TenantAdmin, cancellationToken);
+        var globexUserRole = await EnsureTenantRoleAsync(db, globex, SystemRoleNames.TenantUser, cancellationToken);
+
+        var acmeAdmin = await EnsureTenantUserAsync(
+            db, hasher, acme, "admin@acme.local", "Acme Administrator", "Tenant@12345", cancellationToken);
+        var acmeUser = await EnsureTenantUserAsync(
+            db, hasher, acme, "user@acme.local", "Acme Sales User", "User@12345", cancellationToken);
+        var globexAdmin = await EnsureTenantUserAsync(
+            db, hasher, globex, "admin@globex.local", "Globex Administrator", "Tenant@12345", cancellationToken);
+
+        await EnsureUserRoleAsync(db, acmeAdmin.Id, acmeAdminRole.Id, acme.Id, cancellationToken);
+        await EnsureUserRoleAsync(db, acmeUser.Id, acmeUserRole.Id, acme.Id, cancellationToken);
+        await EnsureUserRoleAsync(db, globexAdmin.Id, globexAdminRole.Id, globex.Id, cancellationToken);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Role-level baseline: every standard user can read CRM/HRM/Sales pages.
+        await EnsureBaselineRolePermissionsAsync(db, acme.Id, acmeUserRole.Id, now, cancellationToken);
+        await EnsureBaselineRolePermissionsAsync(db, globex.Id, globexUserRole.Id, now, cancellationToken);
+
+        // Direct user grant: the Acme sales user can create customer types on top of the role's read access.
+        await EnsureUserPermissionAsync(
+            db,
+            acme.Id,
+            acmeUser.Id,
+            PageKeys.CrmCustomerTypes,
+            canCreate: true,
+            canRead: true,
+            now,
+            cancellationToken);
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task<Tenant> EnsureDemoTenantAsync(
+        ApplicationDbContext db,
+        Guid id,
+        string name,
+        string slug,
+        string plan,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var tenant = await db.Tenants
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(t => t.Slug == slug, cancellationToken);
+
+        if (tenant is not null)
+        {
+            if (tenant.IsDeleted)
+            {
+                tenant.IsDeleted = false;
+                tenant.DeletionTime = null;
+                tenant.DeleterId = null;
+            }
+
+            return tenant;
+        }
+
+        tenant = new Tenant
+        {
+            Id = id,
+            Name = name,
+            Slug = slug,
+            Plan = plan,
+            IsActive = true
+        };
+
+        db.Tenants.Add(tenant);
+        SeedTenantModules(db, tenant, now);
+
+        return tenant;
+    }
+
+    private static async Task<AppRole> EnsureTenantRoleAsync(
+        ApplicationDbContext db,
+        Tenant tenant,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var normalizedName = name.ToUpperInvariant();
+        var role = await db.Roles
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                r => r.TenantId == tenant.Id && r.NormalizedName == normalizedName,
+                cancellationToken);
+
+        if (role is not null)
+        {
+            if (role.IsDeleted)
+            {
+                role.IsDeleted = false;
+                role.DeletionTime = null;
+                role.DeleterId = null;
+            }
+
+            return role;
+        }
+
+        role = new AppRole
+        {
+            TenantId = tenant.Id,
+            Name = name,
+            NormalizedName = normalizedName,
+            Description = name == SystemRoleNames.TenantAdmin
+                ? "Full access to every page the host has enabled for this tenant."
+                : "Standard tenant user. Permissions are granted per user.",
+            IsSystem = true
+        };
+
+        db.Roles.Add(role);
+        return role;
+    }
+
+    private static async Task<AppUser> EnsureTenantUserAsync(
+        ApplicationDbContext db,
+        IPasswordHasher hasher,
+        Tenant tenant,
+        string email,
+        string displayName,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var normalizedEmail = email.NormalizeEmail();
+        var user = await db.Users
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                u => u.TenantId == tenant.Id && u.NormalizedEmail == normalizedEmail,
+                cancellationToken);
+
+        if (user is not null)
+        {
+            if (user.IsDeleted)
+            {
+                user.IsDeleted = false;
+                user.DeletionTime = null;
+                user.DeleterId = null;
+            }
+
+            return user;
+        }
+
+        user = new AppUser
+        {
+            TenantId = tenant.Id,
+            Email = email,
+            NormalizedEmail = normalizedEmail,
+            DisplayName = displayName,
+            PasswordHash = hasher.Hash(password),
+            IsHost = false,
+            IsActive = true
+        };
+
+        db.Users.Add(user);
+        return user;
+    }
+
+    private static async Task EnsureUserRoleAsync(
+        ApplicationDbContext db,
+        Guid userId,
+        Guid roleId,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var userRole = await db.UserRoles
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                ur => ur.UserId == userId && ur.RoleId == roleId,
+                cancellationToken);
+
+        if (userRole is not null)
+        {
+            if (userRole.IsDeleted)
+            {
+                userRole.IsDeleted = false;
+                userRole.DeletionTime = null;
+                userRole.DeleterId = null;
+            }
+
+            return;
+        }
+
+        db.UserRoles.Add(new UserRole
+        {
+            UserId = userId,
+            RoleId = roleId,
+            TenantId = tenantId
+        });
+    }
+
+    private static async Task EnsureBaselineRolePermissionsAsync(
+        ApplicationDbContext db,
+        Guid tenantId,
+        Guid roleId,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var existingPageKeys = await db.RolePermissions
+            .IgnoreQueryFilters()
+            .Where(p => p.RoleId == roleId)
+            .Select(p => p.PageKey)
+            .ToListAsync(cancellationToken);
+
+        var existing = existingPageKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var pageKey in BaselineRoleReadPages)
+        {
+            if (!existing.Add(pageKey))
+            {
+                continue;
+            }
+
+            db.RolePermissions.Add(new RolePermission
+            {
+                TenantId = tenantId,
+                RoleId = roleId,
+                PageKey = pageKey,
+                CanRead = true,
+                CreationTime = now
+            });
+        }
+    }
+
+    private static async Task EnsureUserPermissionAsync(
+        ApplicationDbContext db,
+        Guid tenantId,
+        Guid userId,
+        string pageKey,
+        bool canCreate,
+        bool canRead,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var permission = await db.UserPermissions
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                p => p.UserId == userId && p.PageKey == pageKey,
+                cancellationToken);
+
+        if (permission is not null)
+        {
+            if (permission.IsDeleted)
+            {
+                permission.IsDeleted = false;
+                permission.DeletionTime = null;
+                permission.DeleterId = null;
+            }
+
+            return;
+        }
+
+        db.UserPermissions.Add(new UserPermission
+        {
+            TenantId = tenantId,
+            UserId = userId,
+            PageKey = pageKey,
+            CanCreate = canCreate,
+            CanRead = canRead,
+            CreationTime = now
+        });
     }
 
     private static async Task SeedPayrollDemoDataAsync(
