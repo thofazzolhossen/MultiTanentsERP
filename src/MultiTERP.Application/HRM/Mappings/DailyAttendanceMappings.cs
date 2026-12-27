@@ -106,7 +106,7 @@ public static class DailyAttendanceMappings
             entity.EmployeeId,
             entity.Employee?.EmployeeNo ?? string.Empty,
             EmployeeFullName(entity.Employee),
-            entity.Employee?.Department?.Name,
+            entity.Department?.Name ?? entity.Employee?.Department?.Name,
             entity.ShiftId,
             entity.ShiftName,
             entity.ShiftCode,
@@ -130,7 +130,54 @@ public static class DailyAttendanceMappings
             entity.CorrectedBy,
             entity.CorrectedAt,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId ?? entity.Employee?.BranchId,
+            entity.DepartmentId ?? entity.Employee?.DepartmentId,
+            entity.SectionId ?? entity.Employee?.SectionId,
+            entity.Branch?.Name ?? entity.Employee?.Branch?.Name,
+            entity.Section?.Name ?? entity.Employee?.Section?.Name);
+    }
+
+    /// <summary>
+    /// Copies the employee's branch, department and section onto the attendance record.
+    /// Existing snapshots are kept unless <paramref name="overwrite"/> is true.
+    /// </summary>
+    public static void ApplyOrganizationSnapshot(
+        this AttendanceRecord entity,
+        Employee? employee,
+        bool overwrite = true)
+    {
+        if (employee is null)
+        {
+            return;
+        }
+
+        if (overwrite || !entity.BranchId.HasValue)
+        {
+            entity.BranchId = employee.BranchId;
+        }
+
+        if (overwrite || !entity.DepartmentId.HasValue)
+        {
+            entity.DepartmentId = employee.DepartmentId;
+        }
+
+        if (overwrite || !entity.SectionId.HasValue)
+        {
+            entity.SectionId = employee.SectionId;
+        }
+    }
+
+    public static void ApplyOrganizationSnapshot(this AttendancePunch entity, Employee? employee)
+    {
+        if (employee is null)
+        {
+            return;
+        }
+
+        entity.BranchId = employee.BranchId;
+        entity.DepartmentId = employee.DepartmentId;
+        entity.SectionId = employee.SectionId;
     }
 
     public static void ApplyRequest(this AttendanceRecord entity, AttendanceRecordRequest request)

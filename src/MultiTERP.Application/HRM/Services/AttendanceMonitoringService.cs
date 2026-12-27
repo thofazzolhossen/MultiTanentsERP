@@ -351,6 +351,8 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         var employeeQuery = _db.Employees
             .AsNoTracking()
             .Include(e => e.Department)
+            .Include(e => e.Branch)
+            .Include(e => e.Section)
             .Include(e => e.DesignationRecord)
             .Where(e => e.JoinedOn.Date <= to &&
                         (e.TerminationDate == null || e.TerminationDate.Value.Date >= from));
@@ -507,6 +509,13 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             .AsNoTracking()
             .Include(p => p.Employee)
             .ThenInclude(e => e!.Department)
+            .Include(p => p.Employee)
+            .ThenInclude(e => e!.Branch)
+            .Include(p => p.Employee)
+            .ThenInclude(e => e!.Section)
+            .Include(p => p.Branch)
+            .Include(p => p.Department)
+            .Include(p => p.Section)
             .Include(p => p.Device)
             .Include(p => p.Location)
             .Where(p => p.PunchTime >= from && p.PunchTime < endExclusive);
@@ -538,7 +547,7 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
                 p.EmployeeId,
                 p.Employee?.EmployeeNo ?? string.Empty,
                 DailyAttendanceMappings.EmployeeFullName(p.Employee),
-                p.Employee?.Department?.Name,
+                p.Department?.Name ?? p.Employee?.Department?.Name,
                 p.PunchTime,
                 p.PunchType,
                 p.Source,
@@ -618,6 +627,9 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
         {
             var employee = await _db.Employees
                 .AsNoTracking()
+                .Include(e => e.Department)
+                .Include(e => e.Branch)
+                .Include(e => e.Section)
                 .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
             if (employee is not null)
             {
@@ -776,117 +788,33 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
 
     private static IQueryable<AttendanceRecord> ApplyRecordFilter(
         IQueryable<AttendanceRecord> query,
-        AttendanceMonitoringFilterRequest filter)
-    {
-        var employeeIds = EffectiveEmployeeIds(filter);
-        if (employeeIds.Length > 0)
-        {
-            query = query.Where(x => employeeIds.Contains(x.EmployeeId));
-        }
-
-        var branchIds = CleanIds(filter.BranchIds);
-        if (branchIds.Length > 0)
-        {
-            query = query.Where(x =>
-                x.Employee != null &&
-                x.Employee.BranchId.HasValue &&
-                branchIds.Contains(x.Employee.BranchId.Value));
-        }
-
-        var departmentIds = CleanIds(filter.DepartmentIds);
-        if (departmentIds.Length > 0)
-        {
-            query = query.Where(x =>
-                x.Employee != null &&
-                x.Employee.DepartmentId.HasValue &&
-                departmentIds.Contains(x.Employee.DepartmentId.Value));
-        }
-
-        var sectionIds = CleanIds(filter.SectionIds);
-        if (sectionIds.Length > 0)
-        {
-            query = query.Where(x =>
-                x.Employee != null &&
-                x.Employee.SectionId.HasValue &&
-                sectionIds.Contains(x.Employee.SectionId.Value));
-        }
-
-        return query;
-    }
+        AttendanceMonitoringFilterRequest filter) =>
+        AttendanceOrgFilter.Apply(
+            query,
+            EffectiveEmployeeIds(filter),
+            CleanIds(filter.BranchIds),
+            CleanIds(filter.DepartmentIds),
+            CleanIds(filter.SectionIds));
 
     private static IQueryable<Employee> ApplyEmployeeFilter(
         IQueryable<Employee> query,
-        AttendanceMonitoringFilterRequest filter)
-    {
-        var employeeIds = EffectiveEmployeeIds(filter);
-        if (employeeIds.Length > 0)
-        {
-            query = query.Where(e => employeeIds.Contains(e.Id));
-        }
-
-        var branchIds = CleanIds(filter.BranchIds);
-        if (branchIds.Length > 0)
-        {
-            query = query.Where(e =>
-                e.BranchId.HasValue && branchIds.Contains(e.BranchId.Value));
-        }
-
-        var departmentIds = CleanIds(filter.DepartmentIds);
-        if (departmentIds.Length > 0)
-        {
-            query = query.Where(e =>
-                e.DepartmentId.HasValue && departmentIds.Contains(e.DepartmentId.Value));
-        }
-
-        var sectionIds = CleanIds(filter.SectionIds);
-        if (sectionIds.Length > 0)
-        {
-            query = query.Where(e =>
-                e.SectionId.HasValue && sectionIds.Contains(e.SectionId.Value));
-        }
-
-        return query;
-    }
+        AttendanceMonitoringFilterRequest filter) =>
+        AttendanceOrgFilter.Apply(
+            query,
+            EffectiveEmployeeIds(filter),
+            CleanIds(filter.BranchIds),
+            CleanIds(filter.DepartmentIds),
+            CleanIds(filter.SectionIds));
 
     private static IQueryable<AttendancePunch> ApplyPunchFilter(
         IQueryable<AttendancePunch> query,
-        AttendanceMonitoringFilterRequest filter)
-    {
-        var employeeIds = EffectiveEmployeeIds(filter);
-        if (employeeIds.Length > 0)
-        {
-            query = query.Where(p => employeeIds.Contains(p.EmployeeId));
-        }
-
-        var branchIds = CleanIds(filter.BranchIds);
-        if (branchIds.Length > 0)
-        {
-            query = query.Where(p =>
-                p.Employee != null &&
-                p.Employee.BranchId.HasValue &&
-                branchIds.Contains(p.Employee.BranchId.Value));
-        }
-
-        var departmentIds = CleanIds(filter.DepartmentIds);
-        if (departmentIds.Length > 0)
-        {
-            query = query.Where(p =>
-                p.Employee != null &&
-                p.Employee.DepartmentId.HasValue &&
-                departmentIds.Contains(p.Employee.DepartmentId.Value));
-        }
-
-        var sectionIds = CleanIds(filter.SectionIds);
-        if (sectionIds.Length > 0)
-        {
-            query = query.Where(p =>
-                p.Employee != null &&
-                p.Employee.SectionId.HasValue &&
-                sectionIds.Contains(p.Employee.SectionId.Value));
-        }
-
-        return query;
-    }
+        AttendanceMonitoringFilterRequest filter) =>
+        AttendanceOrgFilter.Apply(
+            query,
+            EffectiveEmployeeIds(filter),
+            CleanIds(filter.BranchIds),
+            CleanIds(filter.DepartmentIds),
+            CleanIds(filter.SectionIds));
 
     private IQueryable<AttendanceRecord> QueryRecords() =>
         _db.AttendanceRecords
@@ -894,7 +822,14 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             .Include(x => x.Employee)
             .ThenInclude(e => e!.Department)
             .Include(x => x.Employee)
+            .ThenInclude(e => e!.Branch)
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Section)
+            .Include(x => x.Employee)
             .ThenInclude(e => e!.DesignationRecord)
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .Include(x => x.Section)
             .AsQueryable();
 
     private static AttendanceMonitoringRowDto Map(AttendanceRecord entity) =>
@@ -903,7 +838,7 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             entity.EmployeeId,
             entity.Employee?.EmployeeNo ?? string.Empty,
             DailyAttendanceMappings.EmployeeFullName(entity.Employee),
-            entity.Employee?.Department?.Name,
+            entity.Department?.Name ?? entity.Employee?.Department?.Name,
             entity.Employee?.DesignationRecord?.Name ?? entity.Employee?.Designation,
             entity.AttendanceDate,
             entity.CheckInTime,
@@ -914,7 +849,9 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             entity.IsLate,
             entity.IsEarlyOut,
             entity.Source,
-            entity.Remarks);
+            entity.Remarks,
+            entity.Branch?.Name ?? entity.Employee?.Branch?.Name,
+            entity.Section?.Name ?? entity.Employee?.Section?.Name);
 
     private static AttendanceMonitoringRowDto MapNoRecord(Employee employee, DateTime day) =>
         new(
@@ -933,7 +870,9 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
             false,
             false,
             "None",
-            "No attendance record");
+            "No attendance record",
+            employee.Branch?.Name,
+            employee.Section?.Name);
 
     private static bool IsMissingPunch(AttendanceRecord record)
     {

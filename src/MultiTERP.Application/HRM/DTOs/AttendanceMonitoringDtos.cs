@@ -64,7 +64,9 @@ public sealed record AttendanceMonitoringRowDto(
     bool IsLate,
     bool IsEarlyOut,
     string Source,
-    string? Remarks);
+    string? Remarks,
+    string? BranchName = null,
+    string? SectionName = null);
 
 public sealed record AttendanceLivePunchDto(
     Guid Id,

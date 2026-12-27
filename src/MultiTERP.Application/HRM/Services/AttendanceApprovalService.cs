@@ -143,9 +143,11 @@ public sealed class AttendanceApprovalService : IAttendanceApprovalService
                     ConcurrencyStamp = Guid.NewGuid().ToString("N")
                 };
                 _db.AttendanceRecords.Add(record);
+                record.ApplyOrganizationSnapshot(employee);
             }
             else
             {
+                record.ApplyOrganizationSnapshot(employee, overwrite: false);
                 record.LastModificationTime = now;
                 record.LastModifierId = _currentUser.UserId;
                 record.ConcurrencyStamp = Guid.NewGuid().ToString("N");

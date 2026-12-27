@@ -219,6 +219,9 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
                 {
                     TenantId = tenantId,
                     EmployeeId = employee.Id,
+                    BranchId = employee.BranchId,
+                    DepartmentId = employee.DepartmentId,
+                    SectionId = employee.SectionId,
                     PunchTime = log.PunchTime,
                     PunchType = punchType,
                     Source = AttendanceSourceValues.DeviceLog,
@@ -333,11 +336,13 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
                     ConcurrencyStamp = Guid.NewGuid().ToString("N")
                 };
                 _db.AttendanceRecords.Add(record);
+                record.ApplyOrganizationSnapshot(employee);
                 recordByKey[key] = record;
                 created++;
             }
             else
             {
+                record.ApplyOrganizationSnapshot(employee, overwrite: false);
                 record.LastModificationTime = now;
                 record.LastModifierId = actorId;
                 record.ConcurrencyStamp = Guid.NewGuid().ToString("N");

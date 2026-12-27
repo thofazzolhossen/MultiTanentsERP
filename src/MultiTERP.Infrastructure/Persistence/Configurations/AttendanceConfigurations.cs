@@ -242,6 +242,9 @@ public sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<Att
         builder.HasIndex(x => new { x.TenantId, x.AttendanceDate });
         builder.HasIndex(x => new { x.TenantId, x.Status });
         builder.HasIndex(x => new { x.TenantId, x.ShiftId });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.DepartmentId });
+        builder.HasIndex(x => new { x.TenantId, x.SectionId });
 
         builder.HasOne(x => x.Employee)
             .WithMany()
@@ -251,6 +254,18 @@ public sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<Att
             .WithMany()
             .HasForeignKey(x => x.ShiftId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Department)
+            .WithMany()
+            .HasForeignKey(x => x.DepartmentId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Section)
+            .WithMany()
+            .HasForeignKey(x => x.SectionId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -267,6 +282,9 @@ public sealed class AttendancePunchConfiguration : IEntityTypeConfiguration<Atte
         builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.PunchTime });
         builder.HasIndex(x => new { x.TenantId, x.PunchTime });
         builder.HasIndex(x => new { x.TenantId, x.Source });
+        builder.HasIndex(x => new { x.TenantId, x.BranchId });
+        builder.HasIndex(x => new { x.TenantId, x.DepartmentId });
+        builder.HasIndex(x => new { x.TenantId, x.SectionId });
 
         builder.HasOne(x => x.Employee)
             .WithMany()
@@ -279,6 +297,18 @@ public sealed class AttendancePunchConfiguration : IEntityTypeConfiguration<Atte
         builder.HasOne(x => x.Location)
             .WithMany()
             .HasForeignKey(x => x.LocationId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Branch)
+            .WithMany()
+            .HasForeignKey(x => x.BranchId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Department)
+            .WithMany()
+            .HasForeignKey(x => x.DepartmentId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(x => x.Section)
+            .WithMany()
+            .HasForeignKey(x => x.SectionId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

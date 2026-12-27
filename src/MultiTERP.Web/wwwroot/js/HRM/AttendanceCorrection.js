@@ -17,6 +17,9 @@
         }
 
         const config = gridElement.dataset;
+        const formSelector = "#attendanceCorrectionFilterForm";
+        const $filterForm = $(formSelector);
+        window.GlobalFilter.setDefaultDates($filterForm, App.localTodayIso());
         const canUpdate = config.canUpdate === "true";
         const antiForgeryToken = App.token();
         const icons = window.AppIcons;
@@ -24,31 +27,6 @@
         const ajax = App.ajax;
 
         let grid = null;
-        let lookups = null;
-        let lookupsPromise = null;
-
-        function loadLookups() {
-            if (lookups) {
-                return Promise.resolve(lookups);
-            }
-
-            if (!lookupsPromise) {
-                lookupsPromise = new Promise(function (resolve) {
-                    ajax({ url: config.lookupsUrl, method: "GET" })
-                        .done(function (data) {
-                            lookups = data || {};
-                            resolve(lookups);
-                        })
-                        .fail(function () {
-                            lookupsPromise = null;
-                            toast("error", "Failed to load attendance options.");
-                            resolve(null);
-                        });
-                });
-            }
-
-            return lookupsPromise;
-        }
 
         function setSelectValue(selector, value) {
             $(selector).val(value || "");
@@ -67,54 +45,9 @@
             $(selector).val(value ? String(value).slice(0, 16) : "");
         }
 
-        function monthStartIso() {
-            const now = new Date();
-            return now.getFullYear() + "-" + App.pad2(now.getMonth() + 1) + "-01";
-        }
-
-        function applyDefaultDates() {
-            setDateValue("#attendanceCorrectionFromDate", monthStartIso());
-            setDateValue("#attendanceCorrectionToDate", App.localTodayIso());
-        }
-
-        applyDefaultDates();
-
-        function fillLookupSelects() {
-            if (!lookups) {
-                return;
-            }
-
-            const employeeItems = (lookups.employees || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-            App.fillSelect($("#attendanceCorrectionFilterEmployee"), employeeItems, "All employees");
-        }
-
-        function filterParams() {
-            const params = {};
-            const fromDate = $("#attendanceCorrectionFromDate").val();
-            const toDate = $("#attendanceCorrectionToDate").val();
-            const employeeId = $("#attendanceCorrectionFilterEmployee").val();
-            const status = $("#attendanceCorrectionFilterStatus").val();
-
-            if (fromDate) {
-                params.fromDate = fromDate;
-            }
-            if (toDate) {
-                params.toDate = toDate;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (status) {
-                params.status = status;
-            }
-
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            const params = window.GlobalFilter.getQuery($filterForm);
+            return ajax({ url: config.listUrl, method: "GET", data: params, traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load attendance records.");
                 });
@@ -179,17 +112,14 @@
             App.openModal($("#attendanceCorrectionModal"));
         }
 
-        $("#attendanceCorrectionFilterForm").on("submit", function (event) {
+        $filterForm.on("submit", function (event) {
             event.preventDefault();
             if (grid) {
                 grid.refresh();
             }
         });
 
-        $("#attendanceCorrectionReset").on("click", function () {
-            applyDefaultDates();
-            setSelectValue("#attendanceCorrectionFilterEmployee", "");
-            setSelectValue("#attendanceCorrectionFilterStatus", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -356,8 +286,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillLookupSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

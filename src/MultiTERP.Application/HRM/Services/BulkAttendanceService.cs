@@ -3,6 +3,7 @@ using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
 using MultiTERP.Application.HRM.Interfaces;
+using MultiTERP.Application.HRM.Mappings;
 using MultiTERP.Domain.HRM.Entities;
 
 namespace MultiTERP.Application.HRM.Services;
@@ -218,10 +219,12 @@ public sealed class BulkAttendanceService : IBulkAttendanceService
                         ConcurrencyStamp = Guid.NewGuid().ToString("N")
                     };
                     _db.AttendanceRecords.Add(record);
+                    record.ApplyOrganizationSnapshot(employee);
                     created++;
                 }
                 else
                 {
+                    record.ApplyOrganizationSnapshot(employee, overwrite: false);
                     record.LastModificationTime = now;
                     record.LastModifierId = actorId;
                     record.ConcurrencyStamp = Guid.NewGuid().ToString("N");

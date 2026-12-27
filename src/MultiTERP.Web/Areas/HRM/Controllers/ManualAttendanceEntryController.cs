@@ -46,10 +46,16 @@ public sealed class ManualAttendanceEntryController : BaseController
         DateTime? toDate,
         Guid? employeeId,
         string? status,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken)
     {
         var rows = await _attendance.GetAllAsync(
-            fromDate, toDate, employeeId, status, cancellationToken);
+            fromDate, toDate, employeeId, status,
+            branchIds, departmentIds, sectionIds, employeeIds,
+            cancellationToken);
         return Json(rows);
     }
 

@@ -664,7 +664,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .87rem; }
 
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.field > span { font-size: .82rem; font-weight: 600; }
+.field > span:not(.select2-container) { font-size: .82rem; font-weight: 600; }
 .field em { color: var(--muted); font-style: normal; font-weight: 400; }
 input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], input[type=datetime-local], input[type=url], select, textarea {
     width: 100%; padding: 9px 11px; border: 1px solid #C9DAD6; border-radius: 9px;
@@ -6158,14 +6158,120 @@ img, svg, video, canvas {
     gap: 8px;
 }
 
+/* Multiple select: neutralize global textarea/input form styles that otherwise
+   bleed into Select2's inline search <textarea> and inflate the control. */
+.select2-container .select2-search--inline .select2-search__field {
+    min-height: 0 !important;
+    height: 22px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+    resize: none !important;
+    width: 100% !important;
+    font: inherit !important;
+    font-size: .86rem !important;
+    line-height: 22px !important;
+    color: var(--text);
+    overflow: hidden;
+}
+
+.select2-container--default .select2-selection--multiple {
+    display: block;
+    min-height: 39px;
+    padding: 4px 8px;
+    border: 1px solid #C9DAD6;
+    border-radius: 9px;
+    background: #fff;
+    cursor: text;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 29px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    margin: 0;
+    padding: 2px 7px 2px 19px;
+    border: 1px solid #C9DAD6;
+    border-radius: 7px;
+    background: var(--primary-soft);
+    color: var(--primary-ink);
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    border-right: 1px solid #C9DAD6;
+    border-radius: 6px 0 0 6px;
+    background: transparent;
+    color: var(--primary-ink);
+    font-size: 1em;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover,
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:focus {
+    background: #CCFBF1;
+    color: var(--primary-ink);
+}
+
+.select2-container--default .select2-selection--multiple .select2-selection__choice__display {
+    padding: 0;
+    line-height: 1.4;
+}
+
+.select2-container--default .select2-selection--multiple .select2-search--inline {
+    flex: 1 1 70px;
+    min-width: 60px;
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+.select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+    height: 22px !important;
+    line-height: 22px !important;
+}
+
 .global-filter-grid .select2-container--default .select2-selection--multiple {
     min-height: 39px;
-    padding: 3px 8px 2px;
+    padding: 4px 8px;
 }
 
 .global-filter-grid .select2-container--default .select2-selection--multiple .select2-selection__choice {
-    margin-top: 3px;
-    padding: 2px 8px;
+    margin: 0;
+    padding: 2px 7px 2px 19px;
     border: 1px solid #C9DAD6;
     border-radius: 7px;
     background: var(--primary-soft);
@@ -6174,7 +6280,6 @@ img, svg, video, canvas {
 }
 
 .global-filter-grid .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
-    margin-right: 4px;
     color: var(--primary-ink);
 }
 

@@ -28,16 +28,27 @@ public sealed class AttendanceRecordService :
     }
 
     public async Task<IReadOnlyList<AttendanceRecordDto>> GetAllAsync(
-        DateTime? fromDate,
-        DateTime? toDate,
-        Guid? employeeId,
-        string? status,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        Guid? employeeId = null,
+        string? status = null,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.AttendanceRecords
             .AsNoTracking()
             .Include(x => x.Employee)
             .ThenInclude(e => e!.Department)
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Branch)
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Section)
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .Include(x => x.Section)
             .AsQueryable();
 
         if (fromDate.HasValue)
@@ -52,10 +63,20 @@ public sealed class AttendanceRecordService :
             query = query.Where(x => x.AttendanceDate <= to);
         }
 
-        if (employeeId.HasValue && employeeId.Value != Guid.Empty)
+        var employeeFilterIds = AttendanceOrgFilter.CleanIds(employeeIds);
+        if (employeeFilterIds.Length == 0 &&
+            employeeId.HasValue &&
+            employeeId.Value != Guid.Empty)
         {
-            query = query.Where(x => x.EmployeeId == employeeId.Value);
+            employeeFilterIds = [employeeId.Value];
         }
+
+        query = AttendanceOrgFilter.Apply(
+            query,
+            employeeFilterIds,
+            AttendanceOrgFilter.CleanIds(branchIds),
+            AttendanceOrgFilter.CleanIds(departmentIds),
+            AttendanceOrgFilter.CleanIds(sectionIds));
 
         if (!string.IsNullOrWhiteSpace(status) &&
             AttendanceStatusValues.TryCanonicalize(status, out var canonicalStatus))
@@ -78,6 +99,13 @@ public sealed class AttendanceRecordService :
             .AsNoTracking()
             .Include(x => x.Employee)
             .ThenInclude(e => e!.Department)
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Branch)
+            .Include(x => x.Employee)
+            .ThenInclude(e => e!.Section)
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .Include(x => x.Section)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         if (entity is null)
@@ -163,6 +191,7 @@ public sealed class AttendanceRecordService :
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
         entity.ApplyRequest(request);
+        entity.ApplyOrganizationSnapshot(employee);
         entity.ApplyShiftSnapshot(timing);
         entity.WorkMinutes = evaluation.WorkMinutes;
         entity.OvertimeMinutes = evaluation.OvertimeMinutes;
@@ -211,7 +240,9 @@ public sealed class AttendanceRecordService :
         var evaluation = AttendanceCalculationEngine.EvaluateTimes(
             date, request.CheckInTime, request.CheckOutTime, timing);
 
+        var previousEmployeeId = entity.EmployeeId;
         entity.ApplyRequest(request);
+        entity.ApplyOrganizationSnapshot(employee, overwrite: previousEmployeeId != request.EmployeeId);
         entity.ApplyShiftSnapshot(timing);
         entity.WorkMinutes = evaluation.WorkMinutes;
         entity.OvertimeMinutes = evaluation.OvertimeMinutes;
@@ -257,6 +288,7 @@ public sealed class AttendanceRecordService :
             var evaluation = AttendanceCalculationEngine.EvaluateTimes(
                 date, request.CheckInTime, request.CheckOutTime, timing);
 
+            entity.ApplyOrganizationSnapshot(employee, overwrite: false);
             entity.ApplyShiftSnapshot(timing);
             entity.WorkMinutes = evaluation.WorkMinutes;
             entity.OvertimeMinutes = evaluation.OvertimeMinutes;

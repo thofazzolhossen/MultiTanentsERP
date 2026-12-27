@@ -18,7 +18,7 @@
             <span>To Date</span>
             <input id="@(prefix)ToDate" data-global-filter-field="toDate" type="date" autocomplete="off" />
         </label>
-        <label class="field">
+        <div class="field">
             <span>Branch</span>
             <select id="@(prefix)Branch"
                     data-global-filter-field="branch"
@@ -27,8 +27,8 @@
                     data-placeholder="All branches">
                 <option value="__all__" selected>Select All</option>
             </select>
-        </label>
-        <label class="field">
+        </div>
+        <div class="field">
             <span>Department</span>
             <select id="@(prefix)Department"
                     data-global-filter-field="department"
@@ -37,8 +37,8 @@
                     data-placeholder="All departments">
                 <option value="__all__" selected>Select All</option>
             </select>
-        </label>
-        <label class="field">
+        </div>
+        <div class="field">
             <span>Section</span>
             <select id="@(prefix)Section"
                     data-global-filter-field="section"
@@ -47,8 +47,8 @@
                     data-placeholder="All sections">
                 <option value="__all__" selected>Select All</option>
             </select>
-        </label>
-        <label class="field">
+        </div>
+        <div class="field">
             <span>Employee Name</span>
             <select id="@(prefix)Employee"
                     data-global-filter-field="employee"
@@ -57,7 +57,7 @@
                     data-placeholder="All employees">
                 <option value="__all__" selected>Select All</option>
             </select>
-        </label>
+        </div>
 
         @foreach (var field in Model.ExtraFields)
         {

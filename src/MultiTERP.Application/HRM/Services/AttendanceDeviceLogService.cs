@@ -268,6 +268,9 @@ public sealed class AttendanceDeviceLogService : IAttendanceDeviceLogService
             {
                 TenantId = tenantId,
                 EmployeeId = employee.Id,
+                BranchId = employee.BranchId,
+                DepartmentId = employee.DepartmentId,
+                SectionId = employee.SectionId,
                 PunchTime = log.PunchTime,
                 PunchType = punchType,
                 Source = AttendanceSourceValues.DeviceLog,

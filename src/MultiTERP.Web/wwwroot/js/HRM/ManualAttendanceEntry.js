@@ -17,6 +17,9 @@
         }
 
         const config = gridElement.dataset;
+        const formSelector = "#manualAttendanceEntryFilterForm";
+        const $filterForm = $(formSelector);
+        window.GlobalFilter.setDefaultDates($filterForm, App.localTodayIso());
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -89,29 +92,6 @@
             }
         }
 
-        function monthStartIso() {
-            const now = new Date();
-            return now.getFullYear() + "-" + App.pad2(now.getMonth() + 1) + "-01";
-        }
-
-        function applyDefaultDates() {
-            setDateValue("#manualAttendanceEntryFromDate", monthStartIso());
-            setDateValue("#manualAttendanceEntryToDate", App.localTodayIso());
-        }
-
-        applyDefaultDates();
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-
-            const employeeItems = (lookups.employees || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-            App.fillSelect($("#manualAttendanceEntryFilterEmployee"), employeeItems, "All employees");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -123,31 +103,9 @@
             App.fillSelect($("#manualAttendanceEntryEmployee"), employeeItems, "Select employee");
         }
 
-        function filterParams() {
-            const params = {};
-            const fromDate = $("#manualAttendanceEntryFromDate").val();
-            const toDate = $("#manualAttendanceEntryToDate").val();
-            const employeeId = $("#manualAttendanceEntryFilterEmployee").val();
-            const status = $("#manualAttendanceEntryFilterStatus").val();
-
-            if (fromDate) {
-                params.fromDate = fromDate;
-            }
-            if (toDate) {
-                params.toDate = toDate;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (status) {
-                params.status = status;
-            }
-
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            const params = window.GlobalFilter.getQuery($filterForm);
+            return ajax({ url: config.listUrl, method: "GET", data: params, traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load attendance records.");
                 });
@@ -347,17 +305,14 @@
         $("#manualAttendanceEntryEmployee").on("change", refreshShiftPreview);
         $("#manualAttendanceEntryDate").on("change input", refreshShiftPreview);
 
-        $("#manualAttendanceEntryFilterForm").on("submit", function (event) {
+        $filterForm.on("submit", function (event) {
             event.preventDefault();
             if (grid) {
                 grid.refresh();
             }
         });
 
-        $("#manualAttendanceEntryReset").on("click", function () {
-            applyDefaultDates();
-            setSelectValue("#manualAttendanceEntryFilterEmployee", "");
-            setSelectValue("#manualAttendanceEntryFilterStatus", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -566,8 +521,9 @@
             ]
         });
 
+        window.GlobalFilter.loadLookups($filterForm);
+
         loadLookups().then(function () {
-            fillFilterSelects();
             fillModalSelects();
         });
     });

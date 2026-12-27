@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
+using MultiTERP.Application.HRM.Mappings;
 using MultiTERP.Domain.HRM.Entities;
 
 namespace MultiTERP.Application.HRM.Services;
@@ -102,10 +103,12 @@ internal static class AttendanceRecordSync
                 ConcurrencyStamp = Guid.NewGuid().ToString("N")
             };
             db.AttendanceRecords.Add(record);
+            record.ApplyOrganizationSnapshot(employee);
             Apply(record, calculation, source, timing);
             return AttendanceSyncOutcome.Created;
         }
 
+        record.ApplyOrganizationSnapshot(employee, overwrite: false);
         Apply(record, calculation, source, timing);
         record.LastModificationTime = now;
         record.LastModifierId = actorId;
@@ -157,10 +160,12 @@ internal static class AttendanceRecordSync
             record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = source;
             record.Remarks = remarks;
+            record.ApplyOrganizationSnapshot(employee);
             record.ApplyShiftSnapshot(timing);
             return AttendanceSyncOutcome.Created;
         }
 
+        record.ApplyOrganizationSnapshot(employee, overwrite: false);
         record.CheckInTime = checkIn;
         record.CheckOutTime = checkOut;
         record.Status = status;

@@ -5,10 +5,14 @@ namespace MultiTERP.Application.HRM.Interfaces;
 public interface IDailyAttendanceService
 {
     Task<IReadOnlyList<AttendanceRecordDto>> GetAllAsync(
-        DateTime? fromDate,
-        DateTime? toDate,
-        Guid? employeeId,
-        string? status,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        Guid? employeeId = null,
+        string? status = null,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
@@ -17,10 +21,14 @@ public interface IDailyAttendanceService
 public interface IManualAttendanceService
 {
     Task<IReadOnlyList<AttendanceRecordDto>> GetAllAsync(
-        DateTime? fromDate,
-        DateTime? toDate,
-        Guid? employeeId,
-        string? status,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        Guid? employeeId = null,
+        string? status = null,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
@@ -36,10 +44,14 @@ public interface IManualAttendanceService
 public interface IAttendanceCorrectionService
 {
     Task<IReadOnlyList<AttendanceRecordDto>> GetAllAsync(
-        DateTime? fromDate,
-        DateTime? toDate,
-        Guid? employeeId,
-        string? status,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        Guid? employeeId = null,
+        string? status = null,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);

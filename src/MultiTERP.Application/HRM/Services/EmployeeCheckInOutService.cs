@@ -133,6 +133,7 @@ public sealed class EmployeeCheckInOutService : IEmployeeCheckInOutService
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
         entity.Apply(request);
+        entity.ApplyOrganizationSnapshot(employee);
         entity.Source = source;
         entity.PunchType = punchType;
 
@@ -191,6 +192,7 @@ public sealed class EmployeeCheckInOutService : IEmployeeCheckInOutService
         var newDate = request.PunchTime.Date;
 
         entity.Apply(request);
+        entity.ApplyOrganizationSnapshot(employee);
         entity.PunchType = punchType;
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;

@@ -150,7 +150,12 @@ public sealed record AttendanceRecordDto(
     Guid? CorrectedBy,
     DateTime? CorrectedAt,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId,
+    Guid? DepartmentId,
+    Guid? SectionId,
+    string? BranchName,
+    string? SectionName);
 
 public sealed class AttendanceRecordRequest
 {

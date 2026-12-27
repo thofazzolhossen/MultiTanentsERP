@@ -10,6 +10,14 @@ public sealed class AttendanceRecord : AuditableEntity, ITenantEntity
     public Guid EmployeeId { get; set; }
     public Employee? Employee { get; set; }
 
+    /// <summary>Organizational snapshot captured when attendance was recorded.</summary>
+    public Guid? BranchId { get; set; }
+    public Branch? Branch { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public Department? Department { get; set; }
+    public Guid? SectionId { get; set; }
+    public Section? Section { get; set; }
+
     /// <summary>Effective shift resolved for the attendance date, if one was available.</summary>
     public Guid? ShiftId { get; set; }
     public Shift? Shift { get; set; }
@@ -44,6 +52,14 @@ public sealed class AttendancePunch : AuditableEntity, ITenantEntity
 
     public Guid EmployeeId { get; set; }
     public Employee? Employee { get; set; }
+
+    /// <summary>Organizational snapshot captured when the punch was recorded.</summary>
+    public Guid? BranchId { get; set; }
+    public Branch? Branch { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public Department? Department { get; set; }
+    public Guid? SectionId { get; set; }
+    public Section? Section { get; set; }
 
     public DateTime PunchTime { get; set; }
     public string PunchType { get; set; } = "CheckIn";

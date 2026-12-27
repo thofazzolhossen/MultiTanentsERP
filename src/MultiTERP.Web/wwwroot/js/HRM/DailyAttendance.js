@@ -18,98 +18,16 @@
         }
 
         const config = gridElement.dataset;
-        const lookupsUrl = page.dataset.lookupsUrl || config.lookupsUrl;
+        const formSelector = "#dailyAttendanceFilterForm";
+        const $filterForm = $(formSelector);
         const toast = App.toast;
         const ajax = App.ajax;
 
         let grid = null;
-        let lookups = null;
-        let lookupsPromise = null;
-
-        function loadLookups() {
-            if (lookups) {
-                return Promise.resolve(lookups);
-            }
-
-            if (!lookupsPromise) {
-                lookupsPromise = new Promise(function (resolve) {
-                    ajax({ url: lookupsUrl, method: "GET" })
-                        .done(function (data) {
-                            lookups = data || {};
-                            resolve(lookups);
-                        })
-                        .fail(function () {
-                            lookupsPromise = null;
-                            toast("error", "Failed to load attendance options.");
-                            resolve(null);
-                        });
-                });
-            }
-
-            return lookupsPromise;
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function setDateValue(selector, value) {
-            const $input = $(selector);
-            $input.val(value || "");
-            $input.trigger("input").trigger("change");
-        }
-
-        function monthStartIso() {
-            const now = new Date();
-            return now.getFullYear() + "-" + App.pad2(now.getMonth() + 1) + "-01";
-        }
-
-        function applyDefaultDates() {
-            setDateValue("#dailyAttendanceFromDate", monthStartIso());
-            setDateValue("#dailyAttendanceToDate", App.localTodayIso());
-        }
-
-        applyDefaultDates();
-
-        function fillLookupSelects() {
-            if (!lookups) {
-                return;
-            }
-
-            const employeeItems = (lookups.employees || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-            App.fillSelect($("#dailyAttendanceEmployee"), employeeItems, "All employees");
-        }
-
-        function filterParams() {
-            const params = {};
-            const fromDate = $("#dailyAttendanceFromDate").val();
-            const toDate = $("#dailyAttendanceToDate").val();
-            const employeeId = $("#dailyAttendanceEmployee").val();
-            const status = $("#dailyAttendanceStatus").val();
-
-            if (fromDate) {
-                params.fromDate = fromDate;
-            }
-            if (toDate) {
-                params.toDate = toDate;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (status) {
-                params.status = status;
-            }
-
-            return params;
-        }
 
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            const params = window.GlobalFilter.getQuery($filterForm);
+            return ajax({ url: config.listUrl, method: "GET", data: params, traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load daily attendance.");
                 });
@@ -223,8 +141,11 @@
             return labels[value] || value || "—";
         }
 
-        grid = window.initGrid("DailyAttendanceGrid", {
-            title: "Daily Attendance",
+        window.GlobalFilter.resolveDefaultDate($filterForm).then(function (defaultDate) {
+            window.GlobalFilter.setDefaultDates($filterForm, defaultDate);
+
+            grid = window.initGrid("DailyAttendanceGrid", {
+                title: "Daily Attendance",
             exportFileName: "daily-attendance.csv",
             rowData: loadData,
             columnDefs: [
@@ -399,24 +320,20 @@
             ]
         });
 
-        $("#dailyAttendanceFilterForm").on("submit", function (event) {
-            event.preventDefault();
-            if (grid) {
-                grid.refresh();
-            }
-        });
+            $filterForm.on("submit", function (event) {
+                event.preventDefault();
+                if (grid) {
+                    grid.refresh();
+                }
+            });
 
-        $("#dailyAttendanceReset").on("click", function () {
-            applyDefaultDates();
-            setSelectValue("#dailyAttendanceEmployee", "");
-            setSelectValue("#dailyAttendanceStatus", "");
-            if (grid) {
-                grid.refresh();
-            }
-        });
+            $filterForm.on("globalfilter:reset", function () {
+                if (grid) {
+                    grid.refresh();
+                }
+            });
 
-        loadLookups().then(function () {
-            fillLookupSelects();
+            window.GlobalFilter.loadLookups($filterForm);
         });
     });
 })(window.jQuery);
