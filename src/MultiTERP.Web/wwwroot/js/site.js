@@ -393,35 +393,150 @@ document.addEventListener('submit', function (event) {
     if (!window.confirm(message)) event.preventDefault();
 });
 
-// Show native date inputs as 12-Dec-2026 while keeping the ISO value
-// (yyyy-MM-dd) that ASP.NET model binding expects.
+// Custom themed pickers for date, time and datetime-local inputs. The native
+// input stays in the form so existing scripts and ASP.NET model binding keep
+// working; a visible shell and popover provide the UI.
 (function () {
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    const INPUT_SELECTOR = 'input[type="date"], input[type="time"], input[type="datetime-local"]';
+    const CALENDAR_ICON =
+        '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">' +
+        '<path d="M4.5 1a.75.75 0 0 1 .75.75V2h5.5v-.25a.75.75 0 0 1 1.5 0V2h.75A2.25 2.25 0 0 1 15 4.25v9A2.25 2.25 0 0 1 12.75 15h-9.5A2.25 2.25 0 0 1 1 12.75v-9A2.25 2.25 0 0 1 3.25 2h.75v-.25A.75.75 0 0 1 4.5 1ZM2.5 6v6.75c0 .414.336.75.75.75h9.5a.75.75 0 0 0 .75-.75V6h-11Zm11-1.5v-.75a.75.75 0 0 0-.75-.75h-9.5a.75.75 0 0 0-.75.75v.75h11Z"/>' +
+        '</svg>';
+    const CLOCK_ICON =
+        '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">' +
+        '<path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 3a.75.75 0 0 1 .75.75v4.06l2.28 1.31a.75.75 0 1 1-.75 1.3l-2.65-1.53A.75.75 0 0 1 7.25 8.25V3.75A.75.75 0 0 1 8 3Z"/>' +
+        '</svg>';
+    const CHEVRON_LEFT =
+        '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +
+        '<path d="M10.53 3.22a.75.75 0 0 0-1.06 0l-4.5 4.5a.75.75 0 0 0 0 1.06l4.5 4.5a.75.75 0 1 0 1.06-1.06L6.81 8l3.72-3.72a.75.75 0 0 0 0-1.06Z"/>' +
+        '</svg>';
+    const CHEVRON_RIGHT =
+        '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +
+        '<path d="M5.47 3.22a.75.75 0 0 1 1.06 0l4.5 4.5a.75.75 0 0 1 0 1.06l-4.5 4.5a.75.75 0 1 1-1.06-1.06L9.19 8 5.47 4.28a.75.75 0 0 1 0-1.06Z"/>' +
+        '</svg>';
 
-    function formatDate(value) {
-        if (!value) return '';
+    let activePicker = null;
 
-        const parts = String(value).split('-');
-        if (parts.length !== 3) return '';
+    function pad2(value) {
+        return String(value).padStart(2, '0');
+    }
 
-        const year = parseInt(parts[0], 10);
-        const month = parseInt(parts[1], 10);
-        const day = parseInt(parts[2], 10);
+    function isoFromDate(date) {
+        return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
 
-        if (!year || !month || !day || month < 1 || month > 12) return '';
+    function todayIso() {
+        return isoFromDate(new Date());
+    }
 
-        return String(day).padStart(2, '0') + '-' + MONTHS[month - 1] + '-' + year;
+    function parseIsoDate(value) {
+        const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!match) return null;
+
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const check = new Date(year, month - 1, day);
+
+        if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
+            return null;
+        }
+
+        return { year: year, month: month, day: day, iso: match[1] + '-' + match[2] + '-' + match[3] };
+    }
+
+    function parseTimeValue(value) {
+        const match = String(value || '').match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (!match) return null;
+
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        const seconds = Number(match[3] || 0);
+
+        if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+            return null;
+        }
+
+        return { hours: hours, minutes: minutes, seconds: seconds };
+    }
+
+    function parseDateTimeValue(value) {
+        const match = String(value || '').match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/);
+        if (!match) return { date: null, time: null };
+
+        return { date: parseIsoDate(match[1]), time: parseTimeValue(match[2]) };
+    }
+
+    function formatDateDisplay(value) {
+        const date = parseIsoDate(value);
+        if (!date) return '';
+        return pad2(date.day) + '-' + MONTHS[date.month - 1] + '-' + date.year;
+    }
+
+    function formatTimeDisplay(time) {
+        if (!time) return '';
+        const period = time.hours >= 12 ? 'PM' : 'AM';
+        const hour12 = time.hours % 12 || 12;
+        return pad2(hour12) + ':' + pad2(time.minutes) + ' ' + period;
+    }
+
+    function formatDisplay(kind, value) {
+        if (kind === 'date') {
+            return formatDateDisplay(value);
+        }
+
+        if (kind === 'time') {
+            return formatTimeDisplay(parseTimeValue(value));
+        }
+
+        if (kind === 'datetime') {
+            const parsed = parseDateTimeValue(value);
+            const dateText = parsed.date ? formatDateDisplay(parsed.date.iso) : '';
+            const timeText = formatTimeDisplay(parsed.time);
+            return [dateText, timeText].filter(Boolean).join(', ');
+        }
+
+        return '';
+    }
+
+    function placeholderFor(kind) {
+        if (kind === 'date') return 'dd-Mmm-yyyy';
+        if (kind === 'time') return 'hh:mm AM/PM';
+        return 'dd-Mmm-yyyy, hh:mm AM/PM';
+    }
+
+    function iconFor(kind) {
+        return kind === 'time' ? CLOCK_ICON : CALENDAR_ICON;
+    }
+
+    function timeValueText(time) {
+        return pad2(time.hours) + ':' + pad2(time.minutes);
+    }
+
+    function setInputValue(input, value) {
+        if (input.value !== value) {
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (typeof input._dtSync === 'function') {
+            input._dtSync();
+        }
     }
 
     function enhanceDateInput(input) {
         if (!input || input.dataset.datepickerReady === 'true') return;
-        if (input.type !== 'date') return;
+        const kind = input.type === 'datetime-local' ? 'datetime' : input.type;
+        if (kind !== 'date' && kind !== 'time' && kind !== 'datetime') return;
 
         input.dataset.datepickerReady = 'true';
+        input.dataset.pickerKind = kind;
 
         const wrap = document.createElement('span');
-        wrap.className = 'date-input-wrap';
+        wrap.className = 'date-input-wrap picker-input-wrap is-' + kind;
+        wrap.dataset.pickerKind = kind;
 
         const display = document.createElement('span');
         display.className = 'date-input-display';
@@ -429,28 +544,50 @@ document.addEventListener('submit', function (event) {
 
         const icon = document.createElement('span');
         icon.className = 'date-input-icon';
-        icon.innerHTML =
-            '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">' +
-            '<path d="M4.5 1a.75.75 0 0 1 .75.75V2h5.5v-.25a.75.75 0 0 1 1.5 0V2h.75A2.25 2.25 0 0 1 15 4.25v9A2.25 2.25 0 0 1 12.75 15h-9.5A2.25 2.25 0 0 1 1 12.75v-9A2.25 2.25 0 0 1 3.25 2h.75v-.25A.75.75 0 0 1 4.5 1ZM2.5 6v6.75c0 .414.336.75.75.75h9.5a.75.75 0 0 0 .75-.75V6h-11Zm11-1.5v-.75a.75.75 0 0 0-.75-.75h-9.5a.75.75 0 0 0-.75.75v.75h11Z"/>' +
-            '</svg>';
+        icon.innerHTML = iconFor(kind);
 
         input.parentNode.insertBefore(wrap, input);
         wrap.appendChild(input);
         wrap.appendChild(display);
         wrap.appendChild(icon);
         input.classList.add('date-input-native');
-
-        if (input.disabled) wrap.classList.add('is-disabled');
+        input.classList.add('picker-input-native');
 
         function sync() {
-            const formatted = formatDate(input.value);
-            display.textContent = formatted || 'dd-Mmm-yyyy';
+            const formatted = formatDisplay(kind, input.value);
+            display.textContent = formatted || placeholderFor(kind);
             display.classList.toggle('is-placeholder', !formatted);
+            wrap.classList.toggle('is-disabled', input.disabled);
+            wrap.classList.toggle('is-readonly', input.readOnly);
+        }
+
+        input._dtSync = sync;
+
+        // jQuery.val() and plain `.value = ...` bypass input/change events. Keep
+        // the visible shell in sync when scripts populate edit forms.
+        try {
+            const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+            if (descriptor && descriptor.get && descriptor.set) {
+                Object.defineProperty(input, 'value', {
+                    configurable: true,
+                    enumerable: descriptor.enumerable,
+                    get: function () {
+                        return descriptor.get.call(this);
+                    },
+                    set: function (value) {
+                        descriptor.set.call(this, value);
+                        sync();
+                    }
+                });
+            }
+        } catch (error) {
+            // Older engines: the input/change listeners and refreshDatePickers still work.
         }
 
         input.addEventListener('input', sync);
         input.addEventListener('change', sync);
         input.addEventListener('focus', function () {
+            sync();
             wrap.classList.add('is-focused');
         });
         input.addEventListener('blur', function () {
@@ -458,36 +595,519 @@ document.addEventListener('submit', function (event) {
         });
 
         // The native control is transparent and covers the shell, so a click
-        // anywhere on the field opens the browser date picker.
-        wrap.addEventListener('click', function () {
+        // anywhere on the field opens the themed picker instead of the browser UI.
+        input.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
             if (input.disabled || input.readOnly) return;
+            togglePicker(input, wrap);
+        });
 
-            if (typeof input.showPicker === 'function') {
-                try {
-                    input.showPicker();
-                } catch (error) {
-                    input.focus();
+        input.addEventListener('keydown', function (event) {
+            if (input.disabled || input.readOnly) {
+                if (event.key === 'Escape' && activePicker && activePicker.input === input) {
+                    closePicker(true);
                 }
-            } else {
-                input.focus();
+                return;
+            }
+
+            if (event.key === 'Tab') {
+                if (activePicker && activePicker.input === input) closePicker(false);
+                return;
+            }
+
+            if (event.key === 'Escape') {
+                if (activePicker && activePicker.input === input) {
+                    event.preventDefault();
+                    closePicker(true);
+                }
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'F4') {
+                event.preventDefault();
+                openPicker(input, wrap);
+                return;
+            }
+
+            if (event.key === 'Backspace' || event.key === 'Delete') {
+                event.preventDefault();
+                setInputValue(input, '');
+                return;
+            }
+
+            if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                event.preventDefault();
             }
         });
 
         if (input.form) {
             input.form.addEventListener('reset', function () {
-                window.setTimeout(sync, 0);
+                window.setTimeout(function () {
+                    sync();
+                    if (activePicker && activePicker.input === input) closePicker(false);
+                }, 0);
             });
         }
 
         sync();
     }
 
+    function createPickerState(input, wrap) {
+        const kind = input.dataset.pickerKind || (input.type === 'datetime-local' ? 'datetime' : input.type);
+        const now = new Date();
+        const state = {
+            input: input,
+            wrap: wrap,
+            kind: kind,
+            popover: null,
+            selected: null,
+            viewYear: now.getFullYear(),
+            viewMonth: now.getMonth(),
+            time: { hours: now.getHours(), minutes: now.getMinutes() },
+            minDate: parseIsoDate(String(input.min || '').slice(0, 10)),
+            maxDate: parseIsoDate(String(input.max || '').slice(0, 10))
+        };
+
+        state.minDate = state.minDate ? state.minDate.iso : null;
+        state.maxDate = state.maxDate ? state.maxDate.iso : null;
+
+        if (kind === 'date' || kind === 'datetime') {
+            const parsedDate = kind === 'date'
+                ? parseIsoDate(input.value)
+                : parseDateTimeValue(input.value).date;
+            if (parsedDate) {
+                state.selected = parsedDate.iso;
+                state.viewYear = parsedDate.year;
+                state.viewMonth = parsedDate.month - 1;
+            }
+        }
+
+        if (kind === 'time' || kind === 'datetime') {
+            const parsedTime = kind === 'time'
+                ? parseTimeValue(input.value)
+                : parseDateTimeValue(input.value).time;
+            if (parsedTime) {
+                state.time = { hours: parsedTime.hours, minutes: parsedTime.minutes };
+            }
+        }
+
+        return state;
+    }
+
+    function calendarDaysMarkup(state) {
+        const first = new Date(state.viewYear, state.viewMonth, 1);
+        const start = new Date(state.viewYear, state.viewMonth, 1 - first.getDay());
+        const today = todayIso();
+        let html = '';
+
+        for (let index = 0; index < 42; index++) {
+            const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+            const iso = isoFromDate(date);
+            const outside = date.getMonth() !== state.viewMonth;
+            const disabled = (state.minDate && iso < state.minDate) || (state.maxDate && iso > state.maxDate);
+            const classes = ['mt-picker-day'];
+            if (outside) classes.push('is-outside');
+            if (iso === today) classes.push('is-today');
+            if (iso === state.selected) classes.push('is-selected');
+
+            html += '<button type="button" class="' + classes.join(' ') + '" data-day="' + iso + '"' +
+                (disabled ? ' disabled' : '') +
+                (iso === state.selected ? ' aria-pressed="true"' : '') +
+                ' aria-label="' + iso + '">' + date.getDate() + '</button>';
+        }
+
+        return html;
+    }
+
+    function calendarMarkup(state) {
+        let monthOptions = '';
+        for (let month = 0; month < 12; month++) {
+            monthOptions += '<option value="' + month + '"' +
+                (month === state.viewMonth ? ' selected' : '') + '>' + MONTHS[month] + '</option>';
+        }
+
+        let yearOptions = '';
+        const firstYear = Math.min(1900, state.viewYear);
+        const lastYear = Math.max(2100, state.viewYear);
+        for (let year = firstYear; year <= lastYear; year++) {
+            yearOptions += '<option value="' + year + '"' +
+                (year === state.viewYear ? ' selected' : '') + '>' + year + '</option>';
+        }
+
+        let weekdays = '';
+        WEEKDAYS.forEach(function (day) {
+            weekdays += '<span>' + day + '</span>';
+        });
+
+        return '<div class="mt-picker-cal">' +
+            '<div class="mt-picker-head">' +
+                '<button type="button" class="mt-picker-nav" data-action="prev-month" aria-label="Previous month">' + CHEVRON_LEFT + '</button>' +
+                '<div class="mt-picker-title">' +
+                    '<select class="mt-picker-select mt-picker-month" data-role="month" aria-label="Month">' + monthOptions + '</select>' +
+                    '<select class="mt-picker-select mt-picker-year" data-role="year" aria-label="Year">' + yearOptions + '</select>' +
+                '</div>' +
+                '<button type="button" class="mt-picker-nav" data-action="next-month" aria-label="Next month">' + CHEVRON_RIGHT + '</button>' +
+            '</div>' +
+            '<div class="mt-picker-weekdays">' + weekdays + '</div>' +
+            '<div class="mt-picker-days" role="grid">' + calendarDaysMarkup(state) + '</div>' +
+        '</div>';
+    }
+
+    function timeMarkup(state) {
+        const hour12 = state.time.hours % 12 || 12;
+        const period = state.time.hours >= 12 ? 'PM' : 'AM';
+
+        let hourOptions = '';
+        for (let hour = 1; hour <= 12; hour++) {
+            hourOptions += '<option value="' + hour + '"' +
+                (hour === hour12 ? ' selected' : '') + '>' + pad2(hour) + '</option>';
+        }
+
+        let minuteOptions = '';
+        for (let minute = 0; minute < 60; minute++) {
+            minuteOptions += '<option value="' + minute + '"' +
+                (minute === state.time.minutes ? ' selected' : '') + '>' + pad2(minute) + '</option>';
+        }
+
+        return '<div class="mt-picker-time">' +
+            '<div class="mt-picker-time-fields">' +
+                '<label class="mt-picker-time-field"><span>Hour</span>' +
+                    '<select data-role="hour" aria-label="Hour">' + hourOptions + '</select>' +
+                '</label>' +
+                '<span class="mt-picker-colon" aria-hidden="true">:</span>' +
+                '<label class="mt-picker-time-field"><span>Minute</span>' +
+                    '<select data-role="minute" aria-label="Minute">' + minuteOptions + '</select>' +
+                '</label>' +
+                '<label class="mt-picker-time-field"><span>Period</span>' +
+                    '<select data-role="period" aria-label="AM or PM">' +
+                        '<option value="AM"' + (period === 'AM' ? ' selected' : '') + '>AM</option>' +
+                        '<option value="PM"' + (period === 'PM' ? ' selected' : '') + '>PM</option>' +
+                    '</select>' +
+                '</label>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function footerMarkup(kind) {
+        let left = '';
+        if (kind === 'date') {
+            left = '<button type="button" class="mt-picker-action" data-action="today">Today</button>';
+        } else {
+            left = '<button type="button" class="mt-picker-action" data-action="now">Now</button>';
+        }
+
+        const done = kind === 'date'
+            ? ''
+            : '<button type="button" class="mt-picker-action is-primary" data-action="done">Done</button>';
+
+        return '<div class="mt-picker-foot">' +
+            left +
+            '<span class="mt-picker-spacer"></span>' +
+            '<button type="button" class="mt-picker-action" data-action="clear">Clear</button>' +
+            done +
+        '</div>';
+    }
+
+    function refreshCalendar(state) {
+        if (!state || !state.popover) return;
+
+        const monthSelect = state.popover.querySelector('[data-role="month"]');
+        const yearSelect = state.popover.querySelector('[data-role="year"]');
+        const days = state.popover.querySelector('.mt-picker-days');
+
+        if (monthSelect) monthSelect.value = String(state.viewMonth);
+        if (yearSelect) yearSelect.value = String(state.viewYear);
+        if (days) days.innerHTML = calendarDaysMarkup(state);
+    }
+
+    function readTimeFromSelects(state) {
+        const hourSelect = state.popover.querySelector('[data-role="hour"]');
+        const minuteSelect = state.popover.querySelector('[data-role="minute"]');
+        const periodSelect = state.popover.querySelector('[data-role="period"]');
+        if (!hourSelect || !minuteSelect || !periodSelect) return;
+
+        let hours = Number(hourSelect.value) % 12;
+        if (periodSelect.value === 'PM') hours += 12;
+
+        state.time = {
+            hours: hours,
+            minutes: Number(minuteSelect.value)
+        };
+    }
+
+    function applyTimeSelection(state) {
+        if (state.kind === 'time') {
+            setInputValue(state.input, timeValueText(state.time));
+            return;
+        }
+
+        if (state.kind === 'datetime') {
+            const dateIso = state.selected || todayIso();
+            state.selected = dateIso;
+            setInputValue(state.input, dateIso + 'T' + timeValueText(state.time));
+            refreshCalendar(state);
+        }
+    }
+
+    function bindPopoverEvents(state) {
+        const popover = state.popover;
+
+        popover.addEventListener('click', function (event) {
+            const target = event.target instanceof Element ? event.target : null;
+            if (!target) return;
+
+            const dayButton = target.closest('[data-day]');
+            if (dayButton && !dayButton.disabled) {
+                const selected = dayButton.dataset.day;
+                state.selected = selected;
+
+                if (state.kind === 'date') {
+                    setInputValue(state.input, selected);
+                    closePicker(true);
+                    return;
+                }
+
+                const parsed = parseIsoDate(selected);
+                if (parsed) {
+                    state.viewYear = parsed.year;
+                    state.viewMonth = parsed.month - 1;
+                }
+
+                setInputValue(state.input, selected + 'T' + timeValueText(state.time));
+                refreshCalendar(state);
+                return;
+            }
+
+            const actionButton = target.closest('[data-action]');
+            if (!actionButton) return;
+
+            const action = actionButton.dataset.action;
+            if (action === 'prev-month' || action === 'next-month') {
+                state.viewMonth += action === 'next-month' ? 1 : -1;
+                if (state.viewMonth < 0) {
+                    state.viewMonth = 11;
+                    state.viewYear -= 1;
+                } else if (state.viewMonth > 11) {
+                    state.viewMonth = 0;
+                    state.viewYear += 1;
+                }
+                refreshCalendar(state);
+                return;
+            }
+
+            if (action === 'today') {
+                setInputValue(state.input, todayIso());
+                closePicker(true);
+                return;
+            }
+
+            if (action === 'now') {
+                const now = new Date();
+                const timeText = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+                if (state.kind === 'time') {
+                    setInputValue(state.input, timeText);
+                } else {
+                    setInputValue(state.input, isoFromDate(now) + 'T' + timeText);
+                }
+                closePicker(true);
+                return;
+            }
+
+            if (action === 'clear') {
+                setInputValue(state.input, '');
+                closePicker(true);
+                return;
+            }
+
+            if (action === 'done') {
+                closePicker(true);
+            }
+        });
+
+        popover.addEventListener('change', function (event) {
+            const target = event.target instanceof Element ? event.target : null;
+            if (!target) return;
+
+            const select = target.closest('select[data-role]');
+            if (!select) return;
+
+            const role = select.dataset.role;
+            if (role === 'month') {
+                state.viewMonth = Number(select.value);
+                refreshCalendar(state);
+            } else if (role === 'year') {
+                state.viewYear = Number(select.value);
+                refreshCalendar(state);
+            } else if (role === 'hour' || role === 'minute' || role === 'period') {
+                readTimeFromSelects(state);
+                applyTimeSelection(state);
+            }
+        });
+    }
+
+    function positionPicker(state) {
+        const rect = state.wrap.getBoundingClientRect();
+        const popover = state.popover;
+        const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+        const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+        const popRect = popover.getBoundingClientRect();
+        const gap = 8;
+
+        let left = rect.left;
+        if (left + popRect.width > viewportWidth - 12) {
+            left = viewportWidth - popRect.width - 12;
+        }
+        if (left < 12) left = 12;
+
+        let top = rect.bottom + gap;
+        if (top + popRect.height > viewportHeight - 12) {
+            const above = rect.top - popRect.height - gap;
+            top = above >= 12 ? above : Math.max(12, viewportHeight - popRect.height - 12);
+        }
+
+        popover.style.left = Math.round(left) + 'px';
+        popover.style.top = Math.round(top) + 'px';
+        popover.style.visibility = 'visible';
+    }
+
+    function closePicker(focusInput) {
+        if (!activePicker) return;
+
+        const current = activePicker;
+        activePicker = null;
+
+        if (current.popover && current.popover.parentNode) {
+            current.popover.parentNode.removeChild(current.popover);
+        }
+        if (current.wrap) {
+            current.wrap.classList.remove('is-open');
+        }
+
+        if (focusInput && current.input && document.contains(current.input)) {
+            try {
+                current.input.focus({ preventScroll: true });
+            } catch (error) {
+                current.input.focus();
+            }
+        }
+    }
+
+    function openPicker(input, wrap) {
+        if (activePicker && activePicker.input === input) {
+            closePicker(true);
+            return;
+        }
+
+        if (activePicker) closePicker(false);
+
+        const state = createPickerState(input, wrap);
+        const popover = document.createElement('div');
+        popover.className = 'mt-picker is-' + state.kind;
+        popover.setAttribute('role', 'dialog');
+        popover.setAttribute('aria-label', state.kind === 'date'
+            ? 'Choose date'
+            : (state.kind === 'time' ? 'Choose time' : 'Choose date and time'));
+        popover.style.visibility = 'hidden';
+
+        let html = '';
+        if (state.kind === 'date' || state.kind === 'datetime') {
+            html += calendarMarkup(state);
+        }
+        if (state.kind === 'time' || state.kind === 'datetime') {
+            html += timeMarkup(state);
+        }
+        html += footerMarkup(state.kind);
+        popover.innerHTML = html;
+
+        state.popover = popover;
+        bindPopoverEvents(state);
+        document.body.appendChild(popover);
+
+        activePicker = state;
+        wrap.classList.add('is-open');
+        positionPicker(state);
+
+        try {
+            input.focus({ preventScroll: true });
+        } catch (error) {
+            input.focus();
+        }
+    }
+
+    function togglePicker(input, wrap) {
+        if (activePicker && activePicker.input === input) {
+            closePicker(true);
+        } else {
+            openPicker(input, wrap);
+        }
+    }
+
+    function scanPickers(root, syncExisting) {
+        const scope = root || document;
+        const inputs = [];
+
+        if (scope instanceof HTMLInputElement && scope.matches(INPUT_SELECTOR)) {
+            inputs.push(scope);
+        }
+        if (scope.querySelectorAll) {
+            scope.querySelectorAll(INPUT_SELECTOR).forEach(function (input) {
+                inputs.push(input);
+            });
+        }
+
+        inputs.forEach(function (input) {
+            if (input.dataset.datepickerReady === 'true') {
+                if (syncExisting && typeof input._dtSync === 'function') {
+                    input._dtSync();
+                }
+            } else {
+                enhanceDateInput(input);
+            }
+        });
+    }
+
     function initDatePickers(root) {
-        (root || document).querySelectorAll('input[type="date"]').forEach(enhanceDateInput);
+        scanPickers(root, false);
+    }
+
+    function refreshDatePickers(root) {
+        scanPickers(root, true);
     }
 
     window.initDatePickers = initDatePickers;
-    window.refreshDatePickers = initDatePickers;
+    window.refreshDatePickers = refreshDatePickers;
+
+    document.addEventListener('pointerdown', function (event) {
+        if (!activePicker) return;
+        const state = activePicker;
+        if (state.popover.contains(event.target) || state.wrap.contains(event.target)) return;
+        closePicker(false);
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        if (!activePicker) return;
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closePicker(true);
+            return;
+        }
+
+        if (event.key === 'Tab') {
+            closePicker(false);
+        }
+    });
+
+    window.addEventListener('resize', function () {
+        closePicker(false);
+    });
+
+    window.addEventListener('scroll', function (event) {
+        if (!activePicker) return;
+        if (event.target instanceof Element && activePicker.popover.contains(event.target)) return;
+        closePicker(false);
+    }, true);
 
     function startDatePickers() {
         initDatePickers(document);
@@ -1314,6 +1934,10 @@ document.addEventListener('submit', function (event) {
         lastFocusedElement = document.activeElement;
         $modal.prop("hidden", false).addClass("is-open").attr("aria-hidden", "false");
         $("body").addClass("modal-open");
+
+        if (typeof window.refreshDatePickers === "function") {
+            window.refreshDatePickers($modal[0]);
+        }
 
         window.setTimeout(function () {
             const $field = $modal.find("input:not([type=hidden]):not([type=radio]), select, textarea").first();
