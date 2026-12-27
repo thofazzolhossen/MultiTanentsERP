@@ -72,7 +72,6 @@ public interface IApplicationDbContext
     DbSet<ShiftRotationItem> ShiftRotationItems { get; }
     DbSet<WeeklyOffSetup> WeeklyOffSetups { get; }
     DbSet<HolidayCalendar> HolidayCalendars { get; }
-    DbSet<GraceTimeSetup> GraceTimeSetups { get; }
     DbSet<OfficeTimeSetup> OfficeTimeSetups { get; }
     DbSet<LateEarlyOutPolicy> LateEarlyOutPolicies { get; }
     DbSet<OvertimePolicy> OvertimePolicies { get; }

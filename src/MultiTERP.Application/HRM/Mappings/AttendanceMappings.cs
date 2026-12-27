@@ -189,32 +189,6 @@ public static class AttendanceMappings
         entity.IsActive = request.IsActive;
     }
 
-    public static GraceTimeSetupDto ToDto(this GraceTimeSetup entity) =>
-        new(
-            entity.Id,
-            entity.Name,
-            entity.Code,
-            entity.GraceType,
-            entity.GraceMinutes,
-            entity.MaxOccurrencesPerMonth,
-            entity.EffectiveFrom,
-            entity.Description,
-            entity.IsActive,
-            entity.CreationTime,
-            entity.LastModificationTime);
-
-    public static void Apply(this GraceTimeSetup entity, GraceTimeSetupRequest request)
-    {
-        entity.Name = request.Name.Trim();
-        entity.Code = request.Code.Trim().ToUpperInvariant();
-        entity.GraceType = request.GraceType.Trim();
-        entity.GraceMinutes = request.GraceMinutes;
-        entity.MaxOccurrencesPerMonth = request.MaxOccurrencesPerMonth;
-        entity.EffectiveFrom = request.EffectiveFrom.Date;
-        entity.Description = Clean(request.Description);
-        entity.IsActive = request.IsActive;
-    }
-
     public static OfficeTimeSetupDto ToDto(this OfficeTimeSetup entity) =>
         new(
             entity.Id,

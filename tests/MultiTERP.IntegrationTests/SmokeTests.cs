@@ -119,7 +119,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/ShiftRotation",
             "/HRM/WeeklyOffSetup",
             "/HRM/HolidayCalendar",
-            "/HRM/GraceTimeSetup",
             "/HRM/OfficeTimeSetup",
             "/HRM/LateEarlyOutPolicy",
             "/HRM/OvertimePolicy",
@@ -308,7 +307,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.ShiftRotation", matrixHtml);
         Assert.Contains("HRM.WeeklyOffSetup", matrixHtml);
         Assert.Contains("HRM.HolidayCalendar", matrixHtml);
-        Assert.Contains("HRM.GraceTimeSetup", matrixHtml);
+        Assert.DoesNotContain("HRM.GraceTimeSetup", matrixHtml);
         Assert.Contains("HRM.OfficeTimeSetup", matrixHtml);
         Assert.Contains("HRM.LateEarlyOutPolicy", matrixHtml);
         Assert.Contains("HRM.OvertimePolicy", matrixHtml);
@@ -1838,7 +1837,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         foreach (var route in new[]
                  {
-                     "/HRM/GraceTimeSetup",
                      "/HRM/LateEarlyOutPolicy",
                      "/HRM/OvertimePolicy",
                      "/HRM/AttendanceDeviceSetup",
@@ -1851,79 +1849,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Contains("__RequestVerificationToken", html);
             Assert.Contains("data-list-url", html);
         }
-
-        // Grace time setup.
-        var graceToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/GraceTimeSetup");
-        var graceCode = $"GRT{tag}";
-        var graceName = $"Late Grace {tag}";
-        var graceCreate = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = graceName,
-                ["Code"] = graceCode.ToLowerInvariant(),
-                ["GraceType"] = "LateArrival",
-                ["GraceMinutes"] = "10",
-                ["MaxOccurrencesPerMonth"] = "3",
-                ["EffectiveFrom"] = "2026-01-01",
-                ["Description"] = "Allow brief late arrival",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = graceToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, graceCreate.StatusCode);
-        Guid graceId;
-        using (var graceJson = JsonDocument.Parse(await graceCreate.Content.ReadAsStringAsync()))
-        {
-            Assert.True(graceJson.RootElement.GetProperty("success").GetBoolean());
-            var data = graceJson.RootElement.GetProperty("data");
-            graceId = data.GetProperty("id").GetGuid();
-            Assert.Equal(graceCode, data.GetProperty("code").GetString());
-            Assert.Equal(10, data.GetProperty("graceMinutes").GetInt32());
-            Assert.Equal(3, data.GetProperty("maxOccurrencesPerMonth").GetInt32());
-        }
-
-        var graceDuplicate = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = "Duplicate Grace",
-                ["Code"] = graceCode,
-                ["GraceType"] = "Both",
-                ["GraceMinutes"] = "5",
-                ["EffectiveFrom"] = "2026-01-01",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = graceToken
-            }));
-        Assert.Equal(HttpStatusCode.BadRequest, graceDuplicate.StatusCode);
-        Assert.Contains("already exists", await graceDuplicate.Content.ReadAsStringAsync());
-
-        var graceInvalid = await adminClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = "Invalid Grace",
-                ["Code"] = $"BAD{tag}",
-                ["GraceType"] = "LateArrival",
-                ["GraceMinutes"] = "0",
-                ["EffectiveFrom"] = "2026-01-01",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = graceToken
-            }));
-        Assert.Equal(HttpStatusCode.BadRequest, graceInvalid.StatusCode);
-
-        var graceUpdate = await adminClient.PostAsync($"/HRM/GraceTimeSetup/Update/{graceId}", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = $"Updated Grace {tag}",
-                ["Code"] = graceCode,
-                ["GraceType"] = "Both",
-                ["GraceMinutes"] = "15",
-                ["MaxOccurrencesPerMonth"] = "0",
-                ["EffectiveFrom"] = "2026-02-01",
-                ["IsActive"] = "false",
-                ["__RequestVerificationToken"] = graceToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, graceUpdate.StatusCode);
-        var graceList = await adminClient.GetStringAsync("/HRM/GraceTimeSetup/List");
-        Assert.Contains($"Updated Grace {tag}", graceList);
-        Assert.Contains("\"graceMinutes\":15", graceList);
 
         // Late & early out policy.
         var lateToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LateEarlyOutPolicy");
@@ -2220,7 +2145,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         });
         var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
         await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
-        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/OvertimePolicy/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
@@ -2236,7 +2160,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         foreach (var route in new[]
                  {
-                     "/HRM/GraceTimeSetup",
                      "/HRM/LateEarlyOutPolicy",
                      "/HRM/OvertimePolicy",
                      "/HRM/AttendanceDeviceSetup",
@@ -2247,27 +2170,28 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
             Assert.Contains("data-can-create=\"false\"", await userPage.Content.ReadAsStringAsync());
         }
-        Assert.Contains($"Updated Grace {tag}", await userClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
+        Assert.Contains($"Updated Late Policy {tag}", await userClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
 
-        var userGraceToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/GraceTimeSetup");
-        var forbidden = await userClient.PostAsync("/HRM/GraceTimeSetup/Create", new FormUrlEncodedContent(
+        var userLateToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LateEarlyOutPolicy");
+        var forbidden = await userClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
-                ["Name"] = "Unauthorized Grace",
+                ["Name"] = "Unauthorized Late Policy",
                 ["Code"] = $"NO{tag}",
-                ["GraceType"] = "LateArrival",
-                ["GraceMinutes"] = "5",
+                ["LateAfterMinutes"] = "10",
+                ["EarlyOutBeforeMinutes"] = "15",
+                ["LateMarksForHalfDay"] = "3",
+                ["LateMarksForFullDay"] = "6",
+                ["EarlyOutMarksForHalfDay"] = "2",
+                ["EarlyOutMarksForFullDay"] = "4",
                 ["EffectiveFrom"] = "2026-01-01",
                 ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = userGraceToken
+                ["__RequestVerificationToken"] = userLateToken
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
 
         // Cleanup.
-        Assert.Equal(HttpStatusCode.OK,
-            (await adminClient.PostAsync($"/HRM/GraceTimeSetup/Delete/{graceId}",
-                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = graceToken }))).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
             (await adminClient.PostAsync($"/HRM/LateEarlyOutPolicy/Delete/{lateId}",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = lateToken }))).StatusCode);
@@ -2281,7 +2205,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             (await adminClient.PostAsync($"/HRM/AttendanceLocationSetup/Delete/{locationId}",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = locationToken }))).StatusCode);
 
-        Assert.DoesNotContain($"Updated Grace {tag}", await adminClient.GetStringAsync("/HRM/GraceTimeSetup/List"));
+        Assert.DoesNotContain($"Updated Late Policy {tag}", await adminClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
         Assert.DoesNotContain($"Updated Device {tag}", await adminClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
     }
 

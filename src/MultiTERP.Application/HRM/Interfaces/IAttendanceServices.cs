@@ -59,15 +59,6 @@ public interface IHolidayCalendarService
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
-public interface IGraceTimeSetupService
-{
-    Task<IReadOnlyList<GraceTimeSetupDto>> GetAllAsync(CancellationToken cancellationToken = default);
-    Task<GraceTimeSetupDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<GraceTimeSetupDto> CreateAsync(GraceTimeSetupRequest request, CancellationToken cancellationToken = default);
-    Task UpdateAsync(Guid id, GraceTimeSetupRequest request, CancellationToken cancellationToken = default);
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
-}
-
 public interface IOfficeTimeSetupService
 {
     Task<IReadOnlyList<OfficeTimeSetupDto>> GetAllAsync(CancellationToken cancellationToken = default);

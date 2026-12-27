@@ -139,24 +139,6 @@ public sealed class HolidayCalendarConfiguration : IEntityTypeConfiguration<Holi
     }
 }
 
-public sealed class GraceTimeSetupConfiguration : IEntityTypeConfiguration<GraceTimeSetup>
-{
-    public void Configure(EntityTypeBuilder<GraceTimeSetup> builder)
-    {
-        builder.ToTable("HrmGraceTimeSetups");
-
-        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
-        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.GraceType).HasMaxLength(40).IsRequired();
-        builder.Property(x => x.Description).HasMaxLength(1000);
-
-        builder.HasIndex(x => new { x.TenantId, x.Code })
-            .IsUnique()
-            .HasFilter("[IsDeleted] = 0");
-        builder.HasIndex(x => new { x.TenantId, x.Name });
-    }
-}
-
 public sealed class OfficeTimeSetupConfiguration : IEntityTypeConfiguration<OfficeTimeSetup>
 {
     public void Configure(EntityTypeBuilder<OfficeTimeSetup> builder)

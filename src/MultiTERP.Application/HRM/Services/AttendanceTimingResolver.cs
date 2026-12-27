@@ -38,20 +38,17 @@ internal sealed class AttendanceTimingCatalog
 
     public AttendanceTimingCatalog(
         AttendancePolicy? defaultPolicy,
-        IReadOnlyList<GraceTimeSetup> graceSetups,
         IReadOnlyList<LateEarlyOutPolicy> lateEarlyOutPolicies,
         IReadOnlyList<OvertimePolicy> overtimePolicies,
         IReadOnlyList<OfficeTimeSetup> officeTimeSetups)
     {
         DefaultPolicy = defaultPolicy;
-        GraceSetups = graceSetups;
         LateEarlyOutPolicies = lateEarlyOutPolicies;
         OvertimePolicies = overtimePolicies;
         OfficeTimeSetups = officeTimeSetups;
     }
 
     public AttendancePolicy? DefaultPolicy { get; }
-    public IReadOnlyList<GraceTimeSetup> GraceSetups { get; }
     public IReadOnlyList<LateEarlyOutPolicy> LateEarlyOutPolicies { get; }
     public IReadOnlyList<OvertimePolicy> OvertimePolicies { get; }
     public IReadOnlyList<OfficeTimeSetup> OfficeTimeSetups { get; }
@@ -61,11 +58,6 @@ internal sealed class AttendanceTimingCatalog
         CancellationToken cancellationToken)
     {
         var defaultPolicy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(db, cancellationToken);
-        var graceSetups = await db.GraceTimeSetups
-            .AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderByDescending(x => x.EffectiveFrom)
-            .ToListAsync(cancellationToken);
         var lateEarlyOutPolicies = await db.LateEarlyOutPolicies
             .AsNoTracking()
             .Where(x => x.IsActive)
@@ -86,7 +78,6 @@ internal sealed class AttendanceTimingCatalog
 
         return new AttendanceTimingCatalog(
             defaultPolicy,
-            graceSetups,
             lateEarlyOutPolicies,
             overtimePolicies,
             officeTimeSetups);
@@ -97,17 +88,7 @@ internal sealed class AttendanceTimingCatalog
         var day = date.Date;
         var office = shift is null ? OfficeTimeSetups.FirstOrDefault() : null;
         var policy = DefaultPolicy;
-        var lateEarlyOut = LateEarlyOutPolicies.FirstOrDefault();
         var overtimePolicy = OvertimePolicies.FirstOrDefault();
-        var effectiveGraceSetups = GraceSetups
-            .Where(x => x.EffectiveFrom.Date <= day)
-            .ToList();
-        var lateGraceSetup = effectiveGraceSetups.FirstOrDefault(x =>
-            string.Equals(x.GraceType, "LateArrival", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(x.GraceType, "Both", StringComparison.OrdinalIgnoreCase));
-        var earlyGraceSetup = effectiveGraceSetups.FirstOrDefault(x =>
-            string.Equals(x.GraceType, "EarlyLeaving", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(x.GraceType, "Both", StringComparison.OrdinalIgnoreCase));
 
         TimeSpan startTime;
         TimeSpan endTime;
@@ -149,10 +130,9 @@ internal sealed class AttendanceTimingCatalog
             halfDayHours = standardWorkHours / 2m;
         }
 
-        // Grace time is controlled exclusively by HrmGraceTimeSetups. If no
-        // active setup is effective for the day, there is no grace period.
-        var lateGraceMinutes = Math.Max(0, lateGraceSetup?.GraceMinutes ?? 0);
-        var earlyGraceMinutes = Math.Max(0, earlyGraceSetup?.GraceMinutes ?? 0);
+        // Grace time comes from the tenant's default Attendance Policy.
+        var lateGraceMinutes = Math.Max(0, policy?.LateGraceMinutes ?? 0);
+        var earlyGraceMinutes = Math.Max(0, policy?.EarlyLeavingGraceMinutes ?? 0);
 
         var overtimeEnabled = policy is not null
             ? policy.OvertimeEnabled

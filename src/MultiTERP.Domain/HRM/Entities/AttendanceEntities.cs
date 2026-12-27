@@ -114,20 +114,6 @@ public sealed class HolidayCalendar : AuditableEntity, ITenantEntity
     public bool IsActive { get; set; } = true;
 }
 
-public sealed class GraceTimeSetup : AuditableEntity, ITenantEntity
-{
-    public Guid TenantId { get; set; }
-
-    public string Name { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string GraceType { get; set; } = "LateArrival";
-    public int GraceMinutes { get; set; } = 10;
-    public int MaxOccurrencesPerMonth { get; set; }
-    public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
-    public string? Description { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
 public sealed class OfficeTimeSetup : AuditableEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }

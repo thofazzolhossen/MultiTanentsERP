@@ -89,7 +89,6 @@ public static class PageKeys
     public const string HrmShiftRotation = "HRM.ShiftRotation";
     public const string HrmWeeklyOffSetup = "HRM.WeeklyOffSetup";
     public const string HrmHolidayCalendar = "HRM.HolidayCalendar";
-    public const string HrmGraceTimeSetup = "HRM.GraceTimeSetup";
     public const string HrmOfficeTimeSetup = "HRM.OfficeTimeSetup";
     public const string HrmLateEarlyOutPolicy = "HRM.LateEarlyOutPolicy";
     public const string HrmOvertimePolicy = "HRM.OvertimePolicy";
@@ -491,17 +490,10 @@ public static class ModuleCatalog
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(
-                    PageKeys.HrmGraceTimeSetup,
-                    "Grace Time Setup",
-                    "/HRM/GraceTimeSetup",
-                    "Configure late arrival grace periods and monthly allowances.",
-                    Section: "Attendance Management",
-                    Subsection: "Attendance Configuration"),
-                new PageDefinition(
                     PageKeys.HrmOfficeTimeSetup,
                     "Office Time Setup",
                     "/HRM/OfficeTimeSetup",
-                    "Define default office start/end times, breaks, grace and working hours used when an employee has no shift assigned.",
+                    "Define default office start/end times, breaks and working hours used when an employee has no shift assigned.",
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(

@@ -117,28 +117,6 @@ public sealed class HolidayCalendarRequestValidator : AbstractValidator<HolidayC
     }
 }
 
-public sealed class GraceTimeSetupRequestValidator : AbstractValidator<GraceTimeSetupRequest>
-{
-    private static readonly string[] AllowedTypes =
-    {
-        "LateArrival", "EarlyLeaving", "Both"
-    };
-
-    public GraceTimeSetupRequestValidator()
-    {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("Grace setup name is required.").MaximumLength(160);
-        RuleFor(x => x.Code).NotEmpty().WithMessage("Grace setup code is required.").MaximumLength(30);
-        RuleFor(x => x.GraceType)
-            .NotEmpty()
-            .Must(type => AllowedTypes.Contains(type, StringComparer.OrdinalIgnoreCase))
-            .WithMessage("Select a valid grace type.");
-        RuleFor(x => x.GraceMinutes).InclusiveBetween(1, 240);
-        RuleFor(x => x.MaxOccurrencesPerMonth).InclusiveBetween(0, 31);
-        RuleFor(x => x.EffectiveFrom).NotEmpty().WithMessage("Select the effective from date.");
-        RuleFor(x => x.Description).MaximumLength(1000);
-    }
-}
-
 public sealed class OfficeTimeSetupRequestValidator : AbstractValidator<OfficeTimeSetupRequest>
 {
     public OfficeTimeSetupRequestValidator()

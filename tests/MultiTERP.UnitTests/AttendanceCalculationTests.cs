@@ -119,27 +119,6 @@ public sealed class AttendanceCalculationTests
             IsDefault = true,
             IsActive = true
         });
-        harness.Db.GraceTimeSetups.AddRange(
-            new GraceTimeSetup
-            {
-                TenantId = tenantId,
-                Name = "Late Grace",
-                Code = "LATE",
-                GraceType = "LateArrival",
-                GraceMinutes = 10,
-                EffectiveFrom = new DateTime(2026, 1, 1),
-                IsActive = true
-            },
-            new GraceTimeSetup
-            {
-                TenantId = tenantId,
-                Name = "Early Grace",
-                Code = "EARLY",
-                GraceType = "EarlyLeaving",
-                GraceMinutes = 5,
-                EffectiveFrom = new DateTime(2026, 1, 1),
-                IsActive = true
-            });
         harness.Db.ShiftSchedules.Add(new ShiftSchedule
         {
             TenantId = tenantId,
@@ -370,7 +349,7 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
-    public async Task Empty_grace_time_setup_means_zero_grace_even_when_policy_has_grace()
+    public async Task Attendance_policy_with_zero_grace_marks_late_and_early_out()
     {
         await using var harness = new TestHarness();
         var tenantId = Guid.NewGuid();
@@ -393,10 +372,10 @@ public sealed class AttendanceCalculationTests
         harness.Db.AttendancePolicies.Add(new AttendancePolicy
         {
             TenantId = tenantId,
-            Name = "Policy With Grace",
+            Name = "Policy Without Grace",
             Code = "PWG",
-            LateGraceMinutes = 15,
-            EarlyLeavingGraceMinutes = 15,
+            LateGraceMinutes = 0,
+            EarlyLeavingGraceMinutes = 0,
             StandardWorkHours = 8m,
             HalfDayHours = 4m,
             IsDefault = true,
@@ -424,7 +403,7 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
-    public async Task Grace_time_setup_drives_office_time_grace_for_late_and_early_out()
+    public async Task Attendance_policy_grace_drives_office_time_grace_for_late_and_early_out()
     {
         await using var harness = new TestHarness();
         var tenantId = Guid.NewGuid();
@@ -445,27 +424,18 @@ public sealed class AttendanceCalculationTests
             IsDefault = true,
             IsActive = true
         });
-        harness.Db.GraceTimeSetups.AddRange(
-            new GraceTimeSetup
-            {
-                TenantId = tenantId,
-                Name = "Late Grace",
-                Code = "LATE",
-                GraceType = "LateArrival",
-                GraceMinutes = 20,
-                EffectiveFrom = new DateTime(2026, 1, 1),
-                IsActive = true
-            },
-            new GraceTimeSetup
-            {
-                TenantId = tenantId,
-                Name = "Early Grace",
-                Code = "EARLY",
-                GraceType = "EarlyLeaving",
-                GraceMinutes = 15,
-                EffectiveFrom = new DateTime(2026, 1, 1),
-                IsActive = true
-            });
+        harness.Db.AttendancePolicies.Add(new AttendancePolicy
+        {
+            TenantId = tenantId,
+            Name = "Policy With Grace",
+            Code = "GRACE",
+            LateGraceMinutes = 20,
+            EarlyLeavingGraceMinutes = 15,
+            StandardWorkHours = 8m,
+            HalfDayHours = 4m,
+            IsDefault = true,
+            IsActive = true
+        });
         var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-GRACE", "Grace", "Period");
         await harness.Db.SaveChangesAsync();
 

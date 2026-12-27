@@ -173,31 +173,6 @@ public sealed class HolidayCalendarRequest
     public bool IsActive { get; set; } = true;
 }
 
-public sealed record GraceTimeSetupDto(
-    Guid Id,
-    string Name,
-    string Code,
-    string GraceType,
-    int GraceMinutes,
-    int MaxOccurrencesPerMonth,
-    DateTime EffectiveFrom,
-    string? Description,
-    bool IsActive,
-    DateTime CreationTime,
-    DateTime? LastModificationTime);
-
-public sealed class GraceTimeSetupRequest
-{
-    public string Name { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string GraceType { get; set; } = "LateArrival";
-    public int GraceMinutes { get; set; } = 10;
-    public int MaxOccurrencesPerMonth { get; set; }
-    public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
-    public string? Description { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
 public sealed record OfficeTimeSetupDto(
     Guid Id,
     string Name,
