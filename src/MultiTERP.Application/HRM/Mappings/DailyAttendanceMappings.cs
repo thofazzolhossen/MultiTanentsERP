@@ -1,10 +1,14 @@
 using MultiTERP.Application.HRM.DTOs;
+using MultiTERP.Application.HRM.Services;
 using MultiTERP.Domain.HRM.Entities;
 
 namespace MultiTERP.Application.HRM.Mappings;
 
 public static class DailyAttendanceMappings
 {
+    private static readonly TimeSpan DefaultOfficeInTime = new(9, 0, 0);
+    private static readonly TimeSpan DefaultOfficeOutTime = new(18, 0, 0);
+
     public static string EmployeeFullName(Employee? employee)
     {
         if (employee is null)
@@ -86,7 +90,18 @@ public static class DailyAttendanceMappings
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public static AttendanceRecordDto ToDto(this AttendanceRecord entity) =>
-        new(
+        entity.ToDto((AttendanceTimingCatalog?)null);
+
+    internal static AttendanceRecordDto ToDto(
+        this AttendanceRecord entity,
+        AttendanceTimingCatalog? timingCatalog)
+    {
+        var office = timingCatalog?.OfficeTimeSetups.FirstOrDefault();
+        var officeInTime = entity.ShiftStartTime ?? office?.StartTime ?? DefaultOfficeInTime;
+        var officeOutTime = entity.ShiftEndTime ?? office?.EndTime ?? DefaultOfficeOutTime;
+        var graceMinutes = Math.Max(0, timingCatalog?.DefaultPolicy?.LateGraceMinutes ?? 0);
+
+        return new AttendanceRecordDto(
             entity.Id,
             entity.EmployeeId,
             entity.Employee?.EmployeeNo ?? string.Empty,
@@ -97,6 +112,9 @@ public static class DailyAttendanceMappings
             entity.ShiftCode,
             entity.ShiftStartTime,
             entity.ShiftEndTime,
+            officeInTime,
+            officeOutTime,
+            graceMinutes,
             entity.AttendanceDate,
             entity.CheckInTime,
             entity.CheckOutTime,
@@ -113,6 +131,7 @@ public static class DailyAttendanceMappings
             entity.CorrectedAt,
             entity.CreationTime,
             entity.LastModificationTime);
+    }
 
     public static void ApplyRequest(this AttendanceRecord entity, AttendanceRecordRequest request)
     {

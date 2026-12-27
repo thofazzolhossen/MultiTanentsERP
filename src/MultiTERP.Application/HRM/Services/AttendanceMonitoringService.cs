@@ -37,7 +37,10 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
     {
         var latest = await _db.AttendanceRecords
             .AsNoTracking()
-            .MaxAsync(x => (DateTime?)x.AttendanceDate, cancellationToken);
+            .OrderByDescending(x => x.LastModificationTime ?? x.CreationTime)
+            .ThenByDescending(x => x.CreationTime)
+            .Select(x => (DateTime?)x.AttendanceDate)
+            .FirstOrDefaultAsync(cancellationToken);
 
         return latest?.Date ?? ResolveDay(null);
     }

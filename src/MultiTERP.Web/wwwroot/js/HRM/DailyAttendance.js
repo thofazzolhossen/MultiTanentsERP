@@ -180,6 +180,27 @@
             return String(parts[0]).padStart(2, "0") + ":" + String(parts[1]).padStart(2, "0");
         }
 
+        function formatTimeOfDay(value) {
+            if (!value) {
+                return "—";
+            }
+
+            const parts = String(value).split(":");
+            if (parts.length < 2) {
+                return String(value);
+            }
+
+            let hour = parseInt(parts[0], 10);
+            if (isNaN(hour)) {
+                return String(value);
+            }
+
+            const minute = String(parts[1]).padStart(2, "0").slice(0, 2);
+            const suffix = hour >= 12 ? "PM" : "AM";
+            hour = hour % 12 || 12;
+            return hour + ":" + minute + " " + suffix;
+        }
+
         function formatShiftWindow(startTime, endTime) {
             if (!startTime || !endTime) {
                 return "";
@@ -252,6 +273,33 @@
                             .join(" · ");
                         return "<strong>" + App.escapeHtml(params.data.shiftName) + "</strong>" +
                             (details ? '<div class="muted">' + App.escapeHtml(details) + "</div>" : "");
+                    }
+                },
+                {
+                    field: "officeInTime",
+                    headerName: "Office In Time",
+                    flex: 0.9,
+                    minWidth: 125,
+                    valueFormatter: function (params) {
+                        return formatTimeOfDay(params.value);
+                    }
+                },
+                {
+                    field: "officeOutTime",
+                    headerName: "Office Out Time",
+                    flex: 0.9,
+                    minWidth: 125,
+                    valueFormatter: function (params) {
+                        return formatTimeOfDay(params.value);
+                    }
+                },
+                {
+                    field: "graceMinutes",
+                    headerName: "Grace Time",
+                    flex: 0.8,
+                    minWidth: 105,
+                    valueFormatter: function (params) {
+                        return (Number(params.value) || 0) + " min";
                     }
                 },
                 {

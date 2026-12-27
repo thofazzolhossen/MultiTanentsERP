@@ -68,7 +68,8 @@ public sealed class AttendanceRecordService :
             .ThenBy(x => x.EmployeeId)
             .ToListAsync(cancellationToken);
 
-        return rows.Select(x => x.ToDto()).ToList();
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        return rows.Select(x => x.ToDto(catalog)).ToList();
     }
 
     public async Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default)
@@ -79,7 +80,13 @@ public sealed class AttendanceRecordService :
             .ThenInclude(e => e!.Department)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
-        return entity?.ToDto();
+        if (entity is null)
+        {
+            return null;
+        }
+
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        return entity.ToDto(catalog);
     }
 
     public Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>

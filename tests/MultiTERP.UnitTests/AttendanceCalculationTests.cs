@@ -57,6 +57,9 @@ public sealed class AttendanceCalculationTests
         Assert.True(created.IsLate);
         Assert.True(created.IsEarlyOut);
         Assert.Equal(AttendanceSourceValues.Manual, created.Source);
+        Assert.Equal(new TimeSpan(9, 0, 0), created.OfficeInTime);
+        Assert.Equal(new TimeSpan(18, 0, 0), created.OfficeOutTime);
+        Assert.Equal(0, created.GraceMinutes);
 
         var monitoring = new AttendanceMonitoringService(
             harness.Db,
@@ -151,6 +154,9 @@ public sealed class AttendanceCalculationTests
 
         Assert.False(onTime.IsLate);
         Assert.False(onTime.IsEarlyOut);
+        Assert.Equal(new TimeSpan(9, 0, 0), onTime.OfficeInTime);
+        Assert.Equal(new TimeSpan(17, 0, 0), onTime.OfficeOutTime);
+        Assert.Equal(10, onTime.GraceMinutes);
         // 09:10-18:30 = 560m, minus 30m break = 530m.
         Assert.Equal(530, onTime.WorkMinutes);
         // 530 - 480 standard - 30 overtime threshold = 20 -> rounded down to 15m.
@@ -770,7 +776,7 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
-    public async Task Monitoring_default_date_uses_latest_active_attendance_date()
+    public async Task Monitoring_default_date_uses_most_recently_entered_active_attendance()
     {
         await using var harness = new TestHarness();
         var tenantId = Guid.NewGuid();
@@ -792,7 +798,7 @@ public sealed class AttendanceCalculationTests
 
         Assert.Equal(Now.Date, await monitoring.GetDefaultDateAsync());
 
-        await records.CreateAsync(new AttendanceRecordRequest
+        var dayRecord = await records.CreateAsync(new AttendanceRecordRequest
         {
             EmployeeId = employee.Id,
             AttendanceDate = Day,
@@ -802,19 +808,24 @@ public sealed class AttendanceCalculationTests
         });
 
         var laterDay = Day.AddDays(4);
-        await records.CreateAsync(new AttendanceRecordRequest
+        var laterRecord = await records.CreateAsync(new AttendanceRecordRequest
         {
             EmployeeId = employee.Id,
             AttendanceDate = laterDay,
             CheckInTime = laterDay.AddHours(12).AddMinutes(28),
             Status = AttendanceStatusValues.Present
         });
-        Assert.Equal(laterDay, await monitoring.GetDefaultDateAsync());
 
-        var latest = harness.Db.AttendanceRecords.Single(x => x.AttendanceDate == laterDay);
-        latest.IsDeleted = true;
+        var dayEntity = harness.Db.AttendanceRecords.Single(x => x.Id == dayRecord.Id);
+        var laterEntity = harness.Db.AttendanceRecords.Single(x => x.Id == laterRecord.Id);
+        laterEntity.CreationTime = Now.AddMinutes(-20);
+        dayEntity.CreationTime = Now.AddMinutes(-10);
         await harness.Db.SaveChangesAsync();
         Assert.Equal(Day, await monitoring.GetDefaultDateAsync());
+
+        dayEntity.IsDeleted = true;
+        await harness.Db.SaveChangesAsync();
+        Assert.Equal(laterDay, await monitoring.GetDefaultDateAsync());
     }
 
     [Fact]
