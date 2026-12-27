@@ -29,7 +29,6 @@ public sealed class ShiftScheduleRequestValidator : AbstractValidator<ShiftSched
         RuleFor(x => x.Title).NotEmpty().WithMessage("Schedule title is required.").MaximumLength(160);
         RuleFor(x => x.WorkingHours).GreaterThan(0).LessThanOrEqualTo(24);
         RuleFor(x => x.BreakMinutes).InclusiveBetween(0, 480);
-        RuleFor(x => x.GraceMinutes).InclusiveBetween(0, 240);
         RuleFor(x => x.OvertimeAfterMinutes).InclusiveBetween(0, 720);
         RuleFor(x => x.EffectiveFrom).NotEmpty().WithMessage("Select the effective from date.");
         RuleFor(x => x.EffectiveTo)

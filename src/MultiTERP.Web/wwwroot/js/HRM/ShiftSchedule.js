@@ -92,7 +92,6 @@
             setDateValue("#shiftScheduleEffectiveTo", "");
             $("#shiftScheduleWorkingHours").val("8");
             $("#shiftScheduleBreak").val("0");
-            $("#shiftScheduleGrace").val("0");
             $("#shiftScheduleOvertimeAfter").val("0");
             $("#shiftScheduleIsActive").prop("checked", true);
             setSelectValue("#shiftScheduleShift", "");
@@ -126,7 +125,6 @@
                 $("#shiftScheduleTitle").val(data.title || "");
                 $("#shiftScheduleWorkingHours").val(data.workingHours);
                 $("#shiftScheduleBreak").val(data.breakMinutes);
-                $("#shiftScheduleGrace").val(data.graceMinutes);
                 $("#shiftScheduleOvertimeAfter").val(data.overtimeAfterMinutes);
                 setDateValue("#shiftScheduleEffectiveFrom", App.isoDate(data.effectiveFrom));
                 setDateValue("#shiftScheduleEffectiveTo", App.isoDate(data.effectiveTo));
@@ -155,7 +153,6 @@
                 Title: $("#shiftScheduleTitle").val(),
                 WorkingHours: $("#shiftScheduleWorkingHours").val(),
                 BreakMinutes: $("#shiftScheduleBreak").val() || 0,
-                GraceMinutes: $("#shiftScheduleGrace").val() || 0,
                 OvertimeAfterMinutes: $("#shiftScheduleOvertimeAfter").val() || 0,
                 IsFlexible: $("#shiftScheduleIsFlexible").is(":checked"),
                 EffectiveFrom: $("#shiftScheduleEffectiveFrom").val(),
@@ -285,15 +282,6 @@
                 {
                     field: "breakMinutes",
                     headerName: "Break",
-                    flex: 0.7,
-                    minWidth: 85,
-                    valueFormatter: function (params) {
-                        return (params.value || 0) + " min";
-                    }
-                },
-                {
-                    field: "graceMinutes",
-                    headerName: "Grace",
                     flex: 0.7,
                     minWidth: 85,
                     valueFormatter: function (params) {

@@ -444,7 +444,7 @@ public static class ModuleCatalog
                     PageKeys.HrmAttendancePolicy,
                     "Attendance Policy",
                     "/HRM/AttendancePolicy",
-                    "Define company attendance rules including grace periods, working hours and overtime.",
+                    "Define company attendance rules including late and early grace, working hours and overtime.",
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(
@@ -458,7 +458,7 @@ public static class ModuleCatalog
                     PageKeys.HrmShiftSchedule,
                     "Shift Schedule",
                     "/HRM/ShiftSchedule",
-                    "Define shift working hours, breaks, grace periods and overtime thresholds.",
+                    "Define shift working hours, breaks and overtime thresholds.",
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(

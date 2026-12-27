@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Shift Schedule";
-    ViewData["Subtitle"] = "Define shift working hours, breaks, grace periods and overtime thresholds.";
+    ViewData["Subtitle"] = "Define shift working hours, breaks and overtime thresholds.";
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
@@ -53,11 +53,6 @@
                         <span>Break (minutes)</span>
                         <input id="shiftScheduleBreak" name="BreakMinutes" type="number" min="0" max="480" step="1" />
                         <span class="field-error" data-field-error="BreakMinutes"></span>
-                    </label>
-                    <label class="field">
-                        <span>Grace (minutes)</span>
-                        <input id="shiftScheduleGrace" name="GraceMinutes" type="number" min="0" max="240" step="1" />
-                        <span class="field-error" data-field-error="GraceMinutes"></span>
                     </label>
                     <label class="field">
                         <span>Overtime after (minutes)</span>

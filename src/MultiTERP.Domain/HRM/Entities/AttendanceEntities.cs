@@ -32,7 +32,6 @@ public sealed class ShiftSchedule : AuditableEntity, ITenantEntity
     public string Title { get; set; } = string.Empty;
     public decimal WorkingHours { get; set; } = 8m;
     public int BreakMinutes { get; set; }
-    public int GraceMinutes { get; set; }
     public int OvertimeAfterMinutes { get; set; }
     public bool IsFlexible { get; set; }
 

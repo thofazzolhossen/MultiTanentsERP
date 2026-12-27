@@ -41,7 +41,6 @@ public sealed record ShiftScheduleDto(
     string Title,
     decimal WorkingHours,
     int BreakMinutes,
-    int GraceMinutes,
     int OvertimeAfterMinutes,
     bool IsFlexible,
     DateTime EffectiveFrom,
@@ -57,7 +56,6 @@ public sealed class ShiftScheduleRequest
     public string Title { get; set; } = string.Empty;
     public decimal WorkingHours { get; set; } = 8m;
     public int BreakMinutes { get; set; }
-    public int GraceMinutes { get; set; }
     public int OvertimeAfterMinutes { get; set; }
     public bool IsFlexible { get; set; }
     public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;

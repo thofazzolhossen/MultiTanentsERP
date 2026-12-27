@@ -1438,7 +1438,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Title"] = scheduleTitle,
                 ["WorkingHours"] = "8",
                 ["BreakMinutes"] = "30",
-                ["GraceMinutes"] = "10",
                 ["OvertimeAfterMinutes"] = "30",
                 ["IsFlexible"] = "true",
                 ["EffectiveFrom"] = "2026-01-01",
@@ -1456,6 +1455,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             scheduleId = data.GetProperty("id").GetGuid();
             Assert.Equal("Day Shift", data.GetProperty("shiftName").GetString());
             Assert.Equal(8m, data.GetProperty("workingHours").GetDecimal());
+            Assert.False(data.TryGetProperty("graceMinutes", out _));
         }
 
         var scheduleUpdate = await adminClient.PostAsync($"/HRM/ShiftSchedule/Update/{scheduleId}", new FormUrlEncodedContent(
@@ -1465,7 +1465,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Title"] = $"Flexible Schedule {tag}",
                 ["WorkingHours"] = "7.5",
                 ["BreakMinutes"] = "45",
-                ["GraceMinutes"] = "5",
                 ["OvertimeAfterMinutes"] = "15",
                 ["IsFlexible"] = "false",
                 ["EffectiveFrom"] = "2026-02-01",
@@ -1474,7 +1473,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = scheduleToken
             }));
         Assert.Equal(HttpStatusCode.OK, scheduleUpdate.StatusCode);
-        Assert.Contains($"Flexible Schedule {tag}", await adminClient.GetStringAsync("/HRM/ShiftSchedule/List"));
+        var scheduleList = await adminClient.GetStringAsync("/HRM/ShiftSchedule/List");
+        Assert.Contains($"Flexible Schedule {tag}", scheduleList);
+        Assert.DoesNotContain("graceMinutes", scheduleList);
 
         // Create an employee to assign to a shift.
         var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");

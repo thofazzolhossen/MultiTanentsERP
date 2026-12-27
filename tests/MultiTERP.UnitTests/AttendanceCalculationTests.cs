@@ -126,7 +126,6 @@ public sealed class AttendanceCalculationTests
             Title = "Day Schedule",
             WorkingHours = 8m,
             BreakMinutes = 30,
-            GraceMinutes = 10,
             OvertimeAfterMinutes = 30,
             EffectiveFrom = new DateTime(2026, 1, 1),
             IsActive = true

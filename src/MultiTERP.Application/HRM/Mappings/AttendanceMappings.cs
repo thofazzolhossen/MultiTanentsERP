@@ -53,7 +53,6 @@ public static class AttendanceMappings
             entity.Title,
             entity.WorkingHours,
             entity.BreakMinutes,
-            entity.GraceMinutes,
             entity.OvertimeAfterMinutes,
             entity.IsFlexible,
             entity.EffectiveFrom,
@@ -69,7 +68,6 @@ public static class AttendanceMappings
         entity.Title = request.Title.Trim();
         entity.WorkingHours = request.WorkingHours;
         entity.BreakMinutes = request.BreakMinutes;
-        entity.GraceMinutes = request.GraceMinutes;
         entity.OvertimeAfterMinutes = request.OvertimeAfterMinutes;
         entity.IsFlexible = request.IsFlexible;
         entity.EffectiveFrom = request.EffectiveFrom.Date;

@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Attendance Policy";
-    ViewData["Subtitle"] = "Define company attendance rules including grace periods, working hours and overtime.";
+    ViewData["Subtitle"] = "Define company-wide late and early grace, working hours and overtime rules.";
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
@@ -67,6 +67,9 @@
                         <input id="attendancePolicyEarlyGrace" name="EarlyLeavingGraceMinutes" type="number" min="0" max="240" step="1" />
                         <span class="field-error" data-field-error="EarlyLeavingGraceMinutes"></span>
                     </label>
+                    <div class="field full">
+                        <p class="muted" style="margin:0;">Grace minutes apply to all shifts and office timings.</p>
+                    </div>
                 </div>
 
                 <div class="divider"></div>
