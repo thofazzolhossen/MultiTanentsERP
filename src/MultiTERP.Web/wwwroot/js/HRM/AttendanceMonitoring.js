@@ -118,9 +118,32 @@
             }
         }
 
-        function monthStartIso() {
-            const now = new Date();
-            return now.getFullYear() + "-" + App.pad2(now.getMonth() + 1) + "-01";
+        function monthStartIso(value) {
+            return String(value).slice(0, 8) + "01";
+        }
+
+        let defaultDatePromise = null;
+
+        function loadDefaultDate() {
+            if (!defaultDatePromise) {
+                const fallback = App.localTodayIso();
+                const url = page.dataset.defaultDateUrl;
+                if (!url) {
+                    defaultDatePromise = Promise.resolve(fallback);
+                } else {
+                    defaultDatePromise = new Promise(function (resolve) {
+                        ajax({ url: url, method: "GET" })
+                            .done(function (data) {
+                                const date = data && data.date;
+                                resolve(/^\d{4}-\d{2}-\d{2}$/.test(date || "") ? date : fallback);
+                            })
+                            .fail(function () {
+                                resolve(fallback);
+                            });
+                    });
+                }
+            }
+            return defaultDatePromise;
         }
 
         function employeeCellRenderer(params) {
@@ -273,56 +296,61 @@
         function initListMode() {
             const gridId = page.dataset.gridId || "AttendanceMonitoringGrid";
             const listUrl = page.dataset.listUrl;
-            setDateValue("#attendanceMonitoringDate", App.localTodayIso());
+            let grid = null;
+            let defaultDate = App.localTodayIso();
 
-            const grid = window.initGrid(gridId, {
-                title: page.dataset.gridTitle || "Attendance",
-                exportFileName: page.dataset.exportFile || "attendance.csv",
-                rowData: function () {
-                    return new Promise(function (resolve) {
-                        const params = {};
-                        const date = $("#attendanceMonitoringDate").val();
-                        const employeeId = $("#attendanceMonitoringEmployee").val();
-                        if (date) {
-                            params.date = date;
-                        }
-                        if (employeeId) {
-                            params.employeeId = employeeId;
-                        }
-                        ajax({ url: listUrl, method: "GET", data: params })
-                            .done(function (data) {
-                                resolve(Array.isArray(data) ? data : []);
-                            })
-                            .fail(function () {
-                                toast("error", "Failed to load attendance data.");
-                                resolve([]);
-                            });
-                    });
-                },
-                columnDefs: monitoringColumnDefs()
+            loadDefaultDate().then(function (resolvedDate) {
+                defaultDate = resolvedDate;
+                setDateValue("#attendanceMonitoringDate", defaultDate);
+
+                grid = window.initGrid(gridId, {
+                    title: page.dataset.gridTitle || "Attendance",
+                    exportFileName: page.dataset.exportFile || "attendance.csv",
+                    rowData: function () {
+                        return new Promise(function (resolve) {
+                            const params = {};
+                            const date = $("#attendanceMonitoringDate").val();
+                            const employeeId = $("#attendanceMonitoringEmployee").val();
+                            if (date) {
+                                params.date = date;
+                            }
+                            if (employeeId) {
+                                params.employeeId = employeeId;
+                            }
+                            ajax({ url: listUrl, method: "GET", data: params })
+                                .done(function (data) {
+                                    resolve(Array.isArray(data) ? data : []);
+                                })
+                                .fail(function () {
+                                    toast("error", "Failed to load attendance data.");
+                                    resolve([]);
+                                });
+                        });
+                    },
+                    columnDefs: monitoringColumnDefs()
+                });
+
+                $("#attendanceMonitoringFilterForm").on("submit", function (event) {
+                    event.preventDefault();
+                    if (grid) {
+                        grid.refresh();
+                    }
+                });
+
+                $("#attendanceMonitoringReset").on("click", function () {
+                    setDateValue("#attendanceMonitoringDate", defaultDate);
+                    setSelectValue("#attendanceMonitoringEmployee", "");
+                    if (grid) {
+                        grid.refresh();
+                    }
+                });
+
+                fetchLookups(page.dataset.lookupsUrl, "#attendanceMonitoringEmployee");
             });
-
-            $("#attendanceMonitoringFilterForm").on("submit", function (event) {
-                event.preventDefault();
-                if (grid) {
-                    grid.refresh();
-                }
-            });
-
-            $("#attendanceMonitoringReset").on("click", function () {
-                setDateValue("#attendanceMonitoringDate", App.localTodayIso());
-                setSelectValue("#attendanceMonitoringEmployee", "");
-                if (grid) {
-                    grid.refresh();
-                }
-            });
-
-            fetchLookups(page.dataset.lookupsUrl, "#attendanceMonitoringEmployee");
         }
 
         function initDashboardMode() {
             const dataUrl = page.dataset.dataUrl;
-            setDateValue("#attendanceDashboardDate", App.localTodayIso());
 
             const departmentGrid = window.initGrid("AttendanceMonitoringDepartmentGrid", {
                 title: "Department Breakdown",
@@ -472,17 +500,19 @@
                 });
             }
 
-            loadDashboard();
-
             $("#attendanceDashboardFilterForm").on("submit", function (event) {
                 event.preventDefault();
+                loadDashboard();
+            });
+
+            loadDefaultDate().then(function (defaultDate) {
+                setDateValue("#attendanceDashboardDate", defaultDate);
                 loadDashboard();
             });
         }
 
         function initLiveMode() {
             const dataUrl = page.dataset.dataUrl;
-            setDateValue("#attendanceLiveDate", App.localTodayIso());
 
             let refreshTimer = null;
             let loading = false;
@@ -630,19 +660,21 @@
                 }
             });
 
-            loadLive();
-            schedule();
+            loadDefaultDate().then(function (defaultDate) {
+                setDateValue("#attendanceLiveDate", defaultDate);
+                loadLive();
+                schedule();
+            });
         }
 
         function initHistoryMode() {
             const dataUrl = page.dataset.dataUrl;
+            let defaultDate = App.localTodayIso();
 
-            function applyDefaultDates() {
-                setDateValue("#attendanceHistoryFromDate", monthStartIso());
-                setDateValue("#attendanceHistoryToDate", App.localTodayIso());
+            function applyDefaultDates(value) {
+                setDateValue("#attendanceHistoryFromDate", monthStartIso(value));
+                setDateValue("#attendanceHistoryToDate", value);
             }
-
-            applyDefaultDates();
 
             const grid = window.initGrid("AttendanceHistoryGrid", {
                 title: "Employee Attendance History",
@@ -712,14 +744,18 @@
             });
 
             $("#attendanceHistoryReset").on("click", function () {
-                applyDefaultDates();
+                applyDefaultDates(defaultDate);
                 setSelectValue("#attendanceHistoryEmployee", "");
                 setSelectValue("#attendanceHistoryStatus", "");
                 loadHistory();
             });
 
             fetchLookups(page.dataset.lookupsUrl, "#attendanceHistoryEmployee");
-            loadHistory();
+            loadDefaultDate().then(function (resolvedDate) {
+                defaultDate = resolvedDate;
+                applyDefaultDates(defaultDate);
+                loadHistory();
+            });
         }
 
         if (mode === "dashboard") {

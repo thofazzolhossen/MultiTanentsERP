@@ -770,6 +770,54 @@ public sealed class AttendanceCalculationTests
     }
 
     [Fact]
+    public async Task Monitoring_default_date_uses_latest_active_attendance_date()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-DATE", "Date", "Default");
+        await harness.Db.SaveChangesAsync();
+
+        var records = new AttendanceRecordService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+        var monitoring = new AttendanceMonitoringService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        Assert.Equal(Now.Date, await monitoring.GetDefaultDateAsync());
+
+        await records.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day,
+            CheckInTime = Day.AddHours(9),
+            CheckOutTime = Day.AddHours(18),
+            Status = AttendanceStatusValues.Present
+        });
+
+        var laterDay = Day.AddDays(4);
+        await records.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = laterDay,
+            CheckInTime = laterDay.AddHours(12).AddMinutes(28),
+            Status = AttendanceStatusValues.Present
+        });
+        Assert.Equal(laterDay, await monitoring.GetDefaultDateAsync());
+
+        var latest = harness.Db.AttendanceRecords.Single(x => x.AttendanceDate == laterDay);
+        latest.IsDeleted = true;
+        await harness.Db.SaveChangesAsync();
+        Assert.Equal(Day, await monitoring.GetDefaultDateAsync());
+    }
+
+    [Fact]
     public void Overtime_policy_minimum_rounding_and_max_are_applied()
     {
         var timing = new AttendanceTimingRule(

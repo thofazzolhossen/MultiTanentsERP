@@ -20,6 +20,8 @@ public interface IAttendanceMonitoringService
 {
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 
+    Task<DateTime> GetDefaultDateAsync(CancellationToken cancellationToken = default);
+
     Task<AttendanceDashboardDto> GetDashboardAsync(
         DateTime? date,
         CancellationToken cancellationToken = default);

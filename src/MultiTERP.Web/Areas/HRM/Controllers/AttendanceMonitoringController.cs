@@ -153,6 +153,19 @@ public sealed class AttendanceMonitoringController : BaseController
     }
 
     [HttpGet]
+    public async Task<IActionResult> DefaultDate(CancellationToken cancellationToken)
+    {
+        var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);
+        if (!MonitoringPageKeys.Any(key => snapshot.Can(key, CrudAction.Read)))
+        {
+            return Forbid();
+        }
+
+        var date = await _monitoring.GetDefaultDateAsync(cancellationToken);
+        return Json(new { date = date.ToString("yyyy-MM-dd") });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Lookups(CancellationToken cancellationToken)
     {
         var snapshot = await _permissions.GetSnapshotAsync(CurrentUserId, cancellationToken);

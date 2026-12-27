@@ -33,6 +33,15 @@ public sealed class AttendanceMonitoringService : IAttendanceMonitoringService
     public Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
         DailyAttendanceLookups.BuildAsync(_db, cancellationToken);
 
+    public async Task<DateTime> GetDefaultDateAsync(CancellationToken cancellationToken = default)
+    {
+        var latest = await _db.AttendanceRecords
+            .AsNoTracking()
+            .MaxAsync(x => (DateTime?)x.AttendanceDate, cancellationToken);
+
+        return latest?.Date ?? ResolveDay(null);
+    }
+
     public async Task<AttendanceDashboardDto> GetDashboardAsync(
         DateTime? date,
         CancellationToken cancellationToken = default)
