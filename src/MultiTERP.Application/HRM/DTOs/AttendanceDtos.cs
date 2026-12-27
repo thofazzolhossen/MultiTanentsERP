@@ -204,39 +204,6 @@ public sealed class OfficeTimeSetupRequest
     public bool IsActive { get; set; } = true;
 }
 
-public sealed record LateEarlyOutPolicyDto(
-    Guid Id,
-    string Name,
-    string Code,
-    int LateAfterMinutes,
-    int EarlyOutBeforeMinutes,
-    int LateMarksForHalfDay,
-    int LateMarksForFullDay,
-    int EarlyOutMarksForHalfDay,
-    int EarlyOutMarksForFullDay,
-    bool DeductionEnabled,
-    DateTime EffectiveFrom,
-    string? Description,
-    bool IsActive,
-    DateTime CreationTime,
-    DateTime? LastModificationTime);
-
-public sealed class LateEarlyOutPolicyRequest
-{
-    public string Name { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public int LateAfterMinutes { get; set; } = 10;
-    public int EarlyOutBeforeMinutes { get; set; } = 10;
-    public int LateMarksForHalfDay { get; set; } = 3;
-    public int LateMarksForFullDay { get; set; } = 6;
-    public int EarlyOutMarksForHalfDay { get; set; } = 3;
-    public int EarlyOutMarksForFullDay { get; set; } = 6;
-    public bool DeductionEnabled { get; set; } = true;
-    public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
-    public string? Description { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
 public sealed record OvertimePolicyDto(
     Guid Id,
     string Name,

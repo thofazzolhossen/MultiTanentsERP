@@ -120,7 +120,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/WeeklyOffSetup",
             "/HRM/HolidayCalendar",
             "/HRM/OfficeTimeSetup",
-            "/HRM/LateEarlyOutPolicy",
             "/HRM/OvertimePolicy",
             "/HRM/AttendanceDeviceSetup",
             "/HRM/AttendanceLocationSetup",
@@ -309,7 +308,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("HRM.HolidayCalendar", matrixHtml);
         Assert.DoesNotContain("HRM.GraceTimeSetup", matrixHtml);
         Assert.Contains("HRM.OfficeTimeSetup", matrixHtml);
-        Assert.Contains("HRM.LateEarlyOutPolicy", matrixHtml);
+        Assert.DoesNotContain("HRM.LateEarlyOutPolicy", matrixHtml);
         Assert.Contains("HRM.OvertimePolicy", matrixHtml);
         Assert.Contains("HRM.AttendanceDeviceSetup", matrixHtml);
         Assert.Contains("HRM.AttendanceLocationSetup", matrixHtml);
@@ -1838,7 +1837,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         foreach (var route in new[]
                  {
-                     "/HRM/LateEarlyOutPolicy",
                      "/HRM/OvertimePolicy",
                      "/HRM/AttendanceDeviceSetup",
                      "/HRM/AttendanceLocationSetup"
@@ -1850,75 +1848,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Contains("__RequestVerificationToken", html);
             Assert.Contains("data-list-url", html);
         }
-
-        // Late & early out policy.
-        var lateToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LateEarlyOutPolicy");
-        var lateCode = $"LEO{tag}";
-        var lateCreate = await adminClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = $"Strict Late Policy {tag}",
-                ["Code"] = lateCode,
-                ["LateAfterMinutes"] = "10",
-                ["EarlyOutBeforeMinutes"] = "15",
-                ["LateMarksForHalfDay"] = "3",
-                ["LateMarksForFullDay"] = "6",
-                ["EarlyOutMarksForHalfDay"] = "2",
-                ["EarlyOutMarksForFullDay"] = "4",
-                ["DeductionEnabled"] = "true",
-                ["EffectiveFrom"] = "2026-01-01",
-                ["Description"] = "Late and early-out thresholds",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = lateToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, lateCreate.StatusCode);
-        Guid lateId;
-        using (var lateJson = JsonDocument.Parse(await lateCreate.Content.ReadAsStringAsync()))
-        {
-            Assert.True(lateJson.RootElement.GetProperty("success").GetBoolean());
-            var data = lateJson.RootElement.GetProperty("data");
-            lateId = data.GetProperty("id").GetGuid();
-            Assert.Equal(10, data.GetProperty("lateAfterMinutes").GetInt32());
-            Assert.Equal(4, data.GetProperty("earlyOutMarksForFullDay").GetInt32());
-        }
-
-        var lateInvalid = await adminClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = "Invalid Thresholds",
-                ["Code"] = $"BAD{tag}",
-                ["LateAfterMinutes"] = "10",
-                ["EarlyOutBeforeMinutes"] = "10",
-                ["LateMarksForHalfDay"] = "5",
-                ["LateMarksForFullDay"] = "3",
-                ["EarlyOutMarksForHalfDay"] = "2",
-                ["EarlyOutMarksForFullDay"] = "4",
-                ["EffectiveFrom"] = "2026-01-01",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = lateToken
-            }));
-        Assert.Equal(HttpStatusCode.BadRequest, lateInvalid.StatusCode);
-
-        var lateUpdate = await adminClient.PostAsync($"/HRM/LateEarlyOutPolicy/Update/{lateId}", new FormUrlEncodedContent(
-            new Dictionary<string, string>
-            {
-                ["Name"] = $"Updated Late Policy {tag}",
-                ["Code"] = lateCode,
-                ["LateAfterMinutes"] = "5",
-                ["EarlyOutBeforeMinutes"] = "20",
-                ["LateMarksForHalfDay"] = "2",
-                ["LateMarksForFullDay"] = "5",
-                ["EarlyOutMarksForHalfDay"] = "2",
-                ["EarlyOutMarksForFullDay"] = "6",
-                ["DeductionEnabled"] = "false",
-                ["EffectiveFrom"] = "2026-02-01",
-                ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = lateToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, lateUpdate.StatusCode);
-        var lateList = await adminClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List");
-        Assert.Contains($"Updated Late Policy {tag}", lateList);
-        Assert.Contains("\"lateMarksForFullDay\":5", lateList);
 
         // Overtime policy.
         var overtimeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/OvertimePolicy");
@@ -2146,7 +2075,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         });
         var globexLoginToken = await GetAntiforgeryTokenAsync(globexClient, "/Account/Login");
         await PostLoginAsync(globexClient, globexLoginToken, "admin@globex.local", "Tenant@12345", tenantSlug: "globex");
-        Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/OvertimePolicy/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
         Assert.DoesNotContain(tag, await globexClient.GetStringAsync("/HRM/AttendanceLocationSetup/List"));
@@ -2161,7 +2089,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
 
         foreach (var route in new[]
                  {
-                     "/HRM/LateEarlyOutPolicy",
                      "/HRM/OvertimePolicy",
                      "/HRM/AttendanceDeviceSetup",
                      "/HRM/AttendanceLocationSetup"
@@ -2171,31 +2098,27 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Equal(HttpStatusCode.OK, userPage.StatusCode);
             Assert.Contains("data-can-create=\"false\"", await userPage.Content.ReadAsStringAsync());
         }
-        Assert.Contains($"Updated Late Policy {tag}", await userClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
+        Assert.Contains($"Updated Overtime {tag}", await userClient.GetStringAsync("/HRM/OvertimePolicy/List"));
 
-        var userLateToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LateEarlyOutPolicy");
-        var forbidden = await userClient.PostAsync("/HRM/LateEarlyOutPolicy/Create", new FormUrlEncodedContent(
+        var userOvertimeToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/OvertimePolicy");
+        var forbidden = await userClient.PostAsync("/HRM/OvertimePolicy/Create", new FormUrlEncodedContent(
             new Dictionary<string, string>
             {
-                ["Name"] = "Unauthorized Late Policy",
+                ["Name"] = "Unauthorized Overtime Policy",
                 ["Code"] = $"NO{tag}",
-                ["LateAfterMinutes"] = "10",
-                ["EarlyOutBeforeMinutes"] = "15",
-                ["LateMarksForHalfDay"] = "3",
-                ["LateMarksForFullDay"] = "6",
-                ["EarlyOutMarksForHalfDay"] = "2",
-                ["EarlyOutMarksForFullDay"] = "4",
+                ["OvertimeType"] = "Weekday",
+                ["MinimumMinutes"] = "30",
+                ["RoundingMinutes"] = "15",
+                ["RateMultiplier"] = "1.5",
+                ["MaxMinutesPerDay"] = "240",
                 ["EffectiveFrom"] = "2026-01-01",
                 ["IsActive"] = "true",
-                ["__RequestVerificationToken"] = userLateToken
+                ["__RequestVerificationToken"] = userOvertimeToken
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("AccessDenied", forbidden.Headers.Location?.OriginalString ?? string.Empty);
 
         // Cleanup.
-        Assert.Equal(HttpStatusCode.OK,
-            (await adminClient.PostAsync($"/HRM/LateEarlyOutPolicy/Delete/{lateId}",
-                new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = lateToken }))).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
             (await adminClient.PostAsync($"/HRM/OvertimePolicy/Delete/{overtimeId}",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = overtimeToken }))).StatusCode);
@@ -2206,7 +2129,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             (await adminClient.PostAsync($"/HRM/AttendanceLocationSetup/Delete/{locationId}",
                 new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = locationToken }))).StatusCode);
 
-        Assert.DoesNotContain($"Updated Late Policy {tag}", await adminClient.GetStringAsync("/HRM/LateEarlyOutPolicy/List"));
         Assert.DoesNotContain($"Updated Device {tag}", await adminClient.GetStringAsync("/HRM/AttendanceDeviceSetup/List"));
     }
 

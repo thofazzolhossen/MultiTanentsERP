@@ -72,7 +72,6 @@ public static class DependencyInjection
         services.AddScoped<IWeeklyOffSetupService, WeeklyOffSetupService>();
         services.AddScoped<IHolidayCalendarService, HolidayCalendarService>();
         services.AddScoped<IOfficeTimeSetupService, OfficeTimeSetupService>();
-        services.AddScoped<ILateEarlyOutPolicyService, LateEarlyOutPolicyService>();
         services.AddScoped<IOvertimePolicyService, OvertimePolicyService>();
         services.AddScoped<IAttendanceDeviceSetupService, AttendanceDeviceSetupService>();
         services.AddScoped<IAttendanceLocationSetupService, AttendanceLocationSetupService>();

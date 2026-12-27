@@ -43,18 +43,15 @@ internal sealed class AttendanceTimingCatalog
 
     public AttendanceTimingCatalog(
         AttendancePolicy? defaultPolicy,
-        IReadOnlyList<LateEarlyOutPolicy> lateEarlyOutPolicies,
         IReadOnlyList<OvertimePolicy> overtimePolicies,
         IReadOnlyList<OfficeTimeSetup> officeTimeSetups)
     {
         DefaultPolicy = defaultPolicy;
-        LateEarlyOutPolicies = lateEarlyOutPolicies;
         OvertimePolicies = overtimePolicies;
         OfficeTimeSetups = officeTimeSetups;
     }
 
     public AttendancePolicy? DefaultPolicy { get; }
-    public IReadOnlyList<LateEarlyOutPolicy> LateEarlyOutPolicies { get; }
     public IReadOnlyList<OvertimePolicy> OvertimePolicies { get; }
     public IReadOnlyList<OfficeTimeSetup> OfficeTimeSetups { get; }
 
@@ -63,11 +60,6 @@ internal sealed class AttendanceTimingCatalog
         CancellationToken cancellationToken)
     {
         var defaultPolicy = await AttendanceCalculationEngine.GetDefaultPolicyAsync(db, cancellationToken);
-        var lateEarlyOutPolicies = await db.LateEarlyOutPolicies
-            .AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderByDescending(x => x.EffectiveFrom)
-            .ToListAsync(cancellationToken);
         var overtimePolicies = await db.OvertimePolicies
             .AsNoTracking()
             .Where(x => x.IsActive)
@@ -83,7 +75,6 @@ internal sealed class AttendanceTimingCatalog
 
         return new AttendanceTimingCatalog(
             defaultPolicy,
-            lateEarlyOutPolicies,
             overtimePolicies,
             officeTimeSetups);
     }

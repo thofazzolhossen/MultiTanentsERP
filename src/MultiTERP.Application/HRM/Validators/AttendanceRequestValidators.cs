@@ -142,29 +142,6 @@ public sealed class OfficeTimeSetupRequestValidator : AbstractValidator<OfficeTi
     }
 }
 
-public sealed class LateEarlyOutPolicyRequestValidator : AbstractValidator<LateEarlyOutPolicyRequest>
-{
-    public LateEarlyOutPolicyRequestValidator()
-    {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("Policy name is required.").MaximumLength(160);
-        RuleFor(x => x.Code).NotEmpty().WithMessage("Policy code is required.").MaximumLength(30);
-        RuleFor(x => x.LateAfterMinutes).InclusiveBetween(0, 240);
-        RuleFor(x => x.EarlyOutBeforeMinutes).InclusiveBetween(0, 240);
-        RuleFor(x => x.LateMarksForHalfDay).InclusiveBetween(1, 31);
-        RuleFor(x => x.LateMarksForFullDay).InclusiveBetween(1, 31);
-        RuleFor(x => x.EarlyOutMarksForHalfDay).InclusiveBetween(1, 31);
-        RuleFor(x => x.EarlyOutMarksForFullDay).InclusiveBetween(1, 31);
-        RuleFor(x => x.LateMarksForFullDay)
-            .GreaterThanOrEqualTo(x => x.LateMarksForHalfDay)
-            .WithMessage("Late marks for full day cannot be less than late marks for half day.");
-        RuleFor(x => x.EarlyOutMarksForFullDay)
-            .GreaterThanOrEqualTo(x => x.EarlyOutMarksForHalfDay)
-            .WithMessage("Early-out marks for full day cannot be less than early-out marks for half day.");
-        RuleFor(x => x.EffectiveFrom).NotEmpty().WithMessage("Select the effective from date.");
-        RuleFor(x => x.Description).MaximumLength(1000);
-    }
-}
-
 public sealed class OvertimePolicyRequestValidator : AbstractValidator<OvertimePolicyRequest>
 {
     private static readonly string[] AllowedTypes =

@@ -85,7 +85,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<WeeklyOffSetup> WeeklyOffSetups => Set<WeeklyOffSetup>();
     public DbSet<HolidayCalendar> HolidayCalendars => Set<HolidayCalendar>();
     public DbSet<OfficeTimeSetup> OfficeTimeSetups => Set<OfficeTimeSetup>();
-    public DbSet<LateEarlyOutPolicy> LateEarlyOutPolicies => Set<LateEarlyOutPolicy>();
     public DbSet<OvertimePolicy> OvertimePolicies => Set<OvertimePolicy>();
     public DbSet<AttendanceDeviceSetup> AttendanceDevices => Set<AttendanceDeviceSetup>();
     public DbSet<AttendanceLocationSetup> AttendanceLocations => Set<AttendanceLocationSetup>();
@@ -302,8 +301,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<HolidayCalendar>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<OfficeTimeSetup>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<LateEarlyOutPolicy>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<OvertimePolicy>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);

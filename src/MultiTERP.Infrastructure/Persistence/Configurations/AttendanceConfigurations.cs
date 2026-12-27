@@ -158,23 +158,6 @@ public sealed class OfficeTimeSetupConfiguration : IEntityTypeConfiguration<Offi
     }
 }
 
-public sealed class LateEarlyOutPolicyConfiguration : IEntityTypeConfiguration<LateEarlyOutPolicy>
-{
-    public void Configure(EntityTypeBuilder<LateEarlyOutPolicy> builder)
-    {
-        builder.ToTable("HrmLateEarlyOutPolicies");
-
-        builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
-        builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
-        builder.Property(x => x.Description).HasMaxLength(1000);
-
-        builder.HasIndex(x => new { x.TenantId, x.Code })
-            .IsUnique()
-            .HasFilter("[IsDeleted] = 0");
-        builder.HasIndex(x => new { x.TenantId, x.Name });
-    }
-}
-
 public sealed class OvertimePolicyConfiguration : IEntityTypeConfiguration<OvertimePolicy>
 {
     public void Configure(EntityTypeBuilder<OvertimePolicy> builder)

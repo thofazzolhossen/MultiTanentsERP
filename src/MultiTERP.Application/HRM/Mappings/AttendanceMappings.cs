@@ -221,40 +221,6 @@ public static class AttendanceMappings
         entity.IsActive = request.IsActive;
     }
 
-    public static LateEarlyOutPolicyDto ToDto(this LateEarlyOutPolicy entity) =>
-        new(
-            entity.Id,
-            entity.Name,
-            entity.Code,
-            entity.LateAfterMinutes,
-            entity.EarlyOutBeforeMinutes,
-            entity.LateMarksForHalfDay,
-            entity.LateMarksForFullDay,
-            entity.EarlyOutMarksForHalfDay,
-            entity.EarlyOutMarksForFullDay,
-            entity.DeductionEnabled,
-            entity.EffectiveFrom,
-            entity.Description,
-            entity.IsActive,
-            entity.CreationTime,
-            entity.LastModificationTime);
-
-    public static void Apply(this LateEarlyOutPolicy entity, LateEarlyOutPolicyRequest request)
-    {
-        entity.Name = request.Name.Trim();
-        entity.Code = request.Code.Trim().ToUpperInvariant();
-        entity.LateAfterMinutes = request.LateAfterMinutes;
-        entity.EarlyOutBeforeMinutes = request.EarlyOutBeforeMinutes;
-        entity.LateMarksForHalfDay = request.LateMarksForHalfDay;
-        entity.LateMarksForFullDay = request.LateMarksForFullDay;
-        entity.EarlyOutMarksForHalfDay = request.EarlyOutMarksForHalfDay;
-        entity.EarlyOutMarksForFullDay = request.EarlyOutMarksForFullDay;
-        entity.DeductionEnabled = request.DeductionEnabled;
-        entity.EffectiveFrom = request.EffectiveFrom.Date;
-        entity.Description = Clean(request.Description);
-        entity.IsActive = request.IsActive;
-    }
-
     public static OvertimePolicyDto ToDto(this OvertimePolicy entity) =>
         new(
             entity.Id,

@@ -90,7 +90,6 @@ public static class PageKeys
     public const string HrmWeeklyOffSetup = "HRM.WeeklyOffSetup";
     public const string HrmHolidayCalendar = "HRM.HolidayCalendar";
     public const string HrmOfficeTimeSetup = "HRM.OfficeTimeSetup";
-    public const string HrmLateEarlyOutPolicy = "HRM.LateEarlyOutPolicy";
     public const string HrmOvertimePolicy = "HRM.OvertimePolicy";
     public const string HrmAttendanceDeviceSetup = "HRM.AttendanceDeviceSetup";
     public const string HrmAttendanceLocationSetup = "HRM.AttendanceLocationSetup";
@@ -494,13 +493,6 @@ public static class ModuleCatalog
                     "Office Time Setup",
                     "/HRM/OfficeTimeSetup",
                     "Define default office start/end times, breaks and working hours used when an employee has no shift assigned.",
-                    Section: "Attendance Management",
-                    Subsection: "Attendance Configuration"),
-                new PageDefinition(
-                    PageKeys.HrmLateEarlyOutPolicy,
-                    "Late & Early Out Policy",
-                    "/HRM/LateEarlyOutPolicy",
-                    "Configure late arrival and early-out thresholds and deduction rules.",
                     Section: "Attendance Management",
                     Subsection: "Attendance Configuration"),
                 new PageDefinition(

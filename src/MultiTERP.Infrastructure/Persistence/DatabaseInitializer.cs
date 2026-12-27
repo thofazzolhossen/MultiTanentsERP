@@ -42,7 +42,7 @@ public static class DatabaseInitializer
         PageKeys.HrmShiftSchedule, PageKeys.HrmEmployeeShiftAssignment,
         PageKeys.HrmShiftRotation, PageKeys.HrmWeeklyOffSetup,
         PageKeys.HrmHolidayCalendar, PageKeys.HrmOfficeTimeSetup,
-        PageKeys.HrmLateEarlyOutPolicy, PageKeys.HrmOvertimePolicy,
+        PageKeys.HrmOvertimePolicy,
         PageKeys.HrmAttendanceDeviceSetup, PageKeys.HrmAttendanceLocationSetup,
         PageKeys.HrmDailyAttendance, PageKeys.HrmManualAttendanceEntry,
         PageKeys.HrmAttendanceCorrection, PageKeys.HrmMissingAttendance,
