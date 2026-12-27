@@ -744,8 +744,8 @@ document.addEventListener('submit', function (event) {
             '<div class="mt-picker-head">' +
                 '<button type="button" class="mt-picker-nav" data-action="prev-month" aria-label="Previous month">' + CHEVRON_LEFT + '</button>' +
                 '<div class="mt-picker-title">' +
-                    '<select class="mt-picker-select mt-picker-month" data-role="month" aria-label="Month">' + monthOptions + '</select>' +
-                    '<select class="mt-picker-select mt-picker-year" data-role="year" aria-label="Year">' + yearOptions + '</select>' +
+                    '<select class="mt-picker-select mt-picker-month" data-role="month" data-no-select2 aria-label="Month">' + monthOptions + '</select>' +
+                    '<select class="mt-picker-select mt-picker-year" data-role="year" data-no-select2 aria-label="Year">' + yearOptions + '</select>' +
                 '</div>' +
                 '<button type="button" class="mt-picker-nav" data-action="next-month" aria-label="Next month">' + CHEVRON_RIGHT + '</button>' +
             '</div>' +
@@ -773,14 +773,14 @@ document.addEventListener('submit', function (event) {
         return '<div class="mt-picker-time">' +
             '<div class="mt-picker-time-fields">' +
                 '<label class="mt-picker-time-field"><span>Hour</span>' +
-                    '<select data-role="hour" aria-label="Hour">' + hourOptions + '</select>' +
+                    '<select data-role="hour" data-no-select2 aria-label="Hour">' + hourOptions + '</select>' +
                 '</label>' +
                 '<span class="mt-picker-colon" aria-hidden="true">:</span>' +
                 '<label class="mt-picker-time-field"><span>Minute</span>' +
-                    '<select data-role="minute" aria-label="Minute">' + minuteOptions + '</select>' +
+                    '<select data-role="minute" data-no-select2 aria-label="Minute">' + minuteOptions + '</select>' +
                 '</label>' +
                 '<label class="mt-picker-time-field"><span>Period</span>' +
-                    '<select data-role="period" aria-label="AM or PM">' +
+                    '<select data-role="period" data-no-select2 aria-label="AM or PM">' +
                         '<option value="AM"' + (period === 'AM' ? ' selected' : '') + '>AM</option>' +
                         '<option value="PM"' + (period === 'PM' ? ' selected' : '') + '>PM</option>' +
                     '</select>' +
