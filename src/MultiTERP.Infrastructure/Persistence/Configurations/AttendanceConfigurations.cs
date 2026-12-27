@@ -248,16 +248,25 @@ public sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<Att
         builder.Property(x => x.Source).HasMaxLength(40).IsRequired();
         builder.Property(x => x.Remarks).HasMaxLength(1000);
         builder.Property(x => x.CorrectionReason).HasMaxLength(1000);
+        builder.Property(x => x.ShiftName).HasMaxLength(160);
+        builder.Property(x => x.ShiftCode).HasMaxLength(30);
+        builder.Property(x => x.ShiftStartTime).HasColumnType("time");
+        builder.Property(x => x.ShiftEndTime).HasColumnType("time");
 
         builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.AttendanceDate })
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => new { x.TenantId, x.AttendanceDate });
         builder.HasIndex(x => new { x.TenantId, x.Status });
+        builder.HasIndex(x => new { x.TenantId, x.ShiftId });
 
         builder.HasOne(x => x.Employee)
             .WithMany()
             .HasForeignKey(x => x.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.Shift)
+            .WithMany()
+            .HasForeignKey(x => x.ShiftId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

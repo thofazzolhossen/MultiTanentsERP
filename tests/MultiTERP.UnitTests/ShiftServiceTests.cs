@@ -2,6 +2,7 @@ using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
 using MultiTERP.Application.HRM.Services;
+using MultiTERP.Domain.HRM.Entities;
 using Xunit;
 
 namespace MultiTERP.UnitTests;
@@ -146,6 +147,48 @@ public sealed class ShiftServiceTests
         var globexList = await globexService.GetAllAsync();
         Assert.Single(globexList);
         Assert.DoesNotContain("Acme Day", globexList.Select(x => x.Name));
+    }
+
+    [Fact]
+    public async Task Shift_delete_is_blocked_when_attendance_records_reference_it()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var service = new ShiftService(
+            harness.Db,
+            new FakeCurrentUser(Guid.NewGuid(), tenantId),
+            new FixedClock(Now));
+        var shift = await service.CreateAsync(new ShiftRequest
+        {
+            Name = "Day Shift",
+            Code = "DAY",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(17, 0, 0),
+            IsActive = true
+        });
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-LINK", "Linked", "Worker");
+        harness.Db.AttendanceRecords.Add(new AttendanceRecord
+        {
+            TenantId = tenantId,
+            EmployeeId = employee.Id,
+            ShiftId = shift.Id,
+            ShiftName = shift.Name,
+            ShiftCode = shift.Code,
+            ShiftStartTime = shift.StartTime,
+            ShiftEndTime = shift.EndTime,
+            AttendanceDate = Now.Date,
+            Status = AttendanceStatusValues.Present,
+            Source = AttendanceSourceValues.Manual
+        });
+        await harness.Db.SaveChangesAsync();
+
+        var exception = await Assert.ThrowsAsync<ValidationAppException>(() =>
+            service.DeleteAsync(shift.Id));
+        Assert.Contains("attendance", string.Join(" ", exception.Errors));
+        Assert.NotNull(await service.GetAsync(shift.Id));
     }
 
     private sealed class FakeCurrentUser(Guid? userId, Guid? tenantId) : ICurrentUserService

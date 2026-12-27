@@ -167,6 +167,27 @@
             return value ? App.formatTime(value) : "—";
         }
 
+        function formatTimeSpan(value) {
+            if (!value) {
+                return "";
+            }
+
+            const parts = String(value).split(":");
+            if (parts.length < 2) {
+                return String(value);
+            }
+
+            return String(parts[0]).padStart(2, "0") + ":" + String(parts[1]).padStart(2, "0");
+        }
+
+        function formatShiftWindow(startTime, endTime) {
+            if (!startTime || !endTime) {
+                return "";
+            }
+
+            return formatTimeSpan(startTime) + " – " + formatTimeSpan(endTime);
+        }
+
         function sourceLabel(value) {
             const labels = {
                 Manual: "Manual",
@@ -209,6 +230,28 @@
                     minWidth: 125,
                     valueFormatter: function (params) {
                         return App.formatDate(params.value);
+                    }
+                },
+                {
+                    field: "shiftName",
+                    headerName: "Shift",
+                    flex: 1.3,
+                    minWidth: 160,
+                    valueFormatter: function (params) {
+                        return params.value || "Office time";
+                    },
+                    cellRenderer: function (params) {
+                        if (!params.data) {
+                            return "";
+                        }
+                        if (!params.data.shiftName) {
+                            return '<span class="muted">Office time</span>';
+                        }
+                        const details = [params.data.shiftCode, formatShiftWindow(params.data.shiftStartTime, params.data.shiftEndTime)]
+                            .filter(function (part) { return Boolean(part); })
+                            .join(" · ");
+                        return "<strong>" + App.escapeHtml(params.data.shiftName) + "</strong>" +
+                            (details ? '<div class="muted">' + App.escapeHtml(details) + "</div>" : "");
                     }
                 },
                 {

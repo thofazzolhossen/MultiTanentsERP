@@ -59,6 +59,7 @@
     <div id="ManualAttendanceEntryGrid"
          data-list-url="@Url.Action("List")"
          data-lookups-url="@Url.Action("Lookups")"
+         data-resolve-shift-url="@Url.Action("ResolveShift")"
          data-create-url="@Url.Action("Create")"
          data-update-url="@Url.Action("Update", new { id = "__id__" })"
          data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
@@ -90,6 +91,10 @@
                         <span>Attendance date</span>
                         <input id="manualAttendanceEntryDate" name="AttendanceDate" type="date" required />
                         <span class="field-error" data-field-error="AttendanceDate"></span>
+                    </label>
+                    <label class="field">
+                        <span>Effective shift</span>
+                        <input id="manualAttendanceEntryShiftPreview" type="text" readonly placeholder="Select employee and date" />
                     </label>
                     <label class="field">
                         <span>Check-in time</span>

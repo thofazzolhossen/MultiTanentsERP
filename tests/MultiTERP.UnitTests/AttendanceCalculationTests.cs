@@ -245,7 +245,18 @@ public sealed class AttendanceCalculationTests
             IsDefault = true,
             IsActive = true
         });
+        var shift = new Shift
+        {
+            TenantId = tenantId,
+            Name = "Day Shift",
+            Code = "DAY",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            IsActive = true
+        };
+        harness.Db.Shifts.Add(shift);
         var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-004", "Katherine", "Johnson");
+        employee.ShiftId = shift.Id;
         await harness.Db.SaveChangesAsync();
 
         var catalog = await AttendanceTimingCatalog.LoadAsync(harness.Db, CancellationToken.None);
@@ -271,6 +282,232 @@ public sealed class AttendanceCalculationTests
         Assert.True(record.IsLate);
         Assert.True(record.IsEarlyOut);
         Assert.Equal(420, record.WorkMinutes);
+        Assert.Equal(shift.Id, record.ShiftId);
+        Assert.Equal("Day Shift", record.ShiftName);
+        Assert.Equal("DAY", record.ShiftCode);
+        Assert.Equal(new TimeSpan(9, 0, 0), record.ShiftStartTime);
+        Assert.Equal(new TimeSpan(18, 0, 0), record.ShiftEndTime);
+    }
+
+    [Fact]
+    public async Task Manual_attendance_persists_effective_dated_shift_and_falls_back_to_employee_shift()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var dayShift = new Shift
+        {
+            TenantId = tenantId,
+            Name = "Day Shift",
+            Code = "DAY",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(17, 0, 0),
+            IsActive = true
+        };
+        var nightShift = new Shift
+        {
+            TenantId = tenantId,
+            Name = "Night Shift",
+            Code = "NIGHT",
+            StartTime = new TimeSpan(22, 0, 0),
+            EndTime = new TimeSpan(6, 0, 0),
+            IsActive = true
+        };
+        harness.Db.Shifts.AddRange(dayShift, nightShift);
+        harness.Db.OfficeTimeSetups.Add(new OfficeTimeSetup
+        {
+            TenantId = tenantId,
+            Name = "Default Office Time",
+            Code = "DEFAULT",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(18, 0, 0),
+            IsDefault = true,
+            IsActive = true
+        });
+
+        var employee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-SHIFT", "Shift", "Worker");
+        employee.ShiftId = dayShift.Id;
+        var officeEmployee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-OFFICE", "Office", "Worker");
+        harness.Db.EmployeeShiftAssignments.Add(new EmployeeShiftAssignment
+        {
+            TenantId = tenantId,
+            EmployeeId = employee.Id,
+            ShiftId = nightShift.Id,
+            EffectiveFrom = Day,
+            EffectiveTo = Day,
+            IsActive = true
+        });
+        await harness.Db.SaveChangesAsync();
+
+        var service = new AttendanceRecordService(
+            harness.Db,
+            new AttendanceTestCurrentUser(userId, tenantId),
+            new AttendanceFixedClock(Now));
+
+        var nightRecord = await service.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day,
+            CheckInTime = Day.AddHours(22),
+            CheckOutTime = Day.AddDays(1).AddHours(6),
+            Status = AttendanceStatusValues.Present
+        });
+
+        Assert.Equal(nightShift.Id, nightRecord.ShiftId);
+        Assert.Equal("Night Shift", nightRecord.ShiftName);
+        Assert.Equal("NIGHT", nightRecord.ShiftCode);
+        Assert.Equal(new TimeSpan(22, 0, 0), nightRecord.ShiftStartTime);
+        Assert.Equal(new TimeSpan(6, 0, 0), nightRecord.ShiftEndTime);
+        Assert.Equal(480, nightRecord.WorkMinutes);
+        Assert.False(nightRecord.IsLate);
+        Assert.False(nightRecord.IsEarlyOut);
+
+        var nightPreview = await service.ResolveShiftAsync(employee.Id, Day);
+        Assert.Equal(nightShift.Id, nightPreview.ShiftId);
+        Assert.Equal("Night Shift", nightPreview.ShiftName);
+        Assert.Equal("Shift", nightPreview.TimingSource);
+
+        await service.UpdateAsync(nightRecord.Id, new AttendanceRecordRequest
+        {
+            EmployeeId = employee.Id,
+            AttendanceDate = Day.AddDays(10),
+            CheckInTime = Day.AddDays(10).AddHours(9),
+            CheckOutTime = Day.AddDays(10).AddHours(17),
+            Status = AttendanceStatusValues.Present
+        });
+
+        var dayRecord = await service.GetAsync(nightRecord.Id);
+        Assert.NotNull(dayRecord);
+        Assert.Equal(dayShift.Id, dayRecord!.ShiftId);
+        Assert.Equal("Day Shift", dayRecord.ShiftName);
+        Assert.Equal("DAY", dayRecord.ShiftCode);
+        Assert.Equal(new TimeSpan(9, 0, 0), dayRecord.ShiftStartTime);
+        Assert.Equal(new TimeSpan(17, 0, 0), dayRecord.ShiftEndTime);
+        Assert.False(dayRecord.IsLate);
+        Assert.False(dayRecord.IsEarlyOut);
+
+        var officeRecord = await service.CreateAsync(new AttendanceRecordRequest
+        {
+            EmployeeId = officeEmployee.Id,
+            AttendanceDate = Day,
+            CheckInTime = Day.AddHours(9),
+            CheckOutTime = Day.AddHours(18),
+            Status = AttendanceStatusValues.Present
+        });
+
+        Assert.Null(officeRecord.ShiftId);
+        Assert.Null(officeRecord.ShiftName);
+        Assert.Null(officeRecord.ShiftCode);
+        Assert.Null(officeRecord.ShiftStartTime);
+        Assert.Null(officeRecord.ShiftEndTime);
+
+        var officePreview = await service.ResolveShiftAsync(officeEmployee.Id, Day);
+        Assert.Null(officePreview.ShiftId);
+        Assert.Equal("OfficeTime", officePreview.TimingSource);
+        Assert.Equal(Day.AddHours(9), officePreview.ShiftStart);
+        Assert.Equal(Day.AddHours(18), officePreview.ShiftEnd);
+    }
+
+    [Fact]
+    public async Task Bulk_punch_and_approval_paths_persist_resolved_shift_snapshot()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var shift = new Shift
+        {
+            TenantId = tenantId,
+            Name = "Day Shift",
+            Code = "DAY",
+            StartTime = new TimeSpan(9, 0, 0),
+            EndTime = new TimeSpan(17, 0, 0),
+            IsActive = true
+        };
+        harness.Db.Shifts.Add(shift);
+        var bulkEmployee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-BULK", "Bulk", "Worker");
+        bulkEmployee.ShiftId = shift.Id;
+        var punchEmployee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-PUNCH", "Punch", "Worker");
+        punchEmployee.ShiftId = shift.Id;
+        var approvalEmployee = AttendanceMachineTestData.AddEmployee(harness, tenantId, "EMP-APR", "Approval", "Worker");
+        approvalEmployee.ShiftId = shift.Id;
+        harness.Db.AttendancePunches.AddRange(
+            new AttendancePunch
+            {
+                TenantId = tenantId,
+                EmployeeId = punchEmployee.Id,
+                PunchTime = Day.AddHours(9),
+                PunchType = "CheckIn",
+                Source = AttendanceSourceValues.Manual
+            },
+            new AttendancePunch
+            {
+                TenantId = tenantId,
+                EmployeeId = punchEmployee.Id,
+                PunchTime = Day.AddHours(17),
+                PunchType = "CheckOut",
+                Source = AttendanceSourceValues.Manual
+            });
+        var regularization = new AttendanceRegularization
+        {
+            TenantId = tenantId,
+            EmployeeId = approvalEmployee.Id,
+            AttendanceDate = Day,
+            RequestedCheckIn = Day.AddHours(9),
+            RequestedCheckOut = Day.AddHours(17),
+            RequestedStatus = AttendanceStatusValues.Present,
+            Reason = "Missed punch",
+            Status = "Pending"
+        };
+        harness.Db.AttendanceRegularizations.Add(regularization);
+        await harness.Db.SaveChangesAsync();
+
+        var currentUser = new AttendanceTestCurrentUser(userId, tenantId);
+        var clock = new AttendanceFixedClock(Now);
+
+        var bulkService = new BulkAttendanceService(harness.Db, currentUser, clock);
+        await bulkService.ProcessAsync(new BulkAttendanceRequest
+        {
+            FromDate = Day,
+            ToDate = Day,
+            EmployeeId = bulkEmployee.Id,
+            OverwriteExisting = true
+        });
+
+        var punchService = new PunchMachineAttendanceService(harness.Db, currentUser, clock);
+        await punchService.ProcessAsync(new PunchMachineAttendanceRequest
+        {
+            FromDate = Day,
+            ToDate = Day,
+            EmployeeId = punchEmployee.Id,
+            ProcessPendingLogs = false
+        });
+
+        var approvalService = new AttendanceApprovalService(harness.Db, currentUser, clock);
+        await approvalService.ApproveAsync(regularization.Id, new AttendanceDecisionRequest());
+
+        var records = harness.Db.AttendanceRecords.ToList();
+        Assert.Equal(3, records.Count);
+        foreach (var record in records)
+        {
+            Assert.Equal(shift.Id, record.ShiftId);
+            Assert.Equal("Day Shift", record.ShiftName);
+            Assert.Equal("DAY", record.ShiftCode);
+            Assert.Equal(new TimeSpan(9, 0, 0), record.ShiftStartTime);
+            Assert.Equal(new TimeSpan(17, 0, 0), record.ShiftEndTime);
+        }
+
+        Assert.Equal(
+            AttendanceSourceValues.DeviceLog,
+            records.Single(x => x.EmployeeId == punchEmployee.Id).Source);
+        Assert.Equal(
+            AttendanceSourceValues.Regularization,
+            records.Single(x => x.EmployeeId == approvalEmployee.Id).Source);
     }
 
     [Fact]

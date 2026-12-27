@@ -102,11 +102,11 @@ internal static class AttendanceRecordSync
                 ConcurrencyStamp = Guid.NewGuid().ToString("N")
             };
             db.AttendanceRecords.Add(record);
-            Apply(record, calculation, source);
+            Apply(record, calculation, source, timing);
             return AttendanceSyncOutcome.Created;
         }
 
-        Apply(record, calculation, source);
+        Apply(record, calculation, source, timing);
         record.LastModificationTime = now;
         record.LastModifierId = actorId;
         record.ConcurrencyStamp = Guid.NewGuid().ToString("N");
@@ -157,6 +157,7 @@ internal static class AttendanceRecordSync
             record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = source;
             record.Remarks = remarks;
+            record.ApplyShiftSnapshot(timing);
             return AttendanceSyncOutcome.Created;
         }
 
@@ -169,6 +170,7 @@ internal static class AttendanceRecordSync
         record.IsEarlyOut = evaluation.IsEarlyOut;
         record.Source = source;
         record.Remarks = remarks;
+        record.ApplyShiftSnapshot(timing);
         record.LastModificationTime = now;
         record.LastModifierId = actorId;
         record.ConcurrencyStamp = Guid.NewGuid().ToString("N");
@@ -178,7 +180,8 @@ internal static class AttendanceRecordSync
     private static void Apply(
         AttendanceRecord record,
         AttendanceCalculationResult calculation,
-        string source)
+        string source,
+        AttendanceTimingRule timing)
     {
         record.CheckInTime = calculation.CheckInTime;
         record.CheckOutTime = calculation.CheckOutTime;
@@ -188,5 +191,6 @@ internal static class AttendanceRecordSync
         record.IsLate = calculation.IsLate;
         record.IsEarlyOut = calculation.IsEarlyOut;
         record.Source = source;
+        record.ApplyShiftSnapshot(timing);
     }
 }

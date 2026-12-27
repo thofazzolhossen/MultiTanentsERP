@@ -17,7 +17,12 @@ internal sealed record AttendanceTimingRule(
     int OvertimeMinimumMinutes,
     int OvertimeRoundingMinutes,
     int OvertimeMaxMinutes,
-    string TimingSource);
+    string TimingSource,
+    Guid? ShiftId = null,
+    string? ShiftName = null,
+    string? ShiftCode = null,
+    TimeSpan? ShiftStartTime = null,
+    TimeSpan? ShiftEndTime = null);
 
 internal sealed record AttendanceTimeEvaluation(
     int WorkMinutes,
@@ -162,7 +167,12 @@ internal sealed class AttendanceTimingCatalog
             Math.Max(0, overtimePolicy?.MinimumMinutes ?? 0),
             Math.Max(0, overtimePolicy?.RoundingMinutes ?? 0),
             Math.Max(0, overtimePolicy?.MaxMinutesPerDay ?? 0),
-            timingSource);
+            timingSource,
+            shift?.Id,
+            shift?.Name,
+            shift?.Code,
+            shift?.StartTime,
+            shift?.EndTime);
     }
 
     /// <summary>
@@ -220,5 +230,17 @@ internal static class AttendanceTimingResolver
         }
 
         return catalog.Resolve(day, shift, schedule);
+    }
+}
+
+internal static class AttendanceShiftSnapshot
+{
+    public static void ApplyShiftSnapshot(this AttendanceRecord record, AttendanceTimingRule timing)
+    {
+        record.ShiftId = timing.ShiftId;
+        record.ShiftName = timing.ShiftName;
+        record.ShiftCode = timing.ShiftCode;
+        record.ShiftStartTime = timing.ShiftStartTime;
+        record.ShiftEndTime = timing.ShiftEndTime;
     }
 }

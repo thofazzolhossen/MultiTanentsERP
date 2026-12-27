@@ -127,6 +127,11 @@ public sealed record AttendanceRecordDto(
     string EmployeeNo,
     string EmployeeName,
     string? DepartmentName,
+    Guid? ShiftId,
+    string? ShiftName,
+    string? ShiftCode,
+    TimeSpan? ShiftStartTime,
+    TimeSpan? ShiftEndTime,
     DateTime AttendanceDate,
     DateTime? CheckInTime,
     DateTime? CheckOutTime,
@@ -332,3 +337,13 @@ public sealed record DailyAttendanceLookupsDto(
     IReadOnlyList<HrmOptionDto> Devices,
     IReadOnlyList<HrmOptionDto> Locations,
     IReadOnlyList<HrmOptionDto> Shifts);
+
+public sealed record AttendanceShiftPreviewDto(
+    Guid? ShiftId,
+    string? ShiftName,
+    string? ShiftCode,
+    TimeSpan? ShiftStartTime,
+    TimeSpan? ShiftEndTime,
+    DateTime? ShiftStart,
+    DateTime? ShiftEnd,
+    string TimingSource);

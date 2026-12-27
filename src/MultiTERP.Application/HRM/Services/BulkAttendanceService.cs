@@ -236,6 +236,7 @@ public sealed class BulkAttendanceService : IBulkAttendanceService
                 record.IsLate = calculation.IsLate;
                 record.IsEarlyOut = calculation.IsEarlyOut;
                 record.Source = AttendanceSourceValues.Bulk;
+                record.ApplyShiftSnapshot(timing);
             }
         }
 

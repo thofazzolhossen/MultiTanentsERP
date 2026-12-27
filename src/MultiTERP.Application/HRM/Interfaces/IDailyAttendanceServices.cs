@@ -24,6 +24,10 @@ public interface IManualAttendanceService
         CancellationToken cancellationToken = default);
     Task<AttendanceRecordDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<AttendanceShiftPreviewDto> ResolveShiftAsync(
+        Guid employeeId,
+        DateTime date,
+        CancellationToken cancellationToken = default);
     Task<AttendanceRecordDto> CreateAsync(AttendanceRecordRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, AttendanceRecordRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);

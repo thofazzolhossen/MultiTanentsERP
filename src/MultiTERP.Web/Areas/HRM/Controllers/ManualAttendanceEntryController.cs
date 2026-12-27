@@ -61,6 +61,29 @@ public sealed class ManualAttendanceEntryController : BaseController
         return Json(lookups);
     }
 
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmManualAttendanceEntry, CrudAction.Read)]
+    public async Task<IActionResult> ResolveShift(
+        Guid employeeId,
+        DateTime date,
+        CancellationToken cancellationToken)
+    {
+        if (employeeId == Guid.Empty || date == default)
+        {
+            return Json(null);
+        }
+
+        try
+        {
+            var preview = await _attendance.ResolveShiftAsync(employeeId, date, cancellationToken);
+            return Json(preview);
+        }
+        catch (ValidationAppException exception)
+        {
+            return ActionError(string.Join(" ", exception.Errors));
+        }
+    }
+
     [HttpPost]
     [RequirePermission(PageKeys.HrmManualAttendanceEntry, CrudAction.Create)]
     public async Task<IActionResult> Create(

@@ -113,6 +113,11 @@ public sealed class ShiftService : IShiftService
             throw new ValidationAppException("This shift is used in a shift rotation and cannot be deleted.");
         }
 
+        if (await _db.AttendanceRecords.AnyAsync(r => r.ShiftId == id, cancellationToken))
+        {
+            throw new ValidationAppException("This shift is referenced by attendance records and cannot be deleted.");
+        }
+
         _db.Shifts.Remove(shift);
         await _db.SaveChangesAsync(cancellationToken);
     }

@@ -30,6 +30,7 @@
         let pendingDelete = null;
         let lookups = null;
         let lookupsPromise = null;
+        let shiftPreviewRequestId = 0;
 
         function loadLookups() {
             if (lookups) {
@@ -204,6 +205,81 @@
             return value ? App.formatTime(value) : "—";
         }
 
+        function formatTimeSpan(value) {
+            if (!value) {
+                return "";
+            }
+
+            const parts = String(value).split(":");
+            if (parts.length < 2) {
+                return String(value);
+            }
+
+            return String(parts[0]).padStart(2, "0") + ":" + String(parts[1]).padStart(2, "0");
+        }
+
+        function formatShiftWindow(startTime, endTime) {
+            if (!startTime || !endTime) {
+                return "";
+            }
+
+            return formatTimeSpan(startTime) + " – " + formatTimeSpan(endTime);
+        }
+
+        function formatShiftPreview(data) {
+            if (!data) {
+                return "";
+            }
+
+            if (data.shiftName) {
+                const details = [data.shiftCode, formatShiftWindow(data.shiftStartTime, data.shiftEndTime)]
+                    .filter(function (part) { return Boolean(part); })
+                    .join(" · ");
+                return data.shiftName + (details ? " (" + details + ")" : "");
+            }
+
+            const label = data.timingSource === "OfficeTime"
+                ? "Office time (no shift assigned)"
+                : "Default office time (no shift assigned)";
+            const window = data.shiftStart && data.shiftEnd
+                ? " · " + App.formatTime(data.shiftStart) + " – " + App.formatTime(data.shiftEnd)
+                : "";
+            return label + window;
+        }
+
+        function refreshShiftPreview() {
+            const employeeId = $("#manualAttendanceEntryEmployee").val();
+            const date = $("#manualAttendanceEntryDate").val();
+            const $preview = $("#manualAttendanceEntryShiftPreview");
+            const requestId = ++shiftPreviewRequestId;
+
+            if (!employeeId || !date) {
+                $preview.val("").attr("placeholder", "Select employee and date");
+                return;
+            }
+
+            $preview.val("Resolving...");
+            ajax({
+                url: config.resolveShiftUrl,
+                method: "GET",
+                data: { employeeId: employeeId, date: date }
+            })
+                .done(function (data) {
+                    if (requestId !== shiftPreviewRequestId) {
+                        return;
+                    }
+
+                    $preview.val(formatShiftPreview(data) || "No shift resolved");
+                })
+                .fail(function () {
+                    if (requestId !== shiftPreviewRequestId) {
+                        return;
+                    }
+
+                    $preview.val("Unable to resolve shift");
+                });
+        }
+
         function resetForm() {
             const form = document.getElementById("manualAttendanceEntryForm");
             form.reset();
@@ -216,6 +292,8 @@
             setSelectValue("#manualAttendanceEntryStatus", "Present");
             setSelectValue("#manualAttendanceEntrySource", "Manual");
             $("#manualAttendanceEntryRemarks").val("");
+            $("#manualAttendanceEntryShiftPreview").val("").attr("placeholder", "Select employee and date");
+            shiftPreviewRequestId++;
             App.clearFormErrors("#manualAttendanceEntryForm");
         }
 
@@ -227,6 +305,7 @@
                 resetForm();
                 fillModalSelects();
                 setSelectValue("#manualAttendanceEntryEmployee", "");
+                refreshShiftPreview();
                 $("#manualAttendanceEntryModalTitle").text("New attendance record");
                 $("#manualAttendanceEntrySaveText").text("Create record");
                 App.openModal($("#manualAttendanceEntryModal"));
@@ -251,6 +330,7 @@
                 ensureSourceOption(data.source);
                 setSelectValue("#manualAttendanceEntrySource", data.source || "Manual");
                 $("#manualAttendanceEntryRemarks").val(data.remarks || "");
+                refreshShiftPreview();
                 App.openModal($("#manualAttendanceEntryModal"));
             });
         }
@@ -263,6 +343,9 @@
             $("#deleteManualAttendanceEntryError").prop("hidden", true).text("");
             App.openModal($("#deleteManualAttendanceEntryModal"));
         }
+
+        $("#manualAttendanceEntryEmployee").on("change", refreshShiftPreview);
+        $("#manualAttendanceEntryDate").on("change input", refreshShiftPreview);
 
         $("#manualAttendanceEntryFilterForm").on("submit", function (event) {
             event.preventDefault();
@@ -400,6 +483,28 @@
                     minWidth: 125,
                     valueFormatter: function (params) {
                         return App.formatDate(params.value);
+                    }
+                },
+                {
+                    field: "shiftName",
+                    headerName: "Shift",
+                    flex: 1.3,
+                    minWidth: 160,
+                    valueFormatter: function (params) {
+                        return params.value || "Office time";
+                    },
+                    cellRenderer: function (params) {
+                        if (!params.data) {
+                            return "";
+                        }
+                        if (!params.data.shiftName) {
+                            return '<span class="muted">Office time</span>';
+                        }
+                        const details = [params.data.shiftCode, formatShiftWindow(params.data.shiftStartTime, params.data.shiftEndTime)]
+                            .filter(function (part) { return Boolean(part); })
+                            .join(" · ");
+                        return "<strong>" + App.escapeHtml(params.data.shiftName) + "</strong>" +
+                            (details ? '<div class="muted">' + App.escapeHtml(details) + "</div>" : "");
                     }
                 },
                 {

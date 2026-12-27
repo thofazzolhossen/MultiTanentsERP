@@ -353,6 +353,7 @@ public sealed class PunchMachineAttendanceService : IPunchMachineAttendanceServi
             record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = AttendanceSourceValues.DeviceLog;
             record.Remarks = "Auto-marked from punch machine.";
+            record.ApplyShiftSnapshot(timing);
         }
 
         await _db.SaveChangesAsync(cancellationToken);

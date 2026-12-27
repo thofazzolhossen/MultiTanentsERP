@@ -85,6 +85,37 @@ public sealed class AttendanceRecordService :
     public Task<DailyAttendanceLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
         DailyAttendanceLookups.BuildAsync(_db, cancellationToken);
 
+    public async Task<AttendanceShiftPreviewDto> ResolveShiftAsync(
+        Guid employeeId,
+        DateTime date,
+        CancellationToken cancellationToken = default)
+    {
+        var day = date.Date;
+        if (day == default)
+        {
+            throw new ValidationAppException("Select the attendance date.");
+        }
+
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
+
+        var catalog = await AttendanceTimingCatalog.LoadAsync(_db, cancellationToken);
+        var timing = await AttendanceTimingResolver.ResolveForEmployeeAsync(
+            _db, employee, day, catalog, cancellationToken);
+
+        return new AttendanceShiftPreviewDto(
+            timing.ShiftId,
+            timing.ShiftName,
+            timing.ShiftCode,
+            timing.ShiftStartTime,
+            timing.ShiftEndTime,
+            timing.ShiftStart,
+            timing.ShiftEnd,
+            timing.TimingSource);
+    }
+
     public async Task<AttendanceRecordDto> CreateAsync(
         AttendanceRecordRequest request,
         CancellationToken cancellationToken = default)
@@ -125,6 +156,7 @@ public sealed class AttendanceRecordService :
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
         entity.ApplyRequest(request);
+        entity.ApplyShiftSnapshot(timing);
         entity.WorkMinutes = evaluation.WorkMinutes;
         entity.OvertimeMinutes = evaluation.OvertimeMinutes;
         entity.IsLate = evaluation.IsLate;
@@ -173,6 +205,7 @@ public sealed class AttendanceRecordService :
             date, request.CheckInTime, request.CheckOutTime, timing);
 
         entity.ApplyRequest(request);
+        entity.ApplyShiftSnapshot(timing);
         entity.WorkMinutes = evaluation.WorkMinutes;
         entity.OvertimeMinutes = evaluation.OvertimeMinutes;
         entity.IsLate = evaluation.IsLate;
@@ -217,6 +250,7 @@ public sealed class AttendanceRecordService :
             var evaluation = AttendanceCalculationEngine.EvaluateTimes(
                 date, request.CheckInTime, request.CheckOutTime, timing);
 
+            entity.ApplyShiftSnapshot(timing);
             entity.WorkMinutes = evaluation.WorkMinutes;
             entity.OvertimeMinutes = evaluation.OvertimeMinutes;
             entity.IsLate = evaluation.IsLate;

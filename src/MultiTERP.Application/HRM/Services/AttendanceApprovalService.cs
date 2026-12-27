@@ -161,6 +161,7 @@ public sealed class AttendanceApprovalService : IAttendanceApprovalService
             record.IsLate = evaluation.IsLate;
             record.IsEarlyOut = evaluation.IsEarlyOut;
             record.Source = AttendanceSourceValues.Regularization;
+            record.ApplyShiftSnapshot(timing);
             record.IsCorrected = true;
             record.CorrectionReason = BuildCorrectionReason(request.Reason);
             record.CorrectedBy = _currentUser.UserId;

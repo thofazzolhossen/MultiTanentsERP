@@ -10,6 +10,16 @@ public sealed class AttendanceRecord : AuditableEntity, ITenantEntity
     public Guid EmployeeId { get; set; }
     public Employee? Employee { get; set; }
 
+    /// <summary>Effective shift resolved for the attendance date, if one was available.</summary>
+    public Guid? ShiftId { get; set; }
+    public Shift? Shift { get; set; }
+
+    /// <summary>Snapshot of the resolved shift so history stays readable after the shift changes.</summary>
+    public string? ShiftName { get; set; }
+    public string? ShiftCode { get; set; }
+    public TimeSpan? ShiftStartTime { get; set; }
+    public TimeSpan? ShiftEndTime { get; set; }
+
     public DateTime AttendanceDate { get; set; } = DateTime.UtcNow.Date;
     public DateTime? CheckInTime { get; set; }
     public DateTime? CheckOutTime { get; set; }
