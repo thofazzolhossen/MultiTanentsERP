@@ -6283,6 +6283,188 @@ img, svg, video, canvas {
     color: var(--primary-ink);
 }
 
+/* Compact multi-select used by the shared HRM organization filters. */
+.gf-multi {
+    position: relative;
+    width: 100%;
+}
+
+.gf-multi-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 39px;
+    padding: 0 34px 0 11px;
+    border: 1px solid #C9DAD6;
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: .9rem;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.gf-multi-control:hover {
+    border-color: #A9C7C2;
+}
+
+.gf-multi-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, .2);
+}
+
+.gf-multi-summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gf-multi.is-all .gf-multi-summary {
+    color: var(--muted);
+}
+
+.gf-multi-arrow {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+    transition: transform .15s;
+}
+
+.gf-multi.is-open .gf-multi-arrow {
+    transform: translateY(-25%) rotate(-135deg);
+}
+
+.gf-multi.has-value .gf-multi-arrow {
+    display: none;
+}
+
+.gf-multi-clear {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.gf-multi-clear[hidden] {
+    display: none !important;
+}
+
+.gf-multi-clear:hover,
+.gf-multi-clear:focus {
+    background: var(--surface-alt);
+    color: var(--text);
+    outline: none;
+}
+
+.gf-multi-panel {
+    position: absolute;
+    z-index: 1100;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 190px;
+    max-height: 242px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .14);
+}
+
+.gf-multi-panel[hidden] {
+    display: none !important;
+}
+
+.gf-multi-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: .86rem;
+    line-height: 1.25;
+    cursor: pointer;
+    user-select: none;
+}
+
+.gf-multi-option:hover {
+    background: var(--surface-alt);
+}
+
+.gf-multi-option.is-selected {
+    background: var(--surface-alt);
+    font-weight: 600;
+}
+
+.gf-multi-check {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #C9DAD6;
+    border-radius: 4px;
+    background: var(--surface);
+}
+
+.gf-multi-option.is-selected .gf-multi-check {
+    border-color: var(--primary);
+    background: var(--primary);
+}
+
+.gf-multi-option.is-selected .gf-multi-check::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 5px;
+    height: 9px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.gf-multi-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+    .gf-multi-panel {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
 .live-monitor-bar {
     display: flex;
     align-items: center;

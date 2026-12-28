@@ -66,6 +66,9 @@
         : navModules.FirstOrDefault(m => string.Equals(m.Area, areaName, StringComparison.OrdinalIgnoreCase));
 
     var areaLabel = areaModule?.Name ?? areaName ?? "Workspace";
+    var hrmOrgLookupsUrl = isAuthenticated && string.Equals(areaName, "HRM", StringComparison.OrdinalIgnoreCase)
+        ? Url.Action("Lookups", "OrganizationScope", new { area = "HRM" })
+        : null;
 
     var activeModuleKey = ViewData["ActiveModuleKey"] as string;
     if (string.IsNullOrWhiteSpace(activeModuleKey))
@@ -116,7 +119,7 @@
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body data-hrm-org-lookups-url="@hrmOrgLookupsUrl">
     <div class="app-shell" id="appShell">
         <aside class="sidebar" id="appSidebar" aria-label="Main navigation">
             <div class="sidebar-head">
@@ -246,26 +249,6 @@
                     </div>
                 </div>
                 <div class="topbar-meta">
-                    @if (isAuthenticated && string.Equals(areaName, "HRM", StringComparison.OrdinalIgnoreCase))
-                    {
-                        <div class="hrm-org-scope"
-                             id="hrmOrgScope"
-                             data-lookups-url="@Url.Action("Lookups", "OrganizationScope", new { area = "HRM" })"
-                             title="Branch, department and section saved with every HRM record">
-                            <label class="hrm-org-scope-field">
-                                <span>Branch</span>
-                                <select data-hrm-org-scope="branch" data-no-select2 aria-label="Branch"></select>
-                            </label>
-                            <label class="hrm-org-scope-field">
-                                <span>Department</span>
-                                <select data-hrm-org-scope="department" data-no-select2 aria-label="Department"></select>
-                            </label>
-                            <label class="hrm-org-scope-field">
-                                <span>Section</span>
-                                <select data-hrm-org-scope="section" data-no-select2 aria-label="Section"></select>
-                            </label>
-                        </div>
-                    }
                    @*  @if (isHost)
                     {
                         <span class="badge badge-host">HOST</span>

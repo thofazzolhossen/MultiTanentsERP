@@ -23,6 +23,7 @@
             <select id="@(prefix)Branch"
                     data-global-filter-field="branch"
                     data-filter-multi
+                    data-no-select2
                     multiple
                     data-placeholder="All branches">
                 <option value="__all__" selected>Select All</option>
@@ -33,6 +34,7 @@
             <select id="@(prefix)Department"
                     data-global-filter-field="department"
                     data-filter-multi
+                    data-no-select2
                     multiple
                     data-placeholder="All departments">
                 <option value="__all__" selected>Select All</option>
@@ -43,6 +45,7 @@
             <select id="@(prefix)Section"
                     data-global-filter-field="section"
                     data-filter-multi
+                    data-no-select2
                     multiple
                     data-placeholder="All sections">
                 <option value="__all__" selected>Select All</option>
@@ -53,6 +56,7 @@
             <select id="@(prefix)Employee"
                     data-global-filter-field="employee"
                     data-filter-multi
+                    data-no-select2
                     multiple
                     data-placeholder="All employees">
                 <option value="__all__" selected>Select All</option>
@@ -78,7 +82,7 @@
                     <select id="@field.Id"
                             data-global-filter-field="@field.FieldName"
                             data-placeholder="@field.Placeholder"
-                            @(field.Multi ? "multiple data-filter-multi" : null)>
+                            @(field.Multi ? "multiple data-filter-multi data-no-select2" : null)>
                         @if (field.Multi)
                         {
                             <option value="__all__" selected>Select All</option>

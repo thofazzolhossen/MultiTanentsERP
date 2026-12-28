@@ -7,69 +7,6 @@
     gap: 8px;
 }
 
-/* Shared HRM branch/department/section scope selector. */
-.hrm-org-scope {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: 6px;
-    padding: 3px 6px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: var(--surface);
-}
-
-.hrm-org-scope-field {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-}
-
-.hrm-org-scope-field span {
-    font-size: .58rem;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--muted);
-    line-height: 1.1;
-}
-
-.hrm-org-scope-field select {
-    height: 24px;
-    min-width: 92px;
-    max-width: 140px;
-    padding: 0 20px 0 6px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background-color: var(--surface);
-    color: var(--text);
-    font-size: .74rem;
-    line-height: 22px;
-}
-
-.hrm-org-scope-field select:focus {
-    outline: 2px solid rgba(13, 148, 136, .25);
-    outline-offset: 1px;
-    border-color: var(--primary);
-}
-
-@media (max-width: 900px) {
-    .hrm-org-scope {
-        order: 10;
-        width: 100%;
-        justify-content: space-between;
-    }
-
-    .hrm-org-scope-field {
-        flex: 1 1 0;
-    }
-
-    .hrm-org-scope-field select {
-        width: 100%;
-        max-width: none;
-    }
-}
-
 .topbar-host-logo {
     display: inline-flex;
     align-items: center;

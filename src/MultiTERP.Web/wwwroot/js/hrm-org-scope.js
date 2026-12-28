@@ -1,35 +1,37 @@
 /* =========================================================
- * HRM organization scope selector (Branch / Department / Section)
+ * HRM organization scope (Branch / Department / Section)
  *
- * Renders in the topbar for every HRM page. The selected ids are
- * appended to HRM create/update AJAX requests so every HRM insert
- * stores BranchId, DepartmentId and SectionId. Employee-linked
- * payloads are skipped here; the backend snapshots their values from
- * the selected employee.
+ * The active scope is taken from the HRM global filter selections
+ * when a single concrete branch/department/section is chosen, and
+ * falls back to the saved selection or the first available values.
+ * The selected ids are appended to HRM create/update AJAX requests
+ * so every HRM insert stores BranchId, DepartmentId and SectionId.
+ * Employee-linked payloads are skipped here; the backend snapshots
+ * their values from the selected employee.
  * ========================================================= */
 (function (window, document) {
     "use strict";
 
-    const root = document.getElementById("hrmOrgScope");
     const $ = window.jQuery;
+    const root = document.body;
 
     if (!root || !$) {
         return;
     }
 
+    const lookupUrl = root.getAttribute("data-hrm-org-lookups-url") || "";
+    if (!lookupUrl) {
+        return;
+    }
+
     const STORAGE_KEY = "mt.hrm.orgScope";
     const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
+    const ALL_VALUE = "__all__";
     const SCOPE_FIELDS = [
         { field: "BranchId", key: "branchId" },
         { field: "DepartmentId", key: "departmentId" },
         { field: "SectionId", key: "sectionId" }
     ];
-
-    const selects = {
-        branch: root.querySelector('[data-hrm-org-scope="branch"]'),
-        department: root.querySelector('[data-hrm-org-scope="department"]'),
-        section: root.querySelector('[data-hrm-org-scope="section"]')
-    };
 
     const lookups = {
         branches: [],
@@ -43,8 +45,16 @@
         sectionId: ""
     };
 
+    function normalizeId(value) {
+        if (value === null || value === undefined) {
+            return "";
+        }
+        const text = String(value).trim();
+        return text && text.toLowerCase() !== EMPTY_GUID ? text : "";
+    }
+
     function sameId(a, b) {
-        return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+        return normalizeId(a).toLowerCase() === normalizeId(b).toLowerCase();
     }
 
     function isMeaningfulValue(value) {
@@ -82,45 +92,14 @@
         }
     }
 
-    function optionLabel(item) {
-        const name = item && item.name ? String(item.name) : "";
-        const code = item && item.code ? String(item.code).trim() : "";
-        return code ? name + " (" + code + ")" : name;
-    }
-
-    function fillSelect(select, items, emptyLabel) {
-        if (!select) {
-            return;
-        }
-
-        select.innerHTML = "";
-        if (!items || items.length === 0) {
-            const empty = document.createElement("option");
-            empty.value = "";
-            empty.textContent = emptyLabel;
-            select.appendChild(empty);
-            return;
-        }
-
-        items.forEach(function (item) {
-            const option = document.createElement("option");
-            option.value = String(item.id);
-            option.textContent = optionLabel(item);
-            select.appendChild(option);
-        });
-    }
-
     function pickItem(items, preferredId) {
         if (!items || items.length === 0) {
             return null;
         }
         if (isMeaningfulValue(preferredId)) {
-            const match = items.find(function (item) {
+            return items.find(function (item) {
                 return sameId(item.id, preferredId);
-            });
-            if (match) {
-                return match;
-            }
+            }) || null;
         }
         return null;
     }
@@ -135,91 +114,117 @@
         });
     }
 
-    function refreshSections(preferredSectionId) {
-        const items = sectionsForDepartment(state.departmentId);
-        fillSelect(selects.section, items, "No sections");
-
-        const preferred = pickItem(items, preferredSectionId);
-        const current = pickItem(items, state.sectionId);
-        const chosen = preferred || current || items[0] || null;
-        state.sectionId = chosen ? String(chosen.id) : "";
-        if (selects.section) {
-            selects.section.value = state.sectionId;
+    function reconcileWithLookups() {
+        if (lookups.branches.length > 0) {
+            const branch = pickItem(lookups.branches, state.branchId) || lookups.branches[0] || null;
+            state.branchId = branch ? String(branch.id) : "";
         }
-    }
 
-    function applyLookups(saved) {
-        fillSelect(selects.branch, lookups.branches, "No branches");
-        fillSelect(selects.department, lookups.departments, "No departments");
+        if (lookups.departments.length > 0) {
+            let department = pickItem(lookups.departments, state.departmentId);
+            if (!department) {
+                department = lookups.departments.find(function (item) {
+                    return lookups.sections.some(function (section) {
+                        return sameId(section.departmentId, item.id);
+                    });
+                }) || lookups.departments[0] || null;
+            }
+            state.departmentId = department ? String(department.id) : "";
+        }
 
-        if (selects.branch) {
-            selects.branch.value = state.branchId;
+        if (lookups.sections.length > 0) {
+            const allowed = sectionsForDepartment(state.departmentId);
+            const section = pickItem(allowed, state.sectionId) || allowed[0] || null;
+            state.sectionId = section ? String(section.id) : "";
         }
-        if (selects.department) {
-            selects.department.value = state.departmentId;
-        }
-        refreshSections(saved.sectionId);
+
         persistState();
     }
 
-    function bindSelectChange(select, handler) {
-        if (!select) {
-            return;
-        }
-        select.addEventListener("change", handler);
-    }
-
-    bindSelectChange(selects.branch, function () {
-        state.branchId = selects.branch.value || "";
-        persistState();
-    });
-
-    bindSelectChange(selects.department, function () {
-        state.departmentId = selects.department.value || "";
-        refreshSections(state.sectionId);
-        persistState();
-    });
-
-    bindSelectChange(selects.section, function () {
-        state.sectionId = selects.section.value || "";
-        persistState();
-    });
-
-    function loadLookups() {
-        const url = root.dataset.lookupsUrl;
-        if (!url) {
+    function applyFilterSelection(name, values) {
+        if (name !== "branch" && name !== "department" && name !== "section") {
             return;
         }
 
-        $.ajax({ url: url, method: "GET", dataType: "json" })
-            .done(function (data) {
-                const payload = data || {};
-                lookups.branches = Array.isArray(payload.branches) ? payload.branches : [];
-                lookups.departments = Array.isArray(payload.departments) ? payload.departments : [];
-                lookups.sections = Array.isArray(payload.sections) ? payload.sections : [];
-
-                const saved = loadSavedState();
-                const branch = pickItem(lookups.branches, saved.branchId) || lookups.branches[0] || null;
-                state.branchId = branch ? String(branch.id) : "";
-
-                let department = pickItem(lookups.departments, saved.departmentId);
-                if (!department && lookups.departments.length > 0) {
-                    department = lookups.departments.find(function (item) {
-                        return lookups.sections.some(function (section) {
-                            return sameId(section.departmentId, item.id);
-                        });
-                    }) || lookups.departments[0];
-                }
-                state.departmentId = department ? String(department.id) : "";
-                state.sectionId = isMeaningfulValue(saved.sectionId) ? String(saved.sectionId) : "";
-
-                applyLookups(saved);
-            })
-            .fail(function () {
-                fillSelect(selects.branch, [], "Unavailable");
-                fillSelect(selects.department, [], "Unavailable");
-                fillSelect(selects.section, [], "Unavailable");
+        const raw = Array.isArray(values) ? values : [values];
+        const concrete = raw
+            .map(normalizeId)
+            .filter(function (value) {
+                return value !== "" && value !== ALL_VALUE;
             });
+        if (concrete.length !== 1) {
+            return;
+        }
+
+        const value = concrete[0];
+
+        if (name === "branch") {
+            if (lookups.branches.length > 0) {
+                const match = pickItem(lookups.branches, value);
+                if (!match) {
+                    return;
+                }
+                state.branchId = String(match.id);
+            } else {
+                state.branchId = value;
+            }
+            persistState();
+            return;
+        }
+
+        if (name === "department") {
+            let resolved = value;
+            if (lookups.departments.length > 0) {
+                const match = pickItem(lookups.departments, value);
+                if (!match) {
+                    return;
+                }
+                resolved = String(match.id);
+            }
+            state.departmentId = resolved;
+            if (lookups.sections.length > 0) {
+                const allowed = sectionsForDepartment(state.departmentId);
+                const section = pickItem(allowed, state.sectionId) || allowed[0] || null;
+                state.sectionId = section ? String(section.id) : "";
+            }
+            persistState();
+            return;
+        }
+
+        let resolved = value;
+        let departmentId = state.departmentId;
+        if (lookups.sections.length > 0) {
+            const match = pickItem(lookups.sections, value);
+            if (!match) {
+                return;
+            }
+            resolved = String(match.id);
+            if (isMeaningfulValue(match.departmentId)) {
+                departmentId = String(match.departmentId);
+            }
+        }
+        state.sectionId = resolved;
+        if (isMeaningfulValue(departmentId) &&
+            (!isMeaningfulValue(state.departmentId) || !sameId(state.departmentId, departmentId))) {
+            const department = pickItem(lookups.departments, departmentId);
+            state.departmentId = department ? String(department.id) : departmentId;
+        }
+        persistState();
+    }
+
+    function scanFilterSelections() {
+        $("[data-global-filter]").each(function () {
+            const $form = $(this);
+            ["branch", "department", "section"].forEach(function (name) {
+                const $select = $form.find('[data-global-filter-field="' + name + '"]').first();
+                if (!$select.length) {
+                    return;
+                }
+                const raw = $select.val();
+                const values = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+                applyFilterSelection(name, values);
+            });
+        });
     }
 
     function isEmployeeTargetKey(key) {
@@ -431,9 +436,24 @@
     };
 
     const initial = loadSavedState();
-    state.branchId = isMeaningfulValue(initial.branchId) ? String(initial.branchId) : "";
-    state.departmentId = isMeaningfulValue(initial.departmentId) ? String(initial.departmentId) : "";
-    state.sectionId = isMeaningfulValue(initial.sectionId) ? String(initial.sectionId) : "";
+    state.branchId = normalizeId(initial.branchId);
+    state.departmentId = normalizeId(initial.departmentId);
+    state.sectionId = normalizeId(initial.sectionId);
 
-    loadLookups();
+    $(function () {
+        $(document).on("globalfilter:changed", "[data-global-filter]", function (event, name, values) {
+            applyFilterSelection(name, values);
+        });
+        scanFilterSelections();
+    });
+
+    $.ajax({ url: lookupUrl, method: "GET", dataType: "json" })
+        .done(function (data) {
+            const payload = data || {};
+            lookups.branches = Array.isArray(payload.branches) ? payload.branches : [];
+            lookups.departments = Array.isArray(payload.departments) ? payload.departments : [];
+            lookups.sections = Array.isArray(payload.sections) ? payload.sections : [];
+            reconcileWithLookups();
+            scanFilterSelections();
+        });
 })(window, document);

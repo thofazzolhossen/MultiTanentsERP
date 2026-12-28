@@ -185,12 +185,6 @@
             minimumResultsForSearch: 0
         }, options || {});
 
-        if ($element.is("[data-filter-multi]") && typeof config.templateSelection !== "function") {
-            config.templateSelection = function (item) {
-                return item && item.id === "__all__" ? "All" : (item ? item.text : "");
-            };
-        }
-
         return config;
     }
 
