@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Balance Adjustment (Add / Deduct Leave Balance)
  * Standalone CRUD page using shared App/grid helpers.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveBalanceAdjustmentFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -69,21 +70,6 @@
             });
         }
 
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveBalanceAdjustmentFilterYear"), yearItems(), "All years");
-            App.fillSelect($("#leaveBalanceAdjustmentFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveBalanceAdjustmentFilterType"), typeItems(), "All leave types");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -103,29 +89,8 @@
             $(selector).val(value || "").trigger("input").trigger("change");
         }
 
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveBalanceAdjustmentFilterYear").val();
-            const employeeId = $("#leaveBalanceAdjustmentFilterEmployee").val();
-            const leaveTypeId = $("#leaveBalanceAdjustmentFilterType").val();
-            const adjustmentType = $("#leaveBalanceAdjustmentFilterTypeOption").val();
-            if (year) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            if (adjustmentType) {
-                params.adjustmentType = adjustmentType;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load leave balance adjustments.");
                 });
@@ -200,11 +165,7 @@
             }
         });
 
-        $("#leaveBalanceAdjustmentReset").on("click", function () {
-            setSelectValue("#leaveBalanceAdjustmentFilterYear", "");
-            setSelectValue("#leaveBalanceAdjustmentFilterEmployee", "");
-            setSelectValue("#leaveBalanceAdjustmentFilterType", "");
-            $("#leaveBalanceAdjustmentFilterTypeOption").val("");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -384,8 +345,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

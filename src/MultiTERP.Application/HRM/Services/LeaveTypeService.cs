@@ -24,10 +24,15 @@ public sealed class LeaveTypeService : ILeaveTypeService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeaveTypeDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeaveTypeDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeaveTypes
-            .AsNoTracking()
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeaveTypes.AsNoTracking(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();

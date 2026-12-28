@@ -47,23 +47,43 @@ public sealed class LeaveSetupController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
-    public async Task<IActionResult> ListTypes(CancellationToken cancellationToken) =>
-        Json(await _setup.GetTypesAsync(cancellationToken));
+    public async Task<IActionResult> ListTypes(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _setup.GetTypesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
-    public async Task<IActionResult> ListPolicies(CancellationToken cancellationToken) =>
-        Json(await _setup.GetPoliciesAsync(cancellationToken));
+    public async Task<IActionResult> ListPolicies(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _setup.GetPoliciesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
-    public async Task<IActionResult> ListCarryForwardRules(CancellationToken cancellationToken) =>
-        Json(await _setup.GetCarryForwardRulesAsync(cancellationToken));
+    public async Task<IActionResult> ListCarryForwardRules(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _setup.GetCarryForwardRulesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
-    public async Task<IActionResult> ListEncashmentRules(CancellationToken cancellationToken) =>
-        Json(await _setup.GetEncashmentRulesAsync(cancellationToken));
+    public async Task<IActionResult> ListEncashmentRules(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _setup.GetEncashmentRulesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
@@ -71,8 +91,20 @@ public sealed class LeaveSetupController : BaseController
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
-        Json(await _setup.GetEntitlementsAsync(leaveYear, employeeId, leaveTypeId, cancellationToken));
+        Json(await _setup.GetEntitlementsAsync(
+            leaveYear,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]

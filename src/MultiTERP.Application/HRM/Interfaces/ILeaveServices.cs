@@ -4,14 +4,38 @@ namespace MultiTERP.Application.HRM.Interfaces;
 
 public interface ILeaveSetupService
 {
-    Task<IReadOnlyList<LeaveTypeDto>> GetTypesAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<LeavePolicyDto>> GetPoliciesAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<LeavePolicyDto>> GetCarryForwardRulesAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<LeavePolicyDto>> GetEncashmentRulesAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveTypeDto>> GetTypesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeavePolicyDto>> GetPoliciesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeavePolicyDto>> GetCarryForwardRulesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeavePolicyDto>> GetEncashmentRulesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LeaveEntitlementDto>> GetEntitlementsAsync(
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 
@@ -34,6 +58,10 @@ public interface ILeaveApprovalService
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto> ApproveAsync(Guid id, AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
@@ -42,7 +70,12 @@ public interface ILeaveApprovalService
 
 public interface ILeaveTypeService
 {
-    Task<IReadOnlyList<LeaveTypeDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveTypeDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveTypeDto> CreateAsync(LeaveTypeRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveTypeRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -50,7 +83,12 @@ public interface ILeaveTypeService
 
 public interface ILeavePolicyService
 {
-    Task<IReadOnlyList<LeavePolicyDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeavePolicyDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeavePolicyDto> CreateAsync(LeavePolicyRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeavePolicyRequest request, CancellationToken cancellationToken = default);
@@ -63,6 +101,10 @@ public interface ILeaveEntitlementService
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveEntitlementDto> CreateAsync(LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
@@ -72,7 +114,12 @@ public interface ILeaveEntitlementService
 
 public interface ILeaveCarryForwardRuleService
 {
-    Task<IReadOnlyList<LeaveCarryForwardRuleDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveCarryForwardRuleDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveCarryForwardRuleDto> CreateAsync(LeaveCarryForwardRuleRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveCarryForwardRuleRequest request, CancellationToken cancellationToken = default);
@@ -81,7 +128,12 @@ public interface ILeaveCarryForwardRuleService
 
 public interface ILeaveEncashmentRuleService
 {
-    Task<IReadOnlyList<LeaveEncashmentRuleDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveEncashmentRuleDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveEncashmentRuleDto> CreateAsync(LeaveEncashmentRuleRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveEncashmentRuleRequest request, CancellationToken cancellationToken = default);
@@ -94,6 +146,10 @@ public interface ILeaveOpeningBalanceService
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveOpeningBalanceDto> CreateAsync(LeaveOpeningBalanceRequest request, CancellationToken cancellationToken = default);
@@ -103,7 +159,12 @@ public interface ILeaveOpeningBalanceService
 
 public interface ILeaveYearSettingService
 {
-    Task<IReadOnlyList<LeaveYearSettingDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveYearSettingDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveYearSettingDto> CreateAsync(LeaveYearSettingRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveYearSettingRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -117,6 +178,10 @@ public interface ILeaveApplicationService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
@@ -128,7 +193,12 @@ public interface ILeaveApplicationService
 
 public interface ILeaveDayTypeService
 {
-    Task<IReadOnlyList<LeaveDayTypeDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveDayTypeDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveDayTypeDto> CreateAsync(LeaveDayTypeRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveDayTypeRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -136,7 +206,12 @@ public interface ILeaveDayTypeService
 
 public interface ILeaveReasonService
 {
-    Task<IReadOnlyList<LeaveReasonDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveReasonDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveReasonDto> CreateAsync(LeaveReasonRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveReasonRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -146,6 +221,10 @@ public interface ILeaveSupportingDocumentService
 {
     Task<IReadOnlyList<LeaveSupportingDocumentDto>> GetAllAsync(
         Guid? leaveApplicationId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveSupportingDocumentDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<LeaveSupportingDocumentLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
@@ -159,6 +238,10 @@ public interface ILeavePendingApplicationService
     Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
@@ -171,6 +254,10 @@ public interface ILeaveApproveRejectService
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto> ApproveAsync(Guid id, LeaveDecisionRequest request, CancellationToken cancellationToken = default);
@@ -179,7 +266,12 @@ public interface ILeaveApproveRejectService
 
 public interface ILeaveApprovalLevelService
 {
-    Task<IReadOnlyList<LeaveApprovalLevelDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveApprovalLevelDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveApprovalLevelDto> CreateAsync(LeaveApprovalLevelRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveApprovalLevelRequest request, CancellationToken cancellationToken = default);
@@ -192,6 +284,10 @@ public interface ILeaveAdjustmentService
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveAdjustmentDto> CreateAsync(LeaveAdjustmentRequest request, CancellationToken cancellationToken = default);
@@ -206,6 +302,10 @@ public interface ILeaveBalanceService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -217,6 +317,10 @@ public interface ILeaveEmployeeBalanceService
         Guid? employeeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -229,6 +333,10 @@ public interface ILeaveBalanceSummaryService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveBalanceTotalsDto> GetTotalsAsync(
         int? leaveYear,
@@ -236,6 +344,10 @@ public interface ILeaveBalanceSummaryService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -247,6 +359,10 @@ public interface ILeaveCompanyDepartmentBalanceService
         Guid? branchId,
         Guid? departmentId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -259,6 +375,10 @@ public interface ILeaveHistoryService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -271,6 +391,10 @@ public interface ILeaveEmployeeHistoryService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -283,12 +407,20 @@ public interface ILeaveHistoryStatusService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveHistoryStatusSummaryDto> GetSummaryAsync(
         Guid? employeeId,
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -302,6 +434,10 @@ public interface ILeavePreviousRecordsService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 }
@@ -313,6 +449,10 @@ public interface ILeaveBalanceAdjustmentService
         Guid? employeeId,
         Guid? leaveTypeId,
         string? adjustmentType,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveBalanceAdjustmentDto> CreateAsync(
@@ -331,6 +471,10 @@ public interface ILeaveManualCorrectionService
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveManualCorrectionDto> CreateAsync(
@@ -345,7 +489,12 @@ public interface ILeaveManualCorrectionService
 
 public interface ILeaveAdjustmentReasonService
 {
-    Task<IReadOnlyList<LeaveAdjustmentReasonDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<LeaveAdjustmentReasonDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveAdjustmentReasonDto> CreateAsync(
         LeaveAdjustmentReasonRequest request,
         CancellationToken cancellationToken = default);

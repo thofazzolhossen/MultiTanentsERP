@@ -20,15 +20,18 @@ public sealed class LeaveHalfDayFullDayController : BaseController
     private readonly ILeaveDayTypeService _dayTypes;
     private readonly IPermissionService _permissions;
     private readonly IValidator<LeaveDayTypeRequest> _validator;
+    private readonly IApplicationDbContext _db;
 
     public LeaveHalfDayFullDayController(
         ILeaveDayTypeService dayTypes,
         IPermissionService permissions,
-        IValidator<LeaveDayTypeRequest> validator)
+        IValidator<LeaveDayTypeRequest> validator,
+        IApplicationDbContext db)
     {
         _dayTypes = dayTypes;
         _permissions = permissions;
         _validator = validator;
+        _db = db;
     }
 
     [HttpGet]
@@ -41,8 +44,18 @@ public sealed class LeaveHalfDayFullDayController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveHalfDayFullDay, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _dayTypes.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _dayTypes.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
+
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmLeaveHalfDayFullDay, CrudAction.Read)]
+    public async Task<IActionResult> Lookups(CancellationToken cancellationToken) =>
+        Json(await HrmOrganizationLookups.BuildAsync(_db, cancellationToken));
 
     [HttpPost]
     [RequirePermission(PageKeys.HrmLeaveHalfDayFullDay, CrudAction.Create)]

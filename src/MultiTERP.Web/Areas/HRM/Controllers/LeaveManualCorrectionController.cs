@@ -45,8 +45,20 @@ public sealed class LeaveManualCorrectionController : BaseController
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
-        Json(await _corrections.GetAllAsync(leaveYear, employeeId, leaveTypeId, cancellationToken));
+        Json(await _corrections.GetAllAsync(
+            leaveYear,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveManualCorrection, CrudAction.Read)]

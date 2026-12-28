@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Application
  * Apply for leave with half-day/full-day, reason and document.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveApplicationFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -72,14 +73,6 @@
             });
         }
 
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveApplicationEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveApplicationType"), typeItems(), "All leave types");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -102,33 +95,8 @@
             $input.trigger("input").trigger("change");
         }
 
-        function filterParams() {
-            const params = {};
-            const status = $("#leaveApplicationStatus").val();
-            const employeeId = $("#leaveApplicationEmployee").val();
-            const leaveTypeId = $("#leaveApplicationType").val();
-            const fromDate = $("#leaveApplicationFromDate").val();
-            const toDate = $("#leaveApplicationToDate").val();
-            if (status) {
-                params.status = status;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            if (fromDate) {
-                params.fromDate = fromDate;
-            }
-            if (toDate) {
-                params.toDate = toDate;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load leave applications.");
                 });
@@ -292,12 +260,7 @@
             }
         });
 
-        $("#leaveApplicationReset").on("click", function () {
-            setSelectValue("#leaveApplicationStatus", "");
-            setSelectValue("#leaveApplicationEmployee", "");
-            setSelectValue("#leaveApplicationType", "");
-            setDateValue("#leaveApplicationFromDate", "");
-            setDateValue("#leaveApplicationToDate", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -541,8 +504,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

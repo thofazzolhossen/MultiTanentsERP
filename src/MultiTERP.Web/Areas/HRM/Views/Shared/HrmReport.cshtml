@@ -25,8 +25,12 @@
                                 data-filter-kind="employee"
                                 data-no-select2
                                 data-placeholder="@filter.Placeholder"
-                                data-allow-clear="true">
-                            <option value="">@(filter.Placeholder ?? "All employees")</option>
+                                data-allow-clear="true"
+                                multiple="@(filter.Multiple ? "multiple" : null)">
+                            @if (!filter.Multiple)
+                            {
+                                <option value="">@(filter.Placeholder ?? "All employees")</option>
+                            }
                         </select>
                     }
                     else if (filter.Kind == "select")
@@ -36,8 +40,12 @@
                                 data-filter-key="@filter.Key"
                                 data-filter-kind="select"
                                 data-lookup="@filter.Lookup"
-                                data-placeholder="@filter.Placeholder">
-                            <option value="">@(filter.Placeholder ?? "All")</option>
+                                data-placeholder="@filter.Placeholder"
+                                multiple="@(filter.Multiple ? "multiple" : null)">
+                            @if (!filter.Multiple)
+                            {
+                                <option value="">@(filter.Placeholder ?? "All")</option>
+                            }
                             @if (filter.Options is not null)
                             {
                                 foreach (var option in filter.Options)

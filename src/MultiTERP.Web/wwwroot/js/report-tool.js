@@ -97,6 +97,20 @@
                 return;
             }
 
+            if (Array.isArray(value)) {
+                value.forEach(function (item) {
+                    if (item === null || item === undefined) {
+                        return;
+                    }
+
+                    const text = String(item).trim();
+                    if (text) {
+                        params.append(key, text);
+                    }
+                });
+                return;
+            }
+
             const text = String(value).trim();
             if (text) {
                 params.set(key, text);

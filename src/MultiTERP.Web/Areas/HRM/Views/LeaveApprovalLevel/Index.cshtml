@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Multi-level Approval";
     ViewData["Subtitle"] = "Configure multiple approval levels and approver roles per leave policy.";
     var canCreate = ViewBag.CanCreate == true;
@@ -9,6 +9,16 @@
 <form id="leaveApprovalLevelAntiForgery" hidden>
     @Html.AntiForgeryToken()
 </form>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveApprovalLevelFilterForm",
+            Prefix = "leaveApprovalLevelFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters"
+        })
 
 <div id="LeaveApprovalLevelGrid"
      data-list-url="@Url.Action("List")"

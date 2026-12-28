@@ -45,8 +45,20 @@ public sealed class LeaveEntitlementController : BaseController
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
-        Json(await _entitlements.GetAllAsync(leaveYear, employeeId, leaveTypeId, cancellationToken));
+        Json(await _entitlements.GetAllAsync(
+            leaveYear,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveEntitlement, CrudAction.Read)]

@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Supporting Document
  * Upload, replace, download and delete leave documents.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveSupportingDocumentFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -60,13 +61,6 @@
             });
         }
 
-        function fillFilterSelect() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveSupportingDocumentFilterApplication"), applicationItems(), "All leave applications");
-        }
-
         function fillModalSelect() {
             if (!lookups) {
                 return;
@@ -79,15 +73,6 @@
             if (typeof window.syncSelect2 === "function") {
                 window.syncSelect2(selector);
             }
-        }
-
-        function filterParams() {
-            const params = {};
-            const applicationId = $("#leaveSupportingDocumentFilterApplication").val();
-            if (applicationId) {
-                params.leaveApplicationId = applicationId;
-            }
-            return params;
         }
 
         function resetForm() {
@@ -151,8 +136,7 @@
             }
         });
 
-        $("#leaveSupportingDocumentReset").on("click", function () {
-            setSelectValue("#leaveSupportingDocumentFilterApplication", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -263,7 +247,7 @@
             title: "Supporting Documents",
             exportFileName: "leave-supporting-documents.csv",
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () {
                         toast("error", "Failed to load supporting documents.");
                     });
@@ -330,8 +314,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelect();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

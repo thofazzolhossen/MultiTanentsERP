@@ -20,15 +20,18 @@ public sealed class LeaveYearSelectionController : BaseController
     private readonly ILeaveYearSettingService _years;
     private readonly IPermissionService _permissions;
     private readonly IValidator<LeaveYearSettingRequest> _validator;
+    private readonly IApplicationDbContext _db;
 
     public LeaveYearSelectionController(
         ILeaveYearSettingService years,
         IPermissionService permissions,
-        IValidator<LeaveYearSettingRequest> validator)
+        IValidator<LeaveYearSettingRequest> validator,
+        IApplicationDbContext db)
     {
         _years = years;
         _permissions = permissions;
         _validator = validator;
+        _db = db;
     }
 
     [HttpGet]
@@ -41,8 +44,18 @@ public sealed class LeaveYearSelectionController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveYearSelection, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _years.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _years.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
+
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmLeaveYearSelection, CrudAction.Read)]
+    public async Task<IActionResult> Lookups(CancellationToken cancellationToken) =>
+        Json(await HrmOrganizationLookups.BuildAsync(_db, cancellationToken));
 
     [HttpPost]
     [RequirePermission(PageKeys.HrmLeaveYearSelection, CrudAction.Create)]

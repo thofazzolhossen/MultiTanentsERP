@@ -24,10 +24,15 @@ public sealed class LeaveYearSettingService : ILeaveYearSettingService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeaveYearSettingDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeaveYearSettingDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeaveYearSettings
-            .AsNoTracking()
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeaveYearSettings.AsNoTracking(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderByDescending(x => x.Year)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();

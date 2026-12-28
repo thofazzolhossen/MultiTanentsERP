@@ -50,17 +50,26 @@ public sealed record ReportExportResult(
 
 public sealed class ReportQuery
 {
-    private readonly Dictionary<string, string?> _values;
+    private readonly Dictionary<string, List<string?>> _values;
 
     public ReportQuery(IEnumerable<KeyValuePair<string, string?>> values)
     {
-        _values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        _values = new Dictionary<string, List<string?>>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in values)
         {
-            if (!string.IsNullOrWhiteSpace(pair.Key))
+            if (string.IsNullOrWhiteSpace(pair.Key))
             {
-                _values[pair.Key.Trim()] = pair.Value;
+                continue;
             }
+
+            var key = pair.Key.Trim();
+            if (!_values.TryGetValue(key, out var list))
+            {
+                list = [];
+                _values[key] = list;
+            }
+
+            list.Add(pair.Value);
         }
     }
 
@@ -68,12 +77,34 @@ public sealed class ReportQuery
 
     public string? GetString(string key)
     {
-        if (!_values.TryGetValue(key, out var raw) || string.IsNullOrWhiteSpace(raw))
+        if (!_values.TryGetValue(key, out var rawValues))
         {
             return null;
         }
 
-        return raw.Trim();
+        foreach (var raw in rawValues)
+        {
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                return raw.Trim();
+            }
+        }
+
+        return null;
+    }
+
+    public IReadOnlyList<string> GetStrings(string key)
+    {
+        if (!_values.TryGetValue(key, out var rawValues))
+        {
+            return [];
+        }
+
+        return rawValues
+            .Where(raw => !string.IsNullOrWhiteSpace(raw))
+            .SelectMany(raw => raw!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Where(raw => raw.Length > 0)
+            .ToList();
     }
 
     public int? GetInt(string key) =>
@@ -85,6 +116,13 @@ public sealed class ReportQuery
         Guid.TryParse(GetString(key), out var value) && value != Guid.Empty
             ? value
             : null;
+
+    public Guid[] GetGuids(string key) =>
+        GetStrings(key)
+            .Select(raw => Guid.TryParse(raw, out var value) && value != Guid.Empty ? value : Guid.Empty)
+            .Where(value => value != Guid.Empty)
+            .Distinct()
+            .ToArray();
 }
 
 public static class ReportFormatting

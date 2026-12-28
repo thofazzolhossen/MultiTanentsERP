@@ -36,6 +36,7 @@ internal static class LeaveLookups
             policies,
             lifecycle.Departments,
             lifecycle.Branches,
+            lifecycle.Sections,
             years);
     }
 }

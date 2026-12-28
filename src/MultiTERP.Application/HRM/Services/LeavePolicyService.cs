@@ -24,11 +24,15 @@ public sealed class LeavePolicyService : ILeavePolicyService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeavePolicyDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeavePolicyDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeavePolicies
-            .AsNoTracking()
-            .Include(x => x.LeaveType)
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeavePolicies.AsNoTracking().Include(x => x.LeaveType), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();

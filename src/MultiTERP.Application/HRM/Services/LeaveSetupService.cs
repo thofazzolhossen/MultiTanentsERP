@@ -24,35 +24,58 @@ public sealed class LeaveSetupService : ILeaveSetupService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeaveTypeDto>> GetTypesAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeaveTypeDto>> GetTypesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeaveTypes
-            .AsNoTracking()
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeaveTypes.AsNoTracking(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();
     }
 
-    public async Task<IReadOnlyList<LeavePolicyDto>> GetPoliciesAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeavePolicyDto>> GetPoliciesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeavePolicies
-            .AsNoTracking()
-            .Include(x => x.LeaveType)
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeavePolicies.AsNoTracking().Include(x => x.LeaveType), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();
     }
 
-    public Task<IReadOnlyList<LeavePolicyDto>> GetCarryForwardRulesAsync(CancellationToken cancellationToken = default) =>
-        GetPoliciesAsync(cancellationToken);
+    public Task<IReadOnlyList<LeavePolicyDto>> GetCarryForwardRulesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default) =>
+        GetPoliciesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken);
 
-    public Task<IReadOnlyList<LeavePolicyDto>> GetEncashmentRulesAsync(CancellationToken cancellationToken = default) =>
-        GetPoliciesAsync(cancellationToken);
+    public Task<IReadOnlyList<LeavePolicyDto>> GetEncashmentRulesAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default) =>
+        GetPoliciesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken);
 
     public async Task<IReadOnlyList<LeaveEntitlementDto>> GetEntitlementsAsync(
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.LeaveEntitlements
@@ -75,6 +98,13 @@ public sealed class LeaveSetupService : ILeaveSetupService
         {
             query = query.Where(x => x.LeaveTypeId == leaveTypeId.Value);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.LeaveYear)
@@ -235,6 +265,7 @@ public sealed class LeaveSetupService : ILeaveSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.LeaveEntitlements.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -256,6 +287,7 @@ public sealed class LeaveSetupService : ILeaveSetupService
         entity.LeaveYear = request.LeaveYear;
         entity.EntitledDays = request.EntitledDays;
         entity.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+        entity.ApplyOrganizationScope(request);
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;
         entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");

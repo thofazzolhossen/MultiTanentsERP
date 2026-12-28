@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Allocated / Availed / Remaining Leave Balance
  * Balance breakdown by employee and leave type with totals.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveBalanceSummaryFilterForm");
         const toast = App.toast;
         const ajax = App.ajax;
 
@@ -45,74 +46,8 @@
             return lookupsPromise;
         }
 
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-        }
-
-        function optionItems(list) {
-            return (list || []).map(function (item) {
-                return { id: item.id, name: item.name + (item.code ? " (" + item.code + ")" : "") };
-            });
-        }
-
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            const currentYear = String(new Date().getFullYear());
-            App.fillSelect($("#leaveBalanceSummaryYear"), yearItems(), "");
-            $("#leaveBalanceSummaryYear").val(currentYear);
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2("#leaveBalanceSummaryYear");
-            }
-            App.fillSelect($("#leaveBalanceSummaryEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveBalanceSummaryType"), optionItems(lookups.leaveTypes), "All leave types");
-            App.fillSelect($("#leaveBalanceSummaryDepartment"), optionItems(lookups.departments), "All departments");
-            App.fillSelect($("#leaveBalanceSummaryBranch"), optionItems(lookups.branches), "All companies");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveBalanceSummaryYear").val();
-            const employeeId = $("#leaveBalanceSummaryEmployee").val();
-            const leaveTypeId = $("#leaveBalanceSummaryType").val();
-            const departmentId = $("#leaveBalanceSummaryDepartment").val();
-            const branchId = $("#leaveBalanceSummaryBranch").val();
-            if (year && year !== String(new Date().getFullYear())) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            if (departmentId) {
-                params.departmentId = departmentId;
-            }
-            if (branchId) {
-                params.branchId = branchId;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load leave balance summary.");
                 });
@@ -123,7 +58,7 @@
         }
 
         function loadSummary() {
-            return ajax({ url: config.summaryUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.summaryUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .done(function (data) {
                     const totals = data || {};
                     setSummaryText("#leaveBalanceSummaryEmployees", totals.employeeCount);
@@ -149,12 +84,7 @@
             refreshAll();
         });
 
-        $("#leaveBalanceSummaryReset").on("click", function () {
-            setSelectValue("#leaveBalanceSummaryYear", String(new Date().getFullYear()));
-            setSelectValue("#leaveBalanceSummaryEmployee", "");
-            setSelectValue("#leaveBalanceSummaryType", "");
-            setSelectValue("#leaveBalanceSummaryDepartment", "");
-            setSelectValue("#leaveBalanceSummaryBranch", "");
+        $filterForm.on("globalfilter:reset", function () {
             refreshAll();
         });
 
@@ -222,9 +152,8 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-            refreshAll();
-        });
+        refreshAll();
+
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

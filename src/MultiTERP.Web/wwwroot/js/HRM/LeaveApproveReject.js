@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Approve / Reject
  * Approve or reject leave applications with optional remarks.
  * ========================================================= */
@@ -24,6 +24,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveApproveRejectFilterForm");
         const canUpdate = config.canUpdate === "true";
         const antiForgeryToken = App.token();
         const toast = App.toast;
@@ -74,50 +75,6 @@
                 });
             }
             return lookupsPromise;
-        }
-
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-        }
-
-        function typeItems() {
-            return ((lookups && lookups.leaveTypes) || []).map(function (t) {
-                return { id: t.id, name: t.name + (t.code ? " (" + t.code + ")" : "") };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveApproveRejectFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveApproveRejectFilterType"), typeItems(), "All leave types");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const status = $("#leaveApproveRejectFilterStatus").val();
-            const employeeId = $("#leaveApproveRejectFilterEmployee").val();
-            const leaveTypeId = $("#leaveApproveRejectFilterType").val();
-            if (status) {
-                params.status = status;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
         }
 
         function submitDecision(approve) {
@@ -178,10 +135,7 @@
             }
         });
 
-        $("#leaveApproveRejectReset").on("click", function () {
-            setSelectValue("#leaveApproveRejectFilterStatus", "");
-            setSelectValue("#leaveApproveRejectFilterEmployee", "");
-            setSelectValue("#leaveApproveRejectFilterType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -191,7 +145,7 @@
             title: "Leave Approvals",
             exportFileName: "leave-approvals.csv",
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () {
                         toast("error", "Failed to load leave applications.");
                     });
@@ -305,8 +259,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

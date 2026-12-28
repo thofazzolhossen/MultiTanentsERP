@@ -24,6 +24,10 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var year = leaveYear ?? _clock.UtcNow.Year;
@@ -49,6 +53,13 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             employeeQuery = employeeQuery.Where(x => x.BranchId == branchId.Value);
         }
 
+        employeeQuery = OrganizationScopeFilter.Apply(
+            employeeQuery,
+            OrganizationScopeFilter.Combine(branchId, branchIds),
+            OrganizationScopeFilter.Combine(departmentId, departmentIds),
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
+
         var employees = await employeeQuery
             .OrderBy(x => x.EmployeeNo)
             .ToListAsync(cancellationToken);
@@ -65,7 +76,7 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             return [];
         }
 
-        var employeeIds = employees.Select(x => x.Id).ToHashSet();
+        var employeeIdSet = employees.Select(x => x.Id).ToHashSet();
         var leaveTypeIds = leaveTypes.Select(x => x.Id).ToHashSet();
 
         var entitlements = await _db.LeaveEntitlements
@@ -99,24 +110,24 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             .ToListAsync(cancellationToken);
 
         var entitlementLookup = entitlements
-            .Where(x => employeeIds.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
+            .Where(x => employeeIdSet.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
             .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.EntitledDays));
 
         var openingLookup = openings
-            .Where(x => employeeIds.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
+            .Where(x => employeeIdSet.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
             .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.OpeningDays));
 
         var availedLookup = applications
-            .Where(x => employeeIds.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
+            .Where(x => employeeIdSet.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
             .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
             .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalDays));
 
         var adjustmentLookup = new Dictionary<(Guid EmployeeId, Guid LeaveTypeId), decimal>();
         void AddAdjustment(Guid adjustmentEmployeeId, Guid adjustmentLeaveTypeId, decimal delta)
         {
-            if (!employeeIds.Contains(adjustmentEmployeeId) || !leaveTypeIds.Contains(adjustmentLeaveTypeId))
+            if (!employeeIdSet.Contains(adjustmentEmployeeId) || !leaveTypeIds.Contains(adjustmentLeaveTypeId))
             {
                 return;
             }
@@ -200,6 +211,10 @@ public sealed class LeaveHistoryService : ILeaveHistoryService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.LeaveApplications
@@ -241,6 +256,13 @@ public sealed class LeaveHistoryService : ILeaveHistoryService
             var to = toDate.Value.Date;
             query = query.Where(x => x.FromDate <= to);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.FromDate)

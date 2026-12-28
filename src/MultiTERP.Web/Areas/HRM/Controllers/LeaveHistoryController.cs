@@ -32,10 +32,23 @@ public sealed class LeaveHistoryController : BaseController
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken)
     {
         var rows = await _history.GetAllAsync(
-            status, employeeId, leaveTypeId, fromDate, toDate, cancellationToken);
+            status,
+            employeeId,
+            leaveTypeId,
+            fromDate,
+            toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken);
         return Json(rows);
     }
 

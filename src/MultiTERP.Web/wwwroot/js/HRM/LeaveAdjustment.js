@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Adjustment
  * Add or deduct leave balance with a manual correction reason.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveAdjustmentFilterForm");
         const canCreate = config.canCreate === "true";
         const canDelete = config.canDelete === "true";
         const antiForgeryToken = App.token();
@@ -63,21 +64,6 @@
             });
         }
 
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveAdjustmentFilterYear"), yearItems(), "All years");
-            App.fillSelect($("#leaveAdjustmentEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveAdjustmentType"), typeItems(), "All leave types");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -93,25 +79,8 @@
             }
         }
 
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveAdjustmentFilterYear").val();
-            const employeeId = $("#leaveAdjustmentEmployee").val();
-            const leaveTypeId = $("#leaveAdjustmentType").val();
-            if (year) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load leave adjustments.");
                 });
@@ -157,10 +126,7 @@
             }
         });
 
-        $("#leaveAdjustmentReset").on("click", function () {
-            setSelectValue("#leaveAdjustmentFilterYear", "");
-            setSelectValue("#leaveAdjustmentEmployee", "");
-            setSelectValue("#leaveAdjustmentType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -333,8 +299,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

@@ -25,6 +25,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         if (!string.IsNullOrWhiteSpace(status) &&
@@ -39,6 +43,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
                     leaveTypeId,
                     fromDate,
                     toDate,
+                    branchIds,
+                    departmentIds,
+                    sectionIds,
+                    employeeIds,
                     cancellationToken);
             }
 
@@ -54,6 +62,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
                 leaveTypeId,
                 fromDate,
                 toDate,
+                branchIds,
+                departmentIds,
+                sectionIds,
+                employeeIds,
                 cancellationToken);
             rows.AddRange(group);
         }
@@ -69,6 +81,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var approved = await _history.GetAllAsync(
@@ -77,6 +93,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
         var rejected = await _history.GetAllAsync(
             LeaveStatusValues.Rejected,
@@ -84,6 +104,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
         var cancelled = await _history.GetAllAsync(
             LeaveStatusValues.Cancelled,
@@ -91,6 +115,10 @@ public sealed class LeaveHistoryStatusService : ILeaveHistoryStatusService
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
         return new LeaveHistoryStatusSummaryDto(

@@ -32,6 +32,10 @@ public sealed class LeaveBalanceSummaryController : BaseController
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _balances.GetAllAsync(
             leaveYear,
@@ -39,6 +43,10 @@ public sealed class LeaveBalanceSummaryController : BaseController
             leaveTypeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]
@@ -49,6 +57,10 @@ public sealed class LeaveBalanceSummaryController : BaseController
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _balances.GetTotalsAsync(
             leaveYear,
@@ -56,6 +68,10 @@ public sealed class LeaveBalanceSummaryController : BaseController
             leaveTypeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]

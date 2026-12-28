@@ -397,6 +397,7 @@ public static class HrmAnalyticsReportCatalog
             [
                 BranchFilter(),
                 DepartmentFilter(),
+                SectionFilter(),
                 EmployeeFilter(),
                 LeaveTypeFilter(),
                 LeaveYearFilter(),
@@ -426,6 +427,7 @@ public static class HrmAnalyticsReportCatalog
             [
                 BranchFilter(),
                 DepartmentFilter(),
+                SectionFilter(),
                 EmployeeFilter(),
                 LeaveTypeFilter(),
                 LeaveYearFilter(),
@@ -452,6 +454,7 @@ public static class HrmAnalyticsReportCatalog
             [
                 BranchFilter(),
                 DepartmentFilter(),
+                SectionFilter(),
                 EmployeeFilter(),
                 LeaveTypeFilter(),
                 YearFilter("Year"),
@@ -481,6 +484,7 @@ public static class HrmAnalyticsReportCatalog
             [
                 BranchFilter(),
                 DepartmentFilter(),
+                SectionFilter(),
                 EmployeeFilter(),
                 LeaveTypeFilter(),
                 LeaveYearFilter(),
@@ -593,13 +597,16 @@ public static class HrmAnalyticsReportCatalog
     }
 
     private static HrmReportFilterDefinition BranchFilter() =>
-        new("branchId", "Company / branch", "select", Lookup: "branches", Placeholder: "All companies");
+        new("branchIds", "Company / branch", "select", Lookup: "branches", Placeholder: "All companies", Multiple: true);
 
     private static HrmReportFilterDefinition DepartmentFilter() =>
-        new("departmentId", "Department", "select", Lookup: "departments", Placeholder: "All departments");
+        new("departmentIds", "Department", "select", Lookup: "departments", Placeholder: "All departments", Multiple: true);
+
+    private static HrmReportFilterDefinition SectionFilter() =>
+        new("sectionIds", "Section", "select", Lookup: "sections", Placeholder: "All sections", Multiple: true);
 
     private static HrmReportFilterDefinition EmployeeFilter() =>
-        new("employeeId", "Employee", "employee", Lookup: "employees", Placeholder: "All employees");
+        new("employeeIds", "Employee", "employee", Lookup: "employees", Placeholder: "All employees", Multiple: true);
 
     private static HrmReportFilterDefinition LeaveTypeFilter() =>
         new("leaveTypeId", "Leave type", "select", Lookup: "leaveTypes", Placeholder: "All leave types");

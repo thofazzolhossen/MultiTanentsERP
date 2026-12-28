@@ -24,9 +24,15 @@ public sealed class LeaveApprovalLevelService : ILeaveApprovalLevelService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeaveApprovalLevelDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeaveApprovalLevelDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await BaseQuery()
+        var rows = await OrganizationScopeFilter
+            .Apply(BaseQuery(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.LeavePolicyId)
             .ThenBy(x => x.LevelNumber)
             .ToListAsync(cancellationToken);

@@ -6729,6 +6729,376 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
     }
 
     [Fact]
+    public async Task Leave_management_persists_org_scope_and_filters_grids_and_reports_by_multiple_org_units()
+    {
+        using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginToken = await GetAntiforgeryTokenAsync(adminClient, "/Account/Login");
+        await PostLoginAsync(adminClient, loginToken, "admin@acme.local", "Tenant@12345", tenantSlug: "acme");
+
+        static async Task<Guid> ReadDataIdAsync(HttpResponseMessage response)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.True(response.IsSuccessStatusCode, body);
+            using var json = JsonDocument.Parse(body);
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean(), body);
+            return json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        static async Task<JsonElement> GetJsonAsync(HttpClient client, string url)
+        {
+            using var document = JsonDocument.Parse(await client.GetStringAsync(url));
+            return document.RootElement.Clone();
+        }
+
+        static List<JsonElement> PageItems(JsonElement page) =>
+            page.GetProperty("items").EnumerateArray().Select(x => x.Clone()).ToList();
+
+        static JsonElement SingleMetric(JsonElement metrics, string key) =>
+            Assert.Single(metrics.EnumerateArray(), metric =>
+                string.Equals(metric.GetProperty("key").GetString(), key, StringComparison.Ordinal));
+
+        var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var year = DateTime.UtcNow.Year;
+
+        var branchToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BranchSetup");
+        async Task<Guid> CreateBranchAsync(string suffix) =>
+            await ReadDataIdAsync(await adminClient.PostAsync("/HRM/BranchSetup/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Name"] = $"Leave Scope Branch {tag} {suffix}",
+                    ["Code"] = $"LSB{suffix}{tag}",
+                    ["IsHeadOffice"] = "false",
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = branchToken
+                })));
+        var branchAId = await CreateBranchAsync("A");
+        var branchBId = await CreateBranchAsync("B");
+
+        var departmentToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/DepartmentSetup");
+        async Task<Guid> CreateDepartmentAsync(string suffix) =>
+            await ReadDataIdAsync(await adminClient.PostAsync("/HRM/DepartmentSetup/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["Name"] = $"Leave Scope Department {tag} {suffix}",
+                    ["Code"] = $"LSD{suffix}{tag}",
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = departmentToken
+                })));
+        var departmentAId = await CreateDepartmentAsync("A");
+        var departmentBId = await CreateDepartmentAsync("B");
+
+        var sectionToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/SectionSetup");
+        async Task<Guid> CreateSectionAsync(string suffix, Guid departmentId) =>
+            await ReadDataIdAsync(await adminClient.PostAsync("/HRM/SectionSetup/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["DepartmentId"] = departmentId.ToString(),
+                    ["Name"] = $"Leave Scope Section {tag} {suffix}",
+                    ["Code"] = $"LSS{suffix}{tag}",
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = sectionToken
+                })));
+        var sectionAId = await CreateSectionAsync("A", departmentAId);
+        var sectionBId = await CreateSectionAsync("B", departmentBId);
+
+        var employeeToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/EmployeeEntry");
+        async Task<(Guid Id, string No)> CreateEmployeeAsync(
+            string suffix, Guid branchId, Guid departmentId, Guid sectionId)
+        {
+            var no = $"LS-{tag}-{suffix}";
+            var response = await adminClient.PostAsync("/HRM/EmployeeInformation/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeNo"] = no,
+                    ["FirstName"] = "LeaveScope",
+                    ["LastName"] = $"{suffix} {tag}",
+                    ["Email"] = $"leave.scope.{tag.ToLowerInvariant()}.{suffix.ToLowerInvariant()}@acme.example",
+                    ["BranchId"] = branchId.ToString(),
+                    ["DepartmentId"] = departmentId.ToString(),
+                    ["SectionId"] = sectionId.ToString(),
+                    ["JoinedOn"] = $"{year - 1}-01-01",
+                    ["EmploymentStatus"] = "Active",
+                    ["IsActive"] = "true",
+                    ["__RequestVerificationToken"] = employeeToken
+                }));
+            return (await ReadDataIdAsync(response), no);
+        }
+
+        var (employeeAId, employeeANo) = await CreateEmployeeAsync("A", branchAId, departmentAId, sectionAId);
+        var (employeeBId, employeeBNo) = await CreateEmployeeAsync("B", branchBId, departmentBId, sectionBId);
+
+        // Leave setup persists explicit org scope on create and update.
+        var setupToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveSetup");
+        var typeCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Leave Scope Type {tag}",
+                ["Code"] = $"LST{tag}",
+                ["Description"] = "Org scope leave type",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["BranchId"] = branchAId.ToString(),
+                ["DepartmentId"] = departmentAId.ToString(),
+                ["SectionId"] = sectionAId.ToString(),
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        var leaveTypeId = await ReadDataIdAsync(typeCreate);
+
+        var typesInScopeA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveSetup/ListTypes?branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}");
+        Assert.Contains(typesInScopeA.EnumerateArray(), x => x.GetProperty("id").GetGuid() == leaveTypeId);
+        var typesInSectionB = await GetJsonAsync(adminClient, $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionBId}");
+        Assert.DoesNotContain(typesInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == leaveTypeId);
+
+        var typeUpdate = await adminClient.PostAsync($"/HRM/LeaveSetup/UpdateType/{leaveTypeId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Leave Scope Type {tag}",
+                ["Code"] = $"LST{tag}",
+                ["Description"] = "Org scope leave type updated",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["BranchId"] = branchBId.ToString(),
+                ["DepartmentId"] = departmentBId.ToString(),
+                ["SectionId"] = sectionBId.ToString(),
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, typeUpdate.StatusCode);
+        var typesInSectionBAfter = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionBId}");
+        Assert.Contains(typesInSectionBAfter.EnumerateArray(), x => x.GetProperty("id").GetGuid() == leaveTypeId);
+        var typesInSectionAAfter = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionAId}");
+        Assert.DoesNotContain(typesInSectionAAfter.EnumerateArray(), x => x.GetProperty("id").GetGuid() == leaveTypeId);
+
+        // Entitlements without explicit scope snapshot each employee's org assignment.
+        var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
+        foreach (var employeeId in new[] { employeeAId, employeeBId })
+        {
+            var response = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+                new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["EmployeeId"] = employeeId.ToString(),
+                    ["LeaveTypeId"] = leaveTypeId.ToString(),
+                    ["LeaveYear"] = year.ToString(),
+                    ["EntitledDays"] = "10",
+                    ["Remarks"] = "Org scope entitlement",
+                    ["__RequestVerificationToken"] = entitlementToken
+                }));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        var entitlementFilter = $"leaveYear={year}&leaveTypeId={leaveTypeId}";
+        var entitlementMulti = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}");
+        var entitlementRows = entitlementMulti.EnumerateArray().ToList();
+        Assert.Equal(2, entitlementRows.Count);
+        Assert.Contains(entitlementRows, x => x.GetProperty("employeeId").GetGuid() == employeeAId);
+        Assert.Contains(entitlementRows, x => x.GetProperty("employeeId").GetGuid() == employeeBId);
+
+        var entitlementSectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&sectionIds={sectionAId}");
+        Assert.Equal(employeeAId, Assert.Single(entitlementSectionA.EnumerateArray().ToList())
+            .GetProperty("employeeId").GetGuid());
+
+        var entitlementBranchB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&branchIds={branchBId}&departmentIds={departmentBId}&sectionIds={sectionBId}&employeeIds={employeeBId}");
+        Assert.Equal(employeeBId, Assert.Single(entitlementBranchB.EnumerateArray().ToList())
+            .GetProperty("employeeId").GetGuid());
+
+        // Leave application create/update persists explicit org scope and snapshots employee scope when omitted.
+        var leaveApplicationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApplication");
+        async Task<Guid> CreateLeaveApplicationAsync(
+            Guid employeeId, string reason, Guid? branchId, Guid? departmentId, Guid? sectionId)
+        {
+            using var form = new MultipartFormDataContent();
+            form.Add(new StringContent(employeeId.ToString()), "EmployeeId");
+            form.Add(new StringContent(leaveTypeId.ToString()), "LeaveTypeId");
+            form.Add(new StringContent($"{year}-07-10"), "FromDate");
+            form.Add(new StringContent($"{year}-07-10"), "ToDate");
+            form.Add(new StringContent("false"), "IsHalfDay");
+            form.Add(new StringContent(reason), "Reason");
+            if (branchId.HasValue)
+            {
+                form.Add(new StringContent(branchId.Value.ToString()), "BranchId");
+            }
+            if (departmentId.HasValue)
+            {
+                form.Add(new StringContent(departmentId.Value.ToString()), "DepartmentId");
+            }
+            if (sectionId.HasValue)
+            {
+                form.Add(new StringContent(sectionId.Value.ToString()), "SectionId");
+            }
+            form.Add(new StringContent(leaveApplicationToken), "__RequestVerificationToken");
+            var response = await adminClient.PostAsync("/HRM/LeaveApplication/Create", form);
+            return await ReadDataIdAsync(response);
+        }
+
+        var applicationAId = await CreateLeaveApplicationAsync(employeeAId, "Scope leave A", null, null, null);
+        var applicationBId = await CreateLeaveApplicationAsync(
+            employeeBId, "Scope leave B", branchAId, departmentAId, sectionAId);
+
+        var applicationRange = $"fromDate={year}-01-01&toDate={year}-12-31";
+        var applicationsInSectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveApplication/List?{applicationRange}&sectionIds={sectionAId}");
+        var sectionAApplications = applicationsInSectionA.EnumerateArray().ToList();
+        Assert.Equal(2, sectionAApplications.Count);
+        Assert.Contains(sectionAApplications, x => x.GetProperty("id").GetGuid() == applicationAId);
+        Assert.Contains(sectionAApplications, x => x.GetProperty("id").GetGuid() == applicationBId);
+        var applicationsInSectionB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveApplication/List?{applicationRange}&sectionIds={sectionBId}");
+        Assert.DoesNotContain(applicationsInSectionB.EnumerateArray(), x =>
+            x.GetProperty("id").GetGuid() == applicationAId ||
+            x.GetProperty("id").GetGuid() == applicationBId);
+
+        using (var updateForm = new MultipartFormDataContent())
+        {
+            updateForm.Add(new StringContent(employeeBId.ToString()), "EmployeeId");
+            updateForm.Add(new StringContent(leaveTypeId.ToString()), "LeaveTypeId");
+            updateForm.Add(new StringContent($"{year}-07-10"), "FromDate");
+            updateForm.Add(new StringContent($"{year}-07-10"), "ToDate");
+            updateForm.Add(new StringContent("false"), "IsHalfDay");
+            updateForm.Add(new StringContent("Scope leave B updated"), "Reason");
+            updateForm.Add(new StringContent(branchBId.ToString()), "BranchId");
+            updateForm.Add(new StringContent(departmentBId.ToString()), "DepartmentId");
+            updateForm.Add(new StringContent(sectionBId.ToString()), "SectionId");
+            updateForm.Add(new StringContent(leaveApplicationToken), "__RequestVerificationToken");
+            var updateResponse = await adminClient.PostAsync(
+                $"/HRM/LeaveApplication/Update/{applicationBId}", updateForm);
+            Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        }
+
+        var applicationsMulti = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveApplication/List?{applicationRange}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}");
+        var multiApplications = applicationsMulti.EnumerateArray().ToList();
+        Assert.Equal(2, multiApplications.Count);
+        Assert.Contains(multiApplications, x => x.GetProperty("id").GetGuid() == applicationAId);
+        Assert.Contains(multiApplications, x => x.GetProperty("id").GetGuid() == applicationBId);
+
+        var applicationsAfterUpdateA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveApplication/List?{applicationRange}&sectionIds={sectionAId}");
+        Assert.Equal(applicationAId, Assert.Single(applicationsAfterUpdateA.EnumerateArray().ToList())
+            .GetProperty("id").GetGuid());
+        var applicationsAfterUpdateB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveApplication/List?{applicationRange}&sectionIds={sectionBId}");
+        Assert.Equal(applicationBId, Assert.Single(applicationsAfterUpdateB.EnumerateArray().ToList())
+            .GetProperty("id").GetGuid());
+
+        // Employee-based leave grids support multi branch/department/section/employee filters.
+        var balanceSummaryMulti = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveBalanceSummary/List?leaveYear={year}&leaveTypeId={leaveTypeId}&employeeIds={employeeAId}&employeeIds={employeeBId}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}");
+        var balanceSummaryRows = balanceSummaryMulti.EnumerateArray().ToList();
+        Assert.Equal(2, balanceSummaryRows.Count);
+        Assert.Contains(balanceSummaryRows, x => x.GetProperty("employeeId").GetGuid() == employeeAId);
+        Assert.Contains(balanceSummaryRows, x => x.GetProperty("employeeId").GetGuid() == employeeBId);
+
+        var balanceSummarySectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveBalanceSummary/List?leaveYear={year}&leaveTypeId={leaveTypeId}&sectionIds={sectionAId}");
+        Assert.Equal(employeeAId, Assert.Single(balanceSummarySectionA.EnumerateArray().ToList())
+            .GetProperty("employeeId").GetGuid());
+
+        var employeeBalanceSectionB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveEmployeeBalance/List?leaveYear={year}&employeeIds={employeeAId}&employeeIds={employeeBId}&sectionIds={sectionBId}");
+        Assert.Equal(employeeBId, Assert.Single(employeeBalanceSectionB.EnumerateArray().ToList())
+            .GetProperty("employeeId").GetGuid());
+
+        var leaveApplicationLookups = await GetJsonAsync(adminClient, "/HRM/LeaveApplication/Lookups");
+        Assert.Contains(leaveApplicationLookups.GetProperty("sections").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == sectionAId);
+        Assert.Contains(leaveApplicationLookups.GetProperty("sections").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == sectionBId);
+
+        // Leave analytics reports expose and apply multi branch/department/section/employee filters.
+        foreach (var controller in new[]
+                 {
+                     "LeaveUtilizationReport",
+                     "LeaveLiabilityReport",
+                     "MonthlyLeaveReport",
+                     "LeaveAdjustmentReport"
+                 })
+        {
+            var pageHtml = await adminClient.GetStringAsync($"/HRM/{controller}");
+            Assert.Contains("data-filter-key=\"branchIds\"", pageHtml);
+            Assert.Contains("data-filter-key=\"departmentIds\"", pageHtml);
+            Assert.Contains("data-filter-key=\"sectionIds\"", pageHtml);
+            Assert.Contains("data-filter-key=\"employeeIds\"", pageHtml);
+
+            var lookups = await GetJsonAsync(adminClient,
+                $"/HRM/{controller}/Lookups?employeeSearch={Uri.EscapeDataString(tag)}&sectionIds={sectionAId}&sectionIds={sectionBId}");
+            Assert.Contains(lookups.GetProperty("sections").EnumerateArray(),
+                x => x.GetProperty("id").GetGuid() == sectionAId);
+            Assert.Contains(lookups.GetProperty("sections").EnumerateArray(),
+                x => x.GetProperty("id").GetGuid() == sectionBId);
+            var lookupEmployees = lookups.GetProperty("employees").EnumerateArray().ToList();
+            Assert.Contains(lookupEmployees, x => x.GetProperty("id").GetGuid() == employeeAId);
+            Assert.Contains(lookupEmployees, x => x.GetProperty("id").GetGuid() == employeeBId);
+
+            var sectionLookups = await GetJsonAsync(adminClient,
+                $"/HRM/{controller}/Lookups?employeeSearch={Uri.EscapeDataString(tag)}&sectionIds={sectionAId}");
+            var sectionLookupEmployees = sectionLookups.GetProperty("employees").EnumerateArray().ToList();
+            Assert.Contains(sectionLookupEmployees, x => x.GetProperty("id").GetGuid() == employeeAId);
+            Assert.DoesNotContain(sectionLookupEmployees, x => x.GetProperty("id").GetGuid() == employeeBId);
+        }
+
+        var leaveReportFilter = $"leaveYear={year}&leaveTypeId={leaveTypeId}";
+        var utilizationMulti = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveUtilizationReport/List?{leaveReportFilter}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}");
+        Assert.Equal(2, utilizationMulti.GetProperty("totalCount").GetInt32());
+        var utilizationRows = PageItems(utilizationMulti);
+        Assert.Equal(2, utilizationRows.Count);
+        Assert.Contains(utilizationRows, x => x.GetProperty("employeeNo").GetString() == employeeANo);
+        Assert.Contains(utilizationRows, x => x.GetProperty("employeeNo").GetString() == employeeBNo);
+
+        var utilizationSectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveUtilizationReport/List?{leaveReportFilter}&sectionIds={sectionAId}");
+        Assert.Equal(1, utilizationSectionA.GetProperty("totalCount").GetInt32());
+        Assert.Equal(employeeANo, Assert.Single(PageItems(utilizationSectionA))
+            .GetProperty("employeeNo").GetString());
+
+        var liabilitySectionB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveLiabilityReport/List?{leaveReportFilter}&sectionIds={sectionBId}");
+        Assert.Equal(1, liabilitySectionB.GetProperty("totalCount").GetInt32());
+        Assert.Equal(employeeBNo, Assert.Single(PageItems(liabilitySectionB))
+            .GetProperty("employeeNo").GetString());
+
+        var legacyEmployeeFilter = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveUtilizationReport/List?{leaveReportFilter}&employeeId={employeeAId}");
+        Assert.Equal(1, legacyEmployeeFilter.GetProperty("totalCount").GetInt32());
+        Assert.Equal(employeeANo, Assert.Single(PageItems(legacyEmployeeFilter))
+            .GetProperty("employeeNo").GetString());
+
+        var utilizationSummary = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveUtilizationReport/Summary?{leaveReportFilter}&sectionIds={sectionAId}&sectionIds={sectionBId}");
+        Assert.Equal(2, SingleMetric(utilizationSummary, "employees").GetProperty("value").GetInt32());
+
+        var multiExportCsv = Encoding.UTF8.GetString(await DownloadReportBytesAsync(
+            adminClient,
+            "HRM.LeaveUtilizationReport",
+            "csv",
+            $"{leaveReportFilter}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}"));
+        Assert.Contains(employeeANo, multiExportCsv);
+        Assert.Contains(employeeBNo, multiExportCsv);
+
+        var singleExportCsv = Encoding.UTF8.GetString(await DownloadReportBytesAsync(
+            adminClient,
+            "HRM.LeaveUtilizationReport",
+            "csv",
+            $"{leaveReportFilter}&sectionIds={sectionAId}"));
+        Assert.Contains(employeeANo, singleExportCsv);
+        Assert.DoesNotContain(employeeBNo, singleExportCsv);
+    }
+
+    [Fact]
     public async Task Tenant_admin_can_manage_payroll_setup_preparation_processing_and_reports()
     {
         using var adminClient = _factory.CreateClient(new WebApplicationFactoryClientOptions

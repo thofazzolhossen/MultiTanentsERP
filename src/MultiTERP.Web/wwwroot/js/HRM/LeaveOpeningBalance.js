@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Opening Balance
  * Employee-wise opening leave balances by leave year.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveOpeningBalanceFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -64,21 +65,6 @@
             });
         }
 
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveOpeningBalanceFilterYear"), yearItems(), "All years");
-            App.fillSelect($("#leaveOpeningBalanceFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveOpeningBalanceFilterType"), typeItems(), "All leave types");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -94,25 +80,8 @@
             }
         }
 
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveOpeningBalanceFilterYear").val();
-            const employeeId = $("#leaveOpeningBalanceFilterEmployee").val();
-            const leaveTypeId = $("#leaveOpeningBalanceFilterType").val();
-            if (year) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load opening balances.");
                 });
@@ -181,10 +150,7 @@
             }
         });
 
-        $("#leaveOpeningBalanceReset").on("click", function () {
-            setSelectValue("#leaveOpeningBalanceFilterYear", "");
-            setSelectValue("#leaveOpeningBalanceFilterEmployee", "");
-            setSelectValue("#leaveOpeningBalanceFilterType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -347,8 +313,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

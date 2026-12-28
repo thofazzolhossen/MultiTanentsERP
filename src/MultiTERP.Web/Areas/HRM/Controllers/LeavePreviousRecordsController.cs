@@ -33,6 +33,10 @@ public sealed class LeavePreviousRecordsController : BaseController
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _records.GetAllAsync(
             leaveYear,
@@ -41,6 +45,10 @@ public sealed class LeavePreviousRecordsController : BaseController
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]

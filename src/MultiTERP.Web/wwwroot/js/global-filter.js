@@ -344,6 +344,72 @@
         });
     }
 
+    function populateSingleSelect(select, items) {
+        if (!select) {
+            return;
+        }
+        const $select = $(select);
+        if ($select.is("[multiple]")) {
+            populateMultiSelect(select, items);
+            return;
+        }
+        const placeholder = $select.attr("data-placeholder") || "";
+        const current = $select.val();
+        $select.empty();
+        $select.append($("<option>").val("").text(placeholder));
+        (items || []).forEach(function (item) {
+            if (!item || item.id === null || item.id === undefined) {
+                return;
+            }
+            $select.append($("<option>").val(item.id).text(item.name || item.label || item.id));
+        });
+        if (current) {
+            $select.val(current);
+        }
+        if (typeof window.syncSelect2 === "function") {
+            window.syncSelect2($select);
+        }
+    }
+
+    function populateExtraSources($form, data) {
+        $form.find("select[data-global-filter-source]").each(function () {
+            const select = this;
+            const source = $(select).attr("data-global-filter-source");
+            if (!source) {
+                return;
+            }
+            let items = [];
+            if (source === "years" || source === "previousYears") {
+                const currentYear = new Date().getFullYear();
+                items = (data.years || [])
+                    .filter(function (year) {
+                        return source === "previousYears" ? Number(year) < currentYear : true;
+                    })
+                    .map(function (year) {
+                        return { id: String(year), name: String(year) };
+                    });
+            } else if (source === "leaveTypes") {
+                items = (data.leaveTypes || []).map(function (type) {
+                    return {
+                        id: type.id,
+                        name: (type.name || "") + (type.code ? " (" + type.code + ")" : "")
+                    };
+                });
+            } else {
+                items = (data[source] || []).map(function (item) {
+                    if (item === null || typeof item !== "object") {
+                        return { id: String(item), name: String(item) };
+                    }
+                    return {
+                        id: item.id,
+                        name: item.name || item.label || item.id
+                    };
+                });
+            }
+            populateSingleSelect(select, items);
+        });
+    }
+
     function loadLookups(form) {
         const $form = $(form);
         const url = $form.data("lookups-url");
@@ -374,6 +440,7 @@
                         };
                     });
                     populateMultiSelect(field($form, "employee")[0], employees);
+                    populateExtraSources($form, data);
                     resolve(data);
                 })
                 .fail(function () {
@@ -385,9 +452,14 @@
 
     function setDefaultDates(form, defaultDate) {
         const $form = $(form);
+        const range = String($form.data("default-range") || "single").toLowerCase();
+        if (range === "none") {
+            setDateValue(field($form, "fromDate"), "");
+            setDateValue(field($form, "toDate"), "");
+            return;
+        }
         const date = defaultDate || $form.data("gfDefaultDate") || new Date().toISOString().slice(0, 10);
         $form.data("gfDefaultDate", date);
-        const range = String($form.data("default-range") || "single").toLowerCase();
         const fromDate = range === "month" ? date.slice(0, 8) + "01" : date;
         setDateValue(field($form, "fromDate"), fromDate);
         setDateValue(field($form, "toDate"), date);

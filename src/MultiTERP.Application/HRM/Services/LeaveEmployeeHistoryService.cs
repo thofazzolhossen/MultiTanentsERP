@@ -18,6 +18,10 @@ public sealed class LeaveEmployeeHistoryService : ILeaveEmployeeHistoryService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default) =>
         _history.GetAllAsync(
             status,
@@ -25,6 +29,10 @@ public sealed class LeaveEmployeeHistoryService : ILeaveEmployeeHistoryService
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>

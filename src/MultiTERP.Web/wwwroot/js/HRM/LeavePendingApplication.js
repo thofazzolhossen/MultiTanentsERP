@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Pending Applications
  * Review pending leave applications and withdraw if needed.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leavePendingApplicationFilterForm");
         const canDelete = config.canDelete === "true";
         const antiForgeryToken = App.token();
         const toast = App.toast;
@@ -49,46 +50,6 @@
             return lookupsPromise;
         }
 
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-        }
-
-        function typeItems() {
-            return ((lookups && lookups.leaveTypes) || []).map(function (t) {
-                return { id: t.id, name: t.name + (t.code ? " (" + t.code + ")" : "") };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leavePendingApplicationFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leavePendingApplicationFilterType"), typeItems(), "All leave types");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const employeeId = $("#leavePendingApplicationFilterEmployee").val();
-            const leaveTypeId = $("#leavePendingApplicationFilterType").val();
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
-        }
-
         function openDeleteModal(data) {
             if (!data) {
                 return;
@@ -107,9 +68,7 @@
             }
         });
 
-        $("#leavePendingApplicationReset").on("click", function () {
-            setSelectValue("#leavePendingApplicationFilterEmployee", "");
-            setSelectValue("#leavePendingApplicationFilterType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -154,7 +113,7 @@
             title: "Pending Leave Applications",
             exportFileName: "pending-leave-applications.csv",
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () {
                         toast("error", "Failed to load pending leave applications.");
                     });
@@ -254,8 +213,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

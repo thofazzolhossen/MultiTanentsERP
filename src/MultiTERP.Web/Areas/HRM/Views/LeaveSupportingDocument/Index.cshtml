@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Supporting Document";
     ViewData["Subtitle"] = "Upload and manage supporting documents attached to leave applications.";
     var canCreate = ViewBag.CanCreate == true;
@@ -11,26 +11,28 @@
 </form>
 
 <div id="leaveSupportingDocumentPage">
-    <section class="card filter-card">
-        <form id="leaveSupportingDocumentFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field full">
-                <span>Leave application</span>
-                <select id="leaveSupportingDocumentFilterApplication" data-placeholder="All leave applications">
-                    <option value="">All leave applications</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filter</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leaveSupportingDocumentReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveSupportingDocumentFilterForm",
+            Prefix = "leaveSupportingDocumentFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveSupportingDocumentFilterApplication",
+                    "Leave application",
+                    "leaveApplicationId",
+                    "All leave applications",
+                    null,
+                    false,
+                    "applications")
+            ]
+        })
 
     <div id="LeaveSupportingDocumentGrid"
          data-list-url="@Url.Action("List")"

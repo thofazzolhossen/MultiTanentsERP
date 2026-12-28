@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Half-Day / Full-Day";
     ViewData["Subtitle"] = "Define half-day and full-day leave options with session and day value.";
     var canCreate = ViewBag.CanCreate == true;
@@ -10,8 +10,19 @@
     @Html.AntiForgeryToken()
 </form>
 
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveHalfDayFullDayFilterForm",
+            Prefix = "leaveHalfDayFullDayFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters"
+        })
+
 <div id="LeaveHalfDayFullDayGrid"
      data-list-url="@Url.Action("List")"
+     data-lookups-url="@Url.Action("Lookups")"
      data-create-url="@Url.Action("Create")"
      data-update-url="@Url.Action("Update", new { id = "__id__" })"
      data-delete-url="@Url.Action("Delete", new { id = "__id__" })"

@@ -24,10 +24,15 @@ public sealed class LeaveReasonService : ILeaveReasonService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<LeaveReasonDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<LeaveReasonDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeaveReasons
-            .AsNoTracking()
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeaveReasons.AsNoTracking(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();

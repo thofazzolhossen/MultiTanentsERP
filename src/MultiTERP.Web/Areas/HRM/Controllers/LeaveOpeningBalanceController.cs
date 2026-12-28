@@ -45,9 +45,21 @@ public sealed class LeaveOpeningBalanceController : BaseController
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken)
     {
-        var rows = await _balances.GetAllAsync(leaveYear, employeeId, leaveTypeId, cancellationToken);
+        var rows = await _balances.GetAllAsync(
+            leaveYear,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken);
         return Json(rows);
     }
 

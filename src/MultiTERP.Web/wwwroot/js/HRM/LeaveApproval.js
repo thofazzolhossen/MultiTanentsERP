@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Approval
  * Review pending leave applications with multi-level
  * approve or reject decisions.
@@ -18,6 +18,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveApprovalFilterForm");
         const canUpdate = config.canUpdate === "true";
         const antiForgeryToken = App.token();
         const toast = App.toast;
@@ -49,46 +50,8 @@
             return lookupsPromise;
         }
 
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            const employees = (lookups.employees || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-            const types = (lookups.leaveTypes || []).map(function (t) {
-                return { id: t.id, name: t.name + (t.code ? " (" + t.code + ")" : "") };
-            });
-            App.fillSelect($("#leaveApprovalEmployee"), employees, "All employees");
-            App.fillSelect($("#leaveApprovalType"), types, "All leave types");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const status = $("#leaveApprovalStatus").val();
-            const employeeId = $("#leaveApprovalEmployee").val();
-            const leaveTypeId = $("#leaveApprovalType").val();
-            if (status) {
-                params.status = status;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load leave applications.");
                 });
@@ -164,10 +127,7 @@
             }
         });
 
-        $("#leaveApprovalReset").on("click", function () {
-            setSelectValue("#leaveApprovalStatus", "");
-            setSelectValue("#leaveApprovalEmployee", "");
-            setSelectValue("#leaveApprovalType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -350,8 +310,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

@@ -28,6 +28,10 @@ public sealed class LeaveManualCorrectionService : ILeaveManualCorrectionService
         int? leaveYear,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.LeaveManualCorrections
@@ -51,6 +55,13 @@ public sealed class LeaveManualCorrectionService : ILeaveManualCorrectionService
         {
             query = query.Where(x => x.LeaveTypeId == leaveTypeId.Value);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.CorrectionDate)

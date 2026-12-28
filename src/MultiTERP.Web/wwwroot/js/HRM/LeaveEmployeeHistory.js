@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Employee-wise Leave History
  * Complete leave application history with employee filters.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveEmployeeHistoryFilterForm");
         const toast = App.toast;
         const ajax = App.ajax;
 
@@ -45,60 +46,8 @@
             return lookupsPromise;
         }
 
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-        }
-
-        function optionItems(list) {
-            return (list || []).map(function (item) {
-                return { id: item.id, name: item.name + (item.code ? " (" + item.code + ")" : "") };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveEmployeeHistoryEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveEmployeeHistoryType"), optionItems(lookups.leaveTypes), "All leave types");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const status = $("#leaveEmployeeHistoryStatus").val();
-            const employeeId = $("#leaveEmployeeHistoryEmployee").val();
-            const leaveTypeId = $("#leaveEmployeeHistoryType").val();
-            const fromDate = $("#leaveEmployeeHistoryFromDate").val();
-            const toDate = $("#leaveEmployeeHistoryToDate").val();
-            if (status) {
-                params.status = status;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            if (fromDate) {
-                params.fromDate = fromDate;
-            }
-            if (toDate) {
-                params.toDate = toDate;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load employee leave history.");
                 });
@@ -128,12 +77,7 @@
             }
         });
 
-        $("#leaveEmployeeHistoryReset").on("click", function () {
-            setSelectValue("#leaveEmployeeHistoryStatus", "");
-            setSelectValue("#leaveEmployeeHistoryEmployee", "");
-            setSelectValue("#leaveEmployeeHistoryType", "");
-            $("#leaveEmployeeHistoryFromDate").val("").trigger("input").trigger("change");
-            $("#leaveEmployeeHistoryToDate").val("").trigger("input").trigger("change");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -239,8 +183,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

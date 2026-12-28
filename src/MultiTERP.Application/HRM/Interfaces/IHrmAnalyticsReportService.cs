@@ -20,8 +20,9 @@ public interface IHrmAnalyticsReportService
     Task<HrmReportLookupsDto> GetLookupsAsync(
         string reportKey,
         string? employeeSearch,
-        Guid? branchId,
-        Guid? departmentId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
         CancellationToken cancellationToken = default);
 
     Task<ReportDocument> BuildReportAsync(

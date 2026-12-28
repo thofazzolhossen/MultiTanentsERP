@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Setup
  * Leave types, policies, entitlements, carry-forward and
  * encashment rules.
@@ -27,6 +27,7 @@
         let lookupsPromise = null;
         let pendingDelete = null;
         const grids = {};
+        const $filterForm = $("#leaveSetupFilterForm");
 
         function loadLookups() {
             if (lookups) {
@@ -61,12 +62,6 @@
             });
         }
 
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
         function setSelectValue(selector, value) {
             $(selector).val(value || "");
             if (typeof window.syncSelect2 === "function") {
@@ -84,9 +79,6 @@
             if (!lookups) {
                 return;
             }
-            App.fillSelect($("#leaveEntitlementFilterYear"), yearItems(), "All years");
-            App.fillSelect($("#leaveEntitlementFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveEntitlementFilterType"), typeItems(), "All leave types");
             App.fillSelect($("#leaveEntitlementEmployee"), employeeItems(), "Select employee");
             App.fillSelect($("#leaveEntitlementType"), typeItems(), "Select leave type");
         }
@@ -96,23 +88,6 @@
                 return;
             }
             App.fillSelect($("#leavePolicyLeaveType"), typeItems(), "Select leave type");
-        }
-
-        function entitlementParams() {
-            const params = {};
-            const year = $("#leaveEntitlementFilterYear").val();
-            const employeeId = $("#leaveEntitlementFilterEmployee").val();
-            const leaveTypeId = $("#leaveEntitlementFilterType").val();
-            if (year) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
         }
 
         $("[data-leave-tab]").on("click", function () {
@@ -394,21 +369,24 @@
                 });
         });
 
-        $("#leaveEntitlementFilterForm").on("submit", function (event) {
+        $filterForm.on("submit", function (event) {
             event.preventDefault();
-            if (grids.entitlements) {
-                grids.entitlements.refresh();
-            }
+            Object.keys(grids).forEach(function (key) {
+                if (grids[key]) {
+                    grids[key].refresh();
+                }
+            });
         });
 
-        $("#leaveEntitlementFilterReset").on("click", function () {
-            setSelectValue("#leaveEntitlementFilterYear", "");
-            setSelectValue("#leaveEntitlementFilterEmployee", "");
-            setSelectValue("#leaveEntitlementFilterType", "");
-            if (grids.entitlements) {
-                grids.entitlements.refresh();
-            }
+        $filterForm.on("globalfilter:reset", function () {
+            Object.keys(grids).forEach(function (key) {
+                if (grids[key]) {
+                    grids[key].refresh();
+                }
+            });
         });
+
+        
 
         /* ---------------- Shared delete ---------------- */
 
@@ -505,7 +483,7 @@
             title: "Leave Types",
             exportFileName: "leave-types.csv",
             rowData: function () {
-                return ajax({ url: typeConfig.listUrl, method: "GET" })
+                return ajax({ url: typeConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () { toast("error", "Failed to load leave types."); });
             },
             buttons: typeCanCreate ? [{
@@ -554,7 +532,7 @@
             title: "Leave Policies",
             exportFileName: "leave-policies.csv",
             rowData: function () {
-                return ajax({ url: policyConfig.listUrl, method: "GET" })
+                return ajax({ url: policyConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () { toast("error", "Failed to load leave policies."); });
             },
             buttons: policyCanCreate ? [{
@@ -612,7 +590,7 @@
             title: "Leave Entitlements",
             exportFileName: "leave-entitlements.csv",
             rowData: function () {
-                return ajax({ url: entitlementConfig.listUrl, method: "GET", data: entitlementParams() })
+                return ajax({ url: entitlementConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () { toast("error", "Failed to load leave entitlements."); });
             },
             buttons: entitlementCanCreate ? [{
@@ -655,7 +633,7 @@
             title: "Carry Forward Rules",
             exportFileName: "leave-carry-forward-rules.csv",
             rowData: function () {
-                return ajax({ url: carryConfig.listUrl, method: "GET" })
+                return ajax({ url: carryConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () { toast("error", "Failed to load carry-forward rules."); });
             },
             columnDefs: [
@@ -684,7 +662,7 @@
             title: "Encashment Rules",
             exportFileName: "leave-encashment-rules.csv",
             rowData: function () {
-                return ajax({ url: encashConfig.listUrl, method: "GET" })
+                return ajax({ url: encashConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () { toast("error", "Failed to load encashment rules."); });
             },
             columnDefs: [
@@ -710,5 +688,6 @@
         loadLookups().then(function () {
             fillEntitlementSelects();
         });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

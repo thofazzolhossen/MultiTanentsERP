@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Leave Adjustment";
     ViewData["Subtitle"] = "Add or deduct leave balance with a manual correction reason.";
     var canCreate = ViewBag.CanCreate == true;
@@ -10,38 +10,37 @@
 </form>
 
 <div id="leaveAdjustmentPage">
-    <section class="card filter-card">
-        <form id="leaveAdjustmentFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Leave year</span>
-                <select id="leaveAdjustmentFilterYear">
-                    <option value="">All years</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Employee</span>
-                <select id="leaveAdjustmentEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Leave type</span>
-                <select id="leaveAdjustmentType" data-placeholder="All leave types">
-                    <option value="">All leave types</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leaveAdjustmentReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveAdjustmentFilterForm",
+            Prefix = "leaveAdjustmentFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveAdjustmentFilterYear",
+                    "Leave year",
+                    "leaveYear",
+                    "All years",
+                    null,
+                    false,
+                    "years"),
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveAdjustmentFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
 
     <div id="LeaveAdjustmentGrid"
          data-list-url="@Url.Action("List")"

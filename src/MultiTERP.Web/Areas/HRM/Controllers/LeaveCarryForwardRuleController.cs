@@ -41,8 +41,13 @@ public sealed class LeaveCarryForwardRuleController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveCarryForwardRule, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _rules.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _rules.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveCarryForwardRule, CrudAction.Read)]

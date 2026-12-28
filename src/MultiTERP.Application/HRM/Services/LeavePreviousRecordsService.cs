@@ -22,6 +22,10 @@ public sealed class LeavePreviousRecordsService : ILeavePreviousRecordsService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var rows = await _history.GetAllAsync(
@@ -30,6 +34,10 @@ public sealed class LeavePreviousRecordsService : ILeavePreviousRecordsService
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
         if (leaveYear.HasValue && leaveYear.Value > 0)

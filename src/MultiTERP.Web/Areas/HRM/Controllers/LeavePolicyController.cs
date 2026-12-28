@@ -41,8 +41,13 @@ public sealed class LeavePolicyController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeavePolicy, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _policies.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _policies.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeavePolicy, CrudAction.Read)]

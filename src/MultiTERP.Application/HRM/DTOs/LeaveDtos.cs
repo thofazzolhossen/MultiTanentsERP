@@ -349,6 +349,7 @@ public sealed record LeaveLookupsDto(
     IReadOnlyList<HrmOptionDto> LeavePolicies,
     IReadOnlyList<HrmOptionDto> Departments,
     IReadOnlyList<HrmOptionDto> Branches,
+    IReadOnlyList<HrmOptionDto> Sections,
     IReadOnlyList<int> Years);
 
 public sealed record LeaveSupportingDocumentLookupsDto(

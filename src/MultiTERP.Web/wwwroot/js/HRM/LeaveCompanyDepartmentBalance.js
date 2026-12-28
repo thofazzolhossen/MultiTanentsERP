@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Company / Department-wise Leave Balance
  * Balance summaries filtered and grouped by company and department.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveCompanyDepartmentBalanceFilterForm");
         const toast = App.toast;
         const ajax = App.ajax;
 
@@ -45,63 +46,8 @@
             return lookupsPromise;
         }
 
-        function optionItems(list) {
-            return (list || []).map(function (item) {
-                return { id: item.id, name: item.name + (item.code ? " (" + item.code + ")" : "") };
-            });
-        }
-
-        function yearItems() {
-            return ((lookups && lookups.years) || []).map(function (y) {
-                return { id: String(y), name: String(y) };
-            });
-        }
-
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            const currentYear = String(new Date().getFullYear());
-            App.fillSelect($("#leaveCompanyDepartmentBalanceYear"), yearItems(), "");
-            $("#leaveCompanyDepartmentBalanceYear").val(currentYear);
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2("#leaveCompanyDepartmentBalanceYear");
-            }
-            App.fillSelect($("#leaveCompanyDepartmentBalanceBranch"), optionItems(lookups.branches), "All companies");
-            App.fillSelect($("#leaveCompanyDepartmentBalanceDepartment"), optionItems(lookups.departments), "All departments");
-            App.fillSelect($("#leaveCompanyDepartmentBalanceType"), optionItems(lookups.leaveTypes), "All leave types");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
-            }
-        }
-
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveCompanyDepartmentBalanceYear").val();
-            const branchId = $("#leaveCompanyDepartmentBalanceBranch").val();
-            const departmentId = $("#leaveCompanyDepartmentBalanceDepartment").val();
-            const leaveTypeId = $("#leaveCompanyDepartmentBalanceType").val();
-            if (year && year !== String(new Date().getFullYear())) {
-                params.leaveYear = year;
-            }
-            if (branchId) {
-                params.branchId = branchId;
-            }
-            if (departmentId) {
-                params.departmentId = departmentId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
-        }
-
         function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                 .fail(function () {
                     toast("error", "Failed to load company and department balances.");
                 });
@@ -114,11 +60,7 @@
             }
         });
 
-        $("#leaveCompanyDepartmentBalanceReset").on("click", function () {
-            setSelectValue("#leaveCompanyDepartmentBalanceYear", String(new Date().getFullYear()));
-            setSelectValue("#leaveCompanyDepartmentBalanceBranch", "");
-            setSelectValue("#leaveCompanyDepartmentBalanceDepartment", "");
-            setSelectValue("#leaveCompanyDepartmentBalanceType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -200,11 +142,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-            if (grid) {
-                grid.refresh();
-            }
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

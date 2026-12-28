@@ -17,6 +17,10 @@ public sealed class LeaveCompanyDepartmentBalanceService : ILeaveCompanyDepartme
         Guid? branchId,
         Guid? departmentId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var rows = await _balances.GetBalancesAsync(
@@ -25,6 +29,10 @@ public sealed class LeaveCompanyDepartmentBalanceService : ILeaveCompanyDepartme
             leaveTypeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
         return rows

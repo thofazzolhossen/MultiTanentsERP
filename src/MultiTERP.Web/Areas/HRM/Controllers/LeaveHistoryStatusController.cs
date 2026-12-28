@@ -32,6 +32,10 @@ public sealed class LeaveHistoryStatusController : BaseController
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _history.GetAllAsync(
             status,
@@ -39,6 +43,10 @@ public sealed class LeaveHistoryStatusController : BaseController
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]
@@ -48,12 +56,20 @@ public sealed class LeaveHistoryStatusController : BaseController
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _history.GetSummaryAsync(
             employeeId,
             leaveTypeId,
             fromDate,
             toDate,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]

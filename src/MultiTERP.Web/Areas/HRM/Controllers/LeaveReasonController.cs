@@ -20,15 +20,18 @@ public sealed class LeaveReasonController : BaseController
     private readonly ILeaveReasonService _reasons;
     private readonly IPermissionService _permissions;
     private readonly IValidator<LeaveReasonRequest> _validator;
+    private readonly IApplicationDbContext _db;
 
     public LeaveReasonController(
         ILeaveReasonService reasons,
         IPermissionService permissions,
-        IValidator<LeaveReasonRequest> validator)
+        IValidator<LeaveReasonRequest> validator,
+        IApplicationDbContext db)
     {
         _reasons = reasons;
         _permissions = permissions;
         _validator = validator;
+        _db = db;
     }
 
     [HttpGet]
@@ -41,8 +44,18 @@ public sealed class LeaveReasonController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveReason, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _reasons.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _reasons.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
+
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmLeaveReason, CrudAction.Read)]
+    public async Task<IActionResult> Lookups(CancellationToken cancellationToken) =>
+        Json(await HrmOrganizationLookups.BuildAsync(_db, cancellationToken));
 
     [HttpPost]
     [RequirePermission(PageKeys.HrmLeaveReason, CrudAction.Create)]

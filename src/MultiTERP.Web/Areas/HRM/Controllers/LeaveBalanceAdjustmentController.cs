@@ -46,12 +46,20 @@ public sealed class LeaveBalanceAdjustmentController : BaseController
         Guid? employeeId,
         Guid? leaveTypeId,
         string? adjustmentType,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _adjustments.GetAllAsync(
             leaveYear,
             employeeId,
             leaveTypeId,
             adjustmentType,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]

@@ -44,14 +44,18 @@ public sealed partial class HrmAnalyticsReportService
                         NetPay = l.NetPay
                     };
 
-        if (IsSet(filter.BranchId))
+        var branchIds = CombineIds(filter.BranchId, filter.BranchIds);
+        if (branchIds.Length > 0)
         {
-            lines = lines.Where(x => x.RunBranchId == filter.BranchId);
+            lines = lines.Where(x =>
+                x.RunBranchId.HasValue && branchIds.Contains(x.RunBranchId.Value));
         }
 
-        if (IsSet(filter.DepartmentId))
+        var departmentIds = CombineIds(filter.DepartmentId, filter.DepartmentIds);
+        if (departmentIds.Length > 0)
         {
-            lines = lines.Where(x => x.DepartmentId == filter.DepartmentId);
+            lines = lines.Where(x =>
+                x.DepartmentId.HasValue && departmentIds.Contains(x.DepartmentId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Status) &&
@@ -207,30 +211,36 @@ public sealed partial class HrmAnalyticsReportService
                     where r.PayYear == year && r.PayMonth == month
                     select new { Run = r, Line = l, Employee = e };
 
-        if (IsSet(filter.BranchId))
+        var branchIds = CombineIds(filter.BranchId, filter.BranchIds);
+        if (branchIds.Length > 0)
         {
-            query = query.Where(x => x.Run.BranchId == filter.BranchId);
+            query = query.Where(x =>
+                x.Run.BranchId.HasValue && branchIds.Contains(x.Run.BranchId.Value));
         }
 
-        if (IsSet(filter.DepartmentId))
+        var departmentIds = CombineIds(filter.DepartmentId, filter.DepartmentIds);
+        if (departmentIds.Length > 0)
         {
-            query = query.Where(x => x.Employee.DepartmentId == filter.DepartmentId);
+            query = query.Where(x =>
+                x.Employee.DepartmentId.HasValue &&
+                departmentIds.Contains(x.Employee.DepartmentId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var term = filter.Search.Trim();
-            var branchIds = await _db.Branches.AsNoTracking()
+            var searchBranchIds = await _db.Branches.AsNoTracking()
                 .Where(x => x.Name.Contains(term) || x.Code.Contains(term))
                 .Select(x => x.Id)
                 .ToListAsync(cancellationToken);
 
-            if (branchIds.Count == 0)
+            if (searchBranchIds.Count == 0)
             {
                 return [];
             }
 
-            query = query.Where(x => x.Run.BranchId.HasValue && branchIds.Contains(x.Run.BranchId.Value));
+            query = query.Where(x =>
+                x.Run.BranchId.HasValue && searchBranchIds.Contains(x.Run.BranchId.Value));
         }
 
         return await query

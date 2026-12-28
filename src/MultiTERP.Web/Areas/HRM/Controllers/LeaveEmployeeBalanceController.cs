@@ -31,12 +31,20 @@ public sealed class LeaveEmployeeBalanceController : BaseController
         Guid? employeeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _balances.GetAllAsync(
             leaveYear,
             employeeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken));
 
     [HttpGet]

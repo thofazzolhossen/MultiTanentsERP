@@ -41,8 +41,13 @@ public sealed class LeaveApprovalLevelController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveApprovalLevel, CrudAction.Read)]
-    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
-        Json(await _levels.GetAllAsync(cancellationToken));
+    public async Task<IActionResult> List(
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _levels.GetAllAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveApprovalLevel, CrudAction.Read)]

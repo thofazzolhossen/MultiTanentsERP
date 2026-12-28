@@ -18,6 +18,10 @@ public sealed class LeaveBalanceSummaryService : ILeaveBalanceSummaryService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default) =>
         _balances.GetBalancesAsync(
             leaveYear,
@@ -25,6 +29,10 @@ public sealed class LeaveBalanceSummaryService : ILeaveBalanceSummaryService
             leaveTypeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
     public async Task<LeaveBalanceTotalsDto> GetTotalsAsync(
@@ -33,6 +41,10 @@ public sealed class LeaveBalanceSummaryService : ILeaveBalanceSummaryService
         Guid? leaveTypeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var rows = await GetAllAsync(
@@ -41,6 +53,10 @@ public sealed class LeaveBalanceSummaryService : ILeaveBalanceSummaryService
             leaveTypeId,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
         return new LeaveBalanceTotalsDto(

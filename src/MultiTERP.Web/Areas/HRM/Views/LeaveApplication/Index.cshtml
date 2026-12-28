@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Leave Application";
     ViewData["Subtitle"] = "Apply for employee leave with half-day or full-day options, reasons and supporting documents.";
     var canCreate = ViewBag.CanCreate == true;
@@ -11,50 +11,42 @@
 </form>
 
 <div id="leaveApplicationPage">
-    <section class="card filter-card">
-        <form id="leaveApplicationFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Status</span>
-                <select id="leaveApplicationStatus">
-                    <option value="">All statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Cancelled">Cancelled</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Employee</span>
-                <select id="leaveApplicationEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Leave type</span>
-                <select id="leaveApplicationType" data-placeholder="All leave types">
-                    <option value="">All leave types</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>From date</span>
-                <input id="leaveApplicationFromDate" type="date" />
-            </label>
-            <label class="field">
-                <span>To date</span>
-                <input id="leaveApplicationToDate" type="date" />
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leaveApplicationReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveApplicationFilterForm",
+            Prefix = "leaveApplicationFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = true,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveApplicationFilterStatus",
+                    "Status",
+                    "status",
+                    "All statuses",
+                    
+    [                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Pending", "Pending"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Approved", "Approved"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Rejected", "Rejected"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Cancelled", "Cancelled")
+                    ],
+                    false,
+                    null),
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveApplicationFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
 
     <div id="LeaveApplicationGrid"
          data-list-url="@Url.Action("List")"

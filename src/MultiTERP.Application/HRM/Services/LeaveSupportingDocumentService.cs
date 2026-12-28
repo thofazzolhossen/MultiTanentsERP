@@ -26,6 +26,10 @@ public sealed class LeaveSupportingDocumentService : ILeaveSupportingDocumentSer
 
     public async Task<IReadOnlyList<LeaveSupportingDocumentDto>> GetAllAsync(
         Guid? leaveApplicationId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.LeaveSupportingDocuments
@@ -40,6 +44,13 @@ public sealed class LeaveSupportingDocumentService : ILeaveSupportingDocumentSer
         {
             query = query.Where(x => x.LeaveApplicationId == leaveApplicationId.Value);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds);
 
         var rows = await query
             .OrderByDescending(x => x.CreationTime)

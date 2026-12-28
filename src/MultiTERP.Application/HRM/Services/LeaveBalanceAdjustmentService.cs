@@ -29,6 +29,10 @@ public sealed class LeaveBalanceAdjustmentService : ILeaveBalanceAdjustmentServi
         Guid? employeeId,
         Guid? leaveTypeId,
         string? adjustmentType,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = _db.LeaveBalanceAdjustments
@@ -59,6 +63,13 @@ public sealed class LeaveBalanceAdjustmentService : ILeaveBalanceAdjustmentServi
         {
             query = query.Where(x => x.AdjustmentType == canonicalType);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.AdjustmentDate)

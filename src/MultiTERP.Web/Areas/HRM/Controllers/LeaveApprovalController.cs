@@ -45,9 +45,21 @@ public sealed class LeaveApprovalController : BaseController
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken)
     {
-        var rows = await _approvals.GetAllAsync(status, employeeId, leaveTypeId, cancellationToken);
+        var rows = await _approvals.GetAllAsync(
+            status,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken);
         return Json(rows);
     }
 

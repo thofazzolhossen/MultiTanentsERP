@@ -51,20 +51,40 @@
             return $("#hrmReportFilterForm [data-filter-key='" + key + "']");
         }
 
-        function getFilterValue(key) {
-            const $input = filterElement(key);
-            if (!$input.length) { return ""; }
-            const value = $input.val();
-            return value === null || value === undefined ? "" : String(value).trim();
-        }
-
         function collectFilters() {
             const params = {};
             $("#hrmReportFilterForm [data-filter-key]").each(function () {
                 const key = this.getAttribute("data-filter-key");
-                const value = String($(this).val() || "").trim();
-                if (key && value) {
+                if (!key) { return; }
+                const raw = $(this).val();
+                if (Array.isArray(raw)) {
+                    const values = raw
+                        .map(function (value) { return String(value || "").trim(); })
+                        .filter(function (value) { return Boolean(value); });
+                    if (values.length) {
+                        params[key] = values;
+                    }
+                    return;
+                }
+                const value = String(raw || "").trim();
+                if (value) {
                     params[key] = value;
+                }
+            });
+            return params;
+        }
+
+        function scopeLookupParams() {
+            const params = {};
+            ["branchIds", "departmentIds", "sectionIds"].forEach(function (key) {
+                const $input = filterElement(key);
+                if (!$input.length) { return; }
+                const raw = $input.val();
+                const values = (Array.isArray(raw) ? raw : [raw])
+                    .map(function (value) { return String(value || "").trim(); })
+                    .filter(function (value) { return Boolean(value); });
+                if (values.length) {
+                    params[key] = values;
                 }
             });
             return params;
@@ -108,14 +128,28 @@
 
             const items = filter.lookup === "branches" ? optionItems(lookups.branches)
                 : filter.lookup === "departments" ? optionItems(lookups.departments)
-                    : filter.lookup === "leaveTypes" ? optionItems(lookups.leaveTypes)
-                        : filter.lookup === "years" ? yearItems()
-                            : null;
+                    : filter.lookup === "sections" ? optionItems(lookups.sections)
+                        : filter.lookup === "leaveTypes" ? optionItems(lookups.leaveTypes)
+                            : filter.lookup === "years" ? yearItems()
+                                : null;
 
             if (!items) { return; }
 
             const $select = filterElement(filter.key);
             if (!$select.length) { return; }
+
+            if (filter.multiple) {
+                $select.empty();
+                items.forEach(function (item) {
+                    $select.append($("<option>").val(item.id).text(item.name));
+                });
+                if (typeof window.refreshSelect2 === "function") {
+                    window.refreshSelect2($select, { multiple: true });
+                } else {
+                    $select.trigger("change");
+                }
+                return;
+            }
 
             App.fillSelect($select, items, filter.placeholder || "All");
         }
@@ -132,18 +166,26 @@
                 width: "100%",
                 placeholder: filter.placeholder || "All employees",
                 allowClear: true,
+                multiple: filter.multiple === true,
                 minimumInputLength: 0,
                 ajax: {
                     url: config.lookupsUrl,
                     dataType: "json",
                     delay: 250,
                     cache: false,
-                    data: function (params) {
-                        return {
-                            employeeSearch: params.term || "",
-                            branchId: getFilterValue("branchId") || undefined,
-                            departmentId: getFilterValue("departmentId") || undefined
-                        };
+                    transport: function (params, success, failure) {
+                        const data = Object.assign(
+                            { employeeSearch: (params && params.term) || "" },
+                            scopeLookupParams());
+                        const request = ajax({
+                            url: config.lookupsUrl,
+                            method: "GET",
+                            data: data,
+                            traditional: true
+                        });
+                        request.done(function (response) { success(response); })
+                            .fail(function (xhr) { failure(xhr); });
+                        return request;
                     },
                     processResults: function (data) {
                         const employees = (data && data.employees) || [];
@@ -168,6 +210,16 @@
 
                 if (filter.kind === "employee") {
                     $input.val(null).trigger("change");
+                    return;
+                }
+
+                if (filter.kind === "select" && filter.multiple) {
+                    $input.val(null);
+                    if (typeof window.syncSelect2 === "function") {
+                        window.syncSelect2($input);
+                    } else {
+                        $input.trigger("change.select2");
+                    }
                     return;
                 }
 
@@ -229,7 +281,7 @@
 
         function loadSummary(filters) {
             const requestId = ++summaryRequestId;
-            ajax({ url: config.summaryUrl, method: "GET", data: filters })
+            ajax({ url: config.summaryUrl, method: "GET", data: filters, traditional: true })
                 .done(function (metrics) {
                     if (requestId !== summaryRequestId) { return; }
                     renderSummary(metrics || []);
@@ -320,7 +372,7 @@
                         data.sortDir = sort.sort;
                     }
 
-                    ajax({ url: config.listUrl, method: "GET", data: data })
+                    ajax({ url: config.listUrl, method: "GET", data: data, traditional: true })
                         .done(function (response) {
                             params.successCallback(
                                 (response && response.items) || [],

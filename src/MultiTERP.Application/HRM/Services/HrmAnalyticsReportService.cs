@@ -86,8 +86,9 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
     public async Task<HrmReportLookupsDto> GetLookupsAsync(
         string reportKey,
         string? employeeSearch,
-        Guid? branchId,
-        Guid? departmentId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
         CancellationToken cancellationToken = default)
     {
         GetDefinition(reportKey);
@@ -104,6 +105,12 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
             .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
             .ToListAsync(cancellationToken);
 
+        var sections = await _db.Sections
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .Select(x => new HrmOptionDto(x.Id, x.Name, x.Code))
+            .ToListAsync(cancellationToken);
+
         var leaveTypes = await _db.LeaveTypes
             .AsNoTracking()
             .OrderBy(x => x.Name)
@@ -111,14 +118,25 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
             .ToListAsync(cancellationToken);
 
         var employeeQuery = _db.Employees.AsNoTracking().AsQueryable();
-        if (IsSet(branchId))
+        var scopeBranchIds = CombineIds(null, branchIds);
+        if (scopeBranchIds.Length > 0)
         {
-            employeeQuery = employeeQuery.Where(x => x.BranchId == branchId);
+            employeeQuery = employeeQuery.Where(x =>
+                x.BranchId.HasValue && scopeBranchIds.Contains(x.BranchId.Value));
         }
 
-        if (IsSet(departmentId))
+        var scopeDepartmentIds = CombineIds(null, departmentIds);
+        if (scopeDepartmentIds.Length > 0)
         {
-            employeeQuery = employeeQuery.Where(x => x.DepartmentId == departmentId);
+            employeeQuery = employeeQuery.Where(x =>
+                x.DepartmentId.HasValue && scopeDepartmentIds.Contains(x.DepartmentId.Value));
+        }
+
+        var scopeSectionIds = CombineIds(null, sectionIds);
+        if (scopeSectionIds.Length > 0)
+        {
+            employeeQuery = employeeQuery.Where(x =>
+                x.SectionId.HasValue && scopeSectionIds.Contains(x.SectionId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(employeeSearch))
@@ -148,7 +166,7 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
             .Reverse()
             .ToList();
 
-        return new HrmReportLookupsDto(branches, departments, leaveTypes, employees, years);
+        return new HrmReportLookupsDto(branches, departments, sections, leaveTypes, employees, years);
     }
 
     public async Task<ReportDocument> BuildReportAsync(
@@ -246,9 +264,14 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
             var value = definitionFilter.Key switch
             {
                 "branchId" => await BranchLabelAsync(filter.BranchId, cancellationToken),
+                "branchIds" => await BranchLabelsAsync(CombineIds(filter.BranchId, filter.BranchIds), cancellationToken),
                 "departmentId" => await DepartmentLabelAsync(filter.DepartmentId, cancellationToken),
+                "departmentIds" => await DepartmentLabelsAsync(CombineIds(filter.DepartmentId, filter.DepartmentIds), cancellationToken),
+                "sectionId" => await SectionLabelAsync(filter.SectionId, cancellationToken),
+                "sectionIds" => await SectionLabelsAsync(CombineIds(filter.SectionId, filter.SectionIds), cancellationToken),
                 "leaveTypeId" => await LeaveTypeLabelAsync(filter.LeaveTypeId, cancellationToken),
                 "employeeId" => await EmployeeLabelAsync(filter.EmployeeId, cancellationToken),
+                "employeeIds" => await EmployeeLabelsAsync(CombineIds(filter.EmployeeId, filter.EmployeeIds), cancellationToken),
                 "fromDate" => filter.FromDate.HasValue
                     ? ReportFormatting.Date(filter.FromDate)
                     : "Default period",
@@ -302,6 +325,88 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
             .Select(x => x.Name)
             .FirstOrDefaultAsync(cancellationToken);
         return string.IsNullOrWhiteSpace(name) ? "Selected department" : name!;
+    }
+
+    private async Task<string> SectionLabelAsync(Guid? sectionId, CancellationToken cancellationToken)
+    {
+        if (!IsSet(sectionId))
+        {
+            return "All sections";
+        }
+
+        var name = await _db.Sections
+            .AsNoTracking()
+            .Where(x => x.Id == sectionId)
+            .Select(x => x.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+        return string.IsNullOrWhiteSpace(name) ? "Selected section" : name!;
+    }
+
+    private async Task<string> BranchLabelsAsync(Guid[] ids, CancellationToken cancellationToken)
+    {
+        if (ids.Length == 0)
+        {
+            return "All companies";
+        }
+
+        var names = await _db.Branches
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .OrderBy(x => x.Name)
+            .Select(x => x.Name)
+            .ToListAsync(cancellationToken);
+        return names.Count == 0 ? "Selected companies" : string.Join(", ", names);
+    }
+
+    private async Task<string> DepartmentLabelsAsync(Guid[] ids, CancellationToken cancellationToken)
+    {
+        if (ids.Length == 0)
+        {
+            return "All departments";
+        }
+
+        var names = await _db.Departments
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .OrderBy(x => x.Name)
+            .Select(x => x.Name)
+            .ToListAsync(cancellationToken);
+        return names.Count == 0 ? "Selected departments" : string.Join(", ", names);
+    }
+
+    private async Task<string> SectionLabelsAsync(Guid[] ids, CancellationToken cancellationToken)
+    {
+        if (ids.Length == 0)
+        {
+            return "All sections";
+        }
+
+        var names = await _db.Sections
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .OrderBy(x => x.Name)
+            .Select(x => x.Name)
+            .ToListAsync(cancellationToken);
+        return names.Count == 0 ? "Selected sections" : string.Join(", ", names);
+    }
+
+    private async Task<string> EmployeeLabelsAsync(Guid[] ids, CancellationToken cancellationToken)
+    {
+        if (ids.Length == 0)
+        {
+            return "All employees";
+        }
+
+        var rows = await _db.Employees
+            .AsNoTracking()
+            .Where(x => ids.Contains(x.Id))
+            .OrderBy(x => x.EmployeeNo)
+            .Select(x => new { x.EmployeeNo, x.FirstName, x.MiddleName, x.LastName })
+            .ToListAsync(cancellationToken);
+        return rows.Count == 0
+            ? "Selected employees"
+            : string.Join(", ", rows.Select(x =>
+                $"{x.EmployeeNo} - {EmployeeName(x.FirstName, x.MiddleName, x.LastName)}"));
     }
 
     private async Task<string> LeaveTypeLabelAsync(Guid? leaveTypeId, CancellationToken cancellationToken)
@@ -401,6 +506,9 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
 
     private static bool IsSet(Guid? id) => id.HasValue && id.Value != Guid.Empty;
 
+    private static Guid[] CombineIds(Guid? single, Guid[]? many) =>
+        OrganizationScopeFilter.Combine(single, many);
+
     private static int PageSize(HrmAnalyticsReportFilterInput filter) =>
         filter.PageSize <= 0
             ? DefaultPageSize
@@ -430,19 +538,31 @@ public sealed partial class HrmAnalyticsReportService : IHrmAnalyticsReportServi
         HrmAnalyticsReportFilterInput filter,
         string? search)
     {
-        if (IsSet(filter.BranchId))
+        var branchIds = CombineIds(filter.BranchId, filter.BranchIds);
+        if (branchIds.Length > 0)
         {
-            query = query.Where(x => x.BranchId == filter.BranchId);
+            query = query.Where(x =>
+                x.BranchId.HasValue && branchIds.Contains(x.BranchId.Value));
         }
 
-        if (IsSet(filter.DepartmentId))
+        var departmentIds = CombineIds(filter.DepartmentId, filter.DepartmentIds);
+        if (departmentIds.Length > 0)
         {
-            query = query.Where(x => x.DepartmentId == filter.DepartmentId);
+            query = query.Where(x =>
+                x.DepartmentId.HasValue && departmentIds.Contains(x.DepartmentId.Value));
         }
 
-        if (IsSet(filter.EmployeeId))
+        var sectionIds = CombineIds(filter.SectionId, filter.SectionIds);
+        if (sectionIds.Length > 0)
         {
-            query = query.Where(x => x.Id == filter.EmployeeId);
+            query = query.Where(x =>
+                x.SectionId.HasValue && sectionIds.Contains(x.SectionId.Value));
+        }
+
+        var employeeIds = CombineIds(filter.EmployeeId, filter.EmployeeIds);
+        if (employeeIds.Length > 0)
+        {
+            query = query.Where(x => employeeIds.Contains(x.Id));
         }
 
         if (!string.IsNullOrWhiteSpace(search))

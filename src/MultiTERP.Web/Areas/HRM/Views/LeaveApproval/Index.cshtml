@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Leave Approval";
     ViewData["Subtitle"] = "Review pending leave applications with multi-level approve or reject decisions.";
     var canUpdate = ViewBag.CanUpdate == true;
@@ -9,42 +9,42 @@
 </form>
 
 <div id="leaveApprovalPage">
-    <section class="card filter-card">
-        <form id="leaveApprovalFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Application status</span>
-                <select id="leaveApprovalStatus">
-                    <option value="">All applications</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Cancelled">Cancelled</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Employee</span>
-                <select id="leaveApprovalEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Leave type</span>
-                <select id="leaveApprovalType" data-placeholder="All leave types">
-                    <option value="">All leave types</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leaveApprovalReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveApprovalFilterForm",
+            Prefix = "leaveApprovalFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveApprovalFilterStatus",
+                    "Application status",
+                    "status",
+                    "All applications",
+                    
+    [                    new MultiTERP.Web.Models.GlobalFilterExtraOption("Pending", "Pending"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Approved", "Approved"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Rejected", "Rejected"),
+                        new MultiTERP.Web.Models.GlobalFilterExtraOption("Cancelled", "Cancelled")
+                    ],
+                    false,
+                    null),
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveApprovalFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
 
     <div id="LeaveApprovalGrid"
          data-list-url="@Url.Action("List")"

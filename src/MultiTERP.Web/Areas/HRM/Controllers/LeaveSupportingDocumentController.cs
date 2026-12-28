@@ -22,17 +22,20 @@ public sealed class LeaveSupportingDocumentController : BaseController
     private readonly IPermissionService _permissions;
     private readonly IValidator<LeaveSupportingDocumentRequest> _validator;
     private readonly ILeaveDocumentStorage _storage;
+    private readonly IApplicationDbContext _db;
 
     public LeaveSupportingDocumentController(
         ILeaveSupportingDocumentService documents,
         IPermissionService permissions,
         IValidator<LeaveSupportingDocumentRequest> validator,
-        ILeaveDocumentStorage storage)
+        ILeaveDocumentStorage storage,
+        IApplicationDbContext db)
     {
         _documents = documents;
         _permissions = permissions;
         _validator = validator;
         _storage = storage;
+        _db = db;
     }
 
     [HttpGet]
@@ -45,13 +48,30 @@ public sealed class LeaveSupportingDocumentController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveSupportingDocument, CrudAction.Read)]
-    public async Task<IActionResult> List(Guid? leaveApplicationId, CancellationToken cancellationToken) =>
-        Json(await _documents.GetAllAsync(leaveApplicationId, cancellationToken));
+    public async Task<IActionResult> List(
+        Guid? leaveApplicationId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken) =>
+        Json(await _documents.GetAllAsync(
+            leaveApplicationId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveSupportingDocument, CrudAction.Read)]
-    public async Task<IActionResult> Lookups(CancellationToken cancellationToken) =>
-        Json(await _documents.GetLookupsAsync(cancellationToken));
+    public async Task<IActionResult> Lookups(CancellationToken cancellationToken)
+    {
+        var lookups = await _documents.GetLookupsAsync(cancellationToken);
+        var scope = await HrmOrganizationLookups.BuildAsync(_db, cancellationToken);
+        scope["applications"] = lookups.Applications;
+        return Json(scope);
+    }
 
     [HttpPost]
     [RequirePermission(PageKeys.HrmLeaveSupportingDocument, CrudAction.Create)]

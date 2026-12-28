@@ -28,6 +28,10 @@ public sealed class LeaveApprovalService : ILeaveApprovalService
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = BaseQuery();
@@ -48,6 +52,13 @@ public sealed class LeaveApprovalService : ILeaveApprovalService
         {
             query = query.Where(x => x.LeaveTypeId == leaveTypeId.Value);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderBy(x => x.Status == LeaveStatusValues.Pending ? 0 : 1)

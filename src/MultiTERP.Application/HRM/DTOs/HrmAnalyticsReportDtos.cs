@@ -9,6 +9,11 @@ public sealed class HrmAnalyticsReportFilterInput
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? EmployeeId { get; set; }
+    public Guid? SectionId { get; set; }
+    public Guid[]? BranchIds { get; set; }
+    public Guid[]? DepartmentIds { get; set; }
+    public Guid[]? SectionIds { get; set; }
+    public Guid[]? EmployeeIds { get; set; }
     public Guid? LeaveTypeId { get; set; }
     public DateTime? FromDate { get; set; }
     public DateTime? ToDate { get; set; }
@@ -37,7 +42,8 @@ public sealed record HrmReportFilterDefinition(
     string? Lookup = null,
     string? Placeholder = null,
     IReadOnlyList<HrmReportOption>? Options = null,
-    string? Default = null);
+    string? Default = null,
+    bool Multiple = false);
 
 public sealed record HrmReportColumnDefinition(
     string Key,
@@ -70,6 +76,7 @@ public sealed record HrmReportEmployeeOptionDto(Guid Id, string EmployeeNo, stri
 public sealed record HrmReportLookupsDto(
     IReadOnlyList<HrmOptionDto> Branches,
     IReadOnlyList<HrmOptionDto> Departments,
+    IReadOnlyList<HrmOptionDto> Sections,
     IReadOnlyList<HrmOptionDto> LeaveTypes,
     IReadOnlyList<HrmReportEmployeeOptionDto> Employees,
     IReadOnlyList<int> Years);

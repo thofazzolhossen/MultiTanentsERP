@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Encashment Rules";
     ViewData["Subtitle"] = "Configure leave encashment limits and minimum balance requirements.";
     var canCreate = ViewBag.CanCreate == true;
@@ -9,6 +9,16 @@
 <form id="leaveEncashmentRuleAntiForgery" hidden>
     @Html.AntiForgeryToken()
 </form>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveEncashmentRuleFilterForm",
+            Prefix = "leaveEncashmentRuleFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters"
+        })
 
 <div id="LeaveEncashmentRuleGrid"
      data-list-url="@Url.Action("List")"

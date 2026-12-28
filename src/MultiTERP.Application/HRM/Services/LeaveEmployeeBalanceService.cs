@@ -20,6 +20,10 @@ public sealed class LeaveEmployeeBalanceService : ILeaveEmployeeBalanceService
         Guid? employeeId,
         Guid? departmentId,
         Guid? branchId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var year = leaveYear ?? _clock.UtcNow.Year;
@@ -29,6 +33,10 @@ public sealed class LeaveEmployeeBalanceService : ILeaveEmployeeBalanceService
             null,
             departmentId,
             branchId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
             cancellationToken);
 
         return rows

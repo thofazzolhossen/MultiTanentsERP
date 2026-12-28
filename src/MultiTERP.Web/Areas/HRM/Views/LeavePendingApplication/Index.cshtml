@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Pending Applications";
     ViewData["Subtitle"] = "Review pending leave applications waiting for approval.";
     var canDelete = ViewBag.CanDelete == true;
@@ -9,32 +9,28 @@
 </form>
 
 <div id="leavePendingApplicationPage">
-    <section class="card filter-card">
-        <form id="leavePendingApplicationFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Employee</span>
-                <select id="leavePendingApplicationFilterEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Leave type</span>
-                <select id="leavePendingApplicationFilterType" data-placeholder="All leave types">
-                    <option value="">All leave types</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leavePendingApplicationReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leavePendingApplicationFilterForm",
+            Prefix = "leavePendingApplicationFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leavePendingApplicationFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
 
     <div id="LeavePendingApplicationGrid"
          data-list-url="@Url.Action("List")"

@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Entitlement
  * Employee-wise annual entitlement CRUD by leave type/year.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveEntitlementFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -71,15 +72,6 @@
             });
         }
 
-        function fillFilterSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveEntitlementFilterYear"), yearItems(), "All years");
-            App.fillSelect($("#leaveEntitlementFilterEmployee"), employeeItems(), "All employees");
-            App.fillSelect($("#leaveEntitlementFilterType"), typeItems(), "All leave types");
-        }
-
         function fillModalSelects() {
             if (!lookups) {
                 return;
@@ -100,23 +92,6 @@
             const years = ((lookups && lookups.years) || []).map(String);
             const current = String(new Date().getFullYear());
             return years.indexOf(current) >= 0 ? current : (years[0] || current);
-        }
-
-        function filterParams() {
-            const params = {};
-            const year = $("#leaveEntitlementFilterYear").val();
-            const employeeId = $("#leaveEntitlementFilterEmployee").val();
-            const leaveTypeId = $("#leaveEntitlementFilterType").val();
-            if (year) {
-                params.leaveYear = year;
-            }
-            if (employeeId) {
-                params.employeeId = employeeId;
-            }
-            if (leaveTypeId) {
-                params.leaveTypeId = leaveTypeId;
-            }
-            return params;
         }
 
         function resetForm() {
@@ -183,10 +158,7 @@
             }
         });
 
-        $("#leaveEntitlementReset").on("click", function () {
-            setSelectValue("#leaveEntitlementFilterYear", "");
-            setSelectValue("#leaveEntitlementFilterEmployee", "");
-            setSelectValue("#leaveEntitlementFilterType", "");
+        $filterForm.on("globalfilter:reset", function () {
             if (grid) {
                 grid.refresh();
             }
@@ -283,7 +255,7 @@
             title: "Leave Entitlements",
             exportFileName: "leave-entitlements.csv",
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET", data: filterParams() })
+                return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () {
                         toast("error", "Failed to load leave entitlements.");
                     });
@@ -333,8 +305,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillFilterSelects();
-        });
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

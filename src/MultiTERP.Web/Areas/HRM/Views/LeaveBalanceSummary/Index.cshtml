@@ -1,51 +1,40 @@
-@{
+﻿@{
     ViewData["Title"] = "Allocated / Availed / Remaining";
     ViewData["Subtitle"] = "Analyse allocated, availed, adjusted and remaining leave days by employee and leave type.";
 }
 
 <div id="leaveBalanceSummaryPage">
-    <section class="card filter-card">
-        <form id="leaveBalanceSummaryFilterForm" class="form-grid filter-grid" novalidate>
-            <label class="field">
-                <span>Leave year</span>
-                <select id="leaveBalanceSummaryYear"></select>
-            </label>
-            <label class="field">
-                <span>Employee</span>
-                <select id="leaveBalanceSummaryEmployee" data-placeholder="All employees">
-                    <option value="">All employees</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Leave type</span>
-                <select id="leaveBalanceSummaryType" data-placeholder="All leave types">
-                    <option value="">All leave types</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Department</span>
-                <select id="leaveBalanceSummaryDepartment" data-placeholder="All departments">
-                    <option value="">All departments</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Company / branch</span>
-                <select id="leaveBalanceSummaryBranch" data-placeholder="All companies">
-                    <option value="">All companies</option>
-                </select>
-            </label>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                    <span>Apply filters</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="leaveBalanceSummaryReset">
-                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    <span>Reset</span>
-                </button>
-            </div>
-        </form>
-    </section>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveBalanceSummaryFilterForm",
+            Prefix = "leaveBalanceSummaryFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveBalanceSummaryFilterYear",
+                    "Leave year",
+                    "leaveYear",
+                    "All years",
+                    null,
+                    false,
+                    "years"),
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveBalanceSummaryFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
 
     <div class="attendance-stat-grid">
         <div class="card stat-card">

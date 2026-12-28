@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Carry Forward Rules";
     ViewData["Subtitle"] = "Define maximum carry-forward days and expiry for each leave type.";
     var canCreate = ViewBag.CanCreate == true;
@@ -9,6 +9,16 @@
 <form id="leaveCarryForwardRuleAntiForgery" hidden>
     @Html.AntiForgeryToken()
 </form>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveCarryForwardRuleFilterForm",
+            Prefix = "leaveCarryForwardRuleFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters"
+        })
 
 <div id="LeaveCarryForwardRuleGrid"
      data-list-url="@Url.Action("List")"

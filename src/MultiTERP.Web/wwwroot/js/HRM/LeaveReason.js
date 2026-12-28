@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
  * HRM Leave Reason
  * Standalone CRUD page using shared App/grid helpers.
  * ========================================================= */
@@ -17,6 +17,7 @@
         }
 
         const config = gridElement.dataset;
+        const $filterForm = $("#leaveReasonFilterForm");
         const canCreate = config.canCreate === "true";
         const canUpdate = config.canUpdate === "true";
         const canDelete = config.canDelete === "true";
@@ -28,6 +29,19 @@
         const formSelector = "#leaveReasonForm";
 
         let grid = null;
+
+        $filterForm.on("submit", function (event) {
+            event.preventDefault();
+            if (grid) {
+                grid.refresh();
+            }
+        });
+
+        $filterForm.on("globalfilter:reset", function () {
+            if (grid) {
+                grid.refresh();
+            }
+        });
         let pendingDelete = null;
 
         function resetForm() {
@@ -162,7 +176,7 @@
             title: "Leave Reasons",
             exportFileName: "leave-reasons.csv",
             rowData: function () {
-                return ajax({ url: config.listUrl, method: "GET" })
+                return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
                     .fail(function () {
                         toast("error", "Failed to load leave reasons.");
                     });
@@ -214,5 +228,7 @@
                 })
             ]
         });
+
+        window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

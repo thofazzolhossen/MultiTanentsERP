@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Leave Setup";
     ViewData["Subtitle"] = "Configure leave types, policies, entitlements, carry-forward rules and encashment rules.";
     var canCreate = ViewBag.CanCreate == true;
@@ -11,6 +11,37 @@
 </form>
 
 <div id="leaveSetupPage">
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leaveSetupFilterForm",
+            Prefix = "leaveSetupFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters",
+            ExtraFields =
+            [
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveSetupFilterYear",
+                    "Leave year",
+                    "leaveYear",
+                    "All years",
+                    null,
+                    false,
+                    "years"),
+                new MultiTERP.Web.Models.GlobalFilterExtraField(
+                    "select",
+                    "leaveSetupFilterType",
+                    "Leave type",
+                    "leaveTypeId",
+                    "All leave types",
+                    null,
+                    false,
+                    "leaveTypes")
+            ]
+        })
+
     <div class="ld-tabbar" role="tablist" aria-label="Leave setup sections">
         <button type="button" class="ld-tab is-active" data-leave-tab="types" role="tab">Leave Type</button>
         <button type="button" class="ld-tab" data-leave-tab="policies" role="tab">Leave Policy</button>
@@ -44,38 +75,6 @@
     </section>
 
     <section class="leave-tab-panel" data-leave-panel="entitlements" hidden>
-        <section class="card filter-card">
-            <form id="leaveEntitlementFilterForm" class="form-grid filter-grid" novalidate>
-                <label class="field">
-                    <span>Leave year</span>
-                    <select id="leaveEntitlementFilterYear">
-                        <option value="">All years</option>
-                    </select>
-                </label>
-                <label class="field">
-                    <span>Employee</span>
-                    <select id="leaveEntitlementFilterEmployee" data-placeholder="All employees">
-                        <option value="">All employees</option>
-                    </select>
-                </label>
-                <label class="field">
-                    <span>Leave type</span>
-                    <select id="leaveEntitlementFilterType" data-placeholder="All leave types">
-                        <option value="">All leave types</option>
-                    </select>
-                </label>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                        <span>Apply filters</span>
-                    </button>
-                    <button type="button" class="btn btn-outline" id="leaveEntitlementFilterReset">
-                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                        <span>Reset</span>
-                    </button>
-                </div>
-            </form>
-        </section>
         <div id="LeaveEntitlementGrid"
              data-list-url="@Url.Action("ListEntitlements")"
              data-lookups-url="@Url.Action("Lookups")"

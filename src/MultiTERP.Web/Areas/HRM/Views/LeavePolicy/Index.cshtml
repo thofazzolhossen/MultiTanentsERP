@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Leave Policy";
     ViewData["Subtitle"] = "Configure eligibility, entitlement, approval levels and policy options per leave type.";
     var canCreate = ViewBag.CanCreate == true;
@@ -9,6 +9,16 @@
 <form id="leavePolicyAntiForgery" hidden>
     @Html.AntiForgeryToken()
 </form>
+
+    @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
+        {
+            FilterId = "leavePolicyFilterForm",
+            Prefix = "leavePolicyFilter",
+            LookupsUrl = Url.Action("Lookups") ?? string.Empty,
+            DefaultRange = "none",
+            ShowDates = false,
+            ApplyLabel = "Apply filters"
+        })
 
 <div id="LeavePolicyGrid"
      data-list-url="@Url.Action("List")"

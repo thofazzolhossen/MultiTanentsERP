@@ -20,6 +20,10 @@ public sealed class LeavePendingApplicationService : ILeavePendingApplicationSer
     public async Task<IReadOnlyList<LeaveApplicationDto>> GetAllAsync(
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = BaseQuery().Where(x => x.Status == LeaveStatusValues.Pending);
@@ -33,6 +37,13 @@ public sealed class LeavePendingApplicationService : ILeavePendingApplicationSer
         {
             query = query.Where(x => x.LeaveTypeId == leaveTypeId.Value);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.FromDate)

@@ -25,10 +25,14 @@ public sealed class LeaveAdjustmentReasonService : ILeaveAdjustmentReasonService
     }
 
     public async Task<IReadOnlyList<LeaveAdjustmentReasonDto>> GetAllAsync(
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
-        var rows = await _db.LeaveAdjustmentReasons
-            .AsNoTracking()
+        var rows = await OrganizationScopeFilter
+            .Apply(_db.LeaveAdjustmentReasons.AsNoTracking(), branchIds, departmentIds, sectionIds, employeeIds)
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
         return rows.Select(x => x.ToDto()).ToList();

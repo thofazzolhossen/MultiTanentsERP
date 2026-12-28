@@ -54,19 +54,37 @@ public sealed partial class HrmAnalyticsReportService
         var query = _db.AttendanceRecords.AsNoTracking()
             .Where(x => x.AttendanceDate >= from && x.AttendanceDate < to.AddDays(1));
 
-        if (IsSet(filter.BranchId))
+        var branchIds = CombineIds(filter.BranchId, filter.BranchIds);
+        if (branchIds.Length > 0)
         {
-            query = query.Where(x => x.Employee != null && x.Employee.BranchId == filter.BranchId);
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.BranchId.HasValue &&
+                branchIds.Contains(x.Employee.BranchId.Value));
         }
 
-        if (IsSet(filter.DepartmentId))
+        var departmentIds = CombineIds(filter.DepartmentId, filter.DepartmentIds);
+        if (departmentIds.Length > 0)
         {
-            query = query.Where(x => x.Employee != null && x.Employee.DepartmentId == filter.DepartmentId);
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.DepartmentId.HasValue &&
+                departmentIds.Contains(x.Employee.DepartmentId.Value));
         }
 
-        if (IsSet(filter.EmployeeId))
+        var sectionIds = CombineIds(filter.SectionId, filter.SectionIds);
+        if (sectionIds.Length > 0)
         {
-            query = query.Where(x => x.EmployeeId == filter.EmployeeId);
+            query = query.Where(x =>
+                x.Employee != null &&
+                x.Employee.SectionId.HasValue &&
+                sectionIds.Contains(x.Employee.SectionId.Value));
+        }
+
+        var employeeIds = CombineIds(filter.EmployeeId, filter.EmployeeIds);
+        if (employeeIds.Length > 0)
+        {
+            query = query.Where(x => employeeIds.Contains(x.EmployeeId));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Status) &&

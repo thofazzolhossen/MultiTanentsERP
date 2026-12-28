@@ -16,8 +16,20 @@ public sealed class LeaveApproveRejectService : ILeaveApproveRejectService
         string? status,
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default) =>
-        _approvals.GetAllAsync(status, employeeId, leaveTypeId, cancellationToken);
+        _approvals.GetAllAsync(
+            status,
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken);
 
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
         _approvals.GetLookupsAsync(cancellationToken);

@@ -44,8 +44,19 @@ public sealed class LeavePendingApplicationController : BaseController
     public async Task<IActionResult> List(
         Guid? employeeId,
         Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
-        Json(await _pending.GetAllAsync(employeeId, leaveTypeId, cancellationToken));
+        Json(await _pending.GetAllAsync(
+            employeeId,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeavePendingApplication, CrudAction.Read)]

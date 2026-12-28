@@ -30,6 +30,10 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
         Guid? leaveTypeId,
         DateTime? fromDate,
         DateTime? toDate,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
         var query = BaseQuery();
@@ -62,6 +66,13 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
             var to = toDate.Value.Date;
             query = query.Where(x => x.FromDate <= to);
         }
+
+        query = OrganizationScopeFilter.Apply(
+            query,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            OrganizationScopeFilter.Combine(employeeId, employeeIds));
 
         var rows = await query
             .OrderByDescending(x => x.CreationTime)

@@ -70,10 +70,9 @@ public sealed class ReportsController : BaseController
             });
         }
 
-        var query = ReportQuery.From(Request.Query.ToDictionary(
-            pair => pair.Key,
-            pair => (string?)pair.Value.ToString(),
-            StringComparer.OrdinalIgnoreCase));
+        var query = ReportQuery.From(Request.Query.SelectMany(pair =>
+            pair.Value.Select(value =>
+                new KeyValuePair<string, string?>(pair.Key, (string?)value))));
 
         var tenantName = User.FindFirst(AppClaimTypes.TenantName)?.Value;
         var context = new ReportBuildContext(
