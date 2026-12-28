@@ -790,7 +790,7 @@ public sealed class PayrollInputService : IPayrollInputService
         var employees = await _db.Employees
             .AsNoTracking()
             .Where(x => x.IsActive && (branchId == null || x.BranchId == branchId))
-            .Select(x => new { x.Id, x.BranchId })
+            .Select(x => new { x.Id, x.BranchId, x.DepartmentId, x.SectionId })
             .ToListAsync(cancellationToken);
         if (employees.Count == 0)
         {
@@ -898,6 +898,8 @@ public sealed class PayrollInputService : IPayrollInputService
             if (existingByEmployee.TryGetValue(employee.Id, out var input))
             {
                 input.BranchId = employee.BranchId;
+                input.DepartmentId = employee.DepartmentId;
+                input.SectionId = employee.SectionId;
                 input.WorkingDays = workingDays;
                 input.PresentDays = presentDays;
                 input.PaidLeaveDays = Math.Min(paidLeaveDays, 31m);
@@ -916,6 +918,8 @@ public sealed class PayrollInputService : IPayrollInputService
                     TenantId = _currentUser.TenantId ?? Guid.Empty,
                     EmployeeId = employee.Id,
                     BranchId = employee.BranchId,
+                    DepartmentId = employee.DepartmentId,
+                    SectionId = employee.SectionId,
                     PayYear = year,
                     PayMonth = month,
                     WorkingDays = workingDays,

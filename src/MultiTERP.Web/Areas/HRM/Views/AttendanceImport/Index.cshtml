@@ -24,6 +24,7 @@
         <form id="attendanceImportForm" novalidate>
             <div class="modal-body">
                 <div class="alert alert-error" id="attendanceImportError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <p class="muted">
                     Upload an Excel workbook (.xls or .xlsx) up to 10 MB. The first sheet must contain a header row with
                     <strong>Employee No</strong> and <strong>Attendance Date</strong>. Optional columns:

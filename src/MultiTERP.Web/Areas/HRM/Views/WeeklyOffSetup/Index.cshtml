@@ -29,6 +29,7 @@
             <input type="hidden" id="weeklyOffSetupId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="weeklyOffSetupFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Setup name</span>

@@ -73,6 +73,7 @@
             <input type="hidden" id="leaveBalanceAdjustmentId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="leaveBalanceAdjustmentFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field full">
                         <span>Employee</span>

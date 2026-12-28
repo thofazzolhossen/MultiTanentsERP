@@ -81,6 +81,7 @@
             <input type="hidden" id="medicalClaimId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="medicalClaimFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeDepartmentSection.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Claim no</span>

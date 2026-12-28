@@ -29,6 +29,7 @@
             <input type="hidden" id="jobGradeId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="jobGradeFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <label class="field">
                     <span>Job grade name</span>
                     <input id="jobGradeName" name="Name" type="text" maxlength="160" autocomplete="off" required />

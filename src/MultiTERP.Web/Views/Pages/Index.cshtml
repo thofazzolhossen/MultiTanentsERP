@@ -11,6 +11,7 @@
     string SectionIcon(string title)
     {
         var value = (title ?? string.Empty).ToLowerInvariant();
+        if (value.Contains("overtime")) return "fa-solid fa-clock";
         if (value.Contains("attendance")) return "fa-solid fa-clock";
         if (value.Contains("leave")) return "fa-solid fa-calendar-check";
         if (value.Contains("payroll")) return "fa-solid fa-money-check-dollar";

@@ -57,6 +57,7 @@
             <div class="modal-body">
                 <div class="alert alert-error" id="attendanceCorrectionFormError" hidden></div>
                 <div class="alert alert-info" id="attendanceCorrectionSummary"></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Check-in time</span>

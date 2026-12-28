@@ -1,13 +1,16 @@
 /* =========================================================
  * HRM organization scope (Branch / Department / Section)
  *
- * The active scope is taken from the HRM global filter selections
- * when a single concrete branch/department/section is chosen, and
- * falls back to the saved selection or the first available values.
- * The selected ids are appended to HRM create/update AJAX requests
+ * Every HRM entry modal shows the Branch, Department and Section
+ * fields. The defaults come from the HRM global filter selections
+ * when a single concrete value is chosen, otherwise from the saved
+ * selection or the first available lookups. Selecting an employee
+ * fills the fields from that employee's organization snapshot.
+ *
+ * The values are also appended to HRM create/update AJAX requests
  * so every HRM insert stores BranchId, DepartmentId and SectionId.
- * Employee-linked payloads are skipped here; the backend snapshots
- * their values from the selected employee.
+ * Employee-linked payloads fall back to the backend employee snapshot
+ * unless the user explicitly changes the organization fields.
  * ========================================================= */
 (function (window, document) {
     "use strict";
@@ -25,19 +28,44 @@
     }
 
     const STORAGE_KEY = "mt.hrm.orgScope";
-    const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
+    const EMPTY_GUID = "00000000000000000000000000000000";
     const ALL_VALUE = "__all__";
     const SCOPE_FIELDS = [
-        { field: "BranchId", key: "branchId" },
-        { field: "DepartmentId", key: "departmentId" },
-        { field: "SectionId", key: "sectionId" }
+        { field: "BranchId", key: "branchId", kind: "branch" },
+        { field: "DepartmentId", key: "departmentId", kind: "department" },
+        { field: "SectionId", key: "sectionId", kind: "section" }
+    ];
+    const SKIPPED_MODALS = [
+        "attendanceapprovalmodal",
+        "attendancedevicelogprocessmodal",
+        "claimdecisionmodal",
+        "claimsettlementmodal",
+        "leaveapprovalmodal",
+        "leavedecisionmodal",
+        "loandecisionmodal",
+        "medicaldecisionmodal",
+        "medicalpaymentmodal",
+        "overtimeapprovalmodal",
+        "payrolldecisionmodal",
+        "payrollinputimportmodal",
+        "payrolldisbursemodal",
+        "payrollverifymodal",
+        "unmatchedpunchassignmodal",
+        "welfaredecisionmodal",
+        "welfaredisbursementmodal",
+        "branchmodal",
+        "departmentmodal",
+        "sectionmodal",
+        "transfermodal"
     ];
 
     const lookups = {
         branches: [],
         departments: [],
-        sections: []
+        sections: [],
+        employees: []
     };
+    const employeesById = {};
 
     const state = {
         branchId: "",
@@ -50,7 +78,10 @@
             return "";
         }
         const text = String(value).trim();
-        return text && text.toLowerCase() !== EMPTY_GUID ? text : "";
+        return text &&
+            text.replace(/-/g, "").toLowerCase() !== EMPTY_GUID
+            ? text
+            : "";
     }
 
     function sameId(a, b) {
@@ -63,7 +94,7 @@
         }
         if (typeof value === "string") {
             const text = value.trim();
-            return text !== "" && text.toLowerCase() !== EMPTY_GUID;
+            return text !== "" && text.replace(/-/g, "").toLowerCase() !== EMPTY_GUID;
         }
         if (Array.isArray(value)) {
             return value.length > 0;
@@ -112,6 +143,39 @@
             return !isMeaningfulValue(section.departmentId) ||
                 sameId(section.departmentId, departmentId);
         });
+    }
+
+    function indexEmployees() {
+        Object.keys(employeesById).forEach(function (key) {
+            delete employeesById[key];
+        });
+        lookups.employees.forEach(function (employee) {
+            const id = normalizeId(employee.id);
+            if (id) {
+                employeesById[id.toLowerCase()] = employee;
+            }
+        });
+    }
+
+    function findEmployee(employeeId) {
+        const id = normalizeId(employeeId);
+        return id ? employeesById[id.toLowerCase()] || null : null;
+    }
+
+    function employeeScope(employee) {
+        return {
+            branchId: normalizeId(employee && employee.branchId),
+            departmentId: normalizeId(employee && employee.departmentId),
+            sectionId: normalizeId(employee && employee.sectionId)
+        };
+    }
+
+    function currentStateScope() {
+        return {
+            branchId: state.branchId,
+            departmentId: state.departmentId,
+            sectionId: state.sectionId
+        };
     }
 
     function reconcileWithLookups() {
@@ -227,6 +291,305 @@
         });
     }
 
+    function isSkippedModal($modal) {
+        if (!$modal || !$modal.length) {
+            return false;
+        }
+        const id = String($modal.attr("id") || "").trim().toLowerCase();
+        return id !== "" && SKIPPED_MODALS.indexOf(id) >= 0;
+    }
+
+    function populateSelect($select, items, placeholder, selectedValue) {
+        if (!$select || !$select.length) {
+            return;
+        }
+
+        const selected = normalizeId(selectedValue);
+        const current = $select.val();
+        $select.empty();
+        $select.append($("<option>").val("").text(placeholder));
+
+        let matched = false;
+        (items || []).forEach(function (item) {
+            const id = String(item.id);
+            const label = item.code
+                ? item.name + " (" + item.code + ")"
+                : item.name;
+            $select.append($("<option>").val(id).text(label));
+            if (selected && sameId(id, selected)) {
+                matched = true;
+            }
+        });
+
+        if (matched) {
+            $select.val(selected);
+        } else if (current && $select.find('option[value="' + current + '"]').length > 0) {
+            $select.val(current);
+        } else {
+            $select.val("");
+        }
+    }
+
+    function getFormFieldValue($form, fieldName) {
+        const $field = $form.find('[name="' + fieldName + '"]').first();
+        if (!$field.length) {
+            return "";
+        }
+        return normalizeId($field.val());
+    }
+
+    function setExistingFormField($form, fieldName, value) {
+        if (!isMeaningfulValue(value)) {
+            return;
+        }
+        $form.find('[name="' + fieldName + '"]')
+            .filter(function () {
+                return !$(this).is("[data-hrm-org-select]");
+            })
+            .each(function () {
+                const $field = $(this);
+                if ($field.is("select")) {
+                    const hasOption = $field.find("option").filter(function () {
+                        return sameId(this.value, value);
+                    }).length > 0;
+                    if (hasOption) {
+                        $field.val(value);
+                    }
+                } else {
+                    $field.val(value);
+                }
+            });
+    }
+
+    function refreshSectionSelect($form, preferredSectionId) {
+        const $section = $form.find('[data-hrm-org-select="section"]');
+        if (!$section.length) {
+            return "";
+        }
+
+        const $department = $form.find('[data-hrm-org-select="department"]');
+        const departmentId = $department.length
+            ? normalizeId($department.val())
+            : getFormFieldValue($form, "DepartmentId");
+        const allowed = sectionsForDepartment(departmentId);
+        const current = normalizeId(preferredSectionId) || normalizeId($section.val());
+        const selected = pickItem(allowed, current)
+            ? current
+            : (allowed[0] ? String(allowed[0].id) : "");
+
+        populateSelect($section, allowed, "Select section", selected);
+        return selected;
+    }
+
+    function applyScopeToForm($form, scope, fillExistingFields) {
+        const $branch = $form.find('[data-hrm-org-select="branch"]');
+        const $department = $form.find('[data-hrm-org-select="department"]');
+        const $section = $form.find('[data-hrm-org-select="section"]');
+
+        if ($branch.length) {
+            populateSelect($branch, lookups.branches, "Select branch", scope.branchId);
+        }
+        if ($department.length) {
+            populateSelect($department, lookups.departments, "Select department", scope.departmentId);
+        }
+
+        if ($section.length) {
+            const departmentId = $department.length
+                ? normalizeId($department.val())
+                : getFormFieldValue($form, "DepartmentId");
+            let sectionId = normalizeId(scope.sectionId);
+            if (isMeaningfulValue(sectionId) &&
+                isMeaningfulValue(departmentId) &&
+                lookups.sections.length > 0) {
+                const section = pickItem(lookups.sections, sectionId);
+                if (section &&
+                    isMeaningfulValue(section.departmentId) &&
+                    !sameId(section.departmentId, departmentId)) {
+                    sectionId = "";
+                }
+            }
+            const allowed = sectionsForDepartment(departmentId);
+            populateSelect(
+                $section,
+                allowed,
+                "Select section",
+                pickItem(allowed, sectionId) ? sectionId : "");
+        }
+
+        if (fillExistingFields) {
+            setExistingFormField($form, "BranchId", scope.branchId);
+            setExistingFormField($form, "DepartmentId", scope.departmentId);
+            setExistingFormField($form, "SectionId", scope.sectionId);
+        }
+    }
+
+    function isEmployeeSelect(element) {
+        const $element = $(element);
+        if ($element.is("[data-hrm-org-select]")) {
+            return false;
+        }
+        const name = String(element.name || "").trim().toLowerCase();
+        const id = String(element.id || "").trim().toLowerCase();
+        if (name === "employeeid") {
+            return true;
+        }
+        return id.indexOf("employee") >= 0 && id.indexOf("filter") < 0;
+    }
+
+    function findSelectedEmployee($form) {
+        const $select = $form.find('select[name="EmployeeId"], select[id*="Employee"]').filter(function () {
+            return isEmployeeSelect(this);
+        }).first();
+        if (!$select.length) {
+            return null;
+        }
+        return findEmployee($select.val());
+    }
+
+    function ensureOrgFields($form) {
+        const $modal = $form.closest(".modal");
+        if (!$modal.length || isSkippedModal($modal)) {
+            return;
+        }
+        if ($form.find("[data-hrm-org-fields]").length > 0) {
+            return;
+        }
+
+        const missing = SCOPE_FIELDS.filter(function (item) {
+            return $form.find('[name="' + item.field + '"]').length === 0;
+        });
+        if (missing.length === 0) {
+            return;
+        }
+
+        const $wrap = $("<div class=\"hrm-org-scope-fields\" data-hrm-org-fields></div>");
+        if (missing.some(function (item) { return item.kind === "branch"; })) {
+            $wrap.append("<h3 class=\"form-section-title\">Organization</h3>");
+        }
+        const $grid = $("<div class=\"form-grid\"></div>");
+        missing.forEach(function (item) {
+            const label = item.kind.charAt(0).toUpperCase() + item.kind.slice(1);
+            const $field = $("<label class=\"field\"></label>");
+            $field.append($("<span></span>").text(label));
+            const $select = $("<select data-hrm-org-select=\"" + item.kind + "\" name=\"" + item.field + "\"></select>");
+            $select.attr("data-placeholder", "Select " + item.kind);
+            $select.append($("<option value=\"\"></option>").text("Select " + item.kind));
+            $field.append($select);
+            $field.append("<span class=\"field-error\" data-field-error=\"" + item.field + "\"></span>");
+            $grid.append($field);
+        });
+        $wrap.append($grid);
+        $wrap.append("<div class=\"divider\"></div>");
+
+        const $body = $form.find(".modal-body").first();
+        if ($body.length) {
+            const $anchor = $body.children(".form-grid, h3.form-section-title").first();
+            if ($anchor.length) {
+                $anchor.before($wrap);
+            } else {
+                $body.append($wrap);
+            }
+        } else {
+            $form.prepend($wrap);
+        }
+    }
+
+    function injectOrgFields() {
+        $(".modal form").each(function () {
+            ensureOrgFields($(this));
+        });
+    }
+
+    function prepareModal($modal) {
+        if (!$modal || !$modal.length || isSkippedModal($modal)) {
+            return;
+        }
+        $modal.find("form").each(function () {
+            const $form = $(this);
+            ensureOrgFields($form);
+            $form.attr("data-hrm-org-dirty", "false");
+            $form.removeAttr("data-hrm-org-autofilled");
+            $form.removeAttr("data-hrm-org-auto-employee-id");
+
+            const employee = findSelectedEmployee($form);
+            if (employee) {
+                applyScopeToForm($form, employeeScope(employee), true);
+                $form.attr("data-hrm-org-autofilled", "true");
+                $form.attr("data-hrm-org-auto-employee-id", employee.id);
+            } else {
+                applyScopeToForm($form, currentStateScope(), true);
+            }
+        });
+    }
+
+    function wrapOpenModal() {
+        const app = window.App;
+        if (!app || typeof app.openModal !== "function" || app.openModal.__hrmOrgWrapped) {
+            return;
+        }
+        const original = app.openModal;
+        const wrapped = function ($modal) {
+            const result = original.apply(this, arguments);
+            const $target = $modal && $modal.jquery ? $modal : $($modal);
+            prepareModal($target);
+            return result;
+        };
+        wrapped.__hrmOrgWrapped = true;
+        app.openModal = wrapped;
+    }
+
+    function getActiveFormScope() {
+        const $form = $(".modal.is-open form, .modal:not([hidden]) form").filter(function () {
+            return !isSkippedModal($(this).closest(".modal"));
+        }).last();
+        if (!$form.length) {
+            return null;
+        }
+        return {
+            branchId: getFormFieldValue($form, "BranchId"),
+            departmentId: getFormFieldValue($form, "DepartmentId"),
+            sectionId: getFormFieldValue($form, "SectionId"),
+            dirty: $form.attr("data-hrm-org-dirty") === "true",
+            autofilled: $form.attr("data-hrm-org-autofilled") === "true",
+            autoEmployeeId: $form.attr("data-hrm-org-auto-employee-id") || ""
+        };
+    }
+
+    function resolveScope(entries) {
+        const active = getActiveFormScope();
+        if (hasEmployeeTarget(entries)) {
+            if (!active) {
+                return null;
+            }
+            if (!active.dirty && !active.autofilled) {
+                return null;
+            }
+            if (!active.dirty && active.autoEmployeeId) {
+                const employeeEntry = entries.find(function (entry) {
+                    return isEmployeeTargetKey(entry[0]) && isMeaningfulValue(entry[1]);
+                });
+                if (employeeEntry && !sameId(employeeEntry[1], active.autoEmployeeId)) {
+                    return null;
+                }
+            }
+            return {
+                branchId: active.branchId,
+                departmentId: active.departmentId,
+                sectionId: active.sectionId
+            };
+        }
+
+        if (active) {
+            return {
+                branchId: active.branchId || state.branchId,
+                departmentId: active.departmentId || state.departmentId,
+                sectionId: active.sectionId || state.sectionId
+            };
+        }
+
+        return currentStateScope();
+    }
+
     function isEmployeeTargetKey(key) {
         const normalized = String(key || "").trim().toLowerCase();
         return normalized === "employee" ||
@@ -255,13 +618,14 @@
         const entries = Object.keys(data).map(function (key) {
             return [key, data[key]];
         });
-        if (hasEmployeeTarget(entries)) {
+        const scope = resolveScope(entries);
+        if (!scope) {
             return data;
         }
 
         const result = Object.assign({}, data);
         SCOPE_FIELDS.forEach(function (item) {
-            const value = state[item.key];
+            const value = scope[item.key];
             if (!isMeaningfulValue(value)) {
                 return;
             }
@@ -281,7 +645,8 @@
         const entries = pairs.map(function (pair) {
             return [pair.name, pair.value];
         });
-        if (hasEmployeeTarget(entries)) {
+        const scope = resolveScope(entries);
+        if (!scope) {
             return pairs;
         }
 
@@ -289,7 +654,7 @@
             return { name: pair.name, value: pair.value };
         });
         SCOPE_FIELDS.forEach(function (item) {
-            const value = state[item.key];
+            const value = scope[item.key];
             if (!isMeaningfulValue(value)) {
                 return;
             }
@@ -313,12 +678,13 @@
         formData.forEach(function (value, key) {
             entries.push([key, value]);
         });
-        if (hasEmployeeTarget(entries)) {
+        const scope = resolveScope(entries);
+        if (!scope) {
             return formData;
         }
 
         SCOPE_FIELDS.forEach(function (item) {
-            const value = state[item.key];
+            const value = scope[item.key];
             if (!isMeaningfulValue(value)) {
                 return;
             }
@@ -340,13 +706,14 @@
         params.forEach(function (value, key) {
             entries.push([key, value]);
         });
-        if (hasEmployeeTarget(entries)) {
+        const scope = resolveScope(entries);
+        if (!scope) {
             return data;
         }
 
         let changed = false;
         SCOPE_FIELDS.forEach(function (item) {
-            const value = state[item.key];
+            const value = scope[item.key];
             if (!isMeaningfulValue(value)) {
                 return;
             }
@@ -408,11 +775,6 @@
         if (!isHrmRequestUrl(options.url)) {
             return;
         }
-        if (!isMeaningfulValue(state.branchId) &&
-            !isMeaningfulValue(state.departmentId) &&
-            !isMeaningfulValue(state.sectionId)) {
-            return;
-        }
 
         options.data = injectIntoData(options.data);
     });
@@ -432,7 +794,10 @@
                 SectionId: state.sectionId || null
             };
         },
-        inject: injectIntoData
+        inject: injectIntoData,
+        refresh: function () {
+            prepareModal($(".modal.is-open, .modal:not([hidden])").first());
+        }
     };
 
     const initial = loadSavedState();
@@ -441,10 +806,62 @@
     state.sectionId = normalizeId(initial.sectionId);
 
     $(function () {
+        injectOrgFields();
+        wrapOpenModal();
+
         $(document).on("globalfilter:changed", "[data-global-filter]", function (event, name, values) {
             applyFilterSelection(name, values);
         });
+
+        $(document).on("change", ".modal form select", function () {
+            if (!isEmployeeSelect(this)) {
+                return;
+            }
+            const $select = $(this);
+            const $form = $select.closest("form");
+            const $modal = $select.closest(".modal");
+            if (isSkippedModal($modal) || $form.attr("data-hrm-org-dirty") === "true") {
+                return;
+            }
+
+            const employee = findEmployee($select.val());
+            if (employee) {
+                applyScopeToForm($form, employeeScope(employee), true);
+                $form.attr("data-hrm-org-autofilled", "true");
+                $form.attr("data-hrm-org-auto-employee-id", employee.id);
+            } else {
+                applyScopeToForm($form, currentStateScope(), true);
+                $form.removeAttr("data-hrm-org-autofilled");
+                $form.removeAttr("data-hrm-org-auto-employee-id");
+            }
+        });
+
+        $(document).on(
+            "change",
+            ".modal form [name=\"BranchId\"], .modal form [name=\"DepartmentId\"], .modal form [name=\"SectionId\"]",
+            function () {
+                const $field = $(this);
+                const $form = $field.closest("form");
+                const $modal = $field.closest(".modal");
+                if (isSkippedModal($modal)) {
+                    return;
+                }
+
+                $form.attr("data-hrm-org-dirty", "true");
+                if (!$field.is("[data-hrm-org-select]")) {
+                    return;
+                }
+
+                // Modal field changes are record-level overrides only; the active
+                // organization scope is driven by the global filter area.
+                const kind = String($field.attr("data-hrm-org-select") || "");
+                if (kind === "department") {
+                    refreshSectionSelect($form);
+                }
+            });
+
         scanFilterSelections();
+        prepareModal($(".modal.is-open, .modal:not([hidden])").first());
     });
 
     $.ajax({ url: lookupUrl, method: "GET", dataType: "json" })
@@ -453,7 +870,11 @@
             lookups.branches = Array.isArray(payload.branches) ? payload.branches : [];
             lookups.departments = Array.isArray(payload.departments) ? payload.departments : [];
             lookups.sections = Array.isArray(payload.sections) ? payload.sections : [];
+            lookups.employees = Array.isArray(payload.employees) ? payload.employees : [];
+            indexEmployees();
             reconcileWithLookups();
             scanFilterSelections();
+            injectOrgFields();
+            prepareModal($(".modal.is-open, .modal:not([hidden])").first());
         });
 })(window, document);

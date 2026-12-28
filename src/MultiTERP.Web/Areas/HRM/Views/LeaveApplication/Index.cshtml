@@ -79,6 +79,7 @@
             <input type="hidden" id="leaveApplicationId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="leaveApplicationFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Employee</span>

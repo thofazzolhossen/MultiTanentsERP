@@ -29,6 +29,7 @@
             <input type="hidden" id="employeeTypeId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="employeeTypeFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <label class="field">
                     <span>Employee type name</span>
                     <input id="employeeTypeName" name="Name" type="text" maxlength="160" autocomplete="off" required />

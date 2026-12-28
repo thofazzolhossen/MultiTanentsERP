@@ -346,7 +346,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Attendance Management / Attendance Configuration", matrixHtml);
         Assert.Contains("Attendance Management / Daily Attendance Management", matrixHtml);
         Assert.Contains("Attendance Management / Attendance Monitoring", matrixHtml);
-        Assert.Contains("Attendance Management / Overtime Management", matrixHtml);
+        Assert.Contains("Overtime Management / Overtime Processing", matrixHtml);
         Assert.Contains("HRM.LeaveType", matrixHtml);
         Assert.Contains("HRM.LeavePolicy", matrixHtml);
         Assert.Contains("HRM.LeaveEntitlement", matrixHtml);
@@ -458,6 +458,26 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Organization", matrixHtml);
         Assert.DoesNotContain("HRM.Employees", matrixHtml);
         Assert.DoesNotContain("HRM.Departments", matrixHtml);
+
+        var hrmDirectory = await client.GetStringAsync("/Pages?module=HRM");
+        var leaveSectionIndex = hrmDirectory.IndexOf("data-section-key=\"Leave Management\"", StringComparison.Ordinal);
+        var overtimeSectionIndex = hrmDirectory.IndexOf("data-section-key=\"Overtime Management\"", StringComparison.Ordinal);
+        var payrollSectionIndex = hrmDirectory.IndexOf("data-section-key=\"Payroll Management\"", StringComparison.Ordinal);
+        Assert.True(leaveSectionIndex >= 0);
+        Assert.True(overtimeSectionIndex > leaveSectionIndex);
+        Assert.True(payrollSectionIndex > overtimeSectionIndex);
+        Assert.Contains("data-subsection-key=\"Overtime Setup\"", hrmDirectory);
+        Assert.Contains("data-subsection-key=\"Overtime Processing\"", hrmDirectory);
+        Assert.Contains("data-subsection-key=\"Overtime Reports\"", hrmDirectory);
+
+        var overtimeEntryHtml = await client.GetStringAsync("/HRM/OvertimeEntry");
+        Assert.Contains("data-hrm-org-select=\"branch\"", overtimeEntryHtml);
+        Assert.Contains("data-hrm-org-select=\"department\"", overtimeEntryHtml);
+        Assert.Contains("data-hrm-org-select=\"section\"", overtimeEntryHtml);
+
+        var bonusIncentiveHtml = await client.GetStringAsync("/HRM/BonusIncentive");
+        Assert.Contains("data-hrm-org-select=\"department\"", bonusIncentiveHtml);
+        Assert.Contains("data-hrm-org-select=\"section\"", bonusIncentiveHtml);
     }
 
     [Fact]

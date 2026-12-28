@@ -29,6 +29,7 @@
             <input type="hidden" id="leaveReasonId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="leaveReasonFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Reason name</span>

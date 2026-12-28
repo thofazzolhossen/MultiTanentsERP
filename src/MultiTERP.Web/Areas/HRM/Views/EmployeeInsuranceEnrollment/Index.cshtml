@@ -74,6 +74,7 @@
             <input type="hidden" id="enrollmentId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="enrollmentFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeDepartmentSection.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Enrollment no</span>

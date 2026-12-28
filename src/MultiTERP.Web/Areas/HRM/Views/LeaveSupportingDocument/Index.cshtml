@@ -54,6 +54,7 @@
             <input type="hidden" id="leaveSupportingDocumentId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="leaveSupportingDocumentFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field full">
                         <span>Leave application (optional)</span>

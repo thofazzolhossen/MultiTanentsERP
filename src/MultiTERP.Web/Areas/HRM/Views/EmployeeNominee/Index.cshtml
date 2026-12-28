@@ -31,6 +31,7 @@
             <div class="modal-body">
                 <div class="alert alert-error" id="nomineeFormError" hidden></div>
 
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="emp-photo-card">
                     <div class="emp-avatar emp-avatar-lg" id="nomineePhotoPreview" aria-hidden="true">
                         <span class="emp-avatar-initials">--</span>

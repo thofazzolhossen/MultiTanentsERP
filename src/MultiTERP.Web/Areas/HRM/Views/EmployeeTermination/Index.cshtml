@@ -30,6 +30,7 @@
             <input type="hidden" id="terminationId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="terminationFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <h3 class="form-section-title">Termination details</h3>
                 <div class="form-grid">
                     <label class="field">

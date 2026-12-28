@@ -29,6 +29,7 @@
             <input type="hidden" id="leaveTypeId" />
             <div class="modal-body">
                 <div class="alert alert-error" id="leaveTypeFormError" hidden></div>
+                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
                 <div class="form-grid">
                     <label class="field">
                         <span>Leave type name</span>
