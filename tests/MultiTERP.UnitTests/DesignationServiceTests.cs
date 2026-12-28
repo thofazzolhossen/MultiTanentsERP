@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
 using MultiTERP.Application.HRM.DTOs;
@@ -110,6 +111,58 @@ public sealed class DesignationServiceTests
         var globexList = await globexService.GetAllAsync();
         Assert.Single(globexList);
         Assert.DoesNotContain("Acme Engineer", globexList.Select(x => x.Name));
+    }
+
+    [Fact]
+    public async Task Designation_create_and_update_persist_organization_scope()
+    {
+        await using var harness = new TestHarness();
+        var tenantId = Guid.NewGuid();
+        harness.AddTenant(tenantId, "acme");
+        harness.TenantContext.SetTenant(tenantId, "acme");
+
+        var service = new DesignationService(
+            harness.Db,
+            new FakeCurrentUser(Guid.NewGuid(), tenantId),
+            new FixedClock(Now));
+
+        var branchId = Guid.NewGuid();
+        var departmentId = Guid.NewGuid();
+        var sectionId = Guid.NewGuid();
+        var created = await service.CreateAsync(new DesignationRequest
+        {
+            Name = "Field Engineer",
+            Code = "FE",
+            BranchId = branchId,
+            DepartmentId = departmentId,
+            SectionId = sectionId,
+            IsActive = true
+        });
+
+        harness.Db.ChangeTracker.Clear();
+        var stored = await harness.Db.Designations.AsNoTracking().SingleAsync(x => x.Id == created.Id);
+        Assert.Equal(branchId, stored.BranchId);
+        Assert.Equal(departmentId, stored.DepartmentId);
+        Assert.Equal(sectionId, stored.SectionId);
+
+        var updatedBranchId = Guid.NewGuid();
+        var updatedDepartmentId = Guid.NewGuid();
+        var updatedSectionId = Guid.NewGuid();
+        await service.UpdateAsync(created.Id, new DesignationRequest
+        {
+            Name = "Field Engineer",
+            Code = "FE",
+            BranchId = updatedBranchId,
+            DepartmentId = updatedDepartmentId,
+            SectionId = updatedSectionId,
+            IsActive = true
+        });
+
+        harness.Db.ChangeTracker.Clear();
+        stored = await harness.Db.Designations.AsNoTracking().SingleAsync(x => x.Id == created.Id);
+        Assert.Equal(updatedBranchId, stored.BranchId);
+        Assert.Equal(updatedDepartmentId, stored.DepartmentId);
+        Assert.Equal(updatedSectionId, stored.SectionId);
     }
 
     private sealed class FakeCurrentUser(Guid? userId, Guid? tenantId) : ICurrentUserService

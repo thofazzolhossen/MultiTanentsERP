@@ -114,10 +114,9 @@ public sealed record EmployeeBenefitAssignmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeBenefitAssignmentRequest
+public sealed class EmployeeBenefitAssignmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public string BenefitName { get; set; } = string.Empty;
     public string BenefitCode { get; set; } = string.Empty;
     public string BenefitType { get; set; } = "Health Insurance";
@@ -150,7 +149,7 @@ public sealed record BonusSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class BonusSetupRequest
+public sealed class BonusSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -187,10 +186,9 @@ public sealed record FestivalBonusEntryDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class FestivalBonusEntryRequest
+public sealed class FestivalBonusEntryRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? BonusSetupId { get; set; }
     public string FestivalName { get; set; } = string.Empty;
     public int BonusYear { get; set; } = DateTime.UtcNow.Year;
@@ -216,7 +214,7 @@ public sealed record ProvidentFundSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class ProvidentFundSetupRequest
+public sealed class ProvidentFundSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -252,10 +250,9 @@ public sealed record EmployeePfContributionDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeePfContributionRequest
+public sealed class EmployeePfContributionRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? ProvidentFundSetupId { get; set; }
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
     public int PayMonth { get; set; } = DateTime.UtcNow.Month;
@@ -282,7 +279,7 @@ public sealed record GratuityPolicySetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class GratuityPolicySetupRequest
+public sealed class GratuityPolicySetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -316,10 +313,9 @@ public sealed record GratuityCalculationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class GratuityCalculationRequest
+public sealed class GratuityCalculationRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? GratuityPolicySetupId { get; set; }
     public DateTime JoinDate { get; set; }
     public DateTime CalculationDate { get; set; } = DateTime.UtcNow.Date;
@@ -346,10 +342,9 @@ public sealed record GratuitySettlementDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class GratuitySettlementRequest
+public sealed class GratuitySettlementRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? GratuityCalculationId { get; set; }
     public DateTime SettlementDate { get; set; } = DateTime.UtcNow.Date;
     public decimal SettledAmount { get; set; }
@@ -388,11 +383,10 @@ public sealed record EmployeeLoanApplicationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeLoanApplicationRequest
+public sealed class EmployeeLoanApplicationRequest : OrganizationScopedRequest
 {
     public string? LoanNo { get; set; }
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public string LoanType { get; set; } = "Personal";
     public decimal LoanAmount { get; set; }
     public int InstallmentCount { get; set; } = 12;
@@ -402,12 +396,12 @@ public sealed class EmployeeLoanApplicationRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class LoanDecisionRequest
+public sealed class LoanDecisionRequest : OrganizationScopedRequest
 {
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeLoanDisbursementRequest
+public sealed class EmployeeLoanDisbursementRequest : OrganizationScopedRequest
 {
     public string PaymentMethod { get; set; } = "Bank Transfer";
     public string ReferenceNo { get; set; } = string.Empty;
@@ -431,7 +425,7 @@ public sealed record EmployeeLoanRecoveryDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeLoanRecoveryRequest
+public sealed class EmployeeLoanRecoveryRequest : OrganizationScopedRequest
 {
     public Guid EmployeeLoanApplicationId { get; set; }
     public DateTime RecoveryDate { get; set; } = DateTime.UtcNow.Date;

@@ -112,6 +112,7 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.LeaveApplications.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -162,6 +163,7 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
                 ? null
                 : request.SupportingDocumentName.Trim();
         }
+        entity.ApplyOrganizationScope(request);
 
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;

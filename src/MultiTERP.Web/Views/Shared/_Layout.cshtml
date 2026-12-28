@@ -246,6 +246,26 @@
                     </div>
                 </div>
                 <div class="topbar-meta">
+                    @if (isAuthenticated && string.Equals(areaName, "HRM", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <div class="hrm-org-scope"
+                             id="hrmOrgScope"
+                             data-lookups-url="@Url.Action("Lookups", "OrganizationScope", new { area = "HRM" })"
+                             title="Branch, department and section saved with every HRM record">
+                            <label class="hrm-org-scope-field">
+                                <span>Branch</span>
+                                <select data-hrm-org-scope="branch" data-no-select2 aria-label="Branch"></select>
+                            </label>
+                            <label class="hrm-org-scope-field">
+                                <span>Department</span>
+                                <select data-hrm-org-scope="department" data-no-select2 aria-label="Department"></select>
+                            </label>
+                            <label class="hrm-org-scope-field">
+                                <span>Section</span>
+                                <select data-hrm-org-scope="section" data-no-select2 aria-label="Section"></select>
+                            </label>
+                        </div>
+                    }
                    @*  @if (isHost)
                     {
                         <span class="badge badge-host">HOST</span>
@@ -365,6 +385,7 @@
     <script src="~/js/common-grid.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/global-filter.js" asp-append-version="true"></script>
+    <script src="~/js/hrm-org-scope.js" asp-append-version="true"></script>
     <script src="~/js/report-tool.js" asp-append-version="true"></script>
     @if (showMessenger)
     {

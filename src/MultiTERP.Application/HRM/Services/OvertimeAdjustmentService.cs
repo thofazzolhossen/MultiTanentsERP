@@ -157,6 +157,8 @@ public sealed class OvertimeAdjustmentService : IOvertimeAdjustmentService
         entry.LastModifierId = _currentUser.UserId;
         entry.ConcurrencyStamp = Guid.NewGuid().ToString("N");
 
+        adjustment.ApplyOrganizationScope(request);
+
         _db.OvertimeAdjustments.Add(adjustment);
         await _db.SaveChangesAsync(cancellationToken);
 

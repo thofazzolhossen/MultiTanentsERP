@@ -590,28 +590,45 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     private static void ApplySnapshot(EntityEntry<IOrganizationScoped> entry, OrganizationSnapshot snapshot)
     {
-        var entity = entry.Entity;
         var employeeChanged = entry.State == EntityState.Modified &&
                               entry.Metadata.FindProperty("EmployeeId") is not null &&
                               entry.Property("EmployeeId").IsModified;
 
-        if (employeeChanged && snapshot.BranchId.HasValue)
+        ApplySnapshotValue(entry, nameof(IOrganizationScoped.BranchId), snapshot.BranchId, employeeChanged,
+            (entity, value) => entity.BranchId = value);
+        ApplySnapshotValue(entry, nameof(IOrganizationScoped.DepartmentId), snapshot.DepartmentId, employeeChanged,
+            (entity, value) => entity.DepartmentId = value);
+        ApplySnapshotValue(entry, nameof(IOrganizationScoped.SectionId), snapshot.SectionId, employeeChanged,
+            (entity, value) => entity.SectionId = value);
+    }
+
+    private static void ApplySnapshotValue(
+        EntityEntry<IOrganizationScoped> entry,
+        string propertyName,
+        Guid? snapshotValue,
+        bool employeeChanged,
+        Action<IOrganizationScoped, Guid?> assign)
+    {
+        if (entry.Metadata.FindProperty(propertyName) is null)
         {
-            entity.BranchId = snapshot.BranchId;
-        }
-        else
-        {
-            entity.BranchId ??= snapshot.BranchId;
+            return;
         }
 
-        if (snapshot.DepartmentId.HasValue)
+        // Explicit values supplied by the page/request always win. When the
+        // linked employee changes, refresh snapshot columns that were not
+        // explicitly edited in the same update.
+        var explicitOnUpdate = entry.State == EntityState.Modified &&
+                               entry.Property(propertyName).IsModified;
+        if (employeeChanged && !explicitOnUpdate)
         {
-            entity.DepartmentId = snapshot.DepartmentId;
+            assign(entry.Entity, snapshotValue);
+            return;
         }
 
-        if (snapshot.SectionId.HasValue)
+        var current = entry.Property(propertyName).CurrentValue as Guid?;
+        if (current is null)
         {
-            entity.SectionId = snapshot.SectionId;
+            assign(entry.Entity, snapshotValue);
         }
     }
 
@@ -681,7 +698,9 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         SalaryStructureItem x when x.SalaryStructureId != Guid.Empty => (typeof(SalaryStructure), x.SalaryStructureId),
         ShiftRotationItem x when x.ShiftRotationId != Guid.Empty => (typeof(ShiftRotation), x.ShiftRotationId),
         AttendanceDeviceConnection x when x.DeviceId != Guid.Empty => (typeof(AttendanceDeviceSetup), x.DeviceId),
+        AttendanceDeviceLog x when x.DeviceId is Guid deviceId && deviceId != Guid.Empty => (typeof(AttendanceDeviceSetup), deviceId),
         LeaveApprovalLevel x when x.LeavePolicyId != Guid.Empty => (typeof(LeavePolicy), x.LeavePolicyId),
+        PayrollRunLine x when x.PayrollRunId != Guid.Empty => (typeof(PayrollRun), x.PayrollRunId),
         _ => null
     };
 

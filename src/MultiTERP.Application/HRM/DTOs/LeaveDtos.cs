@@ -112,7 +112,7 @@ public sealed record LeaveTypeDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveTypeRequest
+public sealed class LeaveTypeRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -148,7 +148,7 @@ public sealed record LeavePolicyDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeavePolicyRequest
+public sealed class LeavePolicyRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -183,7 +183,7 @@ public sealed record LeaveEntitlementDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveEntitlementRequest
+public sealed class LeaveEntitlementRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -206,7 +206,7 @@ public sealed record LeaveOpeningBalanceDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveOpeningBalanceRequest
+public sealed class LeaveOpeningBalanceRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -252,7 +252,7 @@ public sealed record LeaveApplicationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveApplicationRequest
+public sealed class LeaveApplicationRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -281,7 +281,7 @@ public sealed record LeaveAdjustmentDto(
     string Reason,
     DateTime CreationTime);
 
-public sealed class LeaveAdjustmentRequest
+public sealed class LeaveAdjustmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -367,7 +367,7 @@ public sealed record LeaveCarryForwardRuleDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveCarryForwardRuleRequest
+public sealed class LeaveCarryForwardRuleRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -391,7 +391,7 @@ public sealed record LeaveEncashmentRuleDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveEncashmentRuleRequest
+public sealed class LeaveEncashmentRuleRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -415,7 +415,7 @@ public sealed record LeaveYearSettingDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveYearSettingRequest
+public sealed class LeaveYearSettingRequest : OrganizationScopedRequest
 {
     public int Year { get; set; } = DateTime.UtcNow.Year;
     public string Name { get; set; } = string.Empty;
@@ -439,7 +439,7 @@ public sealed record LeaveDayTypeDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveDayTypeRequest
+public sealed class LeaveDayTypeRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -460,7 +460,7 @@ public sealed record LeaveReasonDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveReasonRequest
+public sealed class LeaveReasonRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -482,7 +482,7 @@ public sealed record LeaveSupportingDocumentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveSupportingDocumentRequest
+public sealed class LeaveSupportingDocumentRequest : OrganizationScopedRequest
 {
     public Guid? LeaveApplicationId { get; set; }
     public string DocumentName { get; set; } = string.Empty;
@@ -505,7 +505,7 @@ public sealed record LeaveApprovalLevelDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveApprovalLevelRequest
+public sealed class LeaveApprovalLevelRequest : OrganizationScopedRequest
 {
     public Guid LeavePolicyId { get; set; }
     public int LevelNumber { get; set; } = 1;
@@ -515,7 +515,7 @@ public sealed class LeaveApprovalLevelRequest
     public string? Description { get; set; }
 }
 
-public sealed class LeaveDecisionRequest
+public sealed class LeaveDecisionRequest : OrganizationScopedRequest
 {
     public string? Remarks { get; set; }
 }
@@ -538,7 +538,7 @@ public sealed record LeaveBalanceAdjustmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveBalanceAdjustmentRequest
+public sealed class LeaveBalanceAdjustmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -566,7 +566,7 @@ public sealed record LeaveManualCorrectionDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveManualCorrectionRequest
+public sealed class LeaveManualCorrectionRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid LeaveTypeId { get; set; }
@@ -587,7 +587,7 @@ public sealed record LeaveAdjustmentReasonDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class LeaveAdjustmentReasonRequest
+public sealed class LeaveAdjustmentReasonRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

@@ -182,6 +182,7 @@ public static class DailyAttendanceMappings
 
     public static void ApplyRequest(this AttendanceRecord entity, AttendanceRecordRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.AttendanceDate = request.AttendanceDate.Date;
         entity.CheckInTime = request.CheckInTime;
@@ -195,6 +196,7 @@ public static class DailyAttendanceMappings
 
     public static void ApplyCorrection(this AttendanceRecord entity, AttendanceCorrectionRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.CheckInTime = request.CheckInTime;
         entity.CheckOutTime = request.CheckOutTime;
         entity.Status = AttendanceStatusValues.CanonicalOr(request.Status, AttendanceStatusValues.Present);
@@ -238,6 +240,7 @@ public static class DailyAttendanceMappings
 
     public static void Apply(this AttendanceRegularization entity, AttendanceRegularizationRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.AttendanceDate = request.AttendanceDate.Date;
         entity.RequestType = TryCanonicalRequestType(request.RequestType, out var requestType)
@@ -270,6 +273,7 @@ public static class DailyAttendanceMappings
 
     public static void Apply(this AttendancePunch entity, AttendancePunchRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.PunchTime = request.PunchTime;
         entity.PunchType = TryCanonicalPunchType(request.PunchType, out var punchType)

@@ -1,7 +1,7 @@
 namespace MultiTERP.Application.HRM.DTOs;
 
 /// <summary>Request to derive Present attendance records from punch machine punches.</summary>
-public sealed class PunchMachineAttendanceRequest
+public sealed class PunchMachineAttendanceRequest : OrganizationScopedRequest
 {
     public DateTime? FromDate { get; set; }
     public DateTime? ToDate { get; set; }

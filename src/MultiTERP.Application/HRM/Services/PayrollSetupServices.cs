@@ -81,6 +81,7 @@ public sealed class SalaryComponentService : ISalaryComponentService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.SalaryComponents.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -119,6 +120,7 @@ public sealed class SalaryComponentService : ISalaryComponentService
         entity.DisplayOrder = request.DisplayOrder;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -209,6 +211,7 @@ public sealed class SalaryStructureService : ISalaryStructureService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         foreach (var item in items)
         {
@@ -479,6 +482,7 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.EmployeeSalaryAssignments.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -518,6 +522,7 @@ public sealed class EmployeeSalaryAssignmentService : IEmployeeSalaryAssignmentS
         entity.Status = PayrollOptionValues.CanonicalOr(
             request.Status, PayrollOptionValues.AssignmentStatuses, "Active");
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -653,6 +658,7 @@ public sealed class PayrollPolicyRuleService : IPayrollPolicyRuleService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.PayrollPolicyRules.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -712,6 +718,7 @@ public sealed class PayrollPolicyRuleService : IPayrollPolicyRuleService
         entity.IsDefault = request.IsDefault;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }

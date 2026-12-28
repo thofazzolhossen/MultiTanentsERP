@@ -9,7 +9,7 @@ public sealed record JobGradeDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class JobGradeRequest
+public sealed class JobGradeRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

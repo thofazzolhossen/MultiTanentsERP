@@ -31,14 +31,13 @@ public sealed record EmployeeDto(
     decimal? MonthlySalary,
     bool IsActive);
 
-public sealed class EmployeeRequest
+public sealed class EmployeeRequest : OrganizationScopedRequest
 {
     public string EmployeeNo { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string? Designation { get; set; }
-    public Guid? DepartmentId { get; set; }
     public DateTime JoinedOn { get; set; } = DateTime.UtcNow.Date;
     public decimal? MonthlySalary { get; set; }
     public bool IsActive { get; set; } = true;

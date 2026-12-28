@@ -163,6 +163,7 @@ public sealed class PayrollProcessingService : IPayrollProcessingService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.PayrollRuns.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);

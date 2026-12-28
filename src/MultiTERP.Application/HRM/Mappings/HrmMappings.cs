@@ -26,6 +26,7 @@ public static class HrmMappings
 
     public static void Apply(this Employee employee, EmployeeRequest request)
     {
+        employee.ApplyOrganizationScope(request);
         employee.EmployeeNo = request.EmployeeNo.Trim();
         employee.FirstName = request.FirstName.Trim();
         employee.LastName = request.LastName.Trim();

@@ -17,6 +17,7 @@ public static class DesignationMappings
 
     public static void Apply(this Designation designation, DesignationRequest request)
     {
+        designation.ApplyOrganizationScope(request);
         designation.Name = request.Name.Trim();
         designation.Code = request.Code.Trim().ToUpperInvariant();
         designation.Description = string.IsNullOrWhiteSpace(request.Description)

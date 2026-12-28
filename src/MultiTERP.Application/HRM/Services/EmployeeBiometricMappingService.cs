@@ -86,6 +86,8 @@ public sealed class EmployeeBiometricMappingService : IEmployeeBiometricMappingS
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.EmployeeBiometricMappings.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -111,6 +113,7 @@ public sealed class EmployeeBiometricMappingService : IEmployeeBiometricMappingS
         var biometricId = request.BiometricId.Trim();
         await EnsureUniqueAsync(biometricId, id, cancellationToken);
 
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.BiometricId = biometricId;
         entity.Remarks = Normalize(request.Remarks);

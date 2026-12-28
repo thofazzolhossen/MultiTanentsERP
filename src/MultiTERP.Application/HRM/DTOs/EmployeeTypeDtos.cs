@@ -9,7 +9,7 @@ public sealed record EmployeeTypeDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeTypeRequest
+public sealed class EmployeeTypeRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

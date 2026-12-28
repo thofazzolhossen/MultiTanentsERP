@@ -21,7 +21,7 @@ public sealed record InsurancePolicySetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class InsurancePolicySetupRequest
+public sealed class InsurancePolicySetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -68,11 +68,10 @@ public sealed record EmployeeInsuranceEnrollmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeInsuranceEnrollmentRequest
+public sealed class EmployeeInsuranceEnrollmentRequest : OrganizationScopedRequest
 {
     public string? EnrollmentNo { get; set; }
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? InsurancePolicySetupId { get; set; }
     public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow.Date;
     public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
@@ -116,11 +115,10 @@ public sealed record InsuranceClaimDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class InsuranceClaimRequest
+public sealed class InsuranceClaimRequest : OrganizationScopedRequest
 {
     public string? ClaimNo { get; set; }
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? EmployeeInsuranceEnrollmentId { get; set; }
     public Guid? InsurancePolicySetupId { get; set; }
     public DateTime ClaimDate { get; set; } = DateTime.UtcNow.Date;
@@ -132,13 +130,13 @@ public sealed class InsuranceClaimRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class InsuranceClaimDecisionRequest
+public sealed class InsuranceClaimDecisionRequest : OrganizationScopedRequest
 {
     public decimal ApprovedAmount { get; set; }
     public string? Remarks { get; set; }
 }
 
-public sealed class InsuranceClaimSettlementRequest
+public sealed class InsuranceClaimSettlementRequest : OrganizationScopedRequest
 {
     public string ReferenceNo { get; set; } = string.Empty;
     public string? Remarks { get; set; }
@@ -161,7 +159,7 @@ public sealed record MedicalBenefitSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class MedicalBenefitSetupRequest
+public sealed class MedicalBenefitSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -205,11 +203,10 @@ public sealed record MedicalClaimEntryDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class MedicalClaimEntryRequest
+public sealed class MedicalClaimEntryRequest : OrganizationScopedRequest
 {
     public string? ClaimNo { get; set; }
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? MedicalBenefitSetupId { get; set; }
     public DateTime ClaimDate { get; set; } = DateTime.UtcNow.Date;
     public DateTime TreatmentDate { get; set; } = DateTime.UtcNow.Date;
@@ -221,13 +218,13 @@ public sealed class MedicalClaimEntryRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class MedicalClaimDecisionRequest
+public sealed class MedicalClaimDecisionRequest : OrganizationScopedRequest
 {
     public decimal ApprovedAmount { get; set; }
     public string? Remarks { get; set; }
 }
 
-public sealed class MedicalClaimPaymentRequest
+public sealed class MedicalClaimPaymentRequest : OrganizationScopedRequest
 {
     public string PaymentReference { get; set; } = string.Empty;
     public string? Remarks { get; set; }
@@ -251,7 +248,7 @@ public sealed record WelfareFundSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class WelfareFundSetupRequest
+public sealed class WelfareFundSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -295,11 +292,10 @@ public sealed record EmployeeWelfareRequestDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeWelfareRequestInput
+public sealed class EmployeeWelfareRequestInput : OrganizationScopedRequest
 {
     public string? RequestNo { get; set; }
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? WelfareFundSetupId { get; set; }
     public string AssistanceType { get; set; } = "Medical Assistance";
     public DateTime RequestDate { get; set; } = DateTime.UtcNow.Date;
@@ -309,13 +305,13 @@ public sealed class EmployeeWelfareRequestInput
     public string? Remarks { get; set; }
 }
 
-public sealed class WelfareRequestDecisionRequest
+public sealed class WelfareRequestDecisionRequest : OrganizationScopedRequest
 {
     public decimal ApprovedAmount { get; set; }
     public string? Remarks { get; set; }
 }
 
-public sealed class WelfareRequestDisbursementRequest
+public sealed class WelfareRequestDisbursementRequest : OrganizationScopedRequest
 {
     public string PaymentMethod { get; set; } = "Bank Transfer";
     public string ReferenceNo { get; set; } = string.Empty;

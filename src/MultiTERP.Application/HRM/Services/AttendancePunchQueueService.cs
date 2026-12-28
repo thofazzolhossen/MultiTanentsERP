@@ -150,20 +150,27 @@ public sealed class AttendancePunchQueueService : IAttendancePunchQueueService
 
             if (existing is null)
             {
-                _db.EmployeeBiometricMappings.Add(new EmployeeBiometricMapping
+                var mapping = new EmployeeBiometricMapping
                 {
                     TenantId = _currentUser.TenantId ?? Guid.Empty,
                     EmployeeId = employee.Id,
+                    BranchId = employee.BranchId,
+                    DepartmentId = employee.DepartmentId,
+                    SectionId = employee.SectionId,
                     BiometricId = biometricId,
                     Remarks = "Saved from unmatched punch queue.",
                     CreationTime = now,
                     CreatorId = _currentUser.UserId,
                     ConcurrencyStamp = Guid.NewGuid().ToString("N")
-                });
+                };
+                _db.EmployeeBiometricMappings.Add(mapping);
                 mappingSaved = true;
             }
         }
 
+        log.BranchId = employee.BranchId;
+        log.DepartmentId = employee.DepartmentId;
+        log.SectionId = employee.SectionId;
         log.EmployeeId = employee.Id;
         log.EmployeeNo = employee.EmployeeNo;
         log.ProcessStatus = "Pending";

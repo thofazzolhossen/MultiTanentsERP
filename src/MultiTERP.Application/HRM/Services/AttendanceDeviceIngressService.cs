@@ -199,6 +199,11 @@ public sealed class AttendanceDeviceIngressService : IAttendanceDeviceIngressSer
                 CreationTime = now,
                 ConcurrencyStamp = Guid.NewGuid().ToString("N")
             };
+            log.ApplyOrganizationScope(request);
+            log.ApplyOrganizationScope(punch);
+            log.BranchId ??= device.BranchId;
+            log.DepartmentId ??= device.DepartmentId;
+            log.SectionId ??= device.SectionId;
 
             acceptedLogs.Add(log);
         }

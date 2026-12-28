@@ -9,7 +9,7 @@ public sealed record DesignationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class DesignationRequest
+public sealed class DesignationRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

@@ -121,6 +121,7 @@ public sealed class EmployeeLoanApplicationService : IEmployeeLoanApplicationSer
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.EmployeeLoanApplications.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -465,6 +466,7 @@ public sealed class EmployeeLoanRecoveryService : IEmployeeLoanRecoveryService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         loan.TotalRecovered = PayrollCalculator.Round2(loan.TotalRecovered + amount);
         loan.OutstandingAmount = PayrollCalculator.Round2(Math.Max(0m, loan.OutstandingAmount - amount));

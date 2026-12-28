@@ -122,6 +122,8 @@ public sealed class LeaveAdjustmentService : ILeaveAdjustmentService
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.LeaveAdjustments.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
 

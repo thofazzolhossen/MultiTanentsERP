@@ -82,6 +82,7 @@ public sealed class LeaveEntitlementService : ILeaveEntitlementService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.LeaveEntitlements.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -103,6 +104,7 @@ public sealed class LeaveEntitlementService : ILeaveEntitlementService
         entity.LeaveYear = request.LeaveYear;
         entity.EntitledDays = request.EntitledDays;
         entity.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+        entity.ApplyOrganizationScope(request);
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;
         entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");

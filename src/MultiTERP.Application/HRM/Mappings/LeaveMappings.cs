@@ -22,6 +22,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveType entity, LeaveTypeRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = string.IsNullOrWhiteSpace(request.Code) ? string.Empty : request.Code.Trim().ToUpperInvariant();
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
@@ -59,6 +60,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeavePolicy entity, LeavePolicyRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = string.IsNullOrWhiteSpace(request.Code) ? string.Empty : request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;
@@ -182,6 +184,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveCarryForwardRule entity, LeaveCarryForwardRuleRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;
@@ -207,6 +210,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveEncashmentRule entity, LeaveEncashmentRuleRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;
@@ -232,6 +236,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveYearSetting entity, LeaveYearSettingRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Year = request.Year;
         entity.Name = request.Name.Trim();
         entity.StartDate = request.StartDate.Date;
@@ -257,6 +262,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveDayType entity, LeaveDayTypeRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.IsHalfDay = request.IsHalfDay;
@@ -281,6 +287,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveReason entity, LeaveReasonRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.RequiresDetails = request.RequiresDetails;
@@ -304,6 +311,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveSupportingDocument entity, LeaveSupportingDocumentRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.LeaveApplicationId = request.LeaveApplicationId is { } applicationId && applicationId != Guid.Empty
             ? applicationId
             : null;
@@ -330,6 +338,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveApprovalLevel entity, LeaveApprovalLevelRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.LeavePolicyId = request.LeavePolicyId;
         entity.LevelNumber = request.LevelNumber;
         entity.ApproverRole = request.ApproverRole.Trim();
@@ -359,6 +368,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveBalanceAdjustment entity, LeaveBalanceAdjustmentRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.LeaveTypeId = request.LeaveTypeId;
         entity.LeaveYear = request.LeaveYear;
@@ -390,6 +400,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveManualCorrection entity, LeaveManualCorrectionRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.LeaveTypeId = request.LeaveTypeId;
         entity.LeaveYear = request.LeaveYear;
@@ -411,6 +422,7 @@ public static class LeaveMappings
 
     public static void Apply(this LeaveAdjustmentReason entity, LeaveAdjustmentReasonRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.AdjustmentType = LeaveAdjustmentTypeValues.TryCanonicalize(request.AdjustmentType, out var type)

@@ -105,6 +105,7 @@ public sealed class AttendanceImportService : IAttendanceImportService
     public async Task<AttendanceImportResultDto> ImportAsync(
         Stream stream,
         string fileName,
+        AttendanceImportRequest? organizationScope = null,
         CancellationToken cancellationToken = default)
     {
         Stream source = stream;
@@ -376,6 +377,7 @@ public sealed class AttendanceImportService : IAttendanceImportService
                     CreatorId = actorId,
                     ConcurrencyStamp = Guid.NewGuid().ToString("N")
                 };
+                batch.ApplyOrganizationScope(organizationScope);
 
                 _db.AttendanceImportBatches.Add(batch);
                 await _db.SaveChangesAsync(cancellationToken);

@@ -11,7 +11,7 @@ public sealed record ShiftDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class ShiftRequest
+public sealed class ShiftRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

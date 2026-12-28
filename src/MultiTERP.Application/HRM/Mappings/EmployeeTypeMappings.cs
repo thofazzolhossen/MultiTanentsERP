@@ -17,6 +17,7 @@ public static class EmployeeTypeMappings
 
     public static void Apply(this EmployeeType type, EmployeeTypeRequest request)
     {
+        type.ApplyOrganizationScope(request);
         type.Name = request.Name.Trim();
         type.Code = request.Code.Trim().ToUpperInvariant();
         type.Description = string.IsNullOrWhiteSpace(request.Description)

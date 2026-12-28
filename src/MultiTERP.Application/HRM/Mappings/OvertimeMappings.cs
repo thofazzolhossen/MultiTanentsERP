@@ -27,6 +27,7 @@ public static class OvertimeMappings
 
     public static void Apply(this OvertimeRequest entity, OvertimeRequestRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.OvertimeDate = request.OvertimeDate.Date;
         entity.OvertimeType = OvertimeTypeValues.CanonicalOr(request.OvertimeType, OvertimeTypeValues.Weekday);
@@ -64,6 +65,7 @@ public static class OvertimeMappings
 
     public static void Apply(this OvertimeEntry entity, OvertimeEntryRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.OvertimeDate = request.OvertimeDate.Date;
         entity.OvertimeType = OvertimeTypeValues.CanonicalOr(request.OvertimeType, OvertimeTypeValues.Weekday);

@@ -239,7 +239,7 @@ public sealed record EmployeeInformationDetailDto(
     IReadOnlyList<EmployeeEmergencyContactDto> EmergencyContacts,
     IReadOnlyList<EmployeeFileDto> Files);
 
-public sealed class EmployeeInformationRequest
+public sealed class EmployeeInformationRequest : OrganizationScopedRequest
 {
     public string EmployeeNo { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
@@ -271,14 +271,10 @@ public sealed class EmployeeInformationRequest
     public string? PermanentPostalCode { get; set; }
     public string? PermanentCountry { get; set; }
     public string? WorkLocation { get; set; }
-
-    public Guid? DepartmentId { get; set; }
-    public Guid? SectionId { get; set; }
     public Guid? DesignationId { get; set; }
     public Guid? JobGradeId { get; set; }
     public Guid? EmployeeTypeId { get; set; }
     public Guid? ShiftId { get; set; }
-    public Guid? BranchId { get; set; }
     public Guid? ReportingToId { get; set; }
     public DateTime JoinedOn { get; set; } = DateTime.UtcNow.Date;
     public DateTime? ConfirmationDate { get; set; }
@@ -318,7 +314,7 @@ public sealed class EmployeeInformationRequest
     public List<EmployeeEmergencyContactRequest> EmergencyContacts { get; set; } = [];
 }
 
-public sealed class EmployeeEducationRequest
+public sealed class EmployeeEducationRequest : OrganizationScopedRequest
 {
     public string? Qualification { get; set; }
     public string? Institution { get; set; }
@@ -330,7 +326,7 @@ public sealed class EmployeeEducationRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeAcademicRecordRequest
+public sealed class EmployeeAcademicRecordRequest : OrganizationScopedRequest
 {
     public string? Examination { get; set; }
     public string? BoardOrUniversity { get; set; }
@@ -342,7 +338,7 @@ public sealed class EmployeeAcademicRecordRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeEmploymentRecordRequest
+public sealed class EmployeeEmploymentRecordRequest : OrganizationScopedRequest
 {
     public string? CompanyName { get; set; }
     public string? JobTitle { get; set; }
@@ -358,7 +354,7 @@ public sealed class EmployeeEmploymentRecordRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeParentRequest
+public sealed class EmployeeParentRequest : OrganizationScopedRequest
 {
     public string? Relationship { get; set; }
     public string? Name { get; set; }
@@ -373,7 +369,7 @@ public sealed class EmployeeParentRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeJobResponsibilityRequest
+public sealed class EmployeeJobResponsibilityRequest : OrganizationScopedRequest
 {
     public string? Title { get; set; }
     public string? Description { get; set; }
@@ -385,7 +381,7 @@ public sealed class EmployeeJobResponsibilityRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeSalaryDetailRequest
+public sealed class EmployeeSalaryDetailRequest : OrganizationScopedRequest
 {
     public DateTime? EffectiveDate { get; set; }
     public decimal? BasicSalary { get; set; }
@@ -403,7 +399,7 @@ public sealed class EmployeeSalaryDetailRequest
     public string? Notes { get; set; }
 }
 
-public sealed class EmployeeChildRequest
+public sealed class EmployeeChildRequest : OrganizationScopedRequest
 {
     public string? Name { get; set; }
     public string? Gender { get; set; }
@@ -414,7 +410,7 @@ public sealed class EmployeeChildRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class EmployeeEmergencyContactRequest
+public sealed class EmployeeEmergencyContactRequest : OrganizationScopedRequest
 {
     public string? Name { get; set; }
     public string? Relationship { get; set; }

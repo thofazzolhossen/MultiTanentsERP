@@ -16,7 +16,7 @@ public sealed record AttendancePolicyDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class AttendancePolicyRequest
+public sealed class AttendancePolicyRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -50,7 +50,7 @@ public sealed record ShiftScheduleDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class ShiftScheduleRequest
+public sealed class ShiftScheduleRequest : OrganizationScopedRequest
 {
     public Guid ShiftId { get; set; }
     public string Title { get; set; } = string.Empty;
@@ -81,7 +81,7 @@ public sealed record EmployeeShiftAssignmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeShiftAssignmentRequest
+public sealed class EmployeeShiftAssignmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid ShiftId { get; set; }
@@ -112,14 +112,14 @@ public sealed record ShiftRotationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class ShiftRotationItemRequest
+public sealed class ShiftRotationItemRequest : OrganizationScopedRequest
 {
     public Guid ShiftId { get; set; }
     public int Sequence { get; set; }
     public int Days { get; set; } = 1;
 }
 
-public sealed class ShiftRotationRequest
+public sealed class ShiftRotationRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -140,7 +140,7 @@ public sealed record WeeklyOffSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class WeeklyOffSetupRequest
+public sealed class WeeklyOffSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -161,7 +161,7 @@ public sealed record HolidayCalendarDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class HolidayCalendarRequest
+public sealed class HolidayCalendarRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string HolidayType { get; set; } = "Company";
@@ -188,7 +188,7 @@ public sealed record OfficeTimeSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class OfficeTimeSetupRequest
+public sealed class OfficeTimeSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -221,7 +221,7 @@ public sealed record OvertimePolicyDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class OvertimePolicyRequest
+public sealed class OvertimePolicyRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -251,7 +251,7 @@ public sealed record AttendanceDeviceSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class AttendanceDeviceSetupRequest
+public sealed class AttendanceDeviceSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -277,7 +277,7 @@ public sealed record AttendanceLocationSetupDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class AttendanceLocationSetupRequest
+public sealed class AttendanceLocationSetupRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;

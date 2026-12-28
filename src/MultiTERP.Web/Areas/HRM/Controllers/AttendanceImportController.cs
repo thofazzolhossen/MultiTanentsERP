@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MultiTERP.Application.Common.Interfaces;
+using MultiTERP.Application.HRM.DTOs;
 using MultiTERP.Application.HRM.Interfaces;
 using MultiTERP.Shared.Enums;
 using MultiTERP.Shared.Modules;
@@ -48,7 +49,10 @@ public sealed class AttendanceImportController : BaseController
     [HttpPost]
     [RequestSizeLimit(MaxUploadBytes)]
     [RequirePermission(PageKeys.HrmAttendanceImport, CrudAction.Create)]
-    public async Task<IActionResult> Upload(IFormFile? file, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload(
+        IFormFile? file,
+        [FromForm] AttendanceImportRequest organizationScope,
+        CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
@@ -81,7 +85,7 @@ public sealed class AttendanceImportController : BaseController
         try
         {
             await using var stream = file.OpenReadStream();
-            var result = await _import.ImportAsync(stream, file.FileName, cancellationToken);
+            var result = await _import.ImportAsync(stream, file.FileName, organizationScope, cancellationToken);
 
             return Json(new
             {

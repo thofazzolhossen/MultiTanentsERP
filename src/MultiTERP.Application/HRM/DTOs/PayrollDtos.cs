@@ -89,7 +89,7 @@ public sealed record SalaryComponentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class SalaryComponentRequest
+public sealed class SalaryComponentRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -134,7 +134,7 @@ public sealed record SalaryStructureDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class SalaryStructureItemRequest
+public sealed class SalaryStructureItemRequest : OrganizationScopedRequest
 {
     public Guid SalaryComponentId { get; set; }
     public string CalculationType { get; set; } = "Fixed";
@@ -143,11 +143,10 @@ public sealed class SalaryStructureItemRequest
     public string PercentageBase { get; set; } = "Basic";
 }
 
-public sealed class SalaryStructureRequest
+public sealed class SalaryStructureRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
-    public Guid? BranchId { get; set; }
     public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
     public string PayFrequency { get; set; } = "Monthly";
     public string Currency { get; set; } = "USD";
@@ -180,11 +179,10 @@ public sealed record EmployeeSalaryAssignmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeSalaryAssignmentRequest
+public sealed class EmployeeSalaryAssignmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public Guid? SalaryStructureId { get; set; }
-    public Guid? BranchId { get; set; }
     public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
     public decimal BasicSalary { get; set; }
     public string Currency { get; set; } = "USD";
@@ -224,11 +222,10 @@ public sealed record PayrollPolicyRuleDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class PayrollPolicyRuleRequest
+public sealed class PayrollPolicyRuleRequest : OrganizationScopedRequest
 {
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
-    public Guid? BranchId { get; set; }
     public DateTime EffectiveFrom { get; set; } = DateTime.UtcNow.Date;
     public decimal WorkingDaysPerMonth { get; set; } = 26m;
     public decimal WorkingHoursPerDay { get; set; } = 8m;
@@ -272,10 +269,9 @@ public sealed record SalaryIncrementAdjustmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class SalaryIncrementAdjustmentRequest
+public sealed class SalaryIncrementAdjustmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public DateTime EffectiveDate { get; set; } = DateTime.UtcNow.Date;
     public string AdjustmentType { get; set; } = "Increment";
     public decimal PreviousBasicSalary { get; set; }
@@ -303,10 +299,9 @@ public sealed record BonusIncentiveEntryDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class BonusIncentiveEntryRequest
+public sealed class BonusIncentiveEntryRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public string EntryType { get; set; } = "Bonus";
     public string Title { get; set; } = string.Empty;
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
@@ -337,10 +332,9 @@ public sealed record PayrollDeductionAdjustmentDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class PayrollDeductionAdjustmentRequest
+public sealed class PayrollDeductionAdjustmentRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public string DeductionType { get; set; } = "Loan";
     public string Description { get; set; } = string.Empty;
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
@@ -372,10 +366,9 @@ public sealed record PayrollInputDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class PayrollInputRequest
+public sealed class PayrollInputRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
-    public Guid? BranchId { get; set; }
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
     public int PayMonth { get; set; } = DateTime.UtcNow.Month;
     public decimal WorkingDays { get; set; }
@@ -387,11 +380,10 @@ public sealed class PayrollInputRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class PayrollInputImportRequest
+public sealed class PayrollInputImportRequest : OrganizationScopedRequest
 {
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
     public int PayMonth { get; set; } = DateTime.UtcNow.Month;
-    public Guid? BranchId { get; set; }
 }
 
 public sealed record PayrollInputImportResultDto(int Processed, int Created, int Updated, string Message);
@@ -430,23 +422,22 @@ public sealed record PayrollRunDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class PayrollRunRequest
+public sealed class PayrollRunRequest : OrganizationScopedRequest
 {
     public string? Title { get; set; }
     public int PayYear { get; set; } = DateTime.UtcNow.Year;
     public int PayMonth { get; set; } = DateTime.UtcNow.Month;
     public DateTime PayDate { get; set; } = DateTime.UtcNow.Date;
-    public Guid? BranchId { get; set; }
     public string PayFrequency { get; set; } = "Monthly";
     public string? Notes { get; set; }
 }
 
-public sealed class PayrollDecisionRequest
+public sealed class PayrollDecisionRequest : OrganizationScopedRequest
 {
     public string? Remarks { get; set; }
 }
 
-public sealed class PayrollDisbursementRequest
+public sealed class PayrollDisbursementRequest : OrganizationScopedRequest
 {
     public string PaymentMethod { get; set; } = "Bank Transfer";
     public string? PaymentReference { get; set; }

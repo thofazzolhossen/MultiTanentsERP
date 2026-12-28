@@ -114,6 +114,8 @@ public sealed class FestivalBonusService : IFestivalBonusService
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.FestivalBonusEntries.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
@@ -158,6 +160,7 @@ public sealed class FestivalBonusService : IFestivalBonusService
         entity.BasicSalary = PayrollCalculator.Round2(request.BasicSalary);
         entity.BonusAmount = PayrollCalculator.Round2(request.BonusAmount);
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -338,6 +341,8 @@ public sealed class EmployeePfContributionService : IEmployeePfContributionServi
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.EmployeePfContributions.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
@@ -383,6 +388,7 @@ public sealed class EmployeePfContributionService : IEmployeePfContributionServi
         entity.Status = PayrollOptionValues.CanonicalOr(
             request.Status, BenefitsWelfareOptionValues.PfContributionStatuses, "Posted");
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -561,6 +567,8 @@ public sealed class GratuityCalculationService : IGratuityCalculationService
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.GratuityCalculations.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
@@ -593,6 +601,7 @@ public sealed class GratuityCalculationService : IGratuityCalculationService
         entity.LastBasicSalary = PayrollCalculator.Round2(request.LastBasicSalary);
         entity.GratuityAmount = values.Amount;
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -759,6 +768,8 @@ public sealed class GratuitySettlementService : IGratuitySettlementService
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
 
+        entity.ApplyOrganizationScope(request);
+
         _db.GratuitySettlements.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
         return (await LoadAsync(entity.Id, cancellationToken)).ToDto();
@@ -790,6 +801,7 @@ public sealed class GratuitySettlementService : IGratuitySettlementService
             request.PaymentMethod, BenefitsWelfareOptionValues.LoanPaymentMethods, "Bank Transfer");
         entity.ReferenceNo = request.ReferenceNo.Trim();
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }

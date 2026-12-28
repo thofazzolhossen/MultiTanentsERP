@@ -157,7 +157,7 @@ public sealed record AttendanceRecordDto(
     string? BranchName,
     string? SectionName);
 
-public sealed class AttendanceRecordRequest
+public sealed class AttendanceRecordRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime AttendanceDate { get; set; } = DateTime.UtcNow.Date;
@@ -168,7 +168,7 @@ public sealed class AttendanceRecordRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class AttendanceCorrectionRequest
+public sealed class AttendanceCorrectionRequest : OrganizationScopedRequest
 {
     public DateTime? CheckInTime { get; set; }
     public DateTime? CheckOutTime { get; set; }
@@ -208,7 +208,7 @@ public sealed record AttendanceRegularizationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class AttendanceRegularizationRequest
+public sealed class AttendanceRegularizationRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime AttendanceDate { get; set; } = DateTime.UtcNow.Date;
@@ -219,7 +219,7 @@ public sealed class AttendanceRegularizationRequest
     public string Reason { get; set; } = string.Empty;
 }
 
-public sealed class AttendanceDecisionRequest
+public sealed class AttendanceDecisionRequest : OrganizationScopedRequest
 {
     public string? Remarks { get; set; }
 }
@@ -240,7 +240,7 @@ public sealed record AttendancePunchDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class AttendancePunchRequest
+public sealed class AttendancePunchRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime PunchTime { get; set; }
@@ -251,7 +251,7 @@ public sealed class AttendancePunchRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class BulkAttendanceRequest
+public sealed class BulkAttendanceRequest : OrganizationScopedRequest
 {
     public DateTime FromDate { get; set; } = DateTime.UtcNow.Date;
     public DateTime ToDate { get; set; } = DateTime.UtcNow.Date;
@@ -271,6 +271,10 @@ public sealed record AttendanceImportErrorDto(
     int RowNumber,
     string EmployeeNo,
     string Message);
+
+public sealed class AttendanceImportRequest : OrganizationScopedRequest
+{
+}
 
 public sealed record AttendanceImportResultDto(
     bool Success,
@@ -314,7 +318,7 @@ public sealed record AttendanceDeviceLogDto(
     string? Remarks,
     DateTime CreationTime);
 
-public sealed class AttendanceDeviceLogRequest
+public sealed class AttendanceDeviceLogRequest : OrganizationScopedRequest
 {
     public Guid? DeviceId { get; set; }
     public Guid? EmployeeId { get; set; }
@@ -326,7 +330,7 @@ public sealed class AttendanceDeviceLogRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class DeviceLogProcessRequest
+public sealed class DeviceLogProcessRequest : OrganizationScopedRequest
 {
     public Guid? DeviceId { get; set; }
     public DateTime? FromDate { get; set; }

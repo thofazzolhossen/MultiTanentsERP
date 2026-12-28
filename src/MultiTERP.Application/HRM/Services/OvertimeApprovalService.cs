@@ -132,7 +132,10 @@ public sealed class OvertimeApprovalService : IOvertimeApprovalService
                 Remarks = request.Reason.Length > 1000 ? request.Reason[..1000] : request.Reason,
                 CreationTime = now,
                 CreatorId = _currentUser.UserId,
-                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+                ConcurrencyStamp = Guid.NewGuid().ToString("N"),
+                BranchId = request.BranchId,
+                DepartmentId = request.DepartmentId,
+                SectionId = request.SectionId
             };
             _db.OvertimeEntries.Add(entry);
 

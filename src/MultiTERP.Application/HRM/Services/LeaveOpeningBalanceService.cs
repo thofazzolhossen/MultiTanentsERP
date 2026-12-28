@@ -83,6 +83,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.LeaveOpeningBalances.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -104,6 +105,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         entity.LeaveYear = request.LeaveYear;
         entity.OpeningDays = request.OpeningDays;
         entity.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+        entity.ApplyOrganizationScope(request);
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;
         entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");

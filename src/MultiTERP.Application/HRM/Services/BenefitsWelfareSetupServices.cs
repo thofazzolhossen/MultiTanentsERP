@@ -197,6 +197,7 @@ public sealed class EmployeeBenefitAssignmentService : IEmployeeBenefitAssignmen
         entity.Status = PayrollOptionValues.CanonicalOr(
             request.Status, BenefitsWelfareOptionValues.BenefitStatuses, "Active");
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -304,6 +305,7 @@ public sealed class BonusSetupService : IBonusSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.BonusSetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -341,6 +343,7 @@ public sealed class BonusSetupService : IBonusSetupService
         entity.EffectiveFrom = request.EffectiveFrom.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -417,6 +420,7 @@ public sealed class ProvidentFundSetupService : IProvidentFundSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.ProvidentFundSetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -450,6 +454,7 @@ public sealed class ProvidentFundSetupService : IProvidentFundSetupService
         entity.EffectiveFrom = request.EffectiveFrom.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -526,6 +531,7 @@ public sealed class GratuityPolicySetupService : IGratuityPolicySetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.GratuityPolicySetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -559,6 +565,7 @@ public sealed class GratuityPolicySetupService : IGratuityPolicySetupService
         entity.EffectiveFrom = request.EffectiveFrom.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }

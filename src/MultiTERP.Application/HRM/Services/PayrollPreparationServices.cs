@@ -98,6 +98,7 @@ public sealed class SalaryIncrementService : ISalaryIncrementService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.SalaryIncrementAdjustments.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -142,6 +143,7 @@ public sealed class SalaryIncrementService : ISalaryIncrementService
             ? PayrollCalculator.Round2(increment / previous * 100m)
             : 0m;
         entity.Reason = request.Reason.Trim();
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -370,6 +372,7 @@ public sealed class BonusIncentiveService : IBonusIncentiveService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.BonusIncentiveEntries.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -536,6 +539,7 @@ public sealed class PayrollDeductionService : IPayrollDeductionService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.PayrollDeductionAdjustments.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -697,6 +701,7 @@ public sealed class PayrollInputService : IPayrollInputService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.PayrollInputs.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -741,6 +746,7 @@ public sealed class PayrollInputService : IPayrollInputService
         entity.OvertimeHours = PayrollCalculator.Round2(request.OvertimeHours);
         entity.LateCount = request.LateCount;
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }

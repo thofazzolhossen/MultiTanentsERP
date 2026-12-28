@@ -19,6 +19,7 @@ public static class ShiftMappings
 
     public static void Apply(this Shift shift, ShiftRequest request, TimeSpan startTime, TimeSpan endTime)
     {
+        shift.ApplyOrganizationScope(request);
         shift.Name = request.Name.Trim();
         shift.Code = request.Code.Trim().ToUpperInvariant();
         shift.StartTime = startTime;

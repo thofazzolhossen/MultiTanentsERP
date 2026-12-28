@@ -118,6 +118,7 @@ public sealed class InsurancePolicySetupService : IInsurancePolicySetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.InsurancePolicySetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -155,6 +156,7 @@ public sealed class InsurancePolicySetupService : IInsurancePolicySetupService
         entity.EffectiveTo = request.EffectiveTo?.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -268,6 +270,7 @@ public sealed class EmployeeInsuranceEnrollmentService : IEmployeeInsuranceEnrol
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.EmployeeInsuranceEnrollments.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -307,6 +310,7 @@ public sealed class EmployeeInsuranceEnrollmentService : IEmployeeInsuranceEnrol
         entity.NomineeName = PayrollText.Clean(request.NomineeName, 120);
         entity.NomineeRelation = PayrollText.Clean(request.NomineeRelation, 60);
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -522,6 +526,7 @@ public sealed class InsuranceClaimService : IInsuranceClaimService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.InsuranceClaims.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -559,6 +564,7 @@ public sealed class InsuranceClaimService : IInsuranceClaimService
         entity.Diagnosis = request.Diagnosis.Trim();
         entity.ClaimAmount = PayrollCalculator.Round2(request.ClaimAmount);
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -647,6 +653,8 @@ public sealed class InsuranceClaimService : IInsuranceClaimService
         {
             entity.Remarks = PayrollText.Clean(request.Remarks);
         }
+
+        entity.ApplyOrganizationScope(request);
 
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);

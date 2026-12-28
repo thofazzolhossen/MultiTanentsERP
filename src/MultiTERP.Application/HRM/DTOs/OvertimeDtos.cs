@@ -55,7 +55,7 @@ public sealed record OvertimeRequestDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class OvertimeRequestRequest
+public sealed class OvertimeRequestRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime OvertimeDate { get; set; } = DateTime.UtcNow.Date;
@@ -88,7 +88,7 @@ public sealed record OvertimeEntryDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class OvertimeEntryRequest
+public sealed class OvertimeEntryRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime OvertimeDate { get; set; } = DateTime.UtcNow.Date;
@@ -97,7 +97,7 @@ public sealed class OvertimeEntryRequest
     public string? Remarks { get; set; }
 }
 
-public sealed class OvertimeCalculationRequest
+public sealed class OvertimeCalculationRequest : OrganizationScopedRequest
 {
     public DateTime FromDate { get; set; } = DateTime.UtcNow.Date.AddDays(-30);
     public DateTime ToDate { get; set; } = DateTime.UtcNow.Date;
@@ -148,7 +148,7 @@ public sealed record OvertimeAdjustmentEntryOptionDto(
     string OvertimeType,
     int Minutes);
 
-public sealed class OvertimeAdjustmentRequest
+public sealed class OvertimeAdjustmentRequest : OrganizationScopedRequest
 {
     public Guid OvertimeEntryId { get; set; }
     public int AdjustmentMinutes { get; set; }

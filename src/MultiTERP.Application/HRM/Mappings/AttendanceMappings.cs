@@ -29,6 +29,7 @@ public static class AttendanceMappings
 
     public static void Apply(this AttendancePolicy entity, AttendancePolicyRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.Description = Clean(request.Description);
@@ -64,6 +65,7 @@ public static class AttendanceMappings
 
     public static void Apply(this ShiftSchedule entity, ShiftScheduleRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.ShiftId = request.ShiftId;
         entity.Title = request.Title.Trim();
         entity.WorkingHours = request.WorkingHours;
@@ -96,6 +98,7 @@ public static class AttendanceMappings
 
     public static void Apply(this EmployeeShiftAssignment entity, EmployeeShiftAssignmentRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.ShiftId = request.ShiftId;
         entity.ShiftScheduleId = request.ShiftScheduleId;
@@ -136,6 +139,7 @@ public static class AttendanceMappings
 
     public static void Apply(this ShiftRotation entity, ShiftRotationRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.StartDate = request.StartDate.Date;
@@ -157,6 +161,7 @@ public static class AttendanceMappings
 
     public static void Apply(this WeeklyOffSetup entity, WeeklyOffSetupRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.DaysCsv = NormalizeDays(request.Days);
@@ -179,6 +184,7 @@ public static class AttendanceMappings
 
     public static void Apply(this HolidayCalendar entity, HolidayCalendarRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.HolidayType = request.HolidayType.Trim();
         entity.HolidayDate = request.HolidayDate.Date;
@@ -207,6 +213,7 @@ public static class AttendanceMappings
 
     public static void Apply(this OfficeTimeSetup entity, OfficeTimeSetupRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.StartTime = request.StartTime;
@@ -241,6 +248,7 @@ public static class AttendanceMappings
 
     public static void Apply(this OvertimePolicy entity, OvertimePolicyRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.OvertimeType = request.OvertimeType.Trim();
@@ -272,6 +280,7 @@ public static class AttendanceMappings
 
     public static void Apply(this AttendanceDeviceSetup entity, AttendanceDeviceSetupRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.DeviceType = request.DeviceType.Trim();
@@ -299,6 +308,7 @@ public static class AttendanceMappings
 
     public static void Apply(this AttendanceLocationSetup entity, AttendanceLocationSetupRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.Address = Clean(request.Address);

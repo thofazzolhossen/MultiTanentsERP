@@ -10,7 +10,7 @@ public sealed record EmployeeBiometricMappingDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeBiometricMappingRequest
+public sealed class EmployeeBiometricMappingRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public string BiometricId { get; set; } = string.Empty;
@@ -32,7 +32,7 @@ public sealed record UnmatchedPunchDto(
     string? Remarks,
     DateTime CreationTime);
 
-public sealed class AssignUnmatchedPunchRequest
+public sealed class AssignUnmatchedPunchRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public bool SaveBiometricMapping { get; set; } = true;
@@ -104,12 +104,12 @@ public sealed record DeviceSyncOverviewDto(
     int FailedPunches,
     IReadOnlyList<DeviceSyncStatusRowDto> Devices);
 
-public sealed class AttendanceDevicePunchBatchRequest
+public sealed class AttendanceDevicePunchBatchRequest : OrganizationScopedRequest
 {
     public List<AttendanceDevicePunchInput> Punches { get; set; } = [];
 }
 
-public sealed class AttendanceDevicePunchInput
+public sealed class AttendanceDevicePunchInput : OrganizationScopedRequest
 {
     public string? BiometricId { get; set; }
     /// <summary>Alias for the machine user ID; used when BiometricId is not supplied.</summary>

@@ -193,6 +193,7 @@ public sealed class MedicalBenefitSetupService : IMedicalBenefitSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.MedicalBenefitSetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -226,6 +227,7 @@ public sealed class MedicalBenefitSetupService : IMedicalBenefitSetupService
         entity.EffectiveFrom = request.EffectiveFrom.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -308,6 +310,7 @@ public sealed class MedicalClaimEntryService : IMedicalClaimEntryService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.MedicalClaimEntries.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -347,6 +350,7 @@ public sealed class MedicalClaimEntryService : IMedicalClaimEntryService
         entity.PatientName = PayrollText.Clean(request.PatientName, 120) ?? PayrollText.EmployeeName(employee);
         entity.ClaimAmount = claimAmount;
         entity.Remarks = PayrollText.Clean(request.Remarks);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -620,6 +624,7 @@ public sealed class WelfareFundSetupService : IWelfareFundSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(request);
 
         _db.WelfareFundSetups.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -654,6 +659,7 @@ public sealed class WelfareFundSetupService : IWelfareFundSetupService
         entity.EffectiveFrom = request.EffectiveFrom.Date;
         entity.IsActive = request.IsActive;
         entity.Description = PayrollText.Clean(request.Description);
+        entity.ApplyOrganizationScope(request);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }
@@ -734,6 +740,7 @@ public sealed class EmployeeWelfareRequestService : IEmployeeWelfareRequestServi
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
+        entity.ApplyOrganizationScope(input);
 
         _db.EmployeeWelfareRequests.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -771,6 +778,7 @@ public sealed class EmployeeWelfareRequestService : IEmployeeWelfareRequestServi
         entity.RequestedAmount = requestedAmount;
         entity.Reason = input.Reason.Trim();
         entity.Remarks = PayrollText.Clean(input.Remarks);
+        entity.ApplyOrganizationScope(input);
         PayrollAudit.MarkUpdated(entity, _currentUser, _clock.UtcNow);
         await _db.SaveChangesAsync(cancellationToken);
     }

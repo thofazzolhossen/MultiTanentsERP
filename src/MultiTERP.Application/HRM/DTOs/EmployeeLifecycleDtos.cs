@@ -53,7 +53,7 @@ public sealed record EmployeeTransferDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeTransferRequest
+public sealed class EmployeeTransferRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime TransferDate { get; set; } = DateTime.UtcNow.Date;
@@ -90,7 +90,7 @@ public sealed record EmployeePromotionDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeePromotionRequest
+public sealed class EmployeePromotionRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime EffectiveDate { get; set; } = DateTime.UtcNow.Date;
@@ -117,7 +117,7 @@ public sealed record EmployeeTerminationDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeTerminationRequest
+public sealed class EmployeeTerminationRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public DateTime TerminationDate { get; set; } = DateTime.UtcNow.Date;
@@ -147,7 +147,7 @@ public sealed record EmployeeNomineeDto(
     DateTime CreationTime,
     DateTime? LastModificationTime);
 
-public sealed class EmployeeNomineeRequest
+public sealed class EmployeeNomineeRequest : OrganizationScopedRequest
 {
     public Guid EmployeeId { get; set; }
     public string Name { get; set; } = string.Empty;

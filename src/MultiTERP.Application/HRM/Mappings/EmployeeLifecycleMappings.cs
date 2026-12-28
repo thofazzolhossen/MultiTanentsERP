@@ -39,6 +39,7 @@ public static class EmployeeLifecycleMappings
 
     public static void Apply(this EmployeeTransfer entity, EmployeeTransferRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.TransferDate = request.TransferDate.Date;
         entity.FromBranchId = request.FromBranchId;
@@ -77,6 +78,7 @@ public static class EmployeeLifecycleMappings
 
     public static void Apply(this EmployeePromotion entity, EmployeePromotionRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.EffectiveDate = request.EffectiveDate.Date;
         entity.FromDesignationId = request.FromDesignationId;
@@ -105,6 +107,7 @@ public static class EmployeeLifecycleMappings
 
     public static void Apply(this EmployeeTermination entity, EmployeeTerminationRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.TerminationDate = request.TerminationDate.Date;
         entity.TerminationType = request.TerminationType.Trim();
@@ -136,6 +139,7 @@ public static class EmployeeLifecycleMappings
 
     public static void Apply(this EmployeeNominee entity, EmployeeNomineeRequest request)
     {
+        entity.ApplyOrganizationScope(request);
         entity.EmployeeId = request.EmployeeId;
         entity.Name = request.Name.Trim();
         entity.Relationship = request.Relationship.Trim();

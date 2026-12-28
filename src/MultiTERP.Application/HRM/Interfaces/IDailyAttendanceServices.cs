@@ -117,7 +117,11 @@ public interface IBulkAttendanceService
 
 public interface IAttendanceImportService
 {
-    Task<AttendanceImportResultDto> ImportAsync(Stream stream, string fileName, CancellationToken cancellationToken = default);
+    Task<AttendanceImportResultDto> ImportAsync(
+        Stream stream,
+        string fileName,
+        AttendanceImportRequest? organizationScope = null,
+        CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AttendanceImportBatchDto>> GetHistoryAsync(CancellationToken cancellationToken = default);
 }
 
