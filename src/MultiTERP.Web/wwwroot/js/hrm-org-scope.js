@@ -2,10 +2,12 @@
  * HRM organization scope (Branch / Department / Section)
  *
  * Every HRM entry modal shows the Branch, Department and Section
- * fields. The defaults come from the HRM global filter selections
- * when a single concrete value is chosen, otherwise from the saved
- * selection or the first available lookups. Selecting an employee
- * fills the fields from that employee's organization snapshot.
+ * fields. Forms that allow global scope (data-hrm-org-allow-all)
+ * default to "All branches / All departments / All sections" on
+ * create. Other forms use the HRM global filter selections when a
+ * single concrete value is chosen, otherwise the saved selection or
+ * the first available lookups. Selecting an employee fills the
+ * fields from that employee's organization snapshot.
  *
  * The values are also appended to HRM create/update AJAX requests
  * so every HRM insert stores BranchId, DepartmentId and SectionId.
@@ -202,6 +204,14 @@
             branchId: state.branchId,
             departmentId: state.departmentId,
             sectionId: state.sectionId
+        };
+    }
+
+    function allScope() {
+        return {
+            branchId: ALL_VALUE,
+            departmentId: ALL_VALUE,
+            sectionId: ALL_VALUE
         };
     }
 
@@ -591,6 +601,8 @@
                 applyScopeToForm($form, employeeScope(employee), true);
                 $form.attr("data-hrm-org-autofilled", "true");
                 $form.attr("data-hrm-org-auto-employee-id", employee.id);
+            } else if (isAllowAllForm($form)) {
+                applyScopeToForm($form, allScope(), true);
             } else {
                 applyScopeToForm($form, currentStateScope(), true);
             }
