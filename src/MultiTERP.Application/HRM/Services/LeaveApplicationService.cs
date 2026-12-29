@@ -228,10 +228,10 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
             throw new ValidationAppException("A half-day leave must start and end on the same date.");
         }
 
-        if (!await _db.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken))
-        {
-            throw new ValidationAppException("The selected employee no longer exists.");
-        }
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == request.EmployeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
 
         var leaveType = await _db.LeaveTypes.FirstOrDefaultAsync(x => x.Id == request.LeaveTypeId, cancellationToken)
             ?? throw new ValidationAppException("The selected leave type no longer exists.");
@@ -240,11 +240,14 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
             .AsNoTracking()
             .Where(x => x.LeaveTypeId == request.LeaveTypeId && x.IsActive)
             .ToListAsync(cancellationToken);
+        var applicablePolicies = policies
+            .Where(x => LeavePolicyResolver.IsApplicable(x, employee))
+            .ToList();
 
         LeavePolicy? policy;
         if (request.LeavePolicyId.HasValue && request.LeavePolicyId.Value != Guid.Empty)
         {
-            policy = policies.FirstOrDefault(x => x.Id == request.LeavePolicyId.Value);
+            policy = applicablePolicies.FirstOrDefault(x => x.Id == request.LeavePolicyId.Value);
             if (policy is null)
             {
                 throw new ValidationAppException("The selected leave policy is not valid for this leave type.");
@@ -252,7 +255,7 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
         }
         else
         {
-            policy = LeavePolicyResolver.Resolve(request.LeaveTypeId, request.FromDate, policies);
+            policy = LeavePolicyResolver.Resolve(request.LeaveTypeId, request.FromDate, applicablePolicies);
         }
 
         if (request.IsHalfDay && (!leaveType.AllowsHalfDay || (policy is not null && !policy.AllowsHalfDay)))

@@ -6500,3 +6500,174 @@ img, svg, video, canvas {
         grid-template-columns: 1fr;
     }
 }
+
+/* Leave Opening Balance matrix */
+.lob-matrix-card {
+    padding: 18px;
+}
+
+.lob-matrix-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.lob-matrix-head h2 {
+    margin-bottom: 4px;
+}
+
+.lob-matrix-head p {
+    margin: 0;
+    max-width: 720px;
+}
+
+.lob-matrix-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.lob-change-count {
+    font-size: .8rem;
+    white-space: nowrap;
+}
+
+.lob-matrix-wrap {
+    max-height: 68vh;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.lob-matrix-table {
+    min-width: max-content;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.lob-matrix-table th,
+.lob-matrix-table td {
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+}
+
+.lob-matrix-table th:last-child,
+.lob-matrix-table td:last-child {
+    border-right: none;
+}
+
+.lob-matrix-table tr:last-child td {
+    border-bottom: none;
+}
+
+.lob-matrix-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-alt);
+    vertical-align: bottom;
+}
+
+.lob-matrix-table .lob-employee-col {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 220px;
+    max-width: 300px;
+    text-align: left;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--line);
+}
+
+.lob-matrix-table thead .lob-employee-col {
+    z-index: 3;
+    background: var(--surface-alt);
+}
+
+.lob-matrix-table tbody tr:hover td {
+    background: var(--surface-alt);
+}
+
+.lob-employee-name {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lob-employee-meta {
+    font-size: .76rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lob-type-col {
+    min-width: 132px;
+    text-align: center;
+}
+
+.lob-type-name {
+    display: block;
+    white-space: nowrap;
+}
+
+.lob-type-code {
+    display: block;
+    font-size: .66rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.lob-cell {
+    min-width: 132px;
+    text-align: center;
+}
+
+.lob-cell-cap {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: .68rem;
+}
+
+.lob-days-input {
+    width: 88px !important;
+    padding: 6px 8px !important;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.lob-days-input.is-invalid {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    outline: 2px solid rgba(185, 28, 28, .18);
+}
+
+.lob-days-input:disabled {
+    background: var(--surface-alt);
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+    .lob-matrix-card {
+        padding: 12px;
+    }
+
+    .lob-matrix-head {
+        gap: 10px;
+    }
+
+    .lob-matrix-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}

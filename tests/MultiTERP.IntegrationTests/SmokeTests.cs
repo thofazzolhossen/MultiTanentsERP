@@ -156,7 +156,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             "/HRM/OvertimeAdjustment",
             "/HRM/LeaveType",
             "/HRM/LeavePolicy",
-            "/HRM/LeaveEntitlement",
             "/HRM/LeaveCarryForwardRule",
             "/HRM/LeaveEncashmentRule",
             "/HRM/LeaveOpeningBalance",
@@ -349,7 +348,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("Overtime Management / Overtime Processing", matrixHtml);
         Assert.Contains("HRM.LeaveType", matrixHtml);
         Assert.Contains("HRM.LeavePolicy", matrixHtml);
-        Assert.Contains("HRM.LeaveEntitlement", matrixHtml);
         Assert.Contains("HRM.LeaveCarryForwardRule", matrixHtml);
         Assert.Contains("HRM.LeaveEncashmentRule", matrixHtml);
         Assert.Contains("HRM.LeaveOpeningBalance", matrixHtml);
@@ -5069,7 +5067,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             employeeId = employeeJson.RootElement.GetProperty("data").GetProperty("id").GetGuid();
         }
 
-        // --- Leave Setup: type, policy, carry-forward/encashment rules, entitlement ---
+        // --- Leave Setup: type, policy, carry-forward/encashment rules ---
         var setupToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveSetup");
         var typeCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateType",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -5077,7 +5075,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Medical Leave {tag}",
                 ["Code"] = $"ML{tag}",
                 ["Description"] = "Medical leave requiring a supporting document",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "true",
                 ["AllowsHalfDay"] = "true",
@@ -5101,7 +5098,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Medical Policy {tag}",
                 ["Code"] = $"MP{tag}",
                 ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["EffectiveFrom"] = "2020-01-01",
+                ["EffectiveFrom"] = "2032-01-01",
                 ["AnnualEntitlementDays"] = "10",
                 ["MaxConsecutiveDays"] = "3",
                 ["AllowsHalfDay"] = "true",
@@ -5141,34 +5138,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains(policyId.ToString(), encashmentJson);
         Assert.Contains("\"encashmentEnabled\":true", encashmentJson);
 
-        var entitlementCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateEntitlement",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["EmployeeId"] = employeeId.ToString(),
-                ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = "2032",
-                ["EntitledDays"] = "10",
-                ["Remarks"] = "Annual entitlement",
-                ["__RequestVerificationToken"] = setupToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
-        var entitlementList = await adminClient.GetStringAsync(
-            $"/HRM/LeaveSetup/ListEntitlements?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}");
-        Assert.Contains(employeeNo, entitlementList);
-        Assert.Contains("\"entitledDays\":10", entitlementList);
-
-        var duplicateEntitlement = await adminClient.PostAsync("/HRM/LeaveSetup/CreateEntitlement",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["EmployeeId"] = employeeId.ToString(),
-                ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = "2032",
-                ["EntitledDays"] = "5",
-                ["__RequestVerificationToken"] = setupToken
-            }));
-        Assert.Equal(HttpStatusCode.BadRequest, duplicateEntitlement.StatusCode);
-
-        // --- Opening balance: create, update, duplicate guard ---
+        // --- Opening balance: create, update, duplicate guard, matrix cap ---
         var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -5211,6 +5181,119 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = openingToken
             }));
         Assert.Equal(HttpStatusCode.BadRequest, duplicateOpening.StatusCode);
+
+        var openingOverCap = await adminClient.PostAsync($"/HRM/LeaveOpeningBalance/Update/{openingId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2032",
+                ["OpeningDays"] = "11",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.BadRequest, openingOverCap.StatusCode);
+
+        // --- Opening balance matrix: employee x leave type columns, policy cap and batch save ---
+        async Task<HttpResponseMessage> SaveMatrixAsync(
+            int year,
+            IEnumerable<(Guid EmployeeId, Guid LeaveTypeId, decimal OpeningDays)> cells)
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                LeaveYear = year,
+                Cells = cells.Select(cell => new
+                {
+                    cell.EmployeeId,
+                    cell.LeaveTypeId,
+                    cell.OpeningDays
+                }).ToList()
+            });
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/HRM/LeaveOpeningBalance/SaveMatrix");
+            request.Headers.Add("RequestVerificationToken", openingToken);
+            request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+            return await adminClient.SendAsync(request);
+        }
+
+        using (var matrixJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveOpeningBalance/Matrix?leaveYear=2032&leaveTypeId={leaveTypeId}&employeeIds={employeeId}")))
+        {
+            var root = matrixJson.RootElement;
+            Assert.Equal(2032, root.GetProperty("leaveYear").GetInt32());
+            var column = Assert.Single(root.GetProperty("leaveTypes").EnumerateArray().ToList());
+            Assert.Equal(leaveTypeId, column.GetProperty("leaveTypeId").GetGuid());
+            var row = Assert.Single(root.GetProperty("employees").EnumerateArray().ToList());
+            Assert.Equal(employeeId, row.GetProperty("employeeId").GetGuid());
+            var cell = Assert.Single(row.GetProperty("cells").EnumerateArray().ToList());
+            Assert.Equal(3m, cell.GetProperty("openingDays").GetDecimal());
+            Assert.Equal(10m, cell.GetProperty("entitledDays").GetDecimal());
+            Assert.True(cell.GetProperty("id").ValueKind != JsonValueKind.Null);
+        }
+
+        var matrixOverCap = await SaveMatrixAsync(
+            2032,
+            [(employeeId, leaveTypeId, 11m)]);
+        Assert.Equal(HttpStatusCode.BadRequest, matrixOverCap.StatusCode);
+
+        var matrixSave = await SaveMatrixAsync(
+            2032,
+            [(employeeId, leaveTypeId, 3m)]);
+        Assert.Equal(HttpStatusCode.OK, matrixSave.StatusCode);
+        Assert.Contains("\"openingDays\":3", await adminClient.GetStringAsync(
+            $"/HRM/LeaveOpeningBalance/List?leaveYear=2032&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
+
+        var secondTypeCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Matrix Leave {tag}",
+                ["Code"] = $"MX{tag}",
+                ["Description"] = "Second leave type for matrix creation",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondTypeCreate.StatusCode);
+        Guid secondLeaveTypeId;
+        using (var json = JsonDocument.Parse(await secondTypeCreate.Content.ReadAsStringAsync()))
+        {
+            secondLeaveTypeId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+        }
+
+        var secondPolicyCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreatePolicy",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Matrix Policy {tag}",
+                ["Code"] = $"MXP{tag}",
+                ["LeaveTypeId"] = secondLeaveTypeId.ToString(),
+                ["EffectiveFrom"] = "2032-01-01",
+                ["AnnualEntitlementDays"] = "5",
+                ["MaxConsecutiveDays"] = "0",
+                ["ApprovalLevels"] = "1",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, secondPolicyCreate.StatusCode);
+
+        var matrixOverSecondCap = await SaveMatrixAsync(
+            2032,
+            [(employeeId, secondLeaveTypeId, 6m)]);
+        Assert.Equal(HttpStatusCode.BadRequest, matrixOverSecondCap.StatusCode);
+
+        var matrixCreate = await SaveMatrixAsync(
+            2032,
+            [(employeeId, secondLeaveTypeId, 5m)]);
+        Assert.Equal(HttpStatusCode.OK, matrixCreate.StatusCode);
+        using (var createdMatrix = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveOpeningBalance/Matrix?leaveYear=2032&leaveTypeId={secondLeaveTypeId}&employeeIds={employeeId}")))
+        {
+            var cell = Assert.Single(Assert.Single(
+                createdMatrix.RootElement.GetProperty("employees").EnumerateArray().ToList())
+                .GetProperty("cells").EnumerateArray().ToList());
+            Assert.Equal(5m, cell.GetProperty("openingDays").GetDecimal());
+            Assert.Equal(5m, cell.GetProperty("entitledDays").GetDecimal());
+            Assert.True(cell.GetProperty("id").ValueKind != JsonValueKind.Null);
+        }
 
         // --- Leave Application: document required, overlap and max consecutive guards ---
         var leaveToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApplication");
@@ -5575,7 +5658,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                  {
                      "/HRM/LeaveType",
                      "/HRM/LeavePolicy",
-                     "/HRM/LeaveEntitlement",
                      "/HRM/LeaveCarryForwardRule",
                      "/HRM/LeaveEncashmentRule",
                      "/HRM/LeaveOpeningBalance",
@@ -5606,6 +5688,21 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync("/HRM/LeaveBalanceAdjustment/List")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync("/HRM/LeaveManualCorrection/List")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync("/HRM/LeaveAdjustmentReason/List")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await userClient.GetAsync(
+            $"/HRM/LeaveOpeningBalance/Matrix?leaveYear=2032&leaveTypeId={leaveTypeId}&employeeIds={employeeId}")).StatusCode);
+
+        var userOpeningToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LeaveOpeningBalance");
+        using (var forbiddenMatrixRequest = new HttpRequestMessage(HttpMethod.Post, "/HRM/LeaveOpeningBalance/SaveMatrix"))
+        {
+            forbiddenMatrixRequest.Headers.Add("RequestVerificationToken", userOpeningToken);
+            forbiddenMatrixRequest.Content = new StringContent(
+                JsonSerializer.Serialize(new { LeaveYear = 2032, Cells = Array.Empty<object>() }),
+                Encoding.UTF8,
+                "application/json");
+            var forbiddenMatrix = await userClient.SendAsync(forbiddenMatrixRequest);
+            Assert.Equal(HttpStatusCode.Redirect, forbiddenMatrix.StatusCode);
+            Assert.Contains("AccessDenied", forbiddenMatrix.Headers.Location?.OriginalString ?? string.Empty);
+        }
 
         var userAdjustmentReasonToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LeaveAdjustmentReason");
         var forbiddenAdjustmentReason = await userClient.PostAsync("/HRM/LeaveAdjustmentReason/Create",
@@ -5626,7 +5723,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["Name"] = $"Forbidden Leave {tag}",
                 ["Code"] = $"FL{tag}",
-                ["AnnualEntitlementDays"] = "5",
                 ["__RequestVerificationToken"] = userSetupToken
             }));
         Assert.Equal(HttpStatusCode.Redirect, forbiddenType.StatusCode);
@@ -5687,7 +5783,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["Name"] = $"Standalone Leave {tag}",
                 ["Code"] = $"SL{tag}",
-                ["AnnualEntitlementDays"] = "12",
                 ["Description"] = "Leave type created from standalone page",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "true",
@@ -5708,7 +5803,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["Name"] = $"Standalone Leave {tag} Updated",
                 ["Code"] = $"SL{tag}",
-                ["AnnualEntitlementDays"] = "15",
                 ["Description"] = "Updated leave type",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
@@ -5788,25 +5882,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = encashToken
             }));
         Assert.Equal(HttpStatusCode.OK, encashCreate.StatusCode);
-
-        var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
-        var entitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["EmployeeId"] = employeeId.ToString(),
-                ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = "2041",
-                ["EntitledDays"] = "15",
-                ["Remarks"] = "Standalone entitlement",
-                ["__RequestVerificationToken"] = entitlementToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
-        using (var json = JsonDocument.Parse(await entitlementCreate.Content.ReadAsStringAsync()))
-        {
-            Assert.Contains(json.RootElement.GetProperty("data").GetProperty("id").GetGuid().ToString(),
-                await adminClient.GetStringAsync(
-                    $"/HRM/LeaveEntitlement/List?leaveYear=2041&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
-        }
 
         // Multi-level approval configuration.
         var levelToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApprovalLevel");
@@ -6046,7 +6121,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["Name"] = $"Adjustment Leave {tag}",
                 ["Code"] = $"AJ{tag}",
-                ["AnnualEntitlementDays"] = "10",
                 ["Description"] = "Leave type for adjustment tests",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
@@ -6061,18 +6135,21 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             leaveTypeId = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
         }
 
-        var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
-        var entitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+        var adjustmentPolicyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeavePolicy");
+        var adjustmentPolicyCreate = await adminClient.PostAsync("/HRM/LeavePolicy/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["EmployeeId"] = employeeId.ToString(),
+                ["Name"] = $"Adjustment Policy {tag}",
+                ["Code"] = $"AP{tag}",
                 ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = leaveYear.ToString(),
-                ["EntitledDays"] = "10",
-                ["Remarks"] = "Adjustment balance baseline",
-                ["__RequestVerificationToken"] = entitlementToken
+                ["EffectiveFrom"] = "2039-01-01",
+                ["AnnualEntitlementDays"] = "10",
+                ["MaxConsecutiveDays"] = "0",
+                ["ApprovalLevels"] = "1",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = adjustmentPolicyToken
             }));
-        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, adjustmentPolicyCreate.StatusCode);
 
         async Task AssertBalanceAsync(decimal expectedRemaining, decimal expectedAdjustment)
         {
@@ -6350,7 +6427,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             {
                 ["Name"] = $"Balance History Leave {tag}",
                 ["Code"] = $"BH{tag}",
-                ["AnnualEntitlementDays"] = "10",
                 ["Description"] = "Leave type for balance and history tests",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
@@ -6360,30 +6436,21 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         var leaveTypeId = await ReadDataIdAsync(typeCreate);
 
-        var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
-        var entitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+        var balancePolicyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeavePolicy");
+        var balancePolicyCreate = await adminClient.PostAsync("/HRM/LeavePolicy/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["EmployeeId"] = employeeId.ToString(),
+                ["Name"] = $"Balance Policy {tag}",
+                ["Code"] = $"BP{tag}",
                 ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = currentYear.ToString(),
-                ["EntitledDays"] = "10",
-                ["Remarks"] = "Current year entitlement",
-                ["__RequestVerificationToken"] = entitlementToken
+                ["EffectiveFrom"] = $"{previousYear}-01-01",
+                ["AnnualEntitlementDays"] = "10",
+                ["MaxConsecutiveDays"] = "0",
+                ["ApprovalLevels"] = "1",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = balancePolicyToken
             }));
-        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
-
-        var previousEntitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["EmployeeId"] = employeeId.ToString(),
-                ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = previousYear.ToString(),
-                ["EntitledDays"] = "10",
-                ["Remarks"] = "Previous year entitlement",
-                ["__RequestVerificationToken"] = entitlementToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, previousEntitlementCreate.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, balancePolicyCreate.StatusCode);
 
         var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
@@ -6522,9 +6589,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             otherDepartmentId = root.GetProperty("departments").EnumerateArray()
                 .Select(x => x.GetProperty("id").GetGuid())
                 .First(x => x != departmentId);
-            otherLeaveTypeId = root.GetProperty("leaveTypes").EnumerateArray()
-                .Select(x => x.GetProperty("id").GetGuid())
-                .First(x => x != leaveTypeId);
+            otherLeaveTypeId = Guid.NewGuid();
         }
 
         using (var excludedJson = JsonDocument.Parse(await adminClient.GetStringAsync(
@@ -6761,7 +6826,7 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 string.Equals(metric.GetProperty("key").GetString(), key, StringComparison.Ordinal));
 
         var tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        var year = DateTime.UtcNow.Year;
+        var year = 2045;
 
         var branchToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/BranchSetup");
         async Task<Guid> CreateBranchAsync(string suffix) =>
@@ -6838,7 +6903,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Leave Scope Type {tag}",
                 ["Code"] = $"LST{tag}",
                 ["Description"] = "Org scope leave type",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -6862,7 +6926,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Leave Scope Type {tag}",
                 ["Code"] = $"LST{tag}",
                 ["Description"] = "Org scope leave type updated",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -6888,7 +6951,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Leave Scope Global {tag}",
                 ["Code"] = $"LSG{tag}",
                 ["Description"] = "Global leave type",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -6923,7 +6985,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Leave Scope Global {tag}",
                 ["Code"] = $"LSG{tag}",
                 ["Description"] = "Concrete leave type",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -6943,7 +7004,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Leave Scope Global {tag}",
                 ["Code"] = $"LSG{tag}",
                 ["Description"] = "Back to all scope",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -6967,72 +7027,84 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.Equal(JsonValueKind.Null, cleared.GetProperty("sectionId").ValueKind);
         }
 
-        // A global entitlement must not be re-snapshotted from the linked employee.
-        var globalEntitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
-        var globalEntitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+        // A global leave policy keeps null scope and applies to every organization filter.
+        var policyToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeavePolicy");
+        var globalPolicyCreate = await adminClient.PostAsync("/HRM/LeavePolicy/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["EmployeeId"] = employeeAId.ToString(),
-                ["LeaveTypeId"] = globalTypeId.ToString(),
-                ["LeaveYear"] = "2099",
-                ["EntitledDays"] = "7",
-                ["Remarks"] = "Global entitlement",
+                ["Name"] = $"Leave Scope Policy {tag}",
+                ["Code"] = $"LSP{tag}",
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["EffectiveFrom"] = $"{year}-01-01",
+                ["AnnualEntitlementDays"] = "10",
+                ["MaxConsecutiveDays"] = "0",
+                ["ApprovalLevels"] = "1",
+                ["IsActive"] = "true",
                 ["BranchId"] = "",
                 ["DepartmentId"] = "",
                 ["SectionId"] = "",
                 ["AllBranches"] = "true",
                 ["AllDepartments"] = "true",
                 ["AllSections"] = "true",
-                ["__RequestVerificationToken"] = globalEntitlementToken
+                ["__RequestVerificationToken"] = policyToken
             }));
-        Assert.Equal(HttpStatusCode.OK, globalEntitlementCreate.StatusCode);
-        Guid globalEntitlementId;
-        using (var json = JsonDocument.Parse(await globalEntitlementCreate.Content.ReadAsStringAsync()))
+        var globalPolicyBody = await globalPolicyCreate.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, globalPolicyCreate.StatusCode);
+        Guid policyId;
+        using (var json = JsonDocument.Parse(globalPolicyBody))
         {
             var created = json.RootElement.GetProperty("data");
-            globalEntitlementId = created.GetProperty("id").GetGuid();
+            policyId = created.GetProperty("id").GetGuid();
             Assert.Equal(JsonValueKind.Null, created.GetProperty("branchId").ValueKind);
             Assert.Equal(JsonValueKind.Null, created.GetProperty("departmentId").ValueKind);
             Assert.Equal(JsonValueKind.Null, created.GetProperty("sectionId").ValueKind);
         }
-        var globalEntitlementsInSectionB = await GetJsonAsync(adminClient,
-            $"/HRM/LeaveEntitlement/List?leaveYear=2099&leaveTypeId={globalTypeId}&sectionIds={sectionBId}");
-        Assert.Contains(globalEntitlementsInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == globalEntitlementId);
+        var globalPoliciesInSectionB = await GetJsonAsync(adminClient,
+            $"/HRM/LeavePolicy/List?sectionIds={sectionBId}");
+        Assert.Contains(globalPoliciesInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == policyId);
 
-        // Entitlements without explicit scope snapshot each employee's org assignment.
-        var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
+        // Opening balances snapshot each employee's org assignment and respect filters.
+        var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         foreach (var employeeId in new[] { employeeAId, employeeBId })
         {
-            var response = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+            var response = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["EmployeeId"] = employeeId.ToString(),
                     ["LeaveTypeId"] = leaveTypeId.ToString(),
                     ["LeaveYear"] = year.ToString(),
-                    ["EntitledDays"] = "10",
-                    ["Remarks"] = "Org scope entitlement",
-                    ["__RequestVerificationToken"] = entitlementToken
+                    ["OpeningDays"] = "1",
+                    ["Remarks"] = "Org scope opening balance",
+                    ["__RequestVerificationToken"] = openingToken
                 }));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        var entitlementFilter = $"leaveYear={year}&leaveTypeId={leaveTypeId}";
-        var entitlementMulti = await GetJsonAsync(adminClient,
-            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}");
-        var entitlementRows = entitlementMulti.EnumerateArray().ToList();
-        Assert.Equal(2, entitlementRows.Count);
-        Assert.Contains(entitlementRows, x => x.GetProperty("employeeId").GetGuid() == employeeAId);
-        Assert.Contains(entitlementRows, x => x.GetProperty("employeeId").GetGuid() == employeeBId);
+        var openingFilter = $"leaveYear={year}&leaveTypeId={leaveTypeId}";
+        var openingMulti = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveOpeningBalance/List?{openingFilter}&branchIds={branchAId}&branchIds={branchBId}&departmentIds={departmentAId}&departmentIds={departmentBId}&sectionIds={sectionAId}&sectionIds={sectionBId}&employeeIds={employeeAId}&employeeIds={employeeBId}");
+        var openingRows = openingMulti.EnumerateArray().ToList();
+        Assert.Equal(2, openingRows.Count);
+        Assert.Contains(openingRows, x => x.GetProperty("employeeId").GetGuid() == employeeAId);
+        Assert.Contains(openingRows, x => x.GetProperty("employeeId").GetGuid() == employeeBId);
 
-        var entitlementSectionA = await GetJsonAsync(adminClient,
-            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&sectionIds={sectionAId}");
-        Assert.Equal(employeeAId, Assert.Single(entitlementSectionA.EnumerateArray().ToList())
+        var openingSectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveOpeningBalance/List?{openingFilter}&sectionIds={sectionAId}");
+        Assert.Equal(employeeAId, Assert.Single(openingSectionA.EnumerateArray().ToList())
             .GetProperty("employeeId").GetGuid());
 
-        var entitlementBranchB = await GetJsonAsync(adminClient,
-            $"/HRM/LeaveEntitlement/List?{entitlementFilter}&branchIds={branchBId}&departmentIds={departmentBId}&sectionIds={sectionBId}&employeeIds={employeeBId}");
-        Assert.Equal(employeeBId, Assert.Single(entitlementBranchB.EnumerateArray().ToList())
+        var openingBranchB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveOpeningBalance/List?{openingFilter}&branchIds={branchBId}&departmentIds={departmentBId}&sectionIds={sectionBId}&employeeIds={employeeBId}");
+        Assert.Equal(employeeBId, Assert.Single(openingBranchB.EnumerateArray().ToList())
             .GetProperty("employeeId").GetGuid());
+
+        var matrixSectionA = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveOpeningBalance/Matrix?leaveYear={year}&leaveTypeId={leaveTypeId}&sectionIds={sectionAId}");
+        var matrixEmployees = matrixSectionA.GetProperty("employees").EnumerateArray().ToList();
+        var matrixEmployeeA = Assert.Single(matrixEmployees, x => x.GetProperty("employeeId").GetGuid() == employeeAId);
+        var matrixCellA = Assert.Single(matrixEmployeeA.GetProperty("cells").EnumerateArray().ToList());
+        Assert.Equal(1m, matrixCellA.GetProperty("openingDays").GetDecimal());
+        Assert.Equal(10m, matrixCellA.GetProperty("entitledDays").GetDecimal());
 
         // Leave application create/update persists explicit org scope and snapshots employee scope when omitted.
         var leaveApplicationToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApplication");
@@ -8537,7 +8609,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["Name"] = $"Analytics Leave {leaveTag}",
                 ["Code"] = $"AL{leaveTag}",
                 ["Description"] = "Leave type for HRM analytics report test",
-                ["AnnualEntitlementDays"] = "10",
                 ["IsPaid"] = "true",
                 ["RequiresDocument"] = "false",
                 ["AllowsHalfDay"] = "true",
@@ -8559,18 +8630,22 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             .First(employee => employee.GetProperty("employeeNo").GetString() == "ACME-D002")
             .GetProperty("id").GetString()!;
 
-        var entitlementCreate = await acmeClient.PostAsync(
-            "/HRM/LeaveSetup/CreateEntitlement",
+        var leavePolicyToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeavePolicy");
+        var leavePolicyCreate = await acmeClient.PostAsync(
+            "/HRM/LeavePolicy/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["EmployeeId"] = leaveEmployeeId,
+                ["Name"] = $"Analytics Leave Policy {leaveTag}",
+                ["Code"] = $"ALP{leaveTag}",
                 ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = "2033",
-                ["EntitledDays"] = "10",
-                ["Remarks"] = "Analytics report entitlement",
-                ["__RequestVerificationToken"] = leaveSetupToken
+                ["EffectiveFrom"] = "2033-01-01",
+                ["AnnualEntitlementDays"] = "10",
+                ["MaxConsecutiveDays"] = "0",
+                ["ApprovalLevels"] = "1",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = leavePolicyToken
             }));
-        Assert.Equal(HttpStatusCode.OK, entitlementCreate.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, leavePolicyCreate.StatusCode);
 
         var openingToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await acmeClient.PostAsync(

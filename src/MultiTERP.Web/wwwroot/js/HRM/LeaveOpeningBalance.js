@@ -165,7 +165,17 @@
                 }
                 $tr.append($employeeCell);
 
+                const cellsById = {};
                 (row.cells || []).forEach(function (cell) {
+                    cellsById[String(cell.leaveTypeId).toLowerCase()] = cell;
+                });
+                state.columns.forEach(function (column) {
+                    const cell = cellsById[String(column.leaveTypeId).toLowerCase()] || {
+                        leaveTypeId: column.leaveTypeId,
+                        openingDays: 0,
+                        entitledDays: 0,
+                        remarks: null
+                    };
                     const $td = $('<td class="lob-cell"></td>');
                     const $input = $('<input type="number" class="lob-days-input" min="0" step="0.5" />');
                     const entitled = Number(cell.entitledDays) || 0;
@@ -173,7 +183,7 @@
                         "max": entitled,
                         "inputmode": "decimal",
                         "aria-label": (row.employeeName || "Employee") + " " +
-                            (cell.leaveTypeName || "leave type") + " opening days"
+                            (column.leaveTypeName || "leave type") + " opening days"
                     });
                     $input.data("employee-id", row.employeeId);
                     $input.data("leave-type-id", cell.leaveTypeId);
@@ -329,8 +339,8 @@
         });
 
         updateToolbar();
-        if (window.GlobalFilter) {
-            window.GlobalFilter.loadLookups($filterForm).always(function () {
+        if (window.GlobalFilter && typeof window.GlobalFilter.loadLookups === "function") {
+            window.GlobalFilter.loadLookups($filterForm).then(function () {
                 loadMatrix();
             });
         } else {

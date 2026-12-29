@@ -147,7 +147,11 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                             opening?.Id,
                             leaveType.Id,
                             opening?.OpeningDays ?? 0m,
-                            ResolveEntitlementForEmployee(employee, leaveType.Id, year, policies),
+                            LeavePolicyResolver.ResolveAnnualEntitlementForEmployee(
+                                leaveType.Id,
+                                year,
+                                policies,
+                                employee),
                             opening?.Remarks);
                     })
                     .ToList()))
@@ -284,11 +288,11 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                 throw new ValidationAppException("Opening days must be between 0 and 365.");
             }
 
-            var entitled = ResolveEntitlementForEmployee(
-                employee,
+            var entitled = LeavePolicyResolver.ResolveAnnualEntitlementForEmployee(
                 cell.LeaveTypeId,
                 request.LeaveYear,
-                policies);
+                policies,
+                employee);
             if (cell.OpeningDays > entitled)
             {
                 throw new ValidationAppException(
@@ -398,33 +402,17 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             .AsNoTracking()
             .Where(x => x.LeaveTypeId == request.LeaveTypeId)
             .ToListAsync(cancellationToken);
-        var entitled = ResolveEntitlementForEmployee(employee, request.LeaveTypeId, request.LeaveYear, policies);
+        var entitled = LeavePolicyResolver.ResolveAnnualEntitlementForEmployee(
+            request.LeaveTypeId,
+            request.LeaveYear,
+            policies,
+            employee);
         if (request.OpeningDays > entitled)
         {
             throw new ValidationAppException(
                 $"Opening days for {leaveType.Name} cannot exceed the applicable leave policy entitlement of {entitled.ToString("0.##", CultureInfo.InvariantCulture)} day(s).");
         }
     }
-
-    private static decimal ResolveEntitlementForEmployee(
-        Employee employee,
-        Guid leaveTypeId,
-        int leaveYear,
-        IReadOnlyList<LeavePolicy> policies)
-    {
-        var applicable = policies
-            .Where(policy => IsPolicyApplicable(policy, employee))
-            .ToList();
-        return LeavePolicyResolver.ResolveAnnualEntitlement(leaveTypeId, leaveYear, applicable);
-    }
-
-    private static bool IsPolicyApplicable(LeavePolicy policy, Employee employee) =>
-        (!policy.BranchId.HasValue ||
-         (employee.BranchId.HasValue && policy.BranchId.Value == employee.BranchId.Value)) &&
-        (!policy.DepartmentId.HasValue ||
-         (employee.DepartmentId.HasValue && policy.DepartmentId.Value == employee.DepartmentId.Value)) &&
-        (!policy.SectionId.HasValue ||
-         (employee.SectionId.HasValue && policy.SectionId.Value == employee.SectionId.Value));
 
     private async Task<LeaveOpeningBalance> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         await _db.LeaveOpeningBalances

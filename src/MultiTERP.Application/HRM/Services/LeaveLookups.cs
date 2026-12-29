@@ -69,6 +69,65 @@ internal static class LeavePolicyResolver
         int leaveYear,
         IReadOnlyList<LeavePolicy> policies) =>
         Resolve(leaveTypeId, YearAnchor(leaveYear), policies)?.AnnualEntitlementDays ?? 0m;
+
+    /// <summary>
+    /// A leave policy applies to an employee when every organization value set on
+    /// the policy matches the employee's current branch, department or section.
+    /// Null policy values mean "All" and match every employee.
+    /// </summary>
+    public static bool IsApplicable(
+        LeavePolicy policy,
+        Guid? branchId,
+        Guid? departmentId,
+        Guid? sectionId) =>
+        (!policy.BranchId.HasValue || (branchId.HasValue && policy.BranchId.Value == branchId.Value)) &&
+        (!policy.DepartmentId.HasValue || (departmentId.HasValue && policy.DepartmentId.Value == departmentId.Value)) &&
+        (!policy.SectionId.HasValue || (sectionId.HasValue && policy.SectionId.Value == sectionId.Value));
+
+    public static bool IsApplicable(LeavePolicy policy, Employee employee) =>
+        IsApplicable(policy, employee.BranchId, employee.DepartmentId, employee.SectionId);
+
+    public static LeavePolicy? ResolveForEmployee(
+        Guid leaveTypeId,
+        DateTime fromDate,
+        IReadOnlyList<LeavePolicy> policies,
+        Guid? branchId,
+        Guid? departmentId,
+        Guid? sectionId)
+    {
+        var applicable = policies
+            .Where(policy => IsApplicable(policy, branchId, departmentId, sectionId))
+            .ToList();
+        return Resolve(leaveTypeId, fromDate, applicable);
+    }
+
+    public static decimal ResolveAnnualEntitlementForEmployee(
+        Guid leaveTypeId,
+        int leaveYear,
+        IReadOnlyList<LeavePolicy> policies,
+        Guid? branchId,
+        Guid? departmentId,
+        Guid? sectionId) =>
+        ResolveForEmployee(
+            leaveTypeId,
+            YearAnchor(leaveYear),
+            policies,
+            branchId,
+            departmentId,
+            sectionId)?.AnnualEntitlementDays ?? 0m;
+
+    public static decimal ResolveAnnualEntitlementForEmployee(
+        Guid leaveTypeId,
+        int leaveYear,
+        IReadOnlyList<LeavePolicy> policies,
+        Employee employee) =>
+        ResolveAnnualEntitlementForEmployee(
+            leaveTypeId,
+            leaveYear,
+            policies,
+            employee.BranchId,
+            employee.DepartmentId,
+            employee.SectionId);
 }
 
 internal static class LeaveBalanceCalculator
@@ -80,11 +139,16 @@ internal static class LeaveBalanceCalculator
         int leaveYear,
         CancellationToken cancellationToken)
     {
+        var employee = await db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
         var policies = await db.LeavePolicies
             .AsNoTracking()
             .Where(x => x.LeaveTypeId == leaveTypeId)
             .ToListAsync(cancellationToken);
-        var entitlement = LeavePolicyResolver.ResolveAnnualEntitlement(leaveTypeId, leaveYear, policies);
+        var entitlement = employee is null
+            ? 0m
+            : LeavePolicyResolver.ResolveAnnualEntitlementForEmployee(leaveTypeId, leaveYear, policies, employee);
 
         var opening = await db.LeaveOpeningBalances
             .AsNoTracking()
