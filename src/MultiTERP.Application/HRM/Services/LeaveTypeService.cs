@@ -91,7 +91,6 @@ public sealed class LeaveTypeService : ILeaveTypeService
             ?? throw new NotFoundException(nameof(LeaveType), id);
 
         var inUse = await _db.LeavePolicies.AnyAsync(x => x.LeaveTypeId == id, cancellationToken) ||
-                    await _db.LeaveEntitlements.AnyAsync(x => x.LeaveTypeId == id, cancellationToken) ||
                     await _db.LeaveOpeningBalances.AnyAsync(x => x.LeaveTypeId == id, cancellationToken) ||
                     await _db.LeaveApplications.AnyAsync(x => x.LeaveTypeId == id, cancellationToken) ||
                     await _db.LeaveAdjustments.AnyAsync(x => x.LeaveTypeId == id, cancellationToken) ||

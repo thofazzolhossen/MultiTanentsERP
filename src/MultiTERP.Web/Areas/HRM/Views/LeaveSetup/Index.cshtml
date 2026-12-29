@@ -1,6 +1,6 @@
 ﻿@{
     ViewData["Title"] = "Leave Setup";
-    ViewData["Subtitle"] = "Configure leave types, policies, entitlements, carry-forward rules and encashment rules.";
+    ViewData["Subtitle"] = "Configure leave types, policies, carry-forward rules and encashment rules.";
     var canCreate = ViewBag.CanCreate == true;
     var canUpdate = ViewBag.CanUpdate == true;
     var canDelete = ViewBag.CanDelete == true;
@@ -45,7 +45,6 @@
     <div class="ld-tabbar" role="tablist" aria-label="Leave setup sections">
         <button type="button" class="ld-tab is-active" data-leave-tab="types" role="tab">Leave Type</button>
         <button type="button" class="ld-tab" data-leave-tab="policies" role="tab">Leave Policy</button>
-        <button type="button" class="ld-tab" data-leave-tab="entitlements" role="tab">Leave Entitlement</button>
         <button type="button" class="ld-tab" data-leave-tab="carryforward" role="tab">Carry Forward Rules</button>
         <button type="button" class="ld-tab" data-leave-tab="encashment" role="tab">Encashment Rules</button>
     </div>
@@ -69,18 +68,6 @@
              data-create-url="@Url.Action("CreatePolicy")"
              data-update-url="@Url.Action("UpdatePolicy", new { id = "__id__" })"
              data-delete-url="@Url.Action("DeletePolicy", new { id = "__id__" })"
-             data-can-create="@(canCreate ? "true" : "false")"
-             data-can-update="@(canUpdate ? "true" : "false")"
-             data-can-delete="@(canDelete ? "true" : "false")"></div>
-    </section>
-
-    <section class="leave-tab-panel" data-leave-panel="entitlements" hidden>
-        <div id="LeaveEntitlementGrid"
-             data-list-url="@Url.Action("ListEntitlements")"
-             data-lookups-url="@Url.Action("Lookups")"
-             data-create-url="@Url.Action("CreateEntitlement")"
-             data-update-url="@Url.Action("UpdateEntitlement", new { id = "__id__" })"
-             data-delete-url="@Url.Action("DeleteEntitlement", new { id = "__id__" })"
              data-can-create="@(canCreate ? "true" : "false")"
              data-can-update="@(canUpdate ? "true" : "false")"
              data-can-delete="@(canDelete ? "true" : "false")"></div>
@@ -118,11 +105,6 @@
                         <span>Code</span>
                         <input id="leaveTypeCode" name="Code" maxlength="30" required />
                         <span class="field-error" data-field-error="Code"></span>
-                    </label>
-                    <label class="field">
-                        <span>Annual entitlement (days)</span>
-                        <input id="leaveTypeEntitlement" name="AnnualEntitlementDays" type="number" min="0" max="365" step="0.5" required />
-                        <span class="field-error" data-field-error="AnnualEntitlementDays"></span>
                     </label>
                     <div class="field">
                         <span>Options</span>
@@ -245,57 +227,6 @@
             <div class="modal-foot">
                 <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
                 <button type="submit" class="btn btn-primary" id="leavePolicySave">Save leave policy</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="modal" id="leaveEntitlementModal" role="dialog" aria-modal="true" aria-labelledby="leaveEntitlementModalTitle" hidden>
-    <div class="modal-dialog">
-        <div class="modal-head">
-            <h2 id="leaveEntitlementModalTitle">New leave entitlement</h2>
-            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
-        </div>
-        <form id="leaveEntitlementForm" novalidate data-hrm-org-allow-all="true">
-            <input type="hidden" id="leaveEntitlementId" />
-            <div class="modal-body">
-                <div class="alert alert-error" id="leaveEntitlementFormError" hidden></div>
-                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
-                <div class="form-grid">
-                    <label class="field full">
-                        <span>Employee</span>
-                        <select id="leaveEntitlementEmployee" name="EmployeeId" data-placeholder="Select employee" required>
-                            <option value="">Select employee</option>
-                        </select>
-                        <span class="field-error" data-field-error="EmployeeId"></span>
-                    </label>
-                    <label class="field">
-                        <span>Leave type</span>
-                        <select id="leaveEntitlementType" name="LeaveTypeId" data-placeholder="Select leave type" required>
-                            <option value="">Select leave type</option>
-                        </select>
-                        <span class="field-error" data-field-error="LeaveTypeId"></span>
-                    </label>
-                    <label class="field">
-                        <span>Leave year</span>
-                        <input id="leaveEntitlementYear" name="LeaveYear" type="number" min="2000" max="2100" step="1" required />
-                        <span class="field-error" data-field-error="LeaveYear"></span>
-                    </label>
-                    <label class="field">
-                        <span>Entitled days</span>
-                        <input id="leaveEntitlementDays" name="EntitledDays" type="number" min="0" max="365" step="0.5" required />
-                        <span class="field-error" data-field-error="EntitledDays"></span>
-                    </label>
-                    <label class="field full">
-                        <span>Remarks</span>
-                        <textarea id="leaveEntitlementRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
-                        <span class="field-error" data-field-error="Remarks"></span>
-                    </label>
-                </div>
-            </div>
-            <div class="modal-foot">
-                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
-                <button type="submit" class="btn btn-primary" id="leaveEntitlementSave">Save entitlement</button>
             </div>
         </form>
     </div>

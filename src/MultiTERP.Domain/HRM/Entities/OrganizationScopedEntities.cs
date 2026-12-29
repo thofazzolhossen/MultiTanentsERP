@@ -291,14 +291,6 @@ public sealed partial class LeavePolicy : AuditableEntity, ITenantEntity, IAllow
     [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
-public sealed partial class LeaveEntitlement : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
-{
-    public Guid? BranchId { get; set; }
-    public Guid? DepartmentId { get; set; }
-    public Guid? SectionId { get; set; }
-    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
-}
-
 public sealed partial class LeaveOpeningBalance : AuditableEntity, ITenantEntity, IOrganizationScoped
 {
     public Guid? BranchId { get; set; }

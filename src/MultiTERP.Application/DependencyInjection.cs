@@ -102,7 +102,6 @@ public static class DependencyInjection
         services.AddScoped<ILeaveSetupService, LeaveSetupService>();
         services.AddScoped<ILeaveTypeService, LeaveTypeService>();
         services.AddScoped<ILeavePolicyService, LeavePolicyService>();
-        services.AddScoped<ILeaveEntitlementService, LeaveEntitlementService>();
         services.AddScoped<ILeaveCarryForwardRuleService, LeaveCarryForwardRuleService>();
         services.AddScoped<ILeaveEncashmentRuleService, LeaveEncashmentRuleService>();
         services.AddScoped<ILeaveOpeningBalanceService, LeaveOpeningBalanceService>();

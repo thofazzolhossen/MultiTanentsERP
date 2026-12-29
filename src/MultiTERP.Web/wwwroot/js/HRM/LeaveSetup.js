@@ -1,7 +1,6 @@
 ﻿/* =========================================================
  * HRM Leave Setup
- * Leave types, policies, entitlements, carry-forward and
- * encashment rules.
+ * Leave types, policies, carry-forward and encashment rules.
  * ========================================================= */
 (function ($) {
     "use strict";
@@ -50,12 +49,6 @@
             return lookupsPromise;
         }
 
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
-        }
-
         function typeItems() {
             return ((lookups && lookups.leaveTypes) || []).map(function (t) {
                 return { id: t.id, name: t.name + (t.code ? " (" + t.code + ")" : "") };
@@ -73,14 +66,6 @@
             const $input = $(selector);
             $input.val(value || "");
             $input.trigger("input").trigger("change");
-        }
-
-        function fillEntitlementSelects() {
-            if (!lookups) {
-                return;
-            }
-            App.fillSelect($("#leaveEntitlementEmployee"), employeeItems(), "Select employee");
-            App.fillSelect($("#leaveEntitlementType"), typeItems(), "Select leave type");
         }
 
         function fillPolicyTypes() {
@@ -117,7 +102,6 @@
             $("#leaveTypeAllowsHalfDay").prop("checked", true);
             $("#leaveTypeIsActive").prop("checked", true);
             $("#leaveTypeRequiresDocument").prop("checked", false);
-            $("#leaveTypeEntitlement").val("12");
             App.clearFormErrors("#leaveTypeForm");
         }
 
@@ -127,7 +111,6 @@
                 $("#leaveTypeId").val(data.id);
                 $("#leaveTypeName").val(data.name || "");
                 $("#leaveTypeCode").val(data.code || "");
-                $("#leaveTypeEntitlement").val(data.annualEntitlementDays);
                 $("#leaveTypeIsPaid").prop("checked", data.isPaid === true);
                 $("#leaveTypeAllowsHalfDay").prop("checked", data.allowsHalfDay === true);
                 $("#leaveTypeRequiresDocument").prop("checked", data.requiresDocument === true);
@@ -156,7 +139,6 @@
                 Name: $("#leaveTypeName").val(),
                 Code: $("#leaveTypeCode").val(),
                 Description: $("#leaveTypeDescription").val(),
-                AnnualEntitlementDays: $("#leaveTypeEntitlement").val() || 0,
                 IsPaid: $("#leaveTypeIsPaid").prop("checked"),
                 AllowsHalfDay: $("#leaveTypeAllowsHalfDay").prop("checked"),
                 RequiresDocument: $("#leaveTypeRequiresDocument").prop("checked"),
@@ -310,86 +292,6 @@
                 });
         });
 
-        /* ---------------- Leave Entitlement ---------------- */
-
-        function resetEntitlementForm() {
-            document.getElementById("leaveEntitlementForm").reset();
-            $("#leaveEntitlementId").val("");
-            const currentYear = new Date().getFullYear();
-            $("#leaveEntitlementYear").val(String(currentYear));
-            $("#leaveEntitlementDays").val("0");
-            setSelectValue("#leaveEntitlementEmployee", "");
-            setSelectValue("#leaveEntitlementType", "");
-            App.clearFormErrors("#leaveEntitlementForm");
-        }
-
-        function openEntitlementModal(data) {
-            loadLookups().then(function () {
-                if (!lookups) {
-                    return;
-                }
-                resetEntitlementForm();
-                fillEntitlementSelects();
-                if (data) {
-                    $("#leaveEntitlementId").val(data.id);
-                    setSelectValue("#leaveEntitlementEmployee", data.employeeId);
-                    setSelectValue("#leaveEntitlementType", data.leaveTypeId);
-                    $("#leaveEntitlementYear").val(data.leaveYear);
-                    $("#leaveEntitlementDays").val(data.entitledDays);
-                    $("#leaveEntitlementRemarks").val(data.remarks || "");
-                    $("#leaveEntitlementModalTitle").text("Edit leave entitlement");
-                } else {
-                    $("#leaveEntitlementModalTitle").text("New leave entitlement");
-                }
-                if (window.HrmOrgScope) {
-                    if (data) {
-                        window.HrmOrgScope.setFormScope($("#leaveEntitlementForm"), data);
-                    } else {
-                        window.HrmOrgScope.clearFormScope($("#leaveEntitlementForm"));
-                    }
-                }
-                App.openModal($("#leaveEntitlementModal"));
-            });
-        }
-
-        $("#leaveEntitlementForm").on("submit", function (event) {
-            event.preventDefault();
-            App.clearFormErrors("#leaveEntitlementForm");
-            const id = $("#leaveEntitlementId").val();
-            const isEdit = Boolean(id);
-            const payload = {
-                EmployeeId: $("#leaveEntitlementEmployee").val(),
-                LeaveTypeId: $("#leaveEntitlementType").val(),
-                LeaveYear: $("#leaveEntitlementYear").val() || 0,
-                EntitledDays: $("#leaveEntitlementDays").val() || 0,
-                Remarks: $("#leaveEntitlementRemarks").val(),
-                __RequestVerificationToken: antiForgeryToken
-            };
-            const $button = $("#leaveEntitlementSave").prop("disabled", true);
-            ajax({
-                url: isEdit ? makeUrl($("#LeaveEntitlementGrid").data("updateUrl"), id) : $("#LeaveEntitlementGrid").data("createUrl"),
-                method: "POST",
-                data: payload
-            })
-                .done(function (response) {
-                    App.closeModal($("#leaveEntitlementModal"));
-                    toast("success", response.message || "Leave entitlement saved.");
-                    if (grids.entitlements) {
-                        grids.entitlements.refresh();
-                    }
-                })
-                .fail(function (xhr) {
-                    if (xhr.status === 400 && xhr.responseJSON) {
-                        App.showFormErrors(xhr.responseJSON, "#leaveEntitlementForm");
-                    } else {
-                        toast("error", "Unable to save the leave entitlement.");
-                    }
-                })
-                .always(function () {
-                    $button.prop("disabled", false);
-                });
-        });
-
         $filterForm.on("submit", function (event) {
             event.preventDefault();
             Object.keys(grids).forEach(function (key) {
@@ -516,10 +418,6 @@
                 { field: "name", headerName: "Name", flex: 1.4, minWidth: 160 },
                 { field: "code", headerName: "Code", flex: 0.7, minWidth: 90 },
                 {
-                    field: "annualEntitlementDays", headerName: "Annual entitlement", flex: 0.9, minWidth: 130,
-                    valueFormatter: function (p) { return App.formatQty(p.value) + " day(s)"; }
-                },
-                {
                     field: "isPaid", headerName: "Paid", flex: 0.5, minWidth: 75,
                     cellRenderer: function (p) { return p.data ? App.boolBadge(p.data.isPaid, "Paid", "Unpaid") : ""; }
                 },
@@ -601,53 +499,6 @@
             ]
         });
 
-        const entitlementGridElement = document.getElementById("LeaveEntitlementGrid");
-        const entitlementConfig = entitlementGridElement.dataset;
-        const entitlementCanCreate = entitlementConfig.canCreate === "true";
-        const entitlementCanUpdate = entitlementConfig.canUpdate === "true";
-        const entitlementCanDelete = entitlementConfig.canDelete === "true";
-
-        grids.entitlements = window.initGrid("LeaveEntitlementGrid", {
-            title: "Leave Entitlements",
-            exportFileName: "leave-entitlements.csv",
-            rowData: function () {
-                return ajax({ url: entitlementConfig.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
-                    .fail(function () { toast("error", "Failed to load leave entitlements."); });
-            },
-            buttons: entitlementCanCreate ? [{
-                html: icons.add + "<span>New entitlement</span>",
-                className: "cg-btn cg-btn-primary",
-                onClick: function () { openEntitlementModal(null); }
-            }] : [],
-            columnDefs: [
-                {
-                    field: "employeeName", headerName: "Employee", flex: 1.4, minWidth: 170,
-                    cellRenderer: function (p) {
-                        return p.data
-                            ? "<strong>" + App.escapeHtml(p.data.employeeName) + "</strong>" +
-                              (p.data.employeeNo ? '<div class="muted">' + App.escapeHtml(p.data.employeeNo) + "</div>" : "")
-                            : "";
-                    }
-                },
-                { field: "leaveTypeName", headerName: "Leave type", flex: 0.9, minWidth: 115 },
-                { field: "leaveYear", headerName: "Year", flex: 0.5, minWidth: 70 },
-                {
-                    field: "entitledDays", headerName: "Entitled days", flex: 0.75, minWidth: 105,
-                    valueFormatter: function (p) { return App.formatQty(p.value); }
-                },
-                {
-                    field: "remarks", headerName: "Remarks", flex: 1.4, minWidth: 150,
-                    valueFormatter: function (p) { return p.value || "-"; }
-                },
-                actionColumn(entitlementCanUpdate, entitlementCanDelete,
-                    function (data) { openEntitlementModal(data); },
-                    function (data) {
-                        openDeleteModal(entitlementConfig, data, grids.entitlements,
-                            data.employeeName + " - " + data.leaveTypeName + " (" + data.leaveYear + ")");
-                    })
-            ]
-        });
-
         const carryGridElement = document.getElementById("LeaveCarryForwardGrid");
         const carryConfig = carryGridElement.dataset;
         grids.carryforward = window.initGrid("LeaveCarryForwardGrid", {
@@ -706,9 +557,6 @@
             ]
         });
 
-        loadLookups().then(function () {
-            fillEntitlementSelects();
-        });
         window.GlobalFilter.loadLookups($filterForm);
     });
 })(window.jQuery);

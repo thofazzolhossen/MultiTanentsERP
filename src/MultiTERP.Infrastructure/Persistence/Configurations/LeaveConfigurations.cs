@@ -13,7 +13,6 @@ public sealed class LeaveTypeConfiguration : IEntityTypeConfiguration<LeaveType>
         builder.Property(x => x.Name).HasMaxLength(160).IsRequired();
         builder.Property(x => x.Code).HasMaxLength(30).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(1000);
-        builder.Property(x => x.AnnualEntitlementDays).HasPrecision(8, 2);
 
         builder.HasIndex(x => new { x.TenantId, x.Code })
             .IsUnique()
@@ -42,31 +41,6 @@ public sealed class LeavePolicyConfiguration : IEntityTypeConfiguration<LeavePol
         builder.HasIndex(x => new { x.TenantId, x.Name });
         builder.HasIndex(x => new { x.TenantId, x.LeaveTypeId });
 
-        builder.HasOne(x => x.LeaveType)
-            .WithMany()
-            .HasForeignKey(x => x.LeaveTypeId)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
-public sealed class LeaveEntitlementConfiguration : IEntityTypeConfiguration<LeaveEntitlement>
-{
-    public void Configure(EntityTypeBuilder<LeaveEntitlement> builder)
-    {
-        builder.ToTable("HrmLeaveEntitlements");
-
-        builder.Property(x => x.EntitledDays).HasPrecision(8, 2);
-        builder.Property(x => x.Remarks).HasMaxLength(1000);
-
-        builder.HasIndex(x => new { x.TenantId, x.EmployeeId, x.LeaveTypeId, x.LeaveYear })
-            .IsUnique()
-            .HasFilter("[IsDeleted] = 0");
-        builder.HasIndex(x => new { x.TenantId, x.LeaveYear });
-
-        builder.HasOne(x => x.Employee)
-            .WithMany()
-            .HasForeignKey(x => x.EmployeeId)
-            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.LeaveType)
             .WithMany()
             .HasForeignKey(x => x.LeaveTypeId)

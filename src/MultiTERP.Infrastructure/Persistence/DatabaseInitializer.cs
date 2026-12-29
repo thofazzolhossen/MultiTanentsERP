@@ -60,7 +60,7 @@ public static class DatabaseInitializer
         PageKeys.HrmOvertimeRequest, PageKeys.HrmOvertimeEntry,
         PageKeys.HrmOvertimeApproval, PageKeys.HrmOvertimeCalculation,
         PageKeys.HrmOvertimeSummary, PageKeys.HrmOvertimeAdjustment,
-        PageKeys.HrmLeaveType, PageKeys.HrmLeavePolicy, PageKeys.HrmLeaveEntitlement,
+        PageKeys.HrmLeaveType, PageKeys.HrmLeavePolicy,
         PageKeys.HrmLeaveCarryForwardRule, PageKeys.HrmLeaveEncashmentRule,
         PageKeys.HrmLeaveOpeningBalance, PageKeys.HrmLeaveYearSelection,
         PageKeys.HrmLeaveApplication, PageKeys.HrmLeaveHalfDayFullDay,

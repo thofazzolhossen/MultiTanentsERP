@@ -1,9 +1,7 @@
 ﻿@{
     ViewData["Title"] = "Leave Opening Balance";
-    ViewData["Subtitle"] = "Maintain employee-wise opening leave balances for a leave year.";
-    var canCreate = ViewBag.CanCreate == true;
+    ViewData["Subtitle"] = "Maintain employee-wise opening leave balances by leave year.";
     var canUpdate = ViewBag.CanUpdate == true;
-    var canDelete = ViewBag.CanDelete == true;
 }
 
 <form id="leaveOpeningBalanceAntiForgery" hidden>
@@ -11,7 +9,6 @@
 </form>
 
 <div id="leaveOpeningBalancePage">
-
     @await Html.PartialAsync("~/Views/Shared/_GlobalFilter.cshtml", new MultiTERP.Web.Models.GlobalFilterModel
         {
             FilterId = "leaveOpeningBalanceFilterForm",
@@ -27,7 +24,7 @@
                     "leaveOpeningBalanceFilterYear",
                     "Leave year",
                     "leaveYear",
-                    "All years",
+                    "Current year",
                     null,
                     false,
                     "years"),
@@ -43,83 +40,41 @@
             ]
         })
 
-    <div id="LeaveOpeningBalanceGrid"
-         data-list-url="@Url.Action("List")"
-         data-lookups-url="@Url.Action("Lookups")"
-         data-create-url="@Url.Action("Create")"
-         data-update-url="@Url.Action("Update", new { id = "__id__" })"
-         data-delete-url="@Url.Action("Delete", new { id = "__id__" })"
-         data-can-create="@(canCreate ? "true" : "false")"
-         data-can-update="@(canUpdate ? "true" : "false")"
-         data-can-delete="@(canDelete ? "true" : "false")"></div>
-</div>
-
-<div class="modal" id="leaveOpeningBalanceModal" role="dialog" aria-modal="true" aria-labelledby="leaveOpeningBalanceModalTitle" hidden>
-    <div class="modal-dialog">
-        <div class="modal-head">
-            <h2 id="leaveOpeningBalanceModalTitle">New opening balance</h2>
-            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
-        </div>
-        <form id="leaveOpeningBalanceForm" novalidate>
-            <input type="hidden" id="leaveOpeningBalanceId" />
-            <div class="modal-body">
-                <div class="alert alert-error" id="leaveOpeningBalanceFormError" hidden></div>
-                @await Html.PartialAsync("~/Areas/HRM/Views/Shared/_OrganizationScopeFields.cshtml")
-                <div class="form-grid">
-                    <label class="field full">
-                        <span>Employee</span>
-                        <select id="leaveOpeningBalanceEmployee" name="EmployeeId" data-placeholder="Select employee" required>
-                            <option value="">Select employee</option>
-                        </select>
-                        <span class="field-error" data-field-error="EmployeeId"></span>
-                    </label>
-                    <label class="field">
-                        <span>Leave type</span>
-                        <select id="leaveOpeningBalanceType" name="LeaveTypeId" data-placeholder="Select leave type" required>
-                            <option value="">Select leave type</option>
-                        </select>
-                        <span class="field-error" data-field-error="LeaveTypeId"></span>
-                    </label>
-                    <label class="field">
-                        <span>Leave year</span>
-                        <input id="leaveOpeningBalanceYear" name="LeaveYear" type="number" min="2000" max="2100" step="1" required />
-                        <span class="field-error" data-field-error="LeaveYear"></span>
-                    </label>
-                    <label class="field">
-                        <span>Opening days</span>
-                        <input id="leaveOpeningBalanceDays" name="OpeningDays" type="number" min="0" max="365" step="0.5" required />
-                        <span class="field-error" data-field-error="OpeningDays"></span>
-                    </label>
-                    <label class="field full">
-                        <span>Remarks</span>
-                        <textarea id="leaveOpeningBalanceRemarks" name="Remarks" maxlength="1000" rows="2"></textarea>
-                        <span class="field-error" data-field-error="Remarks"></span>
-                    </label>
-                </div>
+    <section id="LeaveOpeningBalanceGrid"
+             class="card lob-matrix-card"
+             data-matrix-url="@Url.Action("Matrix")"
+             data-save-url="@Url.Action("SaveMatrix")"
+             data-can-update="@(canUpdate ? "true" : "false")">
+        <div class="lob-matrix-head">
+            <div>
+                <h2>Employee opening balances</h2>
+                <p class="muted">
+                    Opening days per employee and leave type for
+                    <strong id="leaveOpeningBalanceYearLabel">-</strong>.
+                    Values cannot exceed the entitlement allowed by the employee's applicable leave policy.
+                </p>
             </div>
-            <div class="modal-foot">
-                <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
-                <button type="submit" class="btn btn-primary" id="leaveOpeningBalanceSave">Save opening balance</button>
+            <div class="lob-matrix-actions">
+                <span class="lob-change-count muted" id="leaveOpeningBalanceChangeCount">No changes</span>
+                <button type="button" class="btn btn-outline" id="leaveOpeningBalanceDiscard" disabled>Discard</button>
+                <button type="button" class="btn btn-primary" id="leaveOpeningBalanceSaveAll" disabled>
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span>Save changes</span>
+                </button>
             </div>
-        </form>
-    </div>
-</div>
+        </div>
 
-<div class="modal" id="deleteLeaveOpeningBalanceModal" role="dialog" aria-modal="true" aria-labelledby="deleteLeaveOpeningBalanceTitle" hidden>
-    <div class="modal-dialog modal-sm">
-        <div class="modal-head">
-            <h2 id="deleteLeaveOpeningBalanceTitle">Delete opening balance</h2>
-            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        <div class="alert alert-error" id="leaveOpeningBalanceMatrixError" hidden></div>
+        <div class="alert alert-info" id="leaveOpeningBalanceReadOnlyHint" @(canUpdate ? "hidden" : null)>
+            You have read-only access to leave opening balances.
         </div>
-        <div class="modal-body">
-            <div class="alert alert-error" id="deleteLeaveOpeningBalanceError" hidden></div>
-            <p>Are you sure you want to delete the opening balance for <strong id="deleteLeaveOpeningBalanceName"></strong>?</p>
+
+        <div class="table-wrap lob-matrix-wrap" id="leaveOpeningBalanceMatrixWrap">
+            <div class="empty-state" id="leaveOpeningBalanceEmpty">
+                <p class="muted">Loading employees...</p>
+            </div>
         </div>
-        <div class="modal-foot">
-            <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
-            <button type="button" class="btn btn-danger" id="confirmDeleteLeaveOpeningBalance">Delete</button>
-        </div>
-    </div>
+    </section>
 </div>
 
 @section Scripts {

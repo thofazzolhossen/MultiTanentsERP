@@ -104,7 +104,6 @@ public sealed record LeaveTypeDto(
     string Name,
     string Code,
     string? Description,
-    decimal AnnualEntitlementDays,
     bool IsPaid,
     bool RequiresDocument,
     bool AllowsHalfDay,
@@ -120,7 +119,6 @@ public sealed class LeaveTypeRequest : OrganizationScopedRequest
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public decimal AnnualEntitlementDays { get; set; } = 12m;
     public bool IsPaid { get; set; } = true;
     public bool RequiresDocument { get; set; }
     public bool AllowsHalfDay { get; set; } = true;
@@ -176,31 +174,6 @@ public sealed class LeavePolicyRequest : OrganizationScopedRequest
     public string? Description { get; set; }
 }
 
-public sealed record LeaveEntitlementDto(
-    Guid Id,
-    Guid EmployeeId,
-    string EmployeeNo,
-    string EmployeeName,
-    Guid LeaveTypeId,
-    string LeaveTypeName,
-    int LeaveYear,
-    decimal EntitledDays,
-    string? Remarks,
-    DateTime CreationTime,
-    DateTime? LastModificationTime,
-    Guid? BranchId = null,
-    Guid? DepartmentId = null,
-    Guid? SectionId = null);
-
-public sealed class LeaveEntitlementRequest : OrganizationScopedRequest
-{
-    public Guid EmployeeId { get; set; }
-    public Guid LeaveTypeId { get; set; }
-    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
-    public decimal EntitledDays { get; set; } = 12m;
-    public string? Remarks { get; set; }
-}
-
 public sealed record LeaveOpeningBalanceDto(
     Guid Id,
     Guid EmployeeId,
@@ -223,6 +196,50 @@ public sealed class LeaveOpeningBalanceRequest : OrganizationScopedRequest
     public decimal OpeningDays { get; set; }
     public string? Remarks { get; set; }
 }
+
+public sealed record LeaveOpeningBalanceMatrixColumnDto(
+    Guid LeaveTypeId,
+    string LeaveTypeName,
+    string? Code);
+
+public sealed record LeaveOpeningBalanceMatrixCellDto(
+    Guid? Id,
+    Guid LeaveTypeId,
+    decimal OpeningDays,
+    decimal EntitledDays,
+    string? Remarks);
+
+public sealed record LeaveOpeningBalanceMatrixRowDto(
+    Guid EmployeeId,
+    string EmployeeNo,
+    string EmployeeName,
+    string? BranchName,
+    string? DepartmentName,
+    IReadOnlyList<LeaveOpeningBalanceMatrixCellDto> Cells);
+
+public sealed record LeaveOpeningBalanceMatrixDto(
+    int LeaveYear,
+    IReadOnlyList<LeaveOpeningBalanceMatrixColumnDto> LeaveTypes,
+    IReadOnlyList<LeaveOpeningBalanceMatrixRowDto> Employees);
+
+public sealed class LeaveOpeningBalanceMatrixSaveCell
+{
+    public Guid EmployeeId { get; set; }
+    public Guid LeaveTypeId { get; set; }
+    public decimal OpeningDays { get; set; }
+    public string? Remarks { get; set; }
+}
+
+public sealed class LeaveOpeningBalanceMatrixSaveRequest
+{
+    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
+    public List<LeaveOpeningBalanceMatrixSaveCell> Cells { get; set; } = [];
+}
+
+public sealed record LeaveOpeningBalanceMatrixSaveResultDto(
+    int SavedCount,
+    int CreatedCount,
+    int UpdatedCount);
 
 public sealed record LeaveApprovalDto(
     Guid Id,

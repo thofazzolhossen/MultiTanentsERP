@@ -12,7 +12,6 @@ public static class LeaveMappings
             entity.Name,
             entity.Code,
             entity.Description,
-            entity.AnnualEntitlementDays,
             entity.IsPaid,
             entity.RequiresDocument,
             entity.AllowsHalfDay,
@@ -29,7 +28,6 @@ public static class LeaveMappings
         entity.Name = request.Name.Trim();
         entity.Code = string.IsNullOrWhiteSpace(request.Code) ? string.Empty : request.Code.Trim().ToUpperInvariant();
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        entity.AnnualEntitlementDays = request.AnnualEntitlementDays;
         entity.IsPaid = request.IsPaid;
         entity.RequiresDocument = request.RequiresDocument;
         entity.AllowsHalfDay = request.AllowsHalfDay;
@@ -86,23 +84,6 @@ public static class LeaveMappings
         entity.IsActive = request.IsActive;
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
     }
-
-    public static LeaveEntitlementDto ToDto(this LeaveEntitlement entity) =>
-        new(
-            entity.Id,
-            entity.EmployeeId,
-            entity.Employee?.EmployeeNo ?? string.Empty,
-            EmployeeName(entity.Employee),
-            entity.LeaveTypeId,
-            entity.LeaveType?.Name ?? string.Empty,
-            entity.LeaveYear,
-            entity.EntitledDays,
-            entity.Remarks,
-            entity.CreationTime,
-            entity.LastModificationTime,
-            entity.BranchId,
-            entity.DepartmentId,
-            entity.SectionId);
 
     public static LeaveOpeningBalanceDto ToDto(this LeaveOpeningBalance entity) =>
         new(

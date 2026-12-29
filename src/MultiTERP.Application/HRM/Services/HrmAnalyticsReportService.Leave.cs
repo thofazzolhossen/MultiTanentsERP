@@ -77,17 +77,28 @@ public sealed partial class HrmAnalyticsReportService
             .Select(e => new { e.Id });
 
         var typeFilter = IsSet(filter.LeaveTypeId) ? filter.LeaveTypeId : null;
-        var entitlementRows = await (
-            from e in employeeQuery
-            join x in _db.LeaveEntitlements.AsNoTracking() on e.Id equals x.EmployeeId
-            where x.LeaveYear == year && (typeFilter == null || x.LeaveTypeId == typeFilter)
-            group x by new { x.EmployeeId, x.LeaveTypeId } into g
-            select new LeaveAggregateValue
+
+        var policies = await _db.LeavePolicies.AsNoTracking().ToListAsync(cancellationToken);
+        var entitlementByType = leaveTypes.ToDictionary(
+            x => x.Id,
+            x => LeavePolicyResolver.ResolveAnnualEntitlement(x.Id, year, policies));
+        var entitlementRows = new List<LeaveAggregateValue>();
+        foreach (var employee in employees)
+        {
+            foreach (var leaveType in leaveTypes)
             {
-                EmployeeId = g.Key.EmployeeId,
-                LeaveTypeId = g.Key.LeaveTypeId,
-                Days = g.Sum(v => v.EntitledDays)
-            }).ToListAsync(cancellationToken);
+                var days = entitlementByType.GetValueOrDefault(leaveType.Id);
+                if (days != 0m)
+                {
+                    entitlementRows.Add(new LeaveAggregateValue
+                    {
+                        EmployeeId = employee.Id,
+                        LeaveTypeId = leaveType.Id,
+                        Days = days
+                    });
+                }
+            }
+        }
 
         var openingRows = await (
             from e in employeeQuery

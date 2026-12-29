@@ -130,7 +130,6 @@ public static class PageKeys
     public const string HrmLeaveSetup = "HRM.LeaveSetup";
     public const string HrmLeaveType = "HRM.LeaveType";
     public const string HrmLeavePolicy = "HRM.LeavePolicy";
-    public const string HrmLeaveEntitlement = "HRM.LeaveEntitlement";
     public const string HrmLeaveCarryForwardRule = "HRM.LeaveCarryForwardRule";
     public const string HrmLeaveEncashmentRule = "HRM.LeaveEncashmentRule";
     public const string HrmLeaveOpeningBalance = "HRM.LeaveOpeningBalance";
@@ -717,13 +716,6 @@ public static class ModuleCatalog
                     "Leave Policy",
                     "/HRM/LeavePolicy",
                     "Configure eligibility, entitlement, approval levels and policy options per leave type.",
-                    Section: "Leave Management",
-                    Subsection: "Leave Setup"),
-                new PageDefinition(
-                    PageKeys.HrmLeaveEntitlement,
-                    "Leave Entitlement",
-                    "/HRM/LeaveEntitlement",
-                    "Allocate employee-wise annual leave entitlements by leave type and year.",
                     Section: "Leave Management",
                     Subsection: "Leave Setup"),
                 new PageDefinition(

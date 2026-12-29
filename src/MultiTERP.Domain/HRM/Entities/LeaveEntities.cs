@@ -10,7 +10,6 @@ public sealed partial class LeaveType : AuditableEntity, ITenantEntity
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public decimal AnnualEntitlementDays { get; set; } = 12m;
     public bool IsPaid { get; set; } = true;
     public bool RequiresDocument { get; set; }
     public bool AllowsHalfDay { get; set; } = true;
@@ -45,20 +44,6 @@ public sealed partial class LeavePolicy : AuditableEntity, ITenantEntity
     public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
     public string? Description { get; set; }
-}
-
-/// <summary>Employee-wise annual leave entitlement allocated for a leave type and year.</summary>
-public sealed partial class LeaveEntitlement : AuditableEntity, ITenantEntity
-{
-    public Guid TenantId { get; set; }
-
-    public Guid EmployeeId { get; set; }
-    public Employee? Employee { get; set; }
-    public Guid LeaveTypeId { get; set; }
-    public LeaveType? LeaveType { get; set; }
-    public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
-    public decimal EntitledDays { get; set; }
-    public string? Remarks { get; set; }
 }
 
 /// <summary>Employee-wise opening leave balance carried into a leave year.</summary>

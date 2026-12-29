@@ -10,7 +10,6 @@ public sealed class LeaveTypeRequestValidator : AbstractValidator<LeaveTypeReque
         RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
         RuleFor(x => x.Code).NotEmpty().MaximumLength(30);
         RuleFor(x => x.Description).MaximumLength(1000);
-        RuleFor(x => x.AnnualEntitlementDays).InclusiveBetween(0m, 365m);
     }
 }
 
@@ -30,18 +29,6 @@ public sealed class LeavePolicyRequestValidator : AbstractValidator<LeavePolicyR
         RuleFor(x => x.MaxEncashmentDays).InclusiveBetween(0m, 365m);
         RuleFor(x => x.MinimumBalanceAfterEncashment).InclusiveBetween(0m, 365m);
         RuleFor(x => x.Description).MaximumLength(1000);
-    }
-}
-
-public sealed class LeaveEntitlementRequestValidator : AbstractValidator<LeaveEntitlementRequest>
-{
-    public LeaveEntitlementRequestValidator()
-    {
-        RuleFor(x => x.EmployeeId).NotEmpty().WithMessage("Select an employee.");
-        RuleFor(x => x.LeaveTypeId).NotEmpty().WithMessage("Select a leave type.");
-        RuleFor(x => x.LeaveYear).InclusiveBetween(2000, 2100);
-        RuleFor(x => x.EntitledDays).InclusiveBetween(0m, 365m);
-        RuleFor(x => x.Remarks).MaximumLength(1000);
     }
 }
 

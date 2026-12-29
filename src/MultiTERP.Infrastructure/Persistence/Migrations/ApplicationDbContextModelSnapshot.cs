@@ -8193,94 +8193,6 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.ToTable("HrmLeaveEncashmentRules", (string)null);
                 });
 
-            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveEntitlement", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("BranchId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ConcurrencyStamp")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<DateTime>("CreationTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatorId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("DeleterId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletionTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DepartmentId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("EmployeeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("EntitledDays")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("decimal(8,2)");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LastModificationTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("LastModifierId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("LeaveTypeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("LeaveYear")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Remarks")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<Guid?>("SectionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BranchId");
-
-                    b.HasIndex("DepartmentId");
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("LeaveTypeId");
-
-                    b.HasIndex("SectionId");
-
-                    b.HasIndex("TenantId", "BranchId");
-
-                    b.HasIndex("TenantId", "DepartmentId");
-
-                    b.HasIndex("TenantId", "LeaveYear");
-
-                    b.HasIndex("TenantId", "SectionId");
-
-                    b.HasIndex("TenantId", "EmployeeId", "LeaveTypeId", "LeaveYear")
-                        .IsUnique()
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.ToTable("HrmLeaveEntitlements", (string)null);
-                });
-
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveManualCorrection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8783,10 +8695,6 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("AllowsHalfDay")
                         .HasColumnType("bit");
-
-                    b.Property<decimal>("AnnualEntitlementDays")
-                        .HasPrecision(8, 2)
-                        .HasColumnType("decimal(8,2)");
 
                     b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
@@ -13906,40 +13814,6 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("LeaveType");
-                });
-
-            modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeaveEntitlement", b =>
-                {
-                    b.HasOne("MultiTERP.Domain.HRM.Entities.Branch", null)
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("MultiTERP.Domain.HRM.Entities.Department", null)
-                        .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("MultiTERP.Domain.HRM.Entities.Employee", "Employee")
-                        .WithMany()
-                        .HasForeignKey("EmployeeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveType", "LeaveType")
-                        .WithMany()
-                        .HasForeignKey("LeaveTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
-                        .WithMany()
-                        .HasForeignKey("SectionId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
                 });

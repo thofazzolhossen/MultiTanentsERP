@@ -79,9 +79,8 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
         var employeeIdSet = employees.Select(x => x.Id).ToHashSet();
         var leaveTypeIds = leaveTypes.Select(x => x.Id).ToHashSet();
 
-        var entitlements = await _db.LeaveEntitlements
+        var policies = await _db.LeavePolicies
             .AsNoTracking()
-            .Where(x => x.LeaveYear == year)
             .ToListAsync(cancellationToken);
 
         var openings = await _db.LeaveOpeningBalances
@@ -109,10 +108,9 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             .Where(x => x.LeaveYear == year)
             .ToListAsync(cancellationToken);
 
-        var entitlementLookup = entitlements
-            .Where(x => employeeIdSet.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
-            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.EntitledDays));
+        var entitlementByType = leaveTypes.ToDictionary(
+            x => x.Id,
+            x => LeavePolicyResolver.ResolveAnnualEntitlement(x.Id, year, policies));
 
         var openingLookup = openings
             .Where(x => employeeIdSet.Contains(x.EmployeeId) && leaveTypeIds.Contains(x.LeaveTypeId))
@@ -162,7 +160,7 @@ public sealed class LeaveBalanceService : ILeaveBalanceService
             foreach (var leaveType in leaveTypes)
             {
                 var key = (employee.Id, leaveType.Id);
-                var entitlement = entitlementLookup.TryGetValue(key, out var e) ? e : 0m;
+                var entitlement = entitlementByType.GetValueOrDefault(leaveType.Id);
                 var opening = openingLookup.TryGetValue(key, out var o) ? o : 0m;
                 var availed = availedLookup.TryGetValue(key, out var a) ? a : 0m;
                 var adjustment = adjustmentLookup.TryGetValue(key, out var adj) ? adj : 0m;

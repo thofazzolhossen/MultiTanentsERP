@@ -21,20 +21,17 @@ public sealed class LeaveSetupController : BaseController
     private readonly IPermissionService _permissions;
     private readonly IValidator<LeaveTypeRequest> _typeValidator;
     private readonly IValidator<LeavePolicyRequest> _policyValidator;
-    private readonly IValidator<LeaveEntitlementRequest> _entitlementValidator;
 
     public LeaveSetupController(
         ILeaveSetupService setup,
         IPermissionService permissions,
         IValidator<LeaveTypeRequest> typeValidator,
-        IValidator<LeavePolicyRequest> policyValidator,
-        IValidator<LeaveEntitlementRequest> entitlementValidator)
+        IValidator<LeavePolicyRequest> policyValidator)
     {
         _setup = setup;
         _permissions = permissions;
         _typeValidator = typeValidator;
         _policyValidator = policyValidator;
-        _entitlementValidator = entitlementValidator;
     }
 
     [HttpGet]
@@ -84,27 +81,6 @@ public sealed class LeaveSetupController : BaseController
         Guid[]? employeeIds,
         CancellationToken cancellationToken) =>
         Json(await _setup.GetEncashmentRulesAsync(branchIds, departmentIds, sectionIds, employeeIds, cancellationToken));
-
-    [HttpGet]
-    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
-    public async Task<IActionResult> ListEntitlements(
-        int? leaveYear,
-        Guid? employeeId,
-        Guid? leaveTypeId,
-        Guid[]? branchIds,
-        Guid[]? departmentIds,
-        Guid[]? sectionIds,
-        Guid[]? employeeIds,
-        CancellationToken cancellationToken) =>
-        Json(await _setup.GetEntitlementsAsync(
-            leaveYear,
-            employeeId,
-            leaveTypeId,
-            branchIds,
-            departmentIds,
-            sectionIds,
-            employeeIds,
-            cancellationToken));
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Read)]
@@ -237,70 +213,6 @@ public sealed class LeaveSetupController : BaseController
         }
 
         return Json(new { success = true, message = "Leave policy deleted." });
-    }
-
-    [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Create)]
-    public async Task<IActionResult> CreateEntitlement(
-        LeaveEntitlementRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (!await ValidateAsync(_entitlementValidator, request, cancellationToken))
-        {
-            return ValidationError();
-        }
-
-        LeaveEntitlementDto created;
-        try
-        {
-            created = await _setup.CreateEntitlementAsync(request, cancellationToken);
-        }
-        catch (ValidationAppException exception)
-        {
-            return ActionError(string.Join(" ", exception.Errors));
-        }
-
-        return Json(new { success = true, message = "Leave entitlement saved.", data = created });
-    }
-
-    [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Update)]
-    public async Task<IActionResult> UpdateEntitlement(
-        Guid id,
-        LeaveEntitlementRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (!await ValidateAsync(_entitlementValidator, request, cancellationToken))
-        {
-            return ValidationError();
-        }
-
-        try
-        {
-            await _setup.UpdateEntitlementAsync(id, request, cancellationToken);
-        }
-        catch (ValidationAppException exception)
-        {
-            return ActionError(string.Join(" ", exception.Errors));
-        }
-
-        return Json(new { success = true, message = "Leave entitlement updated." });
-    }
-
-    [HttpPost]
-    [RequirePermission(PageKeys.HrmLeaveType, CrudAction.Delete)]
-    public async Task<IActionResult> DeleteEntitlement(Guid id, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await _setup.DeleteEntitlementAsync(id, cancellationToken);
-        }
-        catch (ValidationAppException exception)
-        {
-            return ActionError(string.Join(" ", exception.Errors));
-        }
-
-        return Json(new { success = true, message = "Leave entitlement deleted." });
     }
 
     private IActionResult ActionError(string message) =>

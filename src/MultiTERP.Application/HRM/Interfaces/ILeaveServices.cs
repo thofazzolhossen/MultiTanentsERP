@@ -28,15 +28,6 @@ public interface ILeaveSetupService
         Guid[]? sectionIds = null,
         Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<LeaveEntitlementDto>> GetEntitlementsAsync(
-        int? leaveYear,
-        Guid? employeeId,
-        Guid? leaveTypeId,
-        Guid[]? branchIds = null,
-        Guid[]? departmentIds = null,
-        Guid[]? sectionIds = null,
-        Guid[]? employeeIds = null,
-        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
 
     Task<LeaveTypeDto> CreateTypeAsync(LeaveTypeRequest request, CancellationToken cancellationToken = default);
@@ -46,10 +37,6 @@ public interface ILeaveSetupService
     Task<LeavePolicyDto> CreatePolicyAsync(LeavePolicyRequest request, CancellationToken cancellationToken = default);
     Task UpdatePolicyAsync(Guid id, LeavePolicyRequest request, CancellationToken cancellationToken = default);
     Task DeletePolicyAsync(Guid id, CancellationToken cancellationToken = default);
-
-    Task<LeaveEntitlementDto> CreateEntitlementAsync(LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
-    Task UpdateEntitlementAsync(Guid id, LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
-    Task DeleteEntitlementAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
 public interface ILeaveApprovalService
@@ -95,23 +82,6 @@ public interface ILeavePolicyService
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
-public interface ILeaveEntitlementService
-{
-    Task<IReadOnlyList<LeaveEntitlementDto>> GetAllAsync(
-        int? leaveYear,
-        Guid? employeeId,
-        Guid? leaveTypeId,
-        Guid[]? branchIds = null,
-        Guid[]? departmentIds = null,
-        Guid[]? sectionIds = null,
-        Guid[]? employeeIds = null,
-        CancellationToken cancellationToken = default);
-    Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
-    Task<LeaveEntitlementDto> CreateAsync(LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
-    Task UpdateAsync(Guid id, LeaveEntitlementRequest request, CancellationToken cancellationToken = default);
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
-}
-
 public interface ILeaveCarryForwardRuleService
 {
     Task<IReadOnlyList<LeaveCarryForwardRuleDto>> GetAllAsync(
@@ -151,10 +121,21 @@ public interface ILeaveOpeningBalanceService
         Guid[]? sectionIds = null,
         Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default);
+    Task<LeaveOpeningBalanceMatrixDto> GetMatrixAsync(
+        int? leaveYear,
+        Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
     Task<LeaveOpeningBalanceDto> CreateAsync(LeaveOpeningBalanceRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveOpeningBalanceRequest request, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<LeaveOpeningBalanceMatrixSaveResultDto> SaveMatrixAsync(
+        LeaveOpeningBalanceMatrixSaveRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 public interface ILeaveYearSettingService

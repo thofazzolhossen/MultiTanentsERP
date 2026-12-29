@@ -58,6 +58,17 @@ internal static class LeavePolicyResolver
             .ThenBy(p => p.Name)
             .FirstOrDefault();
     }
+
+    /// <summary>
+    /// Stable date used to resolve the applicable annual leave policy for a leave year.
+    /// </summary>
+    public static DateTime YearAnchor(int leaveYear) => new(leaveYear, 12, 31);
+
+    public static decimal ResolveAnnualEntitlement(
+        Guid leaveTypeId,
+        int leaveYear,
+        IReadOnlyList<LeavePolicy> policies) =>
+        Resolve(leaveTypeId, YearAnchor(leaveYear), policies)?.AnnualEntitlementDays ?? 0m;
 }
 
 internal static class LeaveBalanceCalculator
@@ -69,10 +80,11 @@ internal static class LeaveBalanceCalculator
         int leaveYear,
         CancellationToken cancellationToken)
     {
-        var entitlement = await db.LeaveEntitlements
+        var policies = await db.LeavePolicies
             .AsNoTracking()
-            .Where(x => x.EmployeeId == employeeId && x.LeaveTypeId == leaveTypeId && x.LeaveYear == leaveYear)
-            .SumAsync(x => (decimal?)x.EntitledDays, cancellationToken) ?? 0m;
+            .Where(x => x.LeaveTypeId == leaveTypeId)
+            .ToListAsync(cancellationToken);
+        var entitlement = LeavePolicyResolver.ResolveAnnualEntitlement(leaveTypeId, leaveYear, policies);
 
         var opening = await db.LeaveOpeningBalances
             .AsNoTracking()

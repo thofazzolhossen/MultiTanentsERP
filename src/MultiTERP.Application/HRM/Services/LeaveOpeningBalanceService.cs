@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MultiTERP.Application.Common.Exceptions;
 using MultiTERP.Application.Common.Interfaces;
@@ -72,6 +73,89 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         return rows.Select(x => x.ToDto()).ToList();
     }
 
+    public async Task<LeaveOpeningBalanceMatrixDto> GetMatrixAsync(
+        int? leaveYear,
+        Guid? leaveTypeId,
+        Guid[]? branchIds = null,
+        Guid[]? departmentIds = null,
+        Guid[]? sectionIds = null,
+        Guid[]? employeeIds = null,
+        CancellationToken cancellationToken = default)
+    {
+        var year = leaveYear ?? _clock.UtcNow.Year;
+
+        var employeeQuery = _db.Employees
+            .AsNoTracking()
+            .Include(x => x.Branch)
+            .Include(x => x.Department)
+            .AsQueryable();
+        employeeQuery = OrganizationScopeFilter.Apply(
+            employeeQuery,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds);
+
+        var employees = await employeeQuery
+            .OrderBy(x => x.EmployeeNo)
+            .ToListAsync(cancellationToken);
+
+        var typeQuery = _db.LeaveTypes.AsNoTracking().AsQueryable();
+        if (leaveTypeId.HasValue && leaveTypeId.Value != Guid.Empty)
+        {
+            typeQuery = typeQuery.Where(x => x.Id == leaveTypeId.Value);
+        }
+
+        var leaveTypes = await typeQuery
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+
+        var policies = await _db.LeavePolicies
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var employeeIdList = employees.Select(x => x.Id).ToList();
+        var openings = employeeIdList.Count == 0
+            ? []
+            : await _db.LeaveOpeningBalances
+                .AsNoTracking()
+                .Where(x => x.LeaveYear == year && employeeIdList.Contains(x.EmployeeId))
+                .ToListAsync(cancellationToken);
+
+        var openingLookup = openings
+            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(x => x.LastModificationTime ?? x.CreationTime).First());
+
+        var columns = leaveTypes
+            .Select(x => new LeaveOpeningBalanceMatrixColumnDto(x.Id, x.Name, x.Code))
+            .ToList();
+
+        var rows = employees
+            .Select(employee => new LeaveOpeningBalanceMatrixRowDto(
+                employee.Id,
+                employee.EmployeeNo,
+                LeaveMappings.EmployeeName(employee),
+                employee.Branch?.Name,
+                employee.Department?.Name,
+                leaveTypes
+                    .Select(leaveType =>
+                    {
+                        openingLookup.TryGetValue((employee.Id, leaveType.Id), out var opening);
+                        return new LeaveOpeningBalanceMatrixCellDto(
+                            opening?.Id,
+                            leaveType.Id,
+                            opening?.OpeningDays ?? 0m,
+                            ResolveEntitlementForEmployee(employee, leaveType.Id, year, policies),
+                            opening?.Remarks);
+                    })
+                    .ToList()))
+            .ToList();
+
+        return new LeaveOpeningBalanceMatrixDto(year, columns, rows);
+    }
+
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
         LeaveLookups.BuildAsync(_db, cancellationToken);
 
@@ -132,20 +216,172 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<LeaveOpeningBalanceMatrixSaveResultDto> SaveMatrixAsync(
+        LeaveOpeningBalanceMatrixSaveRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+        {
+            throw new ValidationAppException("No opening balance entries were supplied.");
+        }
+
+        if (request.LeaveYear < 2000 || request.LeaveYear > 2100)
+        {
+            throw new ValidationAppException("Leave year must be between 2000 and 2100.");
+        }
+
+        var cells = request.Cells ?? [];
+        if (cells.Count == 0)
+        {
+            return new LeaveOpeningBalanceMatrixSaveResultDto(0, 0, 0);
+        }
+
+        if (cells.Any(x => x.EmployeeId == Guid.Empty || x.LeaveTypeId == Guid.Empty))
+        {
+            throw new ValidationAppException("Select an employee and leave type for every opening balance entry.");
+        }
+
+        var duplicate = cells
+            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
+            .FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+        {
+            throw new ValidationAppException("Duplicate opening balance entries were supplied for the same employee and leave type.");
+        }
+
+        var employeeIds = cells.Select(x => x.EmployeeId).Distinct().ToList();
+        var leaveTypeIds = cells.Select(x => x.LeaveTypeId).Distinct().ToList();
+
+        var employees = await _db.Employees
+            .AsNoTracking()
+            .Where(x => employeeIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var leaveTypes = await _db.LeaveTypes
+            .AsNoTracking()
+            .Where(x => leaveTypeIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var policies = await _db.LeavePolicies
+            .AsNoTracking()
+            .Where(x => leaveTypeIds.Contains(x.LeaveTypeId))
+            .ToListAsync(cancellationToken);
+
+        foreach (var cell in cells)
+        {
+            if (!employees.TryGetValue(cell.EmployeeId, out var employee))
+            {
+                throw new ValidationAppException("The selected employee no longer exists.");
+            }
+
+            if (!leaveTypes.TryGetValue(cell.LeaveTypeId, out var leaveType))
+            {
+                throw new ValidationAppException("The selected leave type no longer exists.");
+            }
+
+            if (cell.OpeningDays < 0m || cell.OpeningDays > 365m)
+            {
+                throw new ValidationAppException("Opening days must be between 0 and 365.");
+            }
+
+            var entitled = ResolveEntitlementForEmployee(
+                employee,
+                cell.LeaveTypeId,
+                request.LeaveYear,
+                policies);
+            if (cell.OpeningDays > entitled)
+            {
+                throw new ValidationAppException(
+                    $"Opening days for {employee.EmployeeNo} ({leaveType.Name}) cannot exceed the applicable leave policy entitlement of {entitled.ToString("0.##", CultureInfo.InvariantCulture)} day(s).");
+            }
+        }
+
+        var existingRows = await _db.LeaveOpeningBalances
+            .Where(x => x.LeaveYear == request.LeaveYear &&
+                        employeeIds.Contains(x.EmployeeId) &&
+                        leaveTypeIds.Contains(x.LeaveTypeId))
+            .ToListAsync(cancellationToken);
+        var existingLookup = existingRows
+            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var now = _clock.UtcNow;
+        var created = 0;
+        var updated = 0;
+
+        foreach (var cell in cells)
+        {
+            var employee = employees[cell.EmployeeId];
+            var remarks = cell.Remarks is null
+                ? null
+                : string.IsNullOrWhiteSpace(cell.Remarks) ? null : cell.Remarks.Trim();
+
+            if (existingLookup.TryGetValue((cell.EmployeeId, cell.LeaveTypeId), out var existing))
+            {
+                var remarksChanged = cell.Remarks is not null && existing.Remarks != remarks;
+                if (existing.OpeningDays == cell.OpeningDays && !remarksChanged)
+                {
+                    continue;
+                }
+
+                existing.OpeningDays = cell.OpeningDays;
+                if (cell.Remarks is not null)
+                {
+                    existing.Remarks = remarks;
+                }
+
+                existing.LastModificationTime = now;
+                existing.LastModifierId = _currentUser.UserId;
+                existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+                updated++;
+                continue;
+            }
+
+            if (cell.OpeningDays <= 0m)
+            {
+                continue;
+            }
+
+            _db.LeaveOpeningBalances.Add(new LeaveOpeningBalance
+            {
+                TenantId = _currentUser.TenantId ?? Guid.Empty,
+                EmployeeId = cell.EmployeeId,
+                LeaveTypeId = cell.LeaveTypeId,
+                LeaveYear = request.LeaveYear,
+                OpeningDays = cell.OpeningDays,
+                Remarks = remarks,
+                BranchId = employee.BranchId,
+                DepartmentId = employee.DepartmentId,
+                SectionId = employee.SectionId,
+                CreationTime = now,
+                CreatorId = _currentUser.UserId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            });
+            created++;
+        }
+
+        if (created > 0 || updated > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new LeaveOpeningBalanceMatrixSaveResultDto(created + updated, created, updated);
+    }
+
     private async Task EnsureValidAsync(
         LeaveOpeningBalanceRequest request,
         Guid? excludeId,
         CancellationToken cancellationToken)
     {
-        if (!await _db.Employees.AnyAsync(x => x.Id == request.EmployeeId, cancellationToken))
-        {
-            throw new ValidationAppException("The selected employee no longer exists.");
-        }
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == request.EmployeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
 
-        if (!await _db.LeaveTypes.AnyAsync(x => x.Id == request.LeaveTypeId, cancellationToken))
-        {
-            throw new ValidationAppException("The selected leave type no longer exists.");
-        }
+        var leaveType = await _db.LeaveTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == request.LeaveTypeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected leave type no longer exists.");
 
         if (await _db.LeaveOpeningBalances.AnyAsync(
                 x => (excludeId == null || x.Id != excludeId.Value) &&
@@ -157,7 +393,38 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             throw new ValidationAppException(
                 $"An opening balance already exists for this employee, leave type and year {request.LeaveYear}.");
         }
+
+        var policies = await _db.LeavePolicies
+            .AsNoTracking()
+            .Where(x => x.LeaveTypeId == request.LeaveTypeId)
+            .ToListAsync(cancellationToken);
+        var entitled = ResolveEntitlementForEmployee(employee, request.LeaveTypeId, request.LeaveYear, policies);
+        if (request.OpeningDays > entitled)
+        {
+            throw new ValidationAppException(
+                $"Opening days for {leaveType.Name} cannot exceed the applicable leave policy entitlement of {entitled.ToString("0.##", CultureInfo.InvariantCulture)} day(s).");
+        }
     }
+
+    private static decimal ResolveEntitlementForEmployee(
+        Employee employee,
+        Guid leaveTypeId,
+        int leaveYear,
+        IReadOnlyList<LeavePolicy> policies)
+    {
+        var applicable = policies
+            .Where(policy => IsPolicyApplicable(policy, employee))
+            .ToList();
+        return LeavePolicyResolver.ResolveAnnualEntitlement(leaveTypeId, leaveYear, applicable);
+    }
+
+    private static bool IsPolicyApplicable(LeavePolicy policy, Employee employee) =>
+        (!policy.BranchId.HasValue ||
+         (employee.BranchId.HasValue && policy.BranchId.Value == employee.BranchId.Value)) &&
+        (!policy.DepartmentId.HasValue ||
+         (employee.DepartmentId.HasValue && policy.DepartmentId.Value == employee.DepartmentId.Value)) &&
+        (!policy.SectionId.HasValue ||
+         (employee.SectionId.HasValue && policy.SectionId.Value == employee.SectionId.Value));
 
     private async Task<LeaveOpeningBalance> LoadAsync(Guid id, CancellationToken cancellationToken) =>
         await _db.LeaveOpeningBalances

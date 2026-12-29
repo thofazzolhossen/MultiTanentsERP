@@ -101,7 +101,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<OvertimeAdjustment> OvertimeAdjustments => Set<OvertimeAdjustment>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeavePolicy> LeavePolicies => Set<LeavePolicy>();
-    public DbSet<LeaveEntitlement> LeaveEntitlements => Set<LeaveEntitlement>();
     public DbSet<LeaveOpeningBalance> LeaveOpeningBalances => Set<LeaveOpeningBalance>();
     public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
     public DbSet<LeaveApproval> LeaveApprovals => Set<LeaveApproval>();
@@ -332,8 +331,6 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<LeaveType>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<LeavePolicy>()
-            .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
-        modelBuilder.Entity<LeaveEntitlement>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);
         modelBuilder.Entity<LeaveOpeningBalance>()
             .HasQueryFilter(e => (IsHostContext || e.TenantId == CurrentTenantId) && !e.IsDeleted);

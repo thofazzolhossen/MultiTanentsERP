@@ -47,7 +47,6 @@
         function resetForm() {
             document.getElementById("leaveTypeForm").reset();
             $("#leaveTypeId").val("");
-            $("#leaveTypeAnnualEntitlement").val("12");
             $("#leaveTypeIsPaid").prop("checked", true);
             $("#leaveTypeRequiresDocument").prop("checked", false);
             $("#leaveTypeAllowsHalfDay").prop("checked", true);
@@ -75,7 +74,6 @@
             $("#leaveTypeId").val(data.id);
             $("#leaveTypeName").val(data.name || "");
             $("#leaveTypeCode").val(data.code || "");
-            $("#leaveTypeAnnualEntitlement").val(data.annualEntitlementDays);
             $("#leaveTypeDescription").val(data.description || "");
             $("#leaveTypeIsPaid").prop("checked", data.isPaid === true);
             $("#leaveTypeRequiresDocument").prop("checked", data.requiresDocument === true);
@@ -106,7 +104,6 @@
             const payload = {
                 Name: $("#leaveTypeName").val(),
                 Code: $("#leaveTypeCode").val(),
-                AnnualEntitlementDays: $("#leaveTypeAnnualEntitlement").val() || 0,
                 Description: $("#leaveTypeDescription").val(),
                 IsPaid: $("#leaveTypeIsPaid").is(":checked"),
                 RequiresDocument: $("#leaveTypeRequiresDocument").is(":checked"),
@@ -214,15 +211,6 @@
                     }
                 },
                 { field: "code", headerName: "Code", flex: 0.7, minWidth: 90 },
-                {
-                    field: "annualEntitlementDays",
-                    headerName: "Entitlement",
-                    flex: 0.8,
-                    minWidth: 110,
-                    valueFormatter: function (params) {
-                        return App.formatQty(params.value) + " day(s)";
-                    }
-                },
                 {
                     field: "isPaid",
                     headerName: "Paid",

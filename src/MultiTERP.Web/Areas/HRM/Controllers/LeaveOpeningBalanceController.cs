@@ -41,6 +41,52 @@ public sealed class LeaveOpeningBalanceController : BaseController
 
     [HttpGet]
     [RequirePermission(PageKeys.HrmLeaveOpeningBalance, CrudAction.Read)]
+    public async Task<IActionResult> Matrix(
+        int? leaveYear,
+        Guid? leaveTypeId,
+        Guid[]? branchIds,
+        Guid[]? departmentIds,
+        Guid[]? sectionIds,
+        Guid[]? employeeIds,
+        CancellationToken cancellationToken)
+    {
+        var matrix = await _balances.GetMatrixAsync(
+            leaveYear,
+            leaveTypeId,
+            branchIds,
+            departmentIds,
+            sectionIds,
+            employeeIds,
+            cancellationToken);
+        return Json(matrix);
+    }
+
+    [HttpPost]
+    [RequirePermission(PageKeys.HrmLeaveOpeningBalance, CrudAction.Update)]
+    public async Task<IActionResult> SaveMatrix(
+        [FromBody] LeaveOpeningBalanceMatrixSaveRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _balances.SaveMatrixAsync(request, cancellationToken);
+            return Json(new
+            {
+                success = true,
+                message = result.SavedCount == 0
+                    ? "No opening balance changes to save."
+                    : $"Saved {result.SavedCount} opening balance change(s).",
+                data = result
+            });
+        }
+        catch (ValidationAppException exception)
+        {
+            return ActionError(string.Join(" ", exception.Errors));
+        }
+    }
+
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmLeaveOpeningBalance, CrudAction.Read)]
     public async Task<IActionResult> List(
         int? leaveYear,
         Guid? employeeId,

@@ -1,6 +1,6 @@
 ﻿/* =========================================================
  * HRM Leave Opening Balance
- * Employee-wise opening leave balances by leave year.
+ * Employee x leave type editable opening balance matrix.
  * ========================================================= */
 (function ($) {
     "use strict";
@@ -11,308 +11,330 @@
     }
 
     $(function () {
-        const gridElement = document.getElementById("LeaveOpeningBalanceGrid");
-        if (!gridElement) {
+        const page = document.getElementById("LeaveOpeningBalanceGrid");
+        if (!page) {
             return;
         }
 
-        const config = gridElement.dataset;
+        const config = page.dataset;
         const $filterForm = $("#leaveOpeningBalanceFilterForm");
-        const canCreate = config.canCreate === "true";
+        const $matrixWrap = $("#leaveOpeningBalanceMatrixWrap");
+        const $error = $("#leaveOpeningBalanceMatrixError");
+        const $saveButton = $("#leaveOpeningBalanceSaveAll");
+        const $discardButton = $("#leaveOpeningBalanceDiscard");
+        const $changeCount = $("#leaveOpeningBalanceChangeCount");
+        const $yearLabel = $("#leaveOpeningBalanceYearLabel");
         const canUpdate = config.canUpdate === "true";
-        const canDelete = config.canDelete === "true";
         const antiForgeryToken = App.token();
-        const icons = window.AppIcons;
         const toast = App.toast;
-        const makeUrl = App.makeUrl;
         const ajax = App.ajax;
 
-        let grid = null;
-        let pendingDelete = null;
-        let lookups = null;
-        let lookupsPromise = null;
+        const state = {
+            leaveYear: new Date().getFullYear(),
+            columns: [],
+            rows: [],
+            changes: new Map(),
+            saving: false
+        };
 
-        function loadLookups() {
-            if (lookups) {
-                return Promise.resolve(lookups);
+        function cellKey(employeeId, leaveTypeId) {
+            return employeeId + "|" + leaveTypeId;
+        }
+
+        function formatDays(value) {
+            const number = Number(value);
+            if (!isFinite(number)) {
+                return "0";
             }
-            if (!lookupsPromise) {
-                lookupsPromise = new Promise(function (resolve) {
-                    ajax({ url: config.lookupsUrl, method: "GET" })
-                        .done(function (data) {
-                            lookups = data || {};
-                            resolve(lookups);
-                        })
-                        .fail(function () {
-                            lookupsPromise = null;
-                            toast("error", "Failed to load leave options.");
-                            resolve(null);
-                        });
+            return App.formatQty ? String(App.formatQty(number)) : String(number);
+        }
+
+        function parseDays(raw) {
+            const text = String(raw === null || raw === undefined ? "" : raw).trim();
+            if (text === "") {
+                return 0;
+            }
+            const value = Number(text);
+            return isFinite(value) ? value : NaN;
+        }
+
+        function setError(message) {
+            if (message) {
+                $error.text(message).prop("hidden", false);
+            } else {
+                $error.text("").prop("hidden", true);
+            }
+        }
+
+        function updateToolbar() {
+            const count = state.changes.size;
+            $changeCount.text(count === 0
+                ? "No changes"
+                : count + " unsaved change" + (count === 1 ? "" : "s"));
+            const disabled = !canUpdate || state.saving || count === 0;
+            $saveButton.prop("disabled", disabled);
+            $discardButton.prop("disabled", state.saving || count === 0);
+        }
+
+        function updateCellState($input) {
+            const entitled = Number($input.data("entitled")) || 0;
+            const value = parseDays($input.val());
+            const invalid = !isFinite(value) || value < 0 || value > entitled;
+            $input.toggleClass("is-invalid", invalid);
+            $input.attr("aria-invalid", invalid ? "true" : "false");
+            return { value: value, invalid: invalid, entitled: entitled };
+        }
+
+        function refreshChanges($input) {
+            const employeeId = $input.data("employee-id");
+            const leaveTypeId = $input.data("leave-type-id");
+            const original = Number($input.data("original")) || 0;
+            const result = updateCellState($input);
+            const key = cellKey(employeeId, leaveTypeId);
+
+            if (!result.invalid && result.value !== original) {
+                state.changes.set(key, {
+                    employeeId: employeeId,
+                    leaveTypeId: leaveTypeId,
+                    openingDays: result.value
                 });
+            } else {
+                state.changes.delete(key);
             }
-            return lookupsPromise;
+            updateToolbar();
         }
 
-        function employeeItems() {
-            return ((lookups && lookups.employees) || []).map(function (e) {
-                return { id: e.id, name: e.employeeNo + " - " + e.name };
-            });
+        function showEmpty(message) {
+            $matrixWrap.empty().append(
+                $('<div class="empty-state"></div>').append(
+                    $('<p class="muted"></p>').text(message)
+                )
+            );
         }
 
-        function typeItems() {
-            return ((lookups && lookups.leaveTypes) || []).map(function (t) {
-                return { id: t.id, name: t.name + (t.code ? " (" + t.code + ")" : "") };
-            });
-        }
+        function renderMatrix(data) {
+            state.leaveYear = data.leaveYear;
+            state.columns = data.leaveTypes || [];
+            state.rows = data.employees || [];
+            state.changes.clear();
+            updateToolbar();
+            setError("");
 
-        function fillModalSelects() {
-            if (!lookups) {
+            $yearLabel.text(state.leaveYear);
+
+            if (!state.columns.length) {
+                showEmpty("No leave types are configured yet.");
                 return;
             }
-            App.fillSelect($("#leaveOpeningBalanceEmployee"), employeeItems(), "Select employee");
-            App.fillSelect($("#leaveOpeningBalanceType"), typeItems(), "Select leave type");
-        }
-
-        function setSelectValue(selector, value) {
-            $(selector).val(value || "");
-            if (typeof window.syncSelect2 === "function") {
-                window.syncSelect2(selector);
+            if (!state.rows.length) {
+                showEmpty("No employees match the selected filters.");
+                return;
             }
+
+            const $table = $('<table class="table lob-matrix-table"></table>');
+            const $headRow = $('<tr></tr>');
+            $('<th class="lob-employee-col"></th>').text("Employee").appendTo($headRow);
+            state.columns.forEach(function (column) {
+                const $th = $('<th class="lob-type-col"></th>');
+                $('<span class="lob-type-name"></span>').text(column.leaveTypeName || "Leave type").appendTo($th);
+                if (column.code) {
+                    $('<small class="lob-type-code muted"></small>').text(column.code).appendTo($th);
+                }
+                $th.attr("title", column.leaveTypeName + (column.code ? " (" + column.code + ")" : ""));
+                $headRow.append($th);
+            });
+            $table.append($('<thead></thead>').append($headRow));
+
+            const $body = $('<tbody></tbody>');
+            state.rows.forEach(function (row) {
+                const $tr = $('<tr></tr>');
+                const $employeeCell = $('<td class="lob-employee-col"></td>');
+                $('<strong class="lob-employee-name"></strong>').text(row.employeeName || "").appendTo($employeeCell);
+                const metaParts = [];
+                if (row.employeeNo) {
+                    metaParts.push(row.employeeNo);
+                }
+                if (row.departmentName) {
+                    metaParts.push(row.departmentName);
+                }
+                if (row.branchName) {
+                    metaParts.push(row.branchName);
+                }
+                if (metaParts.length) {
+                    $('<div class="muted lob-employee-meta"></div>').text(metaParts.join(" · ")).appendTo($employeeCell);
+                }
+                $tr.append($employeeCell);
+
+                (row.cells || []).forEach(function (cell) {
+                    const $td = $('<td class="lob-cell"></td>');
+                    const $input = $('<input type="number" class="lob-days-input" min="0" step="0.5" />');
+                    const entitled = Number(cell.entitledDays) || 0;
+                    $input.attr({
+                        "max": entitled,
+                        "inputmode": "decimal",
+                        "aria-label": (row.employeeName || "Employee") + " " +
+                            (cell.leaveTypeName || "leave type") + " opening days"
+                    });
+                    $input.data("employee-id", row.employeeId);
+                    $input.data("leave-type-id", cell.leaveTypeId);
+                    $input.data("entitled", entitled);
+                    $input.data("original", Number(cell.openingDays) || 0);
+                    $input.val(Number(cell.openingDays) || 0);
+                    $input.prop("disabled", !canUpdate);
+                    $input.attr("title",
+                        "Allowed maximum: " + formatDays(entitled) + " day(s) based on the applicable leave policy");
+                    if (cell.id) {
+                        $input.attr("data-record-id", cell.id);
+                    }
+                    $td.append($input);
+                    $td.append(
+                        $('<span class="lob-cell-cap"></span>').text("max " + formatDays(entitled))
+                    );
+                    $tr.append($td);
+                });
+                $body.append($tr);
+            });
+            $table.append($body);
+
+            $matrixWrap.empty().append($table);
+            updateToolbar();
         }
 
-        function loadData() {
-            return ajax({ url: config.listUrl, method: "GET", data: window.GlobalFilter.getQuery($filterForm), traditional: true })
-                .fail(function () {
-                    toast("error", "Failed to load opening balances.");
+        function loadMatrix() {
+            const query = window.GlobalFilter
+                ? window.GlobalFilter.getQuery($filterForm)
+                : {};
+            state.changes.clear();
+            updateToolbar();
+            setError("");
+
+            return ajax({
+                url: config.matrixUrl,
+                method: "GET",
+                data: query,
+                traditional: true
+            })
+                .done(function (data) {
+                    renderMatrix(data || {});
+                })
+                .fail(function (xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message
+                        ? xhr.responseJSON.message
+                        : "Failed to load the opening balance matrix.";
+                    showEmpty(message);
+                    setError(message);
                 });
         }
 
-        function resetForm() {
-            document.getElementById("leaveOpeningBalanceForm").reset();
-            $("#leaveOpeningBalanceId").val("");
-            setSelectValue("#leaveOpeningBalanceEmployee", "");
-            setSelectValue("#leaveOpeningBalanceType", "");
-            $("#leaveOpeningBalanceYear").val(String(new Date().getFullYear()));
-            $("#leaveOpeningBalanceDays").val("0");
-            $("#leaveOpeningBalanceRemarks").val("");
-            App.clearFormErrors("#leaveOpeningBalanceForm");
-        }
-
-        function openCreateModal() {
-            loadLookups().then(function () {
-                if (!lookups) {
+        function validateAllChanges() {
+            let firstInvalid = null;
+            state.changes.forEach(function (change) {
+                const id = cellKey(change.employeeId, change.leaveTypeId);
+                const $input = $matrixWrap.find('input.lob-days-input').filter(function () {
+                    return cellKey($(this).data("employee-id"), $(this).data("leave-type-id")) === id;
+                }).first();
+                if (!$input.length) {
                     return;
                 }
-                resetForm();
-                fillModalSelects();
-                $("#leaveOpeningBalanceModalTitle").text("New opening balance");
-                App.openModal($("#leaveOpeningBalanceModal"));
-            });
-        }
-
-        function openEditModal(data) {
-            if (!data) {
-                return;
-            }
-            loadLookups().then(function () {
-                if (!lookups) {
+                const result = updateCellState($input);
+                if (result.invalid) {
+                    if (!firstInvalid) {
+                        firstInvalid = $input;
+                    }
                     return;
                 }
-                resetForm();
-                fillModalSelects();
-                $("#leaveOpeningBalanceId").val(data.id);
-                setSelectValue("#leaveOpeningBalanceEmployee", data.employeeId);
-                setSelectValue("#leaveOpeningBalanceType", data.leaveTypeId);
-                $("#leaveOpeningBalanceYear").val(data.leaveYear);
-                $("#leaveOpeningBalanceDays").val(data.openingDays);
-                $("#leaveOpeningBalanceRemarks").val(data.remarks || "");
-                $("#leaveOpeningBalanceModalTitle").text("Edit opening balance");
-                App.openModal($("#leaveOpeningBalanceModal"));
+                change.openingDays = result.value;
             });
+            if (firstInvalid) {
+                firstInvalid.trigger("focus");
+                const employeeCell = firstInvalid.closest("tr").find(".lob-employee-name").text();
+                const message = "Opening days for " + employeeCell +
+                    " must be between 0 and the applicable leave policy entitlement of " +
+                    formatDays(firstInvalid.data("entitled")) + " day(s).";
+                setError(message);
+                toast("error", message);
+                return null;
+            }
+            return Array.from(state.changes.values());
         }
 
-        function openDeleteModal(data) {
-            if (!data) {
+        function saveChanges() {
+            if (!canUpdate || state.saving) {
                 return;
             }
-            pendingDelete = data;
-            const name = (data.employeeName || "this employee") + " - " +
-                (data.leaveTypeName || "leave") + " (" + data.leaveYear + ")";
-            $("#deleteLeaveOpeningBalanceName").text(name);
-            $("#deleteLeaveOpeningBalanceError").prop("hidden", true).text("");
-            App.openModal($("#deleteLeaveOpeningBalanceModal"));
+            const cells = validateAllChanges();
+            if (cells === null) {
+                return;
+            }
+            if (!cells.length) {
+                toast("info", "No opening balance changes to save.");
+                updateToolbar();
+                return;
+            }
+
+            state.saving = true;
+            updateToolbar();
+            setError("");
+
+            ajax({
+                url: config.saveUrl,
+                method: "POST",
+                contentType: "application/json",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "RequestVerificationToken": antiForgeryToken
+                },
+                data: JSON.stringify({
+                    LeaveYear: state.leaveYear,
+                    Cells: cells
+                })
+            })
+                .done(function (response) {
+                    toast("success", (response && response.message) || "Opening balances saved.");
+                    state.saving = false;
+                    loadMatrix();
+                })
+                .fail(function (xhr) {
+                    const message = xhr.responseJSON && xhr.responseJSON.message
+                        ? xhr.responseJSON.message
+                        : "Unable to save opening balance changes.";
+                    setError(message);
+                    toast("error", message);
+                })
+                .always(function () {
+                    state.saving = false;
+                    updateToolbar();
+                });
         }
 
-        $("#leaveOpeningBalanceFilterForm").on("submit", function (event) {
+        $matrixWrap.on("input change", "input.lob-days-input", function () {
+            refreshChanges($(this));
+        });
+
+        $saveButton.on("click", function () {
+            saveChanges();
+        });
+
+        $discardButton.on("click", function () {
+            loadMatrix();
+        });
+
+        $filterForm.on("submit", function (event) {
             event.preventDefault();
-            if (grid) {
-                grid.refresh();
-            }
+            loadMatrix();
         });
 
         $filterForm.on("globalfilter:reset", function () {
-            if (grid) {
-                grid.refresh();
-            }
+            loadMatrix();
         });
 
-        $("#leaveOpeningBalanceForm").on("submit", function (event) {
-            event.preventDefault();
-            App.clearFormErrors("#leaveOpeningBalanceForm");
-
-            const id = $("#leaveOpeningBalanceId").val();
-            const isEdit = Boolean(id);
-            const payload = {
-                EmployeeId: $("#leaveOpeningBalanceEmployee").val(),
-                LeaveTypeId: $("#leaveOpeningBalanceType").val(),
-                LeaveYear: $("#leaveOpeningBalanceYear").val() || 0,
-                OpeningDays: $("#leaveOpeningBalanceDays").val() || 0,
-                Remarks: $("#leaveOpeningBalanceRemarks").val(),
-                __RequestVerificationToken: antiForgeryToken
-            };
-
-            const $button = $("#leaveOpeningBalanceSave").prop("disabled", true);
-            ajax({
-                url: isEdit ? makeUrl(config.updateUrl, id) : config.createUrl,
-                method: "POST",
-                data: payload
-            })
-                .done(function (response) {
-                    App.closeModal($("#leaveOpeningBalanceModal"));
-                    toast("success", response.message || (isEdit ? "Opening balance updated." : "Opening balance saved."));
-                    if (grid) {
-                        grid.refresh();
-                    }
-                })
-                .fail(function (xhr) {
-                    if (xhr.status === 400 && xhr.responseJSON) {
-                        App.showFormErrors(xhr.responseJSON, "#leaveOpeningBalanceForm");
-                    } else {
-                        toast("error", "Unable to save the opening balance.");
-                    }
-                })
-                .always(function () {
-                    $button.prop("disabled", false);
-                });
-        });
-
-        $("#confirmDeleteLeaveOpeningBalance").on("click", function () {
-            if (!pendingDelete) {
-                return;
-            }
-            const target = pendingDelete;
-            const $button = $(this).prop("disabled", true);
-            $("#deleteLeaveOpeningBalanceError").prop("hidden", true).text("");
-            ajax({
-                url: makeUrl(config.deleteUrl, target.id),
-                method: "POST",
-                data: { __RequestVerificationToken: antiForgeryToken }
-            })
-                .done(function (response) {
-                    App.closeModal($("#deleteLeaveOpeningBalanceModal"));
-                    pendingDelete = null;
-                    toast("success", response.message || "Opening balance deleted.");
-                    if (grid) {
-                        grid.refresh();
-                    }
-                })
-                .fail(function (xhr) {
-                    if (xhr.status === 400 && xhr.responseJSON && xhr.responseJSON.message) {
-                        $("#deleteLeaveOpeningBalanceError").text(xhr.responseJSON.message).prop("hidden", false);
-                    } else {
-                        toast("error", "Unable to delete the opening balance.");
-                    }
-                })
-                .always(function () {
-                    $button.prop("disabled", false);
-                });
-        });
-
-        grid = window.initGrid("LeaveOpeningBalanceGrid", {
-            title: "Leave Opening Balance",
-            exportFileName: "leave-opening-balance.csv",
-            rowData: loadData,
-            buttons: canCreate ? [{
-                html: icons.add + "<span>New opening balance</span>",
-                className: "cg-btn cg-btn-primary",
-                onClick: function () { openCreateModal(); }
-            }] : [],
-            columnDefs: [
-                {
-                    field: "employeeName",
-                    headerName: "Employee",
-                    flex: 1.5,
-                    minWidth: 180,
-                    cellRenderer: function (params) {
-                        if (!params.data) {
-                            return "";
-                        }
-                        return "<strong>" + App.escapeHtml(params.data.employeeName) + "</strong>" +
-                            (params.data.employeeNo
-                                ? '<div class="muted">' + App.escapeHtml(params.data.employeeNo) +
-                                  (params.data.departmentName ? " - " + App.escapeHtml(params.data.departmentName) : "") +
-                                  "</div>"
-                                : "");
-                    }
-                },
-                { field: "leaveTypeName", headerName: "Leave type", flex: 1, minWidth: 130 },
-                { field: "leaveYear", headerName: "Leave year", flex: 0.55, minWidth: 85 },
-                {
-                    field: "openingDays",
-                    headerName: "Opening days",
-                    flex: 0.75,
-                    minWidth: 105,
-                    valueFormatter: function (params) { return App.formatQty(params.value) + " day(s)"; }
-                },
-                {
-                    field: "remarks",
-                    headerName: "Remarks",
-                    flex: 1.5,
-                    minWidth: 160,
-                    valueFormatter: function (params) { return params.value || "-"; }
-                },
-                {
-                    headerName: "Actions",
-                    flex: 0.7,
-                    minWidth: 105,
-                    filter: false,
-                    sortable: false,
-                    resizable: false,
-                    cellRenderer: function (params) {
-                        if (!params.data) {
-                            return "";
-                        }
-                        if (!canUpdate && !canDelete) {
-                            return '<span class="muted">-</span>';
-                        }
-                        const wrap = document.createElement("div");
-                        wrap.className = "cg-row-actions";
-                        if (canUpdate) {
-                            const editButton = document.createElement("button");
-                            editButton.type = "button";
-                            editButton.className = "icon-btn icon-btn-edit";
-                            editButton.title = "Edit opening balance";
-                            editButton.setAttribute("aria-label", editButton.title);
-                            editButton.innerHTML = icons.edit;
-                            editButton.addEventListener("click", function () { openEditModal(params.data); });
-                            wrap.appendChild(editButton);
-                        }
-                        if (canDelete) {
-                            const deleteButton = document.createElement("button");
-                            deleteButton.type = "button";
-                            deleteButton.className = "icon-btn icon-btn-delete";
-                            deleteButton.title = "Delete opening balance";
-                            deleteButton.setAttribute("aria-label", deleteButton.title);
-                            deleteButton.innerHTML = icons.trash;
-                            deleteButton.addEventListener("click", function () { openDeleteModal(params.data); });
-                            wrap.appendChild(deleteButton);
-                        }
-                        return wrap;
-                    }
-                }
-            ]
-        });
-
-        window.GlobalFilter.loadLookups($filterForm);
+        updateToolbar();
+        if (window.GlobalFilter) {
+            window.GlobalFilter.loadLookups($filterForm).always(function () {
+                loadMatrix();
+            });
+        } else {
+            loadMatrix();
+        }
     });
 })(window.jQuery);
