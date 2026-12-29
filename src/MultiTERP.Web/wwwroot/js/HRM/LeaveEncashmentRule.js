@@ -106,6 +106,9 @@
                 fillModalSelects();
                 $("#leaveEncashmentRuleModalTitle").text("New encashment rule");
                 $("#leaveEncashmentRuleSave").text("Create rule");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.clearFormScope($("#leaveEncashmentRuleForm"));
+                }
                 App.openModal($("#leaveEncashmentRuleModal"));
             });
         }
@@ -130,6 +133,9 @@
                 $("#leaveEncashmentRuleMinBalance").val(data.minimumBalanceAfterEncashment);
                 $("#leaveEncashmentRuleDescription").val(data.description || "");
                 $("#leaveEncashmentRuleIsActive").prop("checked", data.isActive === true);
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.setFormScope($("#leaveEncashmentRuleForm"), data);
+                }
                 App.openModal($("#leaveEncashmentRuleModal"));
             });
         }

@@ -10,6 +10,14 @@ public abstract class OrganizationScopedRequest
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+
+    /// <summary>
+    /// Explicit "All" selections. When true the corresponding stored scope
+    /// value is cleared to null (global) instead of being kept or snapshotted.
+    /// </summary>
+    public bool AllBranches { get; set; }
+    public bool AllDepartments { get; set; }
+    public bool AllSections { get; set; }
 }
 
 /// <summary>

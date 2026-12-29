@@ -123,6 +123,9 @@
                 fillModalSelects();
                 $("#leavePolicyModalTitle").text("New leave policy");
                 $("#leavePolicySave").text("Create policy");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.clearFormScope($("#leavePolicyForm"));
+                }
                 App.openModal($("#leavePolicyModal"));
             });
         }
@@ -158,6 +161,9 @@
                 $("#leavePolicyMaxEncashment").val(data.maxEncashmentDays);
                 $("#leavePolicyMinBalance").val(data.minimumBalanceAfterEncashment);
                 $("#leavePolicyDescription").val(data.description || "");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.setFormScope($("#leavePolicyForm"), data);
+                }
                 App.openModal($("#leavePolicyModal"));
             });
         }

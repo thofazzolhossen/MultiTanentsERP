@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using MultiTERP.Domain.Common;
 
 namespace MultiTERP.Domain.HRM.Entities;
@@ -274,25 +275,28 @@ public sealed partial class EmployeeNominee : AuditableEntity, ITenantEntity, IO
     public Guid? SectionId { get; set; }
 }
 
-public sealed partial class LeaveType : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeaveType : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
-public sealed partial class LeavePolicy : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeavePolicy : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
-public sealed partial class LeaveEntitlement : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeaveEntitlement : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
 public sealed partial class LeaveOpeningBalance : AuditableEntity, ITenantEntity, IOrganizationScoped
@@ -323,18 +327,20 @@ public sealed partial class LeaveAdjustment : AuditableEntity, ITenantEntity, IO
     public Guid? SectionId { get; set; }
 }
 
-public sealed partial class LeaveCarryForwardRule : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeaveCarryForwardRule : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
-public sealed partial class LeaveEncashmentRule : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeaveEncashmentRule : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
 public sealed partial class LeaveYearSetting : AuditableEntity, ITenantEntity, IOrganizationScoped

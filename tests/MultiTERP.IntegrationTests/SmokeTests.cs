@@ -6880,6 +6880,125 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionAId}");
         Assert.DoesNotContain(typesInSectionAAfter.EnumerateArray(), x => x.GetProperty("id").GetGuid() == leaveTypeId);
 
+        // Leave Setup records can be saved for "All" organization units and
+        // later switched back and forth between concrete and global scope.
+        var globalTypeCreate = await adminClient.PostAsync("/HRM/LeaveSetup/CreateType",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Leave Scope Global {tag}",
+                ["Code"] = $"LSG{tag}",
+                ["Description"] = "Global leave type",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["BranchId"] = "",
+                ["DepartmentId"] = "",
+                ["SectionId"] = "",
+                ["AllBranches"] = "true",
+                ["AllDepartments"] = "true",
+                ["AllSections"] = "true",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        var globalTypeBody = await globalTypeCreate.Content.ReadAsStringAsync();
+        Guid globalTypeId;
+        using (var json = JsonDocument.Parse(globalTypeBody))
+        {
+            Assert.True(json.RootElement.GetProperty("success").GetBoolean());
+            var created = json.RootElement.GetProperty("data");
+            globalTypeId = created.GetProperty("id").GetGuid();
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("branchId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("departmentId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("sectionId").ValueKind);
+        }
+        var globalTypesInSectionB = await GetJsonAsync(adminClient, $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionBId}");
+        Assert.Contains(globalTypesInSectionB.EnumerateArray(), x =>
+            x.GetProperty("id").GetGuid() == globalTypeId &&
+            x.GetProperty("branchId").ValueKind == JsonValueKind.Null);
+
+        var globalTypeToConcrete = await adminClient.PostAsync($"/HRM/LeaveSetup/UpdateType/{globalTypeId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Leave Scope Global {tag}",
+                ["Code"] = $"LSG{tag}",
+                ["Description"] = "Concrete leave type",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["BranchId"] = branchAId.ToString(),
+                ["DepartmentId"] = departmentAId.ToString(),
+                ["SectionId"] = sectionAId.ToString(),
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, globalTypeToConcrete.StatusCode);
+        var concreteTypesInSectionB = await GetJsonAsync(adminClient, $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionBId}");
+        Assert.DoesNotContain(concreteTypesInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == globalTypeId);
+
+        var globalTypeClear = await adminClient.PostAsync($"/HRM/LeaveSetup/UpdateType/{globalTypeId}",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Name"] = $"Leave Scope Global {tag}",
+                ["Code"] = $"LSG{tag}",
+                ["Description"] = "Back to all scope",
+                ["AnnualEntitlementDays"] = "10",
+                ["IsPaid"] = "true",
+                ["RequiresDocument"] = "false",
+                ["AllowsHalfDay"] = "true",
+                ["IsActive"] = "true",
+                ["BranchId"] = "",
+                ["DepartmentId"] = "",
+                ["SectionId"] = "",
+                ["AllBranches"] = "true",
+                ["AllDepartments"] = "true",
+                ["AllSections"] = "true",
+                ["__RequestVerificationToken"] = setupToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, globalTypeClear.StatusCode);
+        foreach (var sectionId in new[] { sectionAId, sectionBId })
+        {
+            var clearedTypes = await GetJsonAsync(adminClient,
+                $"/HRM/LeaveSetup/ListTypes?sectionIds={sectionId}");
+            var cleared = Assert.Single(clearedTypes.EnumerateArray(), x => x.GetProperty("id").GetGuid() == globalTypeId);
+            Assert.Equal(JsonValueKind.Null, cleared.GetProperty("branchId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, cleared.GetProperty("departmentId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, cleared.GetProperty("sectionId").ValueKind);
+        }
+
+        // A global entitlement must not be re-snapshotted from the linked employee.
+        var globalEntitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
+        var globalEntitlementCreate = await adminClient.PostAsync("/HRM/LeaveEntitlement/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeAId.ToString(),
+                ["LeaveTypeId"] = globalTypeId.ToString(),
+                ["LeaveYear"] = "2099",
+                ["EntitledDays"] = "7",
+                ["Remarks"] = "Global entitlement",
+                ["BranchId"] = "",
+                ["DepartmentId"] = "",
+                ["SectionId"] = "",
+                ["AllBranches"] = "true",
+                ["AllDepartments"] = "true",
+                ["AllSections"] = "true",
+                ["__RequestVerificationToken"] = globalEntitlementToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, globalEntitlementCreate.StatusCode);
+        Guid globalEntitlementId;
+        using (var json = JsonDocument.Parse(await globalEntitlementCreate.Content.ReadAsStringAsync()))
+        {
+            var created = json.RootElement.GetProperty("data");
+            globalEntitlementId = created.GetProperty("id").GetGuid();
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("branchId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("departmentId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, created.GetProperty("sectionId").ValueKind);
+        }
+        var globalEntitlementsInSectionB = await GetJsonAsync(adminClient,
+            $"/HRM/LeaveEntitlement/List?leaveYear=2099&leaveTypeId={globalTypeId}&sectionIds={sectionBId}");
+        Assert.Contains(globalEntitlementsInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == globalEntitlementId);
+
         // Entitlements without explicit scope snapshot each employee's org assignment.
         var entitlementToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveEntitlement");
         foreach (var employeeId in new[] { employeeAId, employeeBId })

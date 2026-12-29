@@ -18,11 +18,14 @@ public static class LeaveMappings
             entity.AllowsHalfDay,
             entity.IsActive,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static void Apply(this LeaveType entity, LeaveTypeRequest request)
     {
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.Name = request.Name.Trim();
         entity.Code = string.IsNullOrWhiteSpace(request.Code) ? string.Empty : request.Code.Trim().ToUpperInvariant();
         entity.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
@@ -56,11 +59,14 @@ public static class LeaveMappings
             entity.IsActive,
             entity.Description,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static void Apply(this LeavePolicy entity, LeavePolicyRequest request)
     {
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.Name = request.Name.Trim();
         entity.Code = string.IsNullOrWhiteSpace(request.Code) ? string.Empty : request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;
@@ -93,7 +99,10 @@ public static class LeaveMappings
             entity.EntitledDays,
             entity.Remarks,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static LeaveOpeningBalanceDto ToDto(this LeaveOpeningBalance entity) =>
         new(
@@ -180,11 +189,14 @@ public static class LeaveMappings
             entity.IsActive,
             entity.Description,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static void Apply(this LeaveCarryForwardRule entity, LeaveCarryForwardRuleRequest request)
     {
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;
@@ -206,11 +218,14 @@ public static class LeaveMappings
             entity.IsActive,
             entity.Description,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static void Apply(this LeaveEncashmentRule entity, LeaveEncashmentRuleRequest request)
     {
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.Name = request.Name.Trim();
         entity.Code = request.Code.Trim().ToUpperInvariant();
         entity.LeaveTypeId = request.LeaveTypeId;

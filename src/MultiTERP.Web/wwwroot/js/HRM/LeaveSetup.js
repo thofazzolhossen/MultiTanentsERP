@@ -137,6 +137,13 @@
             } else {
                 $("#leaveTypeModalTitle").text("New leave type");
             }
+            if (window.HrmOrgScope) {
+                if (data) {
+                    window.HrmOrgScope.setFormScope($("#leaveTypeForm"), data);
+                } else {
+                    window.HrmOrgScope.clearFormScope($("#leaveTypeForm"));
+                }
+            }
             App.openModal($("#leaveTypeModal"));
         }
 
@@ -235,6 +242,13 @@
                 } else {
                     $("#leavePolicyModalTitle").text("New leave policy");
                 }
+                if (window.HrmOrgScope) {
+                    if (data) {
+                        window.HrmOrgScope.setFormScope($("#leavePolicyForm"), data);
+                    } else {
+                        window.HrmOrgScope.clearFormScope($("#leavePolicyForm"));
+                    }
+                }
                 App.openModal($("#leavePolicyModal"));
             });
         }
@@ -326,6 +340,13 @@
                     $("#leaveEntitlementModalTitle").text("Edit leave entitlement");
                 } else {
                     $("#leaveEntitlementModalTitle").text("New leave entitlement");
+                }
+                if (window.HrmOrgScope) {
+                    if (data) {
+                        window.HrmOrgScope.setFormScope($("#leaveEntitlementForm"), data);
+                    } else {
+                        window.HrmOrgScope.clearFormScope($("#leaveEntitlementForm"));
+                    }
                 }
                 App.openModal($("#leaveEntitlementModal"));
             });

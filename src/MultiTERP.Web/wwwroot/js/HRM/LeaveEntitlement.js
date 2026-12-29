@@ -113,6 +113,9 @@
                 resetForm();
                 $("#leaveEntitlementModalTitle").text("New leave entitlement");
                 $("#leaveEntitlementSave").text("Create entitlement");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.clearFormScope($("#leaveEntitlementForm"));
+                }
                 App.openModal($("#leaveEntitlementModal"));
             });
         }
@@ -135,6 +138,9 @@
                 setSelectValue("#leaveEntitlementYear", String(data.leaveYear));
                 $("#leaveEntitlementDays").val(data.entitledDays);
                 $("#leaveEntitlementRemarks").val(data.remarks || "");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.setFormScope($("#leaveEntitlementForm"), data);
+                }
                 App.openModal($("#leaveEntitlementModal"));
             });
         }

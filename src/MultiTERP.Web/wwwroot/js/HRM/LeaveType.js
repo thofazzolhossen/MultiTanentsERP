@@ -59,6 +59,9 @@
             resetForm();
             $("#leaveTypeModalTitle").text("New leave type");
             $("#leaveTypeSave").text("Create leave type");
+            if (window.HrmOrgScope) {
+                window.HrmOrgScope.clearFormScope($("#leaveTypeForm"));
+            }
             App.openModal($("#leaveTypeModal"));
         }
 
@@ -78,6 +81,9 @@
             $("#leaveTypeRequiresDocument").prop("checked", data.requiresDocument === true);
             $("#leaveTypeAllowsHalfDay").prop("checked", data.allowsHalfDay === true);
             $("#leaveTypeIsActive").prop("checked", data.isActive === true);
+            if (window.HrmOrgScope) {
+                window.HrmOrgScope.setFormScope($("#leaveTypeForm"), data);
+            }
             App.openModal($("#leaveTypeModal"));
         }
 

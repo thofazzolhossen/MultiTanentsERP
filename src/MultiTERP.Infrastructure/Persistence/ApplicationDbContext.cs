@@ -590,6 +590,14 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext
 
     private static void ApplySnapshot(EntityEntry<IOrganizationScoped> entry, OrganizationSnapshot snapshot)
     {
+        // Leave Setup records may be explicitly saved with an "All" scope
+        // (null). Do not let the employee/parent snapshot repopulate those
+        // intentionally global values.
+        if (entry.Entity is IAllowGlobalOrganizationScope { PreserveEmptyOrganizationScope: true })
+        {
+            return;
+        }
+
         var employeeChanged = entry.State == EntityState.Modified &&
                               entry.Metadata.FindProperty("EmployeeId") is not null &&
                               entry.Property("EmployeeId").IsModified;

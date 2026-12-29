@@ -106,6 +106,9 @@
                 fillModalSelects();
                 $("#leaveCarryForwardRuleModalTitle").text("New carry-forward rule");
                 $("#leaveCarryForwardRuleSave").text("Create rule");
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.clearFormScope($("#leaveCarryForwardRuleForm"));
+                }
                 App.openModal($("#leaveCarryForwardRuleModal"));
             });
         }
@@ -130,6 +133,9 @@
                 $("#leaveCarryForwardRuleExpiryMonths").val(data.expiryMonths);
                 $("#leaveCarryForwardRuleDescription").val(data.description || "");
                 $("#leaveCarryForwardRuleIsActive").prop("checked", data.isActive === true);
+                if (window.HrmOrgScope) {
+                    window.HrmOrgScope.setFormScope($("#leaveCarryForwardRuleForm"), data);
+                }
                 App.openModal($("#leaveCarryForwardRuleModal"));
             });
         }

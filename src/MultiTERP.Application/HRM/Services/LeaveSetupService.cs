@@ -265,7 +265,7 @@ public sealed class LeaveSetupService : ILeaveSetupService
             CreatorId = _currentUser.UserId,
             ConcurrencyStamp = Guid.NewGuid().ToString("N")
         };
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
 
         _db.LeaveEntitlements.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
@@ -287,7 +287,7 @@ public sealed class LeaveSetupService : ILeaveSetupService
         entity.LeaveYear = request.LeaveYear;
         entity.EntitledDays = request.EntitledDays;
         entity.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.LastModificationTime = _clock.UtcNow;
         entity.LastModifierId = _currentUser.UserId;
         entity.ConcurrencyStamp = Guid.NewGuid().ToString("N");

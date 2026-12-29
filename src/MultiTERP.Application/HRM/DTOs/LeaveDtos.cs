@@ -110,7 +110,10 @@ public sealed record LeaveTypeDto(
     bool AllowsHalfDay,
     bool IsActive,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeaveTypeRequest : OrganizationScopedRequest
 {
@@ -146,7 +149,10 @@ public sealed record LeavePolicyDto(
     bool IsActive,
     string? Description,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeavePolicyRequest : OrganizationScopedRequest
 {
@@ -181,7 +187,10 @@ public sealed record LeaveEntitlementDto(
     decimal EntitledDays,
     string? Remarks,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeaveEntitlementRequest : OrganizationScopedRequest
 {
@@ -366,7 +375,10 @@ public sealed record LeaveCarryForwardRuleDto(
     bool IsActive,
     string? Description,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeaveCarryForwardRuleRequest : OrganizationScopedRequest
 {
@@ -390,7 +402,10 @@ public sealed record LeaveEncashmentRuleDto(
     bool IsActive,
     string? Description,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeaveEncashmentRuleRequest : OrganizationScopedRequest
 {

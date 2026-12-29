@@ -38,29 +38,59 @@ public static class OrganizationScopeMappings
     /// Copies explicit branch/department/section values from a request onto
     /// the organization-scoped entity. Empty values are ignored so the
     /// DbContext snapshot (employee/parent based) can fill them on save.
+    /// When <paramref name="allowAll"/> is true, an explicit All flag clears
+    /// the corresponding stored value to null (global scope).
     /// </summary>
     public static void ApplyOrganizationScope(
         this IOrganizationScoped entity,
-        OrganizationScopedRequest? request)
+        OrganizationScopedRequest? request,
+        bool allowAll = false)
     {
         if (request is null)
         {
             return;
         }
 
-        if (request.BranchId is Guid branchId && branchId != Guid.Empty)
+        if (entity is IAllowGlobalOrganizationScope existingGlobalScope)
+        {
+            existingGlobalScope.PreserveEmptyOrganizationScope = false;
+        }
+
+        var preserveEmpty = false;
+
+        if (allowAll && request.AllBranches)
+        {
+            entity.BranchId = null;
+            preserveEmpty = true;
+        }
+        else if (request.BranchId is Guid branchId && branchId != Guid.Empty)
         {
             entity.BranchId = branchId;
         }
 
-        if (request.DepartmentId is Guid departmentId && departmentId != Guid.Empty)
+        if (allowAll && request.AllDepartments)
+        {
+            entity.DepartmentId = null;
+            preserveEmpty = true;
+        }
+        else if (request.DepartmentId is Guid departmentId && departmentId != Guid.Empty)
         {
             entity.DepartmentId = departmentId;
         }
 
-        if (request.SectionId is Guid sectionId && sectionId != Guid.Empty)
+        if (allowAll && request.AllSections)
+        {
+            entity.SectionId = null;
+            preserveEmpty = true;
+        }
+        else if (request.SectionId is Guid sectionId && sectionId != Guid.Empty)
         {
             entity.SectionId = sectionId;
+        }
+
+        if (allowAll && preserveEmpty && entity is IAllowGlobalOrganizationScope globalScope)
+        {
+            globalScope.PreserveEmptyOrganizationScope = true;
         }
     }
 

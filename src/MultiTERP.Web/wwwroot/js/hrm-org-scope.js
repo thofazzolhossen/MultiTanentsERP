@@ -31,9 +31,9 @@
     const EMPTY_GUID = "00000000000000000000000000000000";
     const ALL_VALUE = "__all__";
     const SCOPE_FIELDS = [
-        { field: "BranchId", key: "branchId", kind: "branch" },
-        { field: "DepartmentId", key: "departmentId", kind: "department" },
-        { field: "SectionId", key: "sectionId", kind: "section" }
+        { field: "BranchId", key: "branchId", kind: "branch", allField: "AllBranches" },
+        { field: "DepartmentId", key: "departmentId", kind: "department", allField: "AllDepartments" },
+        { field: "SectionId", key: "sectionId", kind: "section", allField: "AllSections" }
     ];
     const SKIPPED_MODALS = [
         "attendanceapprovalmodal",
@@ -88,6 +88,33 @@
         return normalizeId(a).toLowerCase() === normalizeId(b).toLowerCase();
     }
 
+    function isAllValue(value) {
+        return value !== null && value !== undefined && String(value).trim() === ALL_VALUE;
+    }
+
+    function isAllowAllForm($form) {
+        return Boolean($form && $form.length && $form.attr("data-hrm-org-allow-all") === "true");
+    }
+
+    function allOptionLabel($select) {
+        const kind = String($select.attr("data-hrm-org-select") || "");
+        if (kind === "branch") {
+            return "All branches";
+        }
+        if (kind === "department") {
+            return "All departments";
+        }
+        if (kind === "section") {
+            return "All sections";
+        }
+        return "All";
+    }
+
+    function readSelectValue($select) {
+        const raw = $select && $select.length ? $select.val() : "";
+        return isAllValue(raw) ? ALL_VALUE : normalizeId(raw);
+    }
+
     function isMeaningfulValue(value) {
         if (value === null || value === undefined) {
             return false;
@@ -136,7 +163,7 @@
     }
 
     function sectionsForDepartment(departmentId) {
-        if (!isMeaningfulValue(departmentId)) {
+        if (!isMeaningfulValue(departmentId) || isAllValue(departmentId)) {
             return lookups.sections;
         }
         return lookups.sections.filter(function (section) {
@@ -304,10 +331,15 @@
             return;
         }
 
-        const selected = normalizeId(selectedValue);
-        const current = $select.val();
+        const allowAll = isAllowAllForm($select.closest("form"));
+        const selectedAll = allowAll && isAllValue(selectedValue);
+        const selected = selectedAll ? ALL_VALUE : normalizeId(selectedValue);
+        const current = readSelectValue($select);
         $select.empty();
         $select.append($("<option>").val("").text(placeholder));
+        if (allowAll) {
+            $select.append($("<option>").val(ALL_VALUE).text(allOptionLabel($select)));
+        }
 
         let matched = false;
         (items || []).forEach(function (item) {
@@ -316,13 +348,17 @@
                 ? item.name + " (" + item.code + ")"
                 : item.name;
             $select.append($("<option>").val(id).text(label));
-            if (selected && sameId(id, selected)) {
+            if (selected && !selectedAll && sameId(id, selected)) {
                 matched = true;
             }
         });
 
-        if (matched) {
+        if (selectedAll) {
+            $select.val(ALL_VALUE);
+        } else if (matched) {
             $select.val(selected);
+        } else if (allowAll && isAllValue(current)) {
+            $select.val(ALL_VALUE);
         } else if (current && $select.find('option[value="' + current + '"]').length > 0) {
             $select.val(current);
         } else {
@@ -335,11 +371,12 @@
         if (!$field.length) {
             return "";
         }
-        return normalizeId($field.val());
+        return readSelectValue($field);
     }
 
     function setExistingFormField($form, fieldName, value) {
-        if (!isMeaningfulValue(value)) {
+        const clearAll = isAllValue(value);
+        if (!clearAll && !isMeaningfulValue(value)) {
             return;
         }
         $form.find('[name="' + fieldName + '"]')
@@ -348,6 +385,10 @@
             })
             .each(function () {
                 const $field = $(this);
+                if (clearAll) {
+                    $field.val("");
+                    return;
+                }
                 if ($field.is("select")) {
                     const hasOption = $field.find("option").filter(function () {
                         return sameId(this.value, value);
@@ -369,57 +410,84 @@
 
         const $department = $form.find('[data-hrm-org-select="department"]');
         const departmentId = $department.length
-            ? normalizeId($department.val())
+            ? readSelectValue($department)
             : getFormFieldValue($form, "DepartmentId");
         const allowed = sectionsForDepartment(departmentId);
-        const current = normalizeId(preferredSectionId) || normalizeId($section.val());
-        const selected = pickItem(allowed, current)
-            ? current
-            : (allowed[0] ? String(allowed[0].id) : "");
+        const allowAll = isAllowAllForm($form);
+        const preferred = isAllValue(preferredSectionId)
+            ? ALL_VALUE
+            : normalizeId(preferredSectionId);
+        const current = preferred || readSelectValue($section);
+        let selected;
+        if (allowAll && isAllValue(current)) {
+            selected = ALL_VALUE;
+        } else {
+            selected = pickItem(allowed, current)
+                ? current
+                : (allowed[0] ? String(allowed[0].id) : "");
+        }
 
         populateSelect($section, allowed, "Select section", selected);
         return selected;
     }
 
-    function applyScopeToForm($form, scope, fillExistingFields) {
+    function applyScopeToForm($form, scope, fillExistingFields, nullMeansAll) {
+        const allowAll = isAllowAllForm($form);
         const $branch = $form.find('[data-hrm-org-select="branch"]');
         const $department = $form.find('[data-hrm-org-select="department"]');
         const $section = $form.find('[data-hrm-org-select="section"]');
+        const source = scope || {};
+
+        function displayValue(value) {
+            if (allowAll && (isAllValue(value) || (nullMeansAll && !isMeaningfulValue(value)))) {
+                return ALL_VALUE;
+            }
+            return normalizeId(value);
+        }
+
+        const branchValue = displayValue(source.branchId);
+        const departmentValue = displayValue(source.departmentId);
+        const sectionValue = displayValue(source.sectionId);
 
         if ($branch.length) {
-            populateSelect($branch, lookups.branches, "Select branch", scope.branchId);
+            populateSelect($branch, lookups.branches, "Select branch", branchValue);
         }
         if ($department.length) {
-            populateSelect($department, lookups.departments, "Select department", scope.departmentId);
+            populateSelect($department, lookups.departments, "Select department", departmentValue);
         }
 
         if ($section.length) {
             const departmentId = $department.length
-                ? normalizeId($department.val())
+                ? readSelectValue($department)
                 : getFormFieldValue($form, "DepartmentId");
-            let sectionId = normalizeId(scope.sectionId);
-            if (isMeaningfulValue(sectionId) &&
-                isMeaningfulValue(departmentId) &&
-                lookups.sections.length > 0) {
-                const section = pickItem(lookups.sections, sectionId);
-                if (section &&
-                    isMeaningfulValue(section.departmentId) &&
-                    !sameId(section.departmentId, departmentId)) {
-                    sectionId = "";
+            if (allowAll && isAllValue(sectionValue)) {
+                populateSelect($section, sectionsForDepartment(departmentId), "Select section", ALL_VALUE);
+            } else {
+                let sectionId = normalizeId(sectionValue);
+                if (isMeaningfulValue(sectionId) &&
+                    isMeaningfulValue(departmentId) &&
+                    !isAllValue(departmentId) &&
+                    lookups.sections.length > 0) {
+                    const section = pickItem(lookups.sections, sectionId);
+                    if (section &&
+                        isMeaningfulValue(section.departmentId) &&
+                        !sameId(section.departmentId, departmentId)) {
+                        sectionId = "";
+                    }
                 }
+                const allowed = sectionsForDepartment(departmentId);
+                populateSelect(
+                    $section,
+                    allowed,
+                    "Select section",
+                    pickItem(allowed, sectionId) ? sectionId : "");
             }
-            const allowed = sectionsForDepartment(departmentId);
-            populateSelect(
-                $section,
-                allowed,
-                "Select section",
-                pickItem(allowed, sectionId) ? sectionId : "");
         }
 
         if (fillExistingFields) {
-            setExistingFormField($form, "BranchId", scope.branchId);
-            setExistingFormField($form, "DepartmentId", scope.departmentId);
-            setExistingFormField($form, "SectionId", scope.sectionId);
+            setExistingFormField($form, "BranchId", branchValue);
+            setExistingFormField($form, "DepartmentId", departmentValue);
+            setExistingFormField($form, "SectionId", sectionValue);
         }
     }
 
@@ -507,10 +575,17 @@
         $modal.find("form").each(function () {
             const $form = $(this);
             ensureOrgFields($form);
-            $form.attr("data-hrm-org-dirty", "false");
             $form.removeAttr("data-hrm-org-autofilled");
             $form.removeAttr("data-hrm-org-auto-employee-id");
 
+            const preset = $form.data("hrmOrgPresetScope");
+            if (preset && typeof preset === "object") {
+                $form.attr("data-hrm-org-dirty", "true");
+                applyScopeToForm($form, preset, true, true);
+                return;
+            }
+
+            $form.attr("data-hrm-org-dirty", "false");
             const employee = findSelectedEmployee($form);
             if (employee) {
                 applyScopeToForm($form, employeeScope(employee), true);
@@ -520,6 +595,33 @@
                 applyScopeToForm($form, currentStateScope(), true);
             }
         });
+    }
+
+    function setFormScope($form, scope) {
+        const $target = $form && $form.jquery ? $form : $($form);
+        if (!$target.length) {
+            return;
+        }
+        const source = scope || {};
+        const preset = {
+            branchId: source.branchId !== undefined ? source.branchId : (source.BranchId !== undefined ? source.BranchId : null),
+            departmentId: source.departmentId !== undefined ? source.departmentId : (source.DepartmentId !== undefined ? source.DepartmentId : null),
+            sectionId: source.sectionId !== undefined ? source.sectionId : (source.SectionId !== undefined ? source.SectionId : null)
+        };
+        $target.data("hrmOrgPresetScope", preset);
+        $target.attr("data-hrm-org-dirty", "true");
+        applyScopeToForm($target, preset, true, true);
+    }
+
+    function clearFormScope($form) {
+        const $target = $form && $form.jquery ? $form : $($form);
+        if (!$target.length) {
+            return;
+        }
+        $target.removeData("hrmOrgPresetScope");
+        $target.removeAttr("data-hrm-org-dirty");
+        $target.removeAttr("data-hrm-org-autofilled");
+        $target.removeAttr("data-hrm-org-auto-employee-id");
     }
 
     function wrapOpenModal() {
@@ -590,6 +692,26 @@
         return currentStateScope();
     }
 
+    function scopeInjections(scope) {
+        const result = [];
+        SCOPE_FIELDS.forEach(function (item) {
+            const value = scope[item.key];
+            if (isAllValue(value)) {
+                result.push({ field: item.field, allField: item.allField, all: true, value: null });
+                return;
+            }
+            if (isMeaningfulValue(value)) {
+                result.push({
+                    field: item.field,
+                    allField: item.allField,
+                    all: false,
+                    value: normalizeId(value)
+                });
+            }
+        });
+        return result;
+    }
+
     function isEmployeeTargetKey(key) {
         const normalized = String(key || "").trim().toLowerCase();
         return normalized === "employee" ||
@@ -624,21 +746,30 @@
         }
 
         const result = Object.assign({}, data);
-        SCOPE_FIELDS.forEach(function (item) {
-            const value = scope[item.key];
-            if (!isMeaningfulValue(value)) {
+        let changed = false;
+        scopeInjections(scope).forEach(function (item) {
+            const existingKey = findKey(entries, item.field);
+            if (item.all) {
+                if (existingKey) {
+                    result[existingKey] = null;
+                } else {
+                    result[item.field] = null;
+                }
+                result[item.allField] = true;
+                changed = true;
                 return;
             }
-            const existingKey = findKey(entries, item.field);
             if (existingKey) {
                 if (!isMeaningfulValue(result[existingKey])) {
-                    result[existingKey] = value;
+                    result[existingKey] = item.value;
+                    changed = true;
                 }
             } else {
-                result[item.field] = value;
+                result[item.field] = item.value;
+                changed = true;
             }
         });
-        return result;
+        return changed ? result : data;
     }
 
     function injectIntoPairs(pairs) {
@@ -653,24 +784,38 @@
         const result = pairs.map(function (pair) {
             return { name: pair.name, value: pair.value };
         });
-        SCOPE_FIELDS.forEach(function (item) {
-            const value = scope[item.key];
-            if (!isMeaningfulValue(value)) {
+        let changed = false;
+        scopeInjections(scope).forEach(function (item) {
+            const existingKey = findKey(entries, item.field);
+            if (item.all) {
+                if (existingKey) {
+                    const existing = result.find(function (pair) {
+                        return pair.name === existingKey;
+                    });
+                    if (existing) {
+                        existing.value = "";
+                    }
+                } else {
+                    result.push({ name: item.field, value: "" });
+                }
+                result.push({ name: item.allField, value: "true" });
+                changed = true;
                 return;
             }
-            const existingKey = findKey(entries, item.field);
             if (existingKey) {
                 const existing = result.find(function (pair) {
                     return pair.name === existingKey;
                 });
                 if (existing && !isMeaningfulValue(existing.value)) {
-                    existing.value = value;
+                    existing.value = item.value;
+                    changed = true;
                 }
             } else {
-                result.push({ name: item.field, value: value });
+                result.push({ name: item.field, value: item.value });
+                changed = true;
             }
         });
-        return result;
+        return changed ? result : pairs;
     }
 
     function injectIntoFormData(formData) {
@@ -683,18 +828,19 @@
             return formData;
         }
 
-        SCOPE_FIELDS.forEach(function (item) {
-            const value = scope[item.key];
-            if (!isMeaningfulValue(value)) {
+        scopeInjections(scope).forEach(function (item) {
+            const existingKey = findKey(entries, item.field);
+            if (item.all) {
+                formData.set(existingKey || item.field, "");
+                formData.set(item.allField, "true");
                 return;
             }
-            const existingKey = findKey(entries, item.field);
             if (existingKey) {
                 if (!isMeaningfulValue(formData.get(existingKey))) {
-                    formData.set(existingKey, value);
+                    formData.set(existingKey, item.value);
                 }
             } else {
-                formData.append(item.field, value);
+                formData.append(item.field, item.value);
             }
         });
         return formData;
@@ -712,19 +858,21 @@
         }
 
         let changed = false;
-        SCOPE_FIELDS.forEach(function (item) {
-            const value = scope[item.key];
-            if (!isMeaningfulValue(value)) {
+        scopeInjections(scope).forEach(function (item) {
+            const existingKey = findKey(entries, item.field);
+            if (item.all) {
+                params.set(existingKey || item.field, "");
+                params.set(item.allField, "true");
+                changed = true;
                 return;
             }
-            const existingKey = findKey(entries, item.field);
             if (existingKey) {
                 if (!isMeaningfulValue(params.get(existingKey))) {
-                    params.set(existingKey, value);
+                    params.set(existingKey, item.value);
                     changed = true;
                 }
             } else {
-                params.set(item.field, value);
+                params.set(item.field, item.value);
                 changed = true;
             }
         });
@@ -795,6 +943,8 @@
             };
         },
         inject: injectIntoData,
+        setFormScope: setFormScope,
+        clearFormScope: clearFormScope,
         refresh: function () {
             prepareModal($(".modal.is-open, .modal:not([hidden])").first());
         }

@@ -143,6 +143,15 @@ public static class OrganizationScopeFilter
             snapshotHasValue,
             BuildContains(ids, Expression.Property(snapshotValue, nameof(Nullable<Guid>.Value))));
 
+        // Leave Setup records can be stored with an "All" scope (null), which
+        // applies to every branch/department/section filter.
+        if (typeof(IAllowGlobalOrganizationScope).IsAssignableFrom(typeof(T)))
+        {
+            return Expression.Lambda<Func<T, bool>>(
+                Expression.OrElse(Expression.Not(snapshotHasValue), snapshotMatch),
+                parameter);
+        }
+
         var employeeProperty = typeof(T).GetProperty("Employee", BindingFlags.Public | BindingFlags.Instance);
         if (employeeProperty is null)
         {
