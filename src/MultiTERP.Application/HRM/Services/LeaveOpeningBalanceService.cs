@@ -82,7 +82,14 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
-        var year = leaveYear ?? _clock.UtcNow.Year;
+        var defaultYear = await ResolveCurrentLeaveYearAsync(cancellationToken);
+        var year = leaveYear is >= 2000 and <= 2100 ? leaveYear.Value : defaultYear;
+        var yearSetting = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .Where(x => x.Year == year)
+            .OrderByDescending(x => x.IsCurrent)
+            .ThenByDescending(x => x.IsActive)
+            .FirstOrDefaultAsync(cancellationToken);
 
         var employeeQuery = _db.Employees
             .AsNoTracking()
@@ -157,7 +164,13 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                     .ToList()))
             .ToList();
 
-        return new LeaveOpeningBalanceMatrixDto(year, columns, rows);
+        return new LeaveOpeningBalanceMatrixDto(
+            year,
+            columns,
+            rows,
+            yearSetting?.Name,
+            yearSetting?.IsClosed ?? false,
+            defaultYear);
     }
 
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
@@ -370,6 +383,191 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         }
 
         return new LeaveOpeningBalanceMatrixSaveResultDto(created + updated, created, updated);
+    }
+
+    public async Task<LeaveOpeningBalanceCopyResultDto> CopyToNextYearAsync(
+        LeaveOpeningBalanceCopyRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request is null)
+        {
+            throw new ValidationAppException("Select a leave year to copy opening balances from.");
+        }
+
+        if (request.SourceYear < 2000 || request.SourceYear > 2099)
+        {
+            throw new ValidationAppException("Leave year must be between 2000 and 2099 to copy to the next year.");
+        }
+
+        var targetYear = request.TargetYear ?? request.SourceYear + 1;
+        if (targetYear != request.SourceYear + 1)
+        {
+            throw new ValidationAppException("Opening balances can only be copied to the next leave year.");
+        }
+
+        var sourceQuery = _db.LeaveOpeningBalances
+            .AsNoTracking()
+            .Where(x => x.LeaveYear == request.SourceYear && x.OpeningDays > 0m);
+
+        if (request.LeaveTypeId.HasValue && request.LeaveTypeId.Value != Guid.Empty)
+        {
+            sourceQuery = sourceQuery.Where(x => x.LeaveTypeId == request.LeaveTypeId.Value);
+        }
+
+        sourceQuery = OrganizationScopeFilter.Apply(
+            sourceQuery,
+            request.BranchIds,
+            request.DepartmentIds,
+            request.SectionIds,
+            request.EmployeeIds);
+
+        var rawRows = await sourceQuery.ToListAsync(cancellationToken);
+        var sourceRows = rawRows
+            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
+            .Select(g => g.OrderByDescending(x => x.LastModificationTime ?? x.CreationTime).First())
+            .OrderBy(x => x.EmployeeId)
+            .ThenBy(x => x.LeaveTypeId)
+            .ToList();
+
+        if (sourceRows.Count == 0)
+        {
+            return new LeaveOpeningBalanceCopyResultDto(
+                request.SourceYear,
+                targetYear,
+                0,
+                0,
+                0,
+                0,
+                0);
+        }
+
+        var employeeIds = sourceRows.Select(x => x.EmployeeId).Distinct().ToList();
+        var leaveTypeIds = sourceRows.Select(x => x.LeaveTypeId).Distinct().ToList();
+
+        var employees = await _db.Employees
+            .AsNoTracking()
+            .Where(x => employeeIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var leaveTypes = await _db.LeaveTypes
+            .AsNoTracking()
+            .Where(x => leaveTypeIds.Contains(x.Id))
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
+        var policies = await _db.LeavePolicies
+            .AsNoTracking()
+            .Where(x => leaveTypeIds.Contains(x.LeaveTypeId))
+            .ToListAsync(cancellationToken);
+
+        foreach (var row in sourceRows)
+        {
+            if (!employees.TryGetValue(row.EmployeeId, out var employee))
+            {
+                throw new ValidationAppException("One of the employees in the source leave year no longer exists.");
+            }
+
+            if (!leaveTypes.TryGetValue(row.LeaveTypeId, out var leaveType))
+            {
+                throw new ValidationAppException("One of the leave types in the source leave year no longer exists.");
+            }
+
+            var entitled = LeavePolicyResolver.ResolveAnnualEntitlementForEmployee(
+                row.LeaveTypeId,
+                targetYear,
+                policies,
+                employee);
+            if (row.OpeningDays > entitled)
+            {
+                throw new ValidationAppException(
+                    $"Opening days for {employee.EmployeeNo} ({leaveType.Name}) in {targetYear} cannot exceed the applicable leave policy entitlement of {entitled.ToString("0.##", CultureInfo.InvariantCulture)} day(s).");
+            }
+        }
+
+        var targetRows = await _db.LeaveOpeningBalances
+            .Where(x => x.LeaveYear == targetYear &&
+                        employeeIds.Contains(x.EmployeeId) &&
+                        leaveTypeIds.Contains(x.LeaveTypeId))
+            .ToListAsync(cancellationToken);
+        var targetLookup = targetRows
+            .GroupBy(x => (x.EmployeeId, x.LeaveTypeId))
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.LastModificationTime ?? x.CreationTime).First());
+
+        var now = _clock.UtcNow;
+        var created = 0;
+        var updated = 0;
+        var skipped = 0;
+
+        foreach (var row in sourceRows)
+        {
+            var employee = employees[row.EmployeeId];
+            var remarks = string.IsNullOrWhiteSpace(row.Remarks) ? null : row.Remarks.Trim();
+
+            if (targetLookup.TryGetValue((row.EmployeeId, row.LeaveTypeId), out var existing))
+            {
+                if (!request.OverwriteExisting)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (existing.OpeningDays == row.OpeningDays && existing.Remarks == remarks)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                existing.OpeningDays = row.OpeningDays;
+                existing.Remarks = remarks;
+                existing.LastModificationTime = now;
+                existing.LastModifierId = _currentUser.UserId;
+                existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+                updated++;
+                continue;
+            }
+
+            _db.LeaveOpeningBalances.Add(new LeaveOpeningBalance
+            {
+                TenantId = _currentUser.TenantId ?? Guid.Empty,
+                EmployeeId = row.EmployeeId,
+                LeaveTypeId = row.LeaveTypeId,
+                LeaveYear = targetYear,
+                OpeningDays = row.OpeningDays,
+                Remarks = remarks,
+                BranchId = row.BranchId ?? employee.BranchId,
+                DepartmentId = row.DepartmentId ?? employee.DepartmentId,
+                SectionId = row.SectionId ?? employee.SectionId,
+                CreationTime = now,
+                CreatorId = _currentUser.UserId,
+                ConcurrencyStamp = Guid.NewGuid().ToString("N")
+            });
+            created++;
+        }
+
+        if (created > 0 || updated > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new LeaveOpeningBalanceCopyResultDto(
+            request.SourceYear,
+            targetYear,
+            sourceRows.Count,
+            created + updated,
+            created,
+            updated,
+            skipped);
+    }
+
+    private async Task<int> ResolveCurrentLeaveYearAsync(CancellationToken cancellationToken)
+    {
+        var configuredYear = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .Where(x => x.IsCurrent && x.IsActive)
+            .OrderByDescending(x => x.Year)
+            .Select(x => (int?)x.Year)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return configuredYear ?? _clock.UtcNow.Year;
     }
 
     private async Task EnsureValidAsync(

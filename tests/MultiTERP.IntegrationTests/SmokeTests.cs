@@ -5295,6 +5295,74 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Assert.True(cell.GetProperty("id").ValueKind != JsonValueKind.Null);
         }
 
+        // --- Opening balance matrix: copy one leave year to the next ---
+        async Task<HttpResponseMessage> CopyToNextYearAsync(object payload)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/HRM/LeaveOpeningBalance/CopyToNextYear");
+            request.Headers.Add("RequestVerificationToken", openingToken);
+            request.Content = new StringContent(
+                JsonSerializer.Serialize(payload),
+                Encoding.UTF8,
+                "application/json");
+            return await adminClient.SendAsync(request);
+        }
+
+        var copyInvalidTarget = await CopyToNextYearAsync(new
+        {
+            SourceYear = 2032,
+            TargetYear = 2034,
+            EmployeeIds = new[] { employeeId }
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, copyInvalidTarget.StatusCode);
+
+        var copyToNextYear = await CopyToNextYearAsync(new
+        {
+            SourceYear = 2032,
+            TargetYear = 2033,
+            EmployeeIds = new[] { employeeId }
+        });
+        Assert.Equal(HttpStatusCode.OK, copyToNextYear.StatusCode);
+        using (var copyJson = JsonDocument.Parse(await copyToNextYear.Content.ReadAsStringAsync()))
+        {
+            Assert.True(copyJson.RootElement.GetProperty("success").GetBoolean());
+            var data = copyJson.RootElement.GetProperty("data");
+            Assert.Equal(2032, data.GetProperty("sourceYear").GetInt32());
+            Assert.Equal(2033, data.GetProperty("targetYear").GetInt32());
+            Assert.Equal(2, data.GetProperty("sourceCount").GetInt32());
+            Assert.Equal(2, data.GetProperty("copiedCount").GetInt32());
+            Assert.Equal(2, data.GetProperty("createdCount").GetInt32());
+            Assert.Equal(0, data.GetProperty("updatedCount").GetInt32());
+        }
+
+        using (var copiedMatrix = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveOpeningBalance/Matrix?leaveYear=2033&employeeIds={employeeId}")))
+        {
+            var rows = copiedMatrix.RootElement.GetProperty("employees").EnumerateArray().ToList();
+            var row = Assert.Single(rows);
+            Assert.Equal(2, row.GetProperty("cells").GetArrayLength());
+            var copiedCells = row.GetProperty("cells").EnumerateArray().ToList();
+            Assert.Contains(copiedCells, cell =>
+                cell.GetProperty("leaveTypeId").GetGuid() == leaveTypeId &&
+                cell.GetProperty("openingDays").GetDecimal() == 3m);
+            Assert.Contains(copiedCells, cell =>
+                cell.GetProperty("leaveTypeId").GetGuid() == secondLeaveTypeId &&
+                cell.GetProperty("openingDays").GetDecimal() == 5m);
+        }
+
+        var copyAgain = await CopyToNextYearAsync(new
+        {
+            SourceYear = 2032,
+            TargetYear = 2033,
+            EmployeeIds = new[] { employeeId }
+        });
+        Assert.Equal(HttpStatusCode.OK, copyAgain.StatusCode);
+        using (var copyAgainJson = JsonDocument.Parse(await copyAgain.Content.ReadAsStringAsync()))
+        {
+            var data = copyAgainJson.RootElement.GetProperty("data");
+            Assert.Equal(0, data.GetProperty("copiedCount").GetInt32());
+            Assert.Equal(2, data.GetProperty("skippedCount").GetInt32());
+        }
+
         // --- Leave Application: document required, overlap and max consecutive guards ---
         var leaveToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveApplication");
 
@@ -5440,6 +5508,20 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = approvalToken
             }));
         Assert.Equal(HttpStatusCode.BadRequest, approveAgain.StatusCode);
+
+        // --- Leave application balance preview uses opening balance and leave year ---
+        using (var previewJson = JsonDocument.Parse(await adminClient.GetStringAsync(
+                   $"/HRM/LeaveApplication/BalancePreview?employeeId={employeeId}&leaveTypeId={leaveTypeId}&fromDate=2032-03-10")))
+        {
+            var preview = previewJson.RootElement;
+            Assert.Equal(2032, preview.GetProperty("leaveYear").GetInt32());
+            Assert.Equal(10m, preview.GetProperty("entitlementDays").GetDecimal());
+            Assert.Equal(3m, preview.GetProperty("openingDays").GetDecimal());
+            Assert.Equal(0m, preview.GetProperty("adjustmentDays").GetDecimal());
+            Assert.Equal(3m, preview.GetProperty("availedDays").GetDecimal());
+            Assert.Equal(10m, preview.GetProperty("remainingDays").GetDecimal());
+            Assert.Equal($"Medical Policy {tag}", preview.GetProperty("leavePolicyName").GetString());
+        }
 
         var reject = await adminClient.PostAsync($"/HRM/LeaveApproval/Reject?id={halfDayId}",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -5702,6 +5784,18 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             var forbiddenMatrix = await userClient.SendAsync(forbiddenMatrixRequest);
             Assert.Equal(HttpStatusCode.Redirect, forbiddenMatrix.StatusCode);
             Assert.Contains("AccessDenied", forbiddenMatrix.Headers.Location?.OriginalString ?? string.Empty);
+        }
+
+        using (var forbiddenCopyRequest = new HttpRequestMessage(HttpMethod.Post, "/HRM/LeaveOpeningBalance/CopyToNextYear"))
+        {
+            forbiddenCopyRequest.Headers.Add("RequestVerificationToken", userOpeningToken);
+            forbiddenCopyRequest.Content = new StringContent(
+                JsonSerializer.Serialize(new { SourceYear = 2032, TargetYear = 2033 }),
+                Encoding.UTF8,
+                "application/json");
+            var forbiddenCopy = await userClient.SendAsync(forbiddenCopyRequest);
+            Assert.Equal(HttpStatusCode.Redirect, forbiddenCopy.StatusCode);
+            Assert.Contains("AccessDenied", forbiddenCopy.Headers.Location?.OriginalString ?? string.Empty);
         }
 
         var userAdjustmentReasonToken = await GetAntiforgeryTokenAsync(userClient, "/HRM/LeaveAdjustmentReason");

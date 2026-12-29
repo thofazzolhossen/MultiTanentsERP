@@ -26,8 +26,21 @@ internal static class LeaveLookups
             .ToListAsync(cancellationToken);
 
         var currentYear = DateTime.UtcNow.Year;
+        var configuredYears = await db.LeaveYearSettings
+            .AsNoTracking()
+            .Select(x => x.Year)
+            .ToListAsync(cancellationToken);
+        var currentLeaveYear = await db.LeaveYearSettings
+            .AsNoTracking()
+            .Where(x => x.IsCurrent && x.IsActive)
+            .OrderByDescending(x => x.Year)
+            .Select(x => (int?)x.Year)
+            .FirstOrDefaultAsync(cancellationToken) ?? currentYear;
         var years = Enumerable.Range(currentYear - 2, 5)
-            .Reverse()
+            .Concat(configuredYears)
+            .Append(currentLeaveYear)
+            .Distinct()
+            .OrderByDescending(x => x)
             .ToArray();
 
         return new LeaveLookupsDto(
@@ -37,7 +50,8 @@ internal static class LeaveLookups
             lifecycle.Departments,
             lifecycle.Branches,
             lifecycle.Sections,
-            years);
+            years,
+            currentLeaveYear);
     }
 }
 
@@ -130,9 +144,24 @@ internal static class LeavePolicyResolver
             employee.SectionId);
 }
 
+internal sealed record LeaveBalanceSnapshot(
+    decimal EntitlementDays,
+    decimal OpeningDays,
+    decimal AdjustmentDays,
+    decimal AvailedDays,
+    decimal RemainingDays);
+
 internal static class LeaveBalanceCalculator
 {
     public static async Task<decimal> GetRemainingAsync(
+        IApplicationDbContext db,
+        Guid employeeId,
+        Guid leaveTypeId,
+        int leaveYear,
+        CancellationToken cancellationToken) =>
+        (await GetSnapshotAsync(db, employeeId, leaveTypeId, leaveYear, cancellationToken)).RemainingDays;
+
+    public static async Task<LeaveBalanceSnapshot> GetSnapshotAsync(
         IApplicationDbContext db,
         Guid employeeId,
         Guid leaveTypeId,
@@ -182,6 +211,12 @@ internal static class LeaveBalanceCalculator
             .Where(x => x.EmployeeId == employeeId && x.LeaveTypeId == leaveTypeId && x.LeaveYear == leaveYear)
             .SumAsync(x => (decimal?)x.AdjustmentDays, cancellationToken) ?? 0m;
 
-        return entitlement + opening + adjustments + balanceAdjustmentDelta + manualCorrections - availed;
+        var totalAdjustments = adjustments + balanceAdjustmentDelta + manualCorrections;
+        return new LeaveBalanceSnapshot(
+            entitlement,
+            opening,
+            totalAdjustments,
+            availed,
+            entitlement + opening + totalAdjustments - availed);
     }
 }

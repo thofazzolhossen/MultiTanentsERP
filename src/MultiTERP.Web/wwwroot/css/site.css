@@ -6536,25 +6536,58 @@ img, svg, video, canvas {
     white-space: nowrap;
 }
 
+.lob-year-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 10px;
+}
+
+.lob-year-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.lob-year-meta {
+    font-size: .78rem;
+}
+
 .lob-matrix-wrap {
     max-height: 68vh;
+    min-height: 180px;
     overflow: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--surface);
 }
 
+.table-wrap table.table.lob-matrix-table,
 .lob-matrix-table {
-    min-width: max-content;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
     border-collapse: separate;
     border-spacing: 0;
+    font-size: .84rem;
 }
 
 .lob-matrix-table th,
 .lob-matrix-table td {
+    padding: 8px 10px;
     border-bottom: 1px solid var(--line);
     border-right: 1px solid var(--line);
     background: var(--surface);
+    box-sizing: border-box;
 }
 
 .lob-matrix-table th:last-child,
@@ -6562,60 +6595,73 @@ img, svg, video, canvas {
     border-right: none;
 }
 
-.lob-matrix-table tr:last-child td {
+.lob-matrix-table tbody tr:last-child td {
     border-bottom: none;
 }
 
 .lob-matrix-table thead th {
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 3;
     background: var(--surface-alt);
     vertical-align: bottom;
+    border-bottom: 2px solid var(--line);
 }
 
 .lob-matrix-table .lob-employee-col {
     position: sticky;
     left: 0;
-    z-index: 1;
-    min-width: 220px;
-    max-width: 300px;
+    z-index: 2;
+    width: 250px;
+    min-width: 250px;
+    max-width: 280px;
     text-align: left;
     background: var(--surface);
     box-shadow: 1px 0 0 var(--line);
 }
 
 .lob-matrix-table thead .lob-employee-col {
-    z-index: 3;
+    z-index: 4;
     background: var(--surface-alt);
 }
 
 .lob-matrix-table tbody tr:hover td {
-    background: var(--surface-alt);
+    background: #F5FAF8;
+}
+
+.lob-matrix-table tbody tr:hover .lob-employee-col {
+    background: #F5FAF8;
 }
 
 .lob-employee-name {
     display: block;
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .lob-employee-meta {
-    font-size: .76rem;
+    display: block;
+    max-width: 100%;
+    font-size: .74rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .lob-type-col {
-    min-width: 132px;
+    width: 138px;
+    min-width: 138px;
+    max-width: 180px;
     text-align: center;
 }
 
 .lob-type-name {
     display: block;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .lob-type-code {
@@ -6627,22 +6673,38 @@ img, svg, video, canvas {
 }
 
 .lob-cell {
-    min-width: 132px;
+    width: 138px;
+    min-width: 138px;
     text-align: center;
+    vertical-align: middle;
+}
+
+.lob-cell.is-no-entitlement {
+    background: #FAFDFC;
 }
 
 .lob-cell-cap {
     display: block;
-    margin-top: 2px;
+    margin-top: 3px;
     color: var(--muted);
     font-size: .68rem;
+    white-space: nowrap;
+}
+
+.lob-cell-cap.is-empty {
+    font-style: italic;
 }
 
 .lob-days-input {
-    width: 88px !important;
+    width: 94px !important;
     padding: 6px 8px !important;
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+.lob-days-input.is-dirty {
+    border-color: var(--primary);
+    background: var(--primary-soft);
 }
 
 .lob-days-input.is-invalid {
@@ -6657,6 +6719,102 @@ img, svg, video, canvas {
     cursor: not-allowed;
 }
 
+/* Leave application balance preview */
+.leave-balance-preview {
+    grid-column: 1 / -1;
+    padding: 12px 14px;
+    margin: 0 0 14px;
+    border: 1px solid #C9E9E2;
+    border-radius: 12px;
+    background: #F4FBF9;
+}
+
+.leave-balance-preview.is-insufficient {
+    border-color: #FDE68A;
+    background: #FFFBEB;
+}
+
+.leave-balance-preview.is-loading {
+    opacity: .72;
+}
+
+.leave-balance-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.leave-balance-preview-title {
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.leave-balance-preview-year {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    font-size: .74rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.leave-balance-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.leave-balance-preview-item {
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+
+.leave-balance-preview-item span {
+    display: block;
+    color: var(--muted);
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.leave-balance-preview-item strong {
+    display: block;
+    margin-top: 2px;
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.leave-balance-preview-item.is-available strong {
+    color: var(--primary-dark);
+}
+
+.leave-balance-preview-item.is-available.is-negative strong {
+    color: var(--danger);
+}
+
+.leave-balance-preview-note {
+    margin-top: 8px;
+    font-size: .76rem;
+    line-height: 1.4;
+}
+
+.leave-balance-preview-warning {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: .78rem;
+    font-weight: 600;
+}
+
 @media (max-width: 760px) {
     .lob-matrix-card {
         padding: 12px;
@@ -6669,5 +6827,15 @@ img, svg, video, canvas {
     .lob-matrix-actions {
         width: 100%;
         justify-content: flex-end;
+    }
+
+    .lob-matrix-table .lob-employee-col {
+        width: 200px;
+        min-width: 200px;
+        max-width: 220px;
+    }
+
+    .leave-balance-preview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

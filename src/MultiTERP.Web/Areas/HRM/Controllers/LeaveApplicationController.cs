@@ -79,6 +79,33 @@ public sealed class LeaveApplicationController : BaseController
         return Json(lookups);
     }
 
+    [HttpGet]
+    [RequirePermission(PageKeys.HrmLeaveApplication, CrudAction.Read)]
+    public async Task<IActionResult> BalancePreview(
+        Guid employeeId,
+        Guid leaveTypeId,
+        DateTime? fromDate,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var preview = await _applications.GetBalancePreviewAsync(
+                employeeId,
+                leaveTypeId,
+                fromDate,
+                cancellationToken);
+            return Json(preview);
+        }
+        catch (ValidationAppException exception)
+        {
+            return BadRequest(new
+            {
+                success = false,
+                message = string.Join(" ", exception.Errors)
+            });
+        }
+    }
+
     [HttpPost]
     [RequirePermission(PageKeys.HrmLeaveApplication, CrudAction.Create)]
     [RequestSizeLimit(LeaveDocumentStorage.MaxFileBytes + 1024 * 1024)]

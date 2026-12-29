@@ -136,6 +136,9 @@ public interface ILeaveOpeningBalanceService
     Task<LeaveOpeningBalanceMatrixSaveResultDto> SaveMatrixAsync(
         LeaveOpeningBalanceMatrixSaveRequest request,
         CancellationToken cancellationToken = default);
+    Task<LeaveOpeningBalanceCopyResultDto> CopyToNextYearAsync(
+        LeaveOpeningBalanceCopyRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 public interface ILeaveYearSettingService
@@ -166,6 +169,11 @@ public interface ILeaveApplicationService
         CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
     Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default);
+    Task<LeaveApplicationBalancePreviewDto> GetBalancePreviewAsync(
+        Guid employeeId,
+        Guid leaveTypeId,
+        DateTime? fromDate,
+        CancellationToken cancellationToken = default);
     Task<LeaveApplicationDto> CreateAsync(LeaveApplicationRequest request, CancellationToken cancellationToken = default);
     Task UpdateAsync(Guid id, LeaveApplicationRequest request, CancellationToken cancellationToken = default);
     Task CancelAsync(Guid id, CancellationToken cancellationToken = default);

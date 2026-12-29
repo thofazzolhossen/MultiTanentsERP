@@ -220,7 +220,10 @@ public sealed record LeaveOpeningBalanceMatrixRowDto(
 public sealed record LeaveOpeningBalanceMatrixDto(
     int LeaveYear,
     IReadOnlyList<LeaveOpeningBalanceMatrixColumnDto> LeaveTypes,
-    IReadOnlyList<LeaveOpeningBalanceMatrixRowDto> Employees);
+    IReadOnlyList<LeaveOpeningBalanceMatrixRowDto> Employees,
+    string? LeaveYearName = null,
+    bool IsLeaveYearClosed = false,
+    int DefaultLeaveYear = 0);
 
 public sealed class LeaveOpeningBalanceMatrixSaveCell
 {
@@ -240,6 +243,37 @@ public sealed record LeaveOpeningBalanceMatrixSaveResultDto(
     int SavedCount,
     int CreatedCount,
     int UpdatedCount);
+
+public sealed class LeaveOpeningBalanceCopyRequest
+{
+    public int SourceYear { get; set; }
+    public int? TargetYear { get; set; }
+    public Guid? LeaveTypeId { get; set; }
+    public Guid[]? BranchIds { get; set; }
+    public Guid[]? DepartmentIds { get; set; }
+    public Guid[]? SectionIds { get; set; }
+    public Guid[]? EmployeeIds { get; set; }
+    public bool OverwriteExisting { get; set; } = true;
+}
+
+public sealed record LeaveOpeningBalanceCopyResultDto(
+    int SourceYear,
+    int TargetYear,
+    int SourceCount,
+    int CopiedCount,
+    int CreatedCount,
+    int UpdatedCount,
+    int SkippedCount);
+
+public sealed record LeaveApplicationBalancePreviewDto(
+    int LeaveYear,
+    decimal EntitlementDays,
+    decimal OpeningDays,
+    decimal AdjustmentDays,
+    decimal AvailedDays,
+    decimal RemainingDays,
+    string? LeavePolicyName,
+    bool IsLeaveYearClosed);
 
 public sealed record LeaveApprovalDto(
     Guid Id,
@@ -376,7 +410,8 @@ public sealed record LeaveLookupsDto(
     IReadOnlyList<HrmOptionDto> Departments,
     IReadOnlyList<HrmOptionDto> Branches,
     IReadOnlyList<HrmOptionDto> Sections,
-    IReadOnlyList<int> Years);
+    IReadOnlyList<int> Years,
+    int CurrentLeaveYear = 0);
 
 public sealed record LeaveSupportingDocumentLookupsDto(
     IReadOnlyList<HrmOptionDto> Applications);

@@ -24,7 +24,7 @@
                     "leaveOpeningBalanceFilterYear",
                     "Leave year",
                     "leaveYear",
-                    "Current year",
+                    "Select leave year",
                     null,
                     false,
                     "years"),
@@ -44,6 +44,7 @@
              class="card lob-matrix-card"
              data-matrix-url="@Url.Action("Matrix")"
              data-save-url="@Url.Action("SaveMatrix")"
+             data-copy-url="@Url.Action("CopyToNextYear")"
              data-can-update="@(canUpdate ? "true" : "false")">
         <div class="lob-matrix-head">
             <div>
@@ -53,9 +54,21 @@
                     <strong id="leaveOpeningBalanceYearLabel">-</strong>.
                     Values cannot exceed the entitlement allowed by the employee's applicable leave policy.
                 </p>
+                <div class="lob-year-banner" id="leaveOpeningBalanceYearBanner">
+                    <span class="lob-year-chip">
+                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                        Leave year <strong id="leaveOpeningBalanceYearChip">-</strong>
+                    </span>
+                    <span class="lob-year-meta muted" id="leaveOpeningBalanceYearMeta">Select a leave year to load opening balances.</span>
+                </div>
             </div>
             <div class="lob-matrix-actions">
                 <span class="lob-change-count muted" id="leaveOpeningBalanceChangeCount">No changes</span>
+                <button type="button" class="btn btn-outline" id="leaveOpeningBalanceCopyNext" disabled
+                        title="Copy this year's opening balances to the next leave year">
+                    <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                    <span id="leaveOpeningBalanceCopyNextLabel">Copy to next year</span>
+                </button>
                 <button type="button" class="btn btn-outline" id="leaveOpeningBalanceDiscard" disabled>Discard</button>
                 <button type="button" class="btn btn-primary" id="leaveOpeningBalanceSaveAll" disabled>
                     <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>

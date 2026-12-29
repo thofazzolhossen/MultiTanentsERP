@@ -33,6 +33,8 @@
         let pendingAction = null;
         let editingDocumentName = null;
         let editingDocumentUrl = null;
+        let balancePreview = null;
+        let balancePreviewRequestId = 0;
 
         function loadLookups() {
             if (lookups) {
@@ -124,6 +126,135 @@
             $("#leaveApplicationHalfDaySessionField").prop("hidden", !isHalfDay);
         }
 
+        function parseDateOnly(value) {
+            const text = String(value || "").slice(0, 10);
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+            if (!match) {
+                return null;
+            }
+            const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        function requestedDays() {
+            const from = parseDateOnly($("#leaveApplicationFormFromDate").val());
+            const to = parseDateOnly($("#leaveApplicationFormToDate").val());
+            if (!from || !to || to < from) {
+                return null;
+            }
+            if ($("#leaveApplicationHalfDay").prop("checked")) {
+                return 0.5;
+            }
+            return Math.round((to - from) / 86400000) + 1;
+        }
+
+        function formatPreviewDays(value) {
+            const number = Number(value) || 0;
+            return App.formatQty ? String(App.formatQty(number)) : String(number);
+        }
+
+        function resetBalancePreview() {
+            balancePreviewRequestId++;
+            balancePreview = null;
+            $("#leaveApplicationBalancePreview")
+                .prop("hidden", true)
+                .removeClass("is-loading is-insufficient");
+            $("#leaveApplicationBalanceWarning").prop("hidden", true).text("");
+            $("#leaveApplicationBalanceAvailableItem").removeClass("is-negative");
+        }
+
+        function renderBalancePreview(data) {
+            balancePreview = data || null;
+            const $panel = $("#leaveApplicationBalancePreview");
+            if (!data) {
+                $panel.prop("hidden", true);
+                return;
+            }
+
+            const year = Number(data.leaveYear) || 0;
+            const remaining = Number(data.remainingDays) || 0;
+            const requested = requestedDays();
+            const insufficient = requested !== null && requested > remaining;
+            const closed = data.isLeaveYearClosed === true;
+
+            $("#leaveApplicationBalanceYear").text(year ? "Leave year " + year : "");
+            $("#leaveApplicationBalanceEntitlement").text(formatPreviewDays(data.entitlementDays));
+            $("#leaveApplicationBalanceOpening").text(formatPreviewDays(data.openingDays));
+            $("#leaveApplicationBalanceAdjustment").text(formatPreviewDays(data.adjustmentDays));
+            $("#leaveApplicationBalanceAvailed").text(formatPreviewDays(data.availedDays));
+            $("#leaveApplicationBalanceRemaining").text(formatPreviewDays(remaining));
+            $("#leaveApplicationBalanceAvailableItem").toggleClass("is-negative", remaining < 0);
+
+            const noteParts = [];
+            if (data.leavePolicyName) {
+                noteParts.push("Policy: " + data.leavePolicyName + ".");
+            } else {
+                noteParts.push("No applicable active leave policy entitlement was found for leave year " + year + ".");
+            }
+            noteParts.push("Available = entitlement + opening balance for " + year +
+                " + adjustments - approved leave availed in " + year + ".");
+            if (requested !== null) {
+                noteParts.push("This request: " + formatPreviewDays(requested) + " day(s).");
+            }
+            $("#leaveApplicationBalanceNote").text(noteParts.join(" "));
+
+            const warnings = [];
+            if (closed) {
+                warnings.push("Leave year " + year + " is marked closed in Leave Year Selection.");
+            }
+            if (remaining < 0) {
+                warnings.push("Available balance is negative (" + formatPreviewDays(remaining) + " day(s)).");
+            } else if (insufficient) {
+                warnings.push("Requested " + formatPreviewDays(requested) +
+                    " day(s) exceeds the available balance of " + formatPreviewDays(remaining) + " day(s).");
+            }
+            const $warning = $("#leaveApplicationBalanceWarning");
+            if (warnings.length) {
+                $warning.text(warnings.join(" ")).prop("hidden", false);
+            } else {
+                $warning.prop("hidden", true).text("");
+            }
+
+            $panel
+                .removeClass("is-loading")
+                .toggleClass("is-insufficient", insufficient || remaining < 0 || closed)
+                .prop("hidden", false);
+        }
+
+        function refreshBalancePreview() {
+            const employeeId = $("#leaveApplicationFormEmployee").val();
+            const leaveTypeId = $("#leaveApplicationFormType").val();
+            const fromDate = $("#leaveApplicationFormFromDate").val();
+            if (!employeeId || !leaveTypeId || !fromDate || !config.balancePreviewUrl) {
+                resetBalancePreview();
+                return;
+            }
+
+            const requestId = ++balancePreviewRequestId;
+            $("#leaveApplicationBalancePreview").addClass("is-loading").prop("hidden", false);
+            ajax({
+                url: config.balancePreviewUrl,
+                method: "GET",
+                data: {
+                    employeeId: employeeId,
+                    leaveTypeId: leaveTypeId,
+                    fromDate: fromDate
+                }
+            })
+                .done(function (data) {
+                    if (requestId !== balancePreviewRequestId) {
+                        return;
+                    }
+                    renderBalancePreview(data);
+                })
+                .fail(function () {
+                    if (requestId !== balancePreviewRequestId) {
+                        return;
+                    }
+                    resetBalancePreview();
+                });
+        }
+
         function updateDocumentHint(name, url) {
             const $hint = $("#leaveApplicationDocumentHint");
             if (name) {
@@ -153,6 +284,7 @@
             toggleHalfDayField();
             updateDocumentHint(null, null);
             App.clearFormErrors("#leaveApplicationForm");
+            resetBalancePreview();
         }
 
         function openCreateModal() {
@@ -164,6 +296,7 @@
                 fillModalSelects();
                 $("#leaveApplicationModalTitle").text("New leave application");
                 App.openModal($("#leaveApplicationModal"));
+                refreshBalancePreview();
             });
         }
 
@@ -194,6 +327,7 @@
                 updateDocumentHint(editingDocumentName, editingDocumentUrl);
                 $("#leaveApplicationModalTitle").text("Edit leave application");
                 App.openModal($("#leaveApplicationModal"));
+                refreshBalancePreview();
             });
         }
 
@@ -266,7 +400,20 @@
             }
         });
 
-        $("#leaveApplicationHalfDay").on("change", toggleHalfDayField);
+        $("#leaveApplicationHalfDay").on("change", function () {
+            toggleHalfDayField();
+            if (balancePreview) {
+                renderBalancePreview(balancePreview);
+            }
+        });
+
+        $("#leaveApplicationFormEmployee, #leaveApplicationFormType, #leaveApplicationFormFromDate")
+            .on("change", refreshBalancePreview);
+        $("#leaveApplicationFormToDate").on("change input", function () {
+            if (balancePreview) {
+                renderBalancePreview(balancePreview);
+            }
+        });
 
         $("#leaveApplicationForm").on("submit", function (event) {
             event.preventDefault();

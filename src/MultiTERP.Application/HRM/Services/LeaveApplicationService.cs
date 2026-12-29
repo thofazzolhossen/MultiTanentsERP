@@ -91,6 +91,63 @@ public sealed class LeaveApplicationService : ILeaveApplicationService
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
         LeaveLookups.BuildAsync(_db, cancellationToken);
 
+    public async Task<LeaveApplicationBalancePreviewDto> GetBalancePreviewAsync(
+        Guid employeeId,
+        Guid leaveTypeId,
+        DateTime? fromDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (employeeId == Guid.Empty || leaveTypeId == Guid.Empty)
+        {
+            throw new ValidationAppException("Select an employee and leave type to preview the leave balance.");
+        }
+
+        var employee = await _db.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected employee no longer exists.");
+
+        _ = await _db.LeaveTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == leaveTypeId, cancellationToken)
+            ?? throw new ValidationAppException("The selected leave type no longer exists.");
+
+        var leaveYear = (fromDate ?? _clock.UtcNow.Date).Year;
+        var snapshot = await LeaveBalanceCalculator.GetSnapshotAsync(
+            _db,
+            employeeId,
+            leaveTypeId,
+            leaveYear,
+            cancellationToken);
+
+        var policies = await _db.LeavePolicies
+            .AsNoTracking()
+            .Where(x => x.LeaveTypeId == leaveTypeId && x.IsActive)
+            .ToListAsync(cancellationToken);
+        var applicablePolicies = policies
+            .Where(x => LeavePolicyResolver.IsApplicable(x, employee))
+            .ToList();
+        var policy = LeavePolicyResolver.Resolve(
+            leaveTypeId,
+            LeavePolicyResolver.YearAnchor(leaveYear),
+            applicablePolicies);
+        var yearSetting = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .Where(x => x.Year == leaveYear)
+            .OrderByDescending(x => x.IsCurrent)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new LeaveApplicationBalancePreviewDto(
+            leaveYear,
+            snapshot.EntitlementDays,
+            snapshot.OpeningDays,
+            snapshot.AdjustmentDays,
+            snapshot.AvailedDays,
+            snapshot.RemainingDays,
+            policy?.Name,
+            yearSetting?.IsClosed ?? false);
+    }
+
     public async Task<LeaveApplicationDto> CreateAsync(
         LeaveApplicationRequest request,
         CancellationToken cancellationToken = default)

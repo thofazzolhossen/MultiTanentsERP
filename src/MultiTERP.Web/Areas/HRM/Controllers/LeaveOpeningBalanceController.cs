@@ -74,8 +74,47 @@ public sealed class LeaveOpeningBalanceController : BaseController
             {
                 success = true,
                 message = result.SavedCount == 0
-                    ? "No opening balance changes to save."
-                    : $"Saved {result.SavedCount} opening balance change(s).",
+                    ? $"No opening balance changes to save for leave year {request.LeaveYear}."
+                    : $"Saved {result.SavedCount} opening balance change(s) for leave year {request.LeaveYear}.",
+                data = result
+            });
+        }
+        catch (ValidationAppException exception)
+        {
+            return ActionError(string.Join(" ", exception.Errors));
+        }
+    }
+
+    [HttpPost]
+    [RequirePermission(PageKeys.HrmLeaveOpeningBalance, CrudAction.Update)]
+    public async Task<IActionResult> CopyToNextYear(
+        [FromBody] LeaveOpeningBalanceCopyRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _balances.CopyToNextYearAsync(request, cancellationToken);
+            string message;
+            if (result.SourceCount == 0)
+            {
+                message = $"No opening balances found in {result.SourceYear} to copy.";
+            }
+            else if (result.CopiedCount == 0)
+            {
+                message = $"Leave year {result.TargetYear} already matches {result.SourceYear} " +
+                          $"({result.SkippedCount} opening balance(s) unchanged).";
+            }
+            else
+            {
+                message = $"Copied {result.CopiedCount} opening balance(s) from {result.SourceYear} to {result.TargetYear} " +
+                          $"({result.CreatedCount} created, {result.UpdatedCount} updated" +
+                          (result.SkippedCount > 0 ? $", {result.SkippedCount} unchanged" : string.Empty) + ").";
+            }
+
+            return Json(new
+            {
+                success = true,
+                message,
                 data = result
             });
         }
