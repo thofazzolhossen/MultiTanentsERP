@@ -215,7 +215,9 @@ public sealed record LeaveOpeningBalanceMatrixRowDto(
     string EmployeeName,
     string? BranchName,
     string? DepartmentName,
-    IReadOnlyList<LeaveOpeningBalanceMatrixCellDto> Cells);
+    IReadOnlyList<LeaveOpeningBalanceMatrixCellDto> Cells,
+    string? SectionName = null,
+    string? DesignationName = null);
 
 public sealed record LeaveOpeningBalanceMatrixDto(
     int LeaveYear,
@@ -481,7 +483,10 @@ public sealed record LeaveYearSettingDto(
     bool IsActive,
     string? Description,
     DateTime CreationTime,
-    DateTime? LastModificationTime);
+    DateTime? LastModificationTime,
+    Guid? BranchId = null,
+    Guid? DepartmentId = null,
+    Guid? SectionId = null);
 
 public sealed class LeaveYearSettingRequest : OrganizationScopedRequest
 {

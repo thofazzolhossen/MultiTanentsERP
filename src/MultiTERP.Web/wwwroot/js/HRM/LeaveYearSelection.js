@@ -66,6 +66,9 @@
 
         function openCreateModal() {
             resetForm();
+            if (window.HrmOrgScope && typeof window.HrmOrgScope.clearFormScope === "function") {
+                window.HrmOrgScope.clearFormScope(formSelector);
+            }
             $("#leaveYearSelectionModalTitle").text("New leave year");
             $("#leaveYearSelectionSave").text("Create leave year");
             App.openModal($("#leaveYearSelectionModal"));
@@ -87,6 +90,13 @@
             $("#leaveYearSelectionIsCurrent").prop("checked", data.isCurrent === true);
             $("#leaveYearSelectionIsClosed").prop("checked", data.isClosed === true);
             $("#leaveYearSelectionIsActive").prop("checked", data.isActive === true);
+            if (window.HrmOrgScope && typeof window.HrmOrgScope.setFormScope === "function") {
+                window.HrmOrgScope.setFormScope(formSelector, {
+                    branchId: data.branchId || null,
+                    departmentId: data.departmentId || null,
+                    sectionId: data.sectionId || null
+                });
+            }
             App.openModal($("#leaveYearSelectionModal"));
         }
 

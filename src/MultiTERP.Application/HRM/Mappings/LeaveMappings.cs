@@ -228,11 +228,14 @@ public static class LeaveMappings
             entity.IsActive,
             entity.Description,
             entity.CreationTime,
-            entity.LastModificationTime);
+            entity.LastModificationTime,
+            entity.BranchId,
+            entity.DepartmentId,
+            entity.SectionId);
 
     public static void Apply(this LeaveYearSetting entity, LeaveYearSettingRequest request)
     {
-        entity.ApplyOrganizationScope(request);
+        entity.ApplyOrganizationScope(request, allowAll: true);
         entity.Year = request.Year;
         entity.Name = request.Name.Trim();
         entity.StartDate = request.StartDate.Date;

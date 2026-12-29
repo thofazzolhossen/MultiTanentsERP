@@ -335,11 +335,12 @@ public sealed partial class LeaveEncashmentRule : AuditableEntity, ITenantEntity
     [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
-public sealed partial class LeaveYearSetting : AuditableEntity, ITenantEntity, IOrganizationScoped
+public sealed partial class LeaveYearSetting : AuditableEntity, ITenantEntity, IAllowGlobalOrganizationScope
 {
     public Guid? BranchId { get; set; }
     public Guid? DepartmentId { get; set; }
     public Guid? SectionId { get; set; }
+    [NotMapped] public bool PreserveEmptyOrganizationScope { get; set; }
 }
 
 public sealed partial class LeaveDayType : AuditableEntity, ITenantEntity, IOrganizationScoped

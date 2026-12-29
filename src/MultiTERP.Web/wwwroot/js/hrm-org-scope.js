@@ -859,7 +859,21 @@
     }
 
     function injectIntoString(data) {
-        const params = new URLSearchParams(String(data || ""));
+        const raw = String(data || "");
+        const trimmed = raw.trim();
+        if (trimmed.charAt(0) === "{") {
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                    const injected = injectIntoObject(parsed);
+                    return injected === parsed ? raw : JSON.stringify(injected);
+                }
+            } catch (e) {
+                // Not valid JSON; handle below as form-encoded data.
+            }
+        }
+
+        const params = new URLSearchParams(raw);
         const entries = [];
         params.forEach(function (value, key) {
             entries.push([key, value]);

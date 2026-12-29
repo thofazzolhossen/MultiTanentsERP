@@ -6608,28 +6608,69 @@ img, svg, video, canvas {
     border-bottom: 2px solid var(--line);
 }
 
+.lob-matrix-table .lob-emp-code-col,
 .lob-matrix-table .lob-employee-col {
     position: sticky;
-    left: 0;
     z-index: 2;
-    width: 250px;
-    min-width: 250px;
-    max-width: 280px;
     text-align: left;
     background: var(--surface);
+}
+
+.lob-matrix-table .lob-emp-code-col {
+    left: 0;
+    width: 108px;
+    min-width: 108px;
+    max-width: 108px;
+    box-shadow: inset -1px 0 0 var(--line);
+}
+
+.lob-matrix-table .lob-employee-col {
+    left: 108px;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
     box-shadow: 1px 0 0 var(--line);
 }
 
+.lob-matrix-table thead .lob-emp-code-col,
 .lob-matrix-table thead .lob-employee-col {
     z-index: 4;
     background: var(--surface-alt);
+}
+
+.lob-emp-code {
+    display: block;
+    max-width: 100%;
+    font-size: .78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lob-info-col {
+    width: 138px;
+    min-width: 138px;
+    max-width: 158px;
+    text-align: left;
+}
+
+.lob-info-text {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .lob-matrix-table tbody tr:hover td {
     background: #F5FAF8;
 }
 
-.lob-matrix-table tbody tr:hover .lob-employee-col {
+.lob-matrix-table tbody tr:hover .lob-emp-code-col,
+.lob-matrix-table tbody tr:hover .lob-employee-col,
+.lob-matrix-table tbody tr:hover .lob-total-col {
     background: #F5FAF8;
 }
 
@@ -6641,19 +6682,10 @@ img, svg, video, canvas {
     text-overflow: ellipsis;
 }
 
-.lob-employee-meta {
-    display: block;
-    max-width: 100%;
-    font-size: .74rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .lob-type-col {
-    width: 138px;
-    min-width: 138px;
-    max-width: 180px;
+    width: 124px;
+    min-width: 124px;
+    max-width: 148px;
     text-align: center;
 }
 
@@ -6672,9 +6704,20 @@ img, svg, video, canvas {
     text-transform: uppercase;
 }
 
+.lob-type-entitlement {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: normal;
+}
+
 .lob-cell {
-    width: 138px;
-    min-width: 138px;
+    width: 124px;
+    min-width: 124px;
+    max-width: 148px;
     text-align: center;
     vertical-align: middle;
 }
@@ -6683,20 +6726,29 @@ img, svg, video, canvas {
     background: #FAFDFC;
 }
 
-.lob-cell-cap {
-    display: block;
-    margin-top: 3px;
-    color: var(--muted);
-    font-size: .68rem;
-    white-space: nowrap;
+.lob-matrix-table .lob-total-col {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    text-align: right;
+    background: var(--surface);
+    box-shadow: -1px 0 0 var(--line);
 }
 
-.lob-cell-cap.is-empty {
-    font-style: italic;
+.lob-matrix-table thead .lob-total-col {
+    z-index: 4;
+    background: var(--surface-alt);
+}
+
+.lob-total-value {
+    font-variant-numeric: tabular-nums;
 }
 
 .lob-days-input {
-    width: 94px !important;
+    width: 90px !important;
     padding: 6px 8px !important;
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -6829,10 +6881,23 @@ img, svg, video, canvas {
         justify-content: flex-end;
     }
 
+    .lob-matrix-table .lob-emp-code-col {
+        width: 96px;
+        min-width: 96px;
+        max-width: 96px;
+    }
+
     .lob-matrix-table .lob-employee-col {
-        width: 200px;
-        min-width: 200px;
-        max-width: 220px;
+        left: 96px;
+        width: 170px;
+        min-width: 170px;
+        max-width: 170px;
+    }
+
+    .lob-info-col {
+        width: 118px;
+        min-width: 118px;
+        max-width: 136px;
     }
 
     .leave-balance-preview-grid {

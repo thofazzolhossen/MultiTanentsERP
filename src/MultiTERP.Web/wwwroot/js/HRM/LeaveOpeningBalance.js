@@ -121,6 +121,18 @@
             return { value: value, invalid: invalid, entitled: entitled };
         }
 
+        function recalculateRowTotal($input) {
+            const $row = $input.closest("tr");
+            let total = 0;
+            $row.find("input.lob-days-input").each(function () {
+                const value = parseDays($(this).val());
+                if (isFinite(value) && value > 0) {
+                    total += value;
+                }
+            });
+            $row.find(".lob-total-value").text(formatDays(total));
+        }
+
         function refreshChanges($input) {
             const employeeId = $input.data("employee-id");
             const leaveTypeId = $input.data("leave-type-id");
@@ -139,6 +151,7 @@
             } else {
                 state.changes.delete(key);
             }
+            recalculateRowTotal($input);
             updateToolbar();
         }
 
@@ -171,6 +184,48 @@
             $yearMeta.text(parts.length ? parts.join(" ") : "Select a leave year to load opening balances.");
         }
 
+        function daysLabel(value) {
+            const number = Number(value) || 0;
+            return formatDays(number) + " day" + (number === 1 ? "" : "s");
+        }
+
+        function findRowCell(row, leaveTypeId) {
+            const target = String(leaveTypeId || "").toLowerCase();
+            return (row.cells || []).find(function (cell) {
+                return String(cell.leaveTypeId || "").toLowerCase() === target;
+            }) || null;
+        }
+
+        function entitlementSummary(column) {
+            const values = state.rows.map(function (row) {
+                const cell = findRowCell(row, column.leaveTypeId);
+                return cell ? Number(cell.entitledDays) || 0 : 0;
+            });
+            if (!values.length) {
+                return "No entitlement";
+            }
+            const max = Math.max.apply(null, values);
+            const min = Math.min.apply(null, values);
+            if (max <= 0) {
+                return "No entitlement";
+            }
+            if (min === max) {
+                return "Entitlement: " + daysLabel(max);
+            }
+            if (min <= 0) {
+                return "Entitlement: up to " + daysLabel(max);
+            }
+            return "Entitlement: " + formatDays(min) + "–" + daysLabel(max);
+        }
+
+        function appendInfoCell($tr, className, value, title) {
+            const text = value || "";
+            const $td = $('<td class="lob-info-col ' + className + '"></td>');
+            $('<span class="lob-info-text"></span>').text(text || "—").appendTo($td);
+            $td.attr("title", title || text);
+            $tr.append($td);
+        }
+
         function renderMatrix(data) {
             state.leaveYear = Number(data.leaveYear) || 0;
             state.defaultLeaveYear = Number(data.defaultLeaveYear) || state.leaveYear;
@@ -199,39 +254,50 @@
 
             const $table = $('<table class="table lob-matrix-table"></table>');
             const $headRow = $('<tr></tr>');
-            $('<th class="lob-employee-col"></th>').text("Employee").appendTo($headRow);
+            $('<th class="lob-emp-code-col"></th>').text("Employee code").appendTo($headRow);
+            $('<th class="lob-employee-col"></th>').text("Employee name").appendTo($headRow);
+            $('<th class="lob-info-col lob-dept-col"></th>').text("Department").appendTo($headRow);
+            $('<th class="lob-info-col lob-section-col"></th>').text("Section").appendTo($headRow);
+            $('<th class="lob-info-col lob-designation-col"></th>').text("Designation").appendTo($headRow);
+            $('<th class="lob-info-col lob-branch-col"></th>').text("Branch").appendTo($headRow);
             state.columns.forEach(function (column) {
+                const entitlementText = entitlementSummary(column);
                 const $th = $('<th class="lob-type-col"></th>');
                 $('<span class="lob-type-name"></span>').text(column.leaveTypeName || "Leave type").appendTo($th);
                 if (column.code) {
                     $('<small class="lob-type-code muted"></small>').text(column.code).appendTo($th);
                 }
-                $th.attr("title", column.leaveTypeName + (column.code ? " (" + column.code + ")" : ""));
+                $('<span class="lob-type-entitlement"></span>')
+                    .text(entitlementText)
+                    .appendTo($th);
+                $th.attr("title", (column.leaveTypeName || "Leave type") +
+                    (column.code ? " (" + column.code + ")" : "") +
+                    " - " + entitlementText);
                 $headRow.append($th);
             });
+            $('<th class="lob-total-col"></th>').text("Total opening").appendTo($headRow);
             $table.append($('<thead></thead>').append($headRow));
 
             const $body = $('<tbody></tbody>');
             state.rows.forEach(function (row) {
                 const $tr = $('<tr></tr>');
+                const codeText = row.employeeNo || "—";
+                const $codeCell = $('<td class="lob-emp-code-col"></td>');
+                $('<span class="lob-emp-code"></span>').text(codeText).appendTo($codeCell);
+                $codeCell.attr("title", codeText);
+                $tr.append($codeCell);
+
                 const $employeeCell = $('<td class="lob-employee-col"></td>');
                 $('<strong class="lob-employee-name"></strong>').text(row.employeeName || "").appendTo($employeeCell);
-                const metaParts = [];
-                if (row.employeeNo) {
-                    metaParts.push(row.employeeNo);
-                }
-                if (row.departmentName) {
-                    metaParts.push(row.departmentName);
-                }
-                if (row.branchName) {
-                    metaParts.push(row.branchName);
-                }
-                if (metaParts.length) {
-                    $('<div class="muted lob-employee-meta"></div>').text(metaParts.join(" · ")).appendTo($employeeCell);
-                }
                 $tr.append($employeeCell);
 
+                appendInfoCell($tr, "lob-dept-col", row.departmentName, row.departmentName);
+                appendInfoCell($tr, "lob-section-col", row.sectionName, row.sectionName);
+                appendInfoCell($tr, "lob-designation-col", row.designationName, row.designationName);
+                appendInfoCell($tr, "lob-branch-col", row.branchName, row.branchName);
+
                 const cellsById = {};
+                let totalOpening = 0;
                 (row.cells || []).forEach(function (cell) {
                     cellsById[String(cell.leaveTypeId).toLowerCase()] = cell;
                 });
@@ -262,7 +328,7 @@
                     $input.prop("disabled", locked);
                     $input.attr("title", noEntitlement
                         ? "No leave policy entitlement is configured for this employee in leave year " + state.leaveYear
-                        : "Allowed maximum: " + formatDays(entitled) + " day(s) based on the applicable leave policy");
+                        : "Allowed maximum: " + daysLabel(entitled) + " based on the applicable leave policy");
                     if (!locked && (original > entitled || original < 0)) {
                         $input.addClass("is-invalid");
                     }
@@ -271,12 +337,14 @@
                     }
                     $td.toggleClass("is-no-entitlement", noEntitlement);
                     $td.append($input);
-                    const $cap = $('<span class="lob-cell-cap"></span>')
-                        .toggleClass("is-empty", noEntitlement)
-                        .text(noEntitlement ? "no entitlement" : "max " + formatDays(entitled));
-                    $td.append($cap);
                     $tr.append($td);
+                    totalOpening += original;
                 });
+
+                const $totalCell = $('<td class="lob-total-col"></td>');
+                $('<strong class="lob-total-value"></strong>').text(formatDays(totalOpening)).appendTo($totalCell);
+                $totalCell.attr("title", "Total opening days across the visible leave types");
+                $tr.append($totalCell);
                 $body.append($tr);
             });
             $table.append($body);

@@ -95,6 +95,8 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             .AsNoTracking()
             .Include(x => x.Branch)
             .Include(x => x.Department)
+            .Include(x => x.Section)
+            .Include(x => x.DesignationRecord)
             .AsQueryable();
         employeeQuery = OrganizationScopeFilter.Apply(
             employeeQuery,
@@ -161,7 +163,9 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                                 employee),
                             opening?.Remarks);
                     })
-                    .ToList()))
+                    .ToList(),
+                employee.Section?.Name,
+                employee.DesignationRecord?.Name ?? employee.Designation))
             .ToList();
 
         return new LeaveOpeningBalanceMatrixDto(
