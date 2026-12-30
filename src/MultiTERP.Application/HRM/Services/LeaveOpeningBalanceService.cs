@@ -82,14 +82,54 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         Guid[]? employeeIds = null,
         CancellationToken cancellationToken = default)
     {
-        var defaultYear = await ResolveCurrentLeaveYearAsync(cancellationToken);
-        var year = leaveYear is >= 2000 and <= 2100 ? leaveYear.Value : defaultYear;
-        var yearSetting = await _db.LeaveYearSettings
+        var yearSettings = await _db.LeaveYearSettings
             .AsNoTracking()
-            .Where(x => x.Year == year)
-            .OrderByDescending(x => x.IsCurrent)
-            .ThenByDescending(x => x.IsActive)
-            .FirstOrDefaultAsync(cancellationToken);
+            .OrderByDescending(x => x.Year)
+            .ThenBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+
+        var defaultYear = yearSettings
+            .Where(x => x.IsCurrent && x.IsActive)
+            .OrderByDescending(x => x.Year)
+            .Select(x => (int?)x.Year)
+            .FirstOrDefault()
+            ?? yearSettings
+                .Where(x => x.IsActive)
+                .OrderByDescending(x => x.Year)
+                .Select(x => (int?)x.Year)
+                .FirstOrDefault()
+            ?? yearSettings
+                .OrderByDescending(x => x.Year)
+                .Select(x => (int?)x.Year)
+                .FirstOrDefault()
+            ?? 0;
+
+        LeaveYearSetting? yearSetting = null;
+        if (leaveYear is >= 2000 and <= 2100)
+        {
+            yearSetting = yearSettings.FirstOrDefault(x => x.Year == leaveYear.Value);
+        }
+        else if (!leaveYear.HasValue && defaultYear > 0)
+        {
+            yearSetting = yearSettings.FirstOrDefault(x => x.Year == defaultYear);
+        }
+
+        if (yearSetting is null)
+        {
+            return new LeaveOpeningBalanceMatrixDto(
+                0,
+                [],
+                [],
+                null,
+                false,
+                defaultYear);
+        }
+
+        var year = yearSetting.Year;
+        var nextSetting = yearSettings
+            .Where(x => x.Year > year)
+            .OrderBy(x => x.Year)
+            .FirstOrDefault();
 
         var employeeQuery = _db.Employees
             .AsNoTracking()
@@ -172,19 +212,21 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             year,
             columns,
             rows,
-            yearSetting?.Name,
-            yearSetting?.IsClosed ?? false,
-            defaultYear);
+            yearSetting.Name,
+            yearSetting.IsClosed,
+            defaultYear,
+            nextSetting?.Year,
+            nextSetting?.Name);
     }
 
     public Task<LeaveLookupsDto> GetLookupsAsync(CancellationToken cancellationToken = default) =>
-        LeaveLookups.BuildAsync(_db, cancellationToken);
+        LeaveLookups.BuildAsync(_db, cancellationToken, configuredYearsOnly: true);
 
     public async Task<LeaveOpeningBalanceDto> CreateAsync(
         LeaveOpeningBalanceRequest request,
         CancellationToken cancellationToken = default)
     {
-        await EnsureValidAsync(request, null, cancellationToken);
+        var yearSetting = await EnsureValidAsync(request, null, cancellationToken);
 
         var now = _clock.UtcNow;
         var entity = new LeaveOpeningBalance
@@ -192,6 +234,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             TenantId = _currentUser.TenantId ?? Guid.Empty,
             EmployeeId = request.EmployeeId,
             LeaveTypeId = request.LeaveTypeId,
+            LeaveYearSettingId = yearSetting.Id,
             LeaveYear = request.LeaveYear,
             OpeningDays = request.OpeningDays,
             Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim(),
@@ -214,10 +257,11 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         var entity = await _db.LeaveOpeningBalances.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(LeaveOpeningBalance), id);
 
-        await EnsureValidAsync(request, id, cancellationToken);
+        var yearSetting = await EnsureValidAsync(request, id, cancellationToken);
 
         entity.EmployeeId = request.EmployeeId;
         entity.LeaveTypeId = request.LeaveTypeId;
+        entity.LeaveYearSettingId = yearSetting.Id;
         entity.LeaveYear = request.LeaveYear;
         entity.OpeningDays = request.OpeningDays;
         entity.Remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
@@ -250,6 +294,12 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
         {
             throw new ValidationAppException("Leave year must be between 2000 and 2100.");
         }
+
+        var yearSetting = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Year == request.LeaveYear, cancellationToken)
+            ?? throw new ValidationAppException(
+                $"Leave year {request.LeaveYear} is not configured in Leave Year Selection.");
 
         var cells = request.Cells ?? [];
         if (cells.Count == 0)
@@ -351,6 +401,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                     existing.Remarks = remarks;
                 }
 
+                existing.LeaveYearSettingId ??= yearSetting.Id;
                 existing.LastModificationTime = now;
                 existing.LastModifierId = _currentUser.UserId;
                 existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
@@ -368,6 +419,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                 TenantId = _currentUser.TenantId ?? Guid.Empty,
                 EmployeeId = cell.EmployeeId,
                 LeaveTypeId = cell.LeaveTypeId,
+                LeaveYearSettingId = yearSetting.Id,
                 LeaveYear = request.LeaveYear,
                 OpeningDays = cell.OpeningDays,
                 Remarks = remarks,
@@ -398,16 +450,44 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             throw new ValidationAppException("Select a leave year to copy opening balances from.");
         }
 
-        if (request.SourceYear < 2000 || request.SourceYear > 2099)
+        if (request.SourceYear < 2000 || request.SourceYear > 2100)
         {
-            throw new ValidationAppException("Leave year must be between 2000 and 2099 to copy to the next year.");
+            throw new ValidationAppException("Leave year must be between 2000 and 2100.");
         }
 
-        var targetYear = request.TargetYear ?? request.SourceYear + 1;
-        if (targetYear != request.SourceYear + 1)
+        var yearSettings = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .OrderBy(x => x.Year)
+            .ToListAsync(cancellationToken);
+
+        var sourceSetting = yearSettings.FirstOrDefault(x => x.Year == request.SourceYear)
+            ?? throw new ValidationAppException(
+                $"Leave year {request.SourceYear} is not configured in Leave Year Selection.");
+
+        int targetYear;
+        if (request.TargetYear.HasValue)
         {
-            throw new ValidationAppException("Opening balances can only be copied to the next leave year.");
+            targetYear = request.TargetYear.Value;
+            if (targetYear <= request.SourceYear)
+            {
+                throw new ValidationAppException(
+                    "Opening balances can only be copied to a later leave year configured in Leave Year Selection.");
+            }
         }
+        else
+        {
+            var nextYear = yearSettings
+                .Where(x => x.Year > request.SourceYear)
+                .Select(x => (int?)x.Year)
+                .FirstOrDefault()
+                ?? throw new ValidationAppException(
+                    "No later leave year is configured in Leave Year Selection to copy opening balances to.");
+            targetYear = nextYear;
+        }
+
+        var targetSetting = yearSettings.FirstOrDefault(x => x.Year == targetYear)
+            ?? throw new ValidationAppException(
+                $"Leave year {targetYear} is not configured in Leave Year Selection.");
 
         var sourceQuery = _db.LeaveOpeningBalances
             .AsNoTracking()
@@ -522,6 +602,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
 
                 existing.OpeningDays = row.OpeningDays;
                 existing.Remarks = remarks;
+                existing.LeaveYearSettingId ??= targetSetting.Id;
                 existing.LastModificationTime = now;
                 existing.LastModifierId = _currentUser.UserId;
                 existing.ConcurrencyStamp = Guid.NewGuid().ToString("N");
@@ -534,6 +615,7 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
                 TenantId = _currentUser.TenantId ?? Guid.Empty,
                 EmployeeId = row.EmployeeId,
                 LeaveTypeId = row.LeaveTypeId,
+                LeaveYearSettingId = targetSetting.Id,
                 LeaveYear = targetYear,
                 OpeningDays = row.OpeningDays,
                 Remarks = remarks,
@@ -562,23 +644,17 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             skipped);
     }
 
-    private async Task<int> ResolveCurrentLeaveYearAsync(CancellationToken cancellationToken)
-    {
-        var configuredYear = await _db.LeaveYearSettings
-            .AsNoTracking()
-            .Where(x => x.IsCurrent && x.IsActive)
-            .OrderByDescending(x => x.Year)
-            .Select(x => (int?)x.Year)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return configuredYear ?? _clock.UtcNow.Year;
-    }
-
-    private async Task EnsureValidAsync(
+    private async Task<LeaveYearSetting> EnsureValidAsync(
         LeaveOpeningBalanceRequest request,
         Guid? excludeId,
         CancellationToken cancellationToken)
     {
+        var yearSetting = await _db.LeaveYearSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Year == request.LeaveYear, cancellationToken)
+            ?? throw new ValidationAppException(
+                $"Leave year {request.LeaveYear} is not configured in Leave Year Selection.");
+
         var employee = await _db.Employees
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == request.EmployeeId, cancellationToken)
@@ -614,6 +690,8 @@ public sealed class LeaveOpeningBalanceService : ILeaveOpeningBalanceService
             throw new ValidationAppException(
                 $"Opening days for {leaveType.Name} cannot exceed the applicable leave policy entitlement of {entitled.ToString("0.##", CultureInfo.InvariantCulture)} day(s).");
         }
+
+        return yearSetting;
     }
 
     private async Task<LeaveOpeningBalance> LoadAsync(Guid id, CancellationToken cancellationToken) =>

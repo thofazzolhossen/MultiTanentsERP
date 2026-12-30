@@ -5139,6 +5139,20 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains("\"encashmentEnabled\":true", encashmentJson);
 
         // --- Opening balance: create, update, duplicate guard, matrix cap ---
+        var leaveYearToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveYearSelection");
+        await EnsureLeaveYearAsync(adminClient, leaveYearToken, 2032, "Y-2032");
+        await EnsureLeaveYearAsync(adminClient, leaveYearToken, 2033, "Y-2033");
+        var leaveYearLookups = await adminClient.GetStringAsync("/HRM/LeaveOpeningBalance/Lookups");
+        using (var lookupsJson = JsonDocument.Parse(leaveYearLookups))
+        {
+            var years = lookupsJson.RootElement.GetProperty("years").EnumerateArray()
+                .Select(x => x.GetInt32()).ToList();
+            Assert.Contains(2032, years);
+            Assert.Contains(2033, years);
+            Assert.DoesNotContain(years, y => y < 2000 || y > 2100);
+            Assert.All(years, y => Assert.Contains(y, new[] { 2032, 2033, 2041, 2045, DateTime.UtcNow.Year }));
+        }
+
         var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -5998,25 +6012,6 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         }
 
         // --- Sub Menu 2: Leave Opening Balance pages ---
-        var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
-        var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["EmployeeId"] = employeeId.ToString(),
-                ["LeaveTypeId"] = leaveTypeId.ToString(),
-                ["LeaveYear"] = "2041",
-                ["OpeningDays"] = "3",
-                ["Remarks"] = "Standalone opening balance",
-                ["__RequestVerificationToken"] = openingToken
-            }));
-        Assert.Equal(HttpStatusCode.OK, openingCreate.StatusCode);
-        using (var json = JsonDocument.Parse(await openingCreate.Content.ReadAsStringAsync()))
-        {
-            Assert.Contains(json.RootElement.GetProperty("data").GetProperty("id").GetGuid().ToString(),
-                await adminClient.GetStringAsync(
-                    $"/HRM/LeaveOpeningBalance/List?leaveYear=2041&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
-        }
-
         var yearToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveYearSelection");
         var yearCreate = await adminClient.PostAsync("/HRM/LeaveYearSelection/Create",
             new FormUrlEncodedContent(new Dictionary<string, string>
@@ -6036,6 +6031,25 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         {
             Assert.Contains("Leave Year 2041", await adminClient.GetStringAsync("/HRM/LeaveYearSelection/List"));
             Assert.Equal(2041, json.RootElement.GetProperty("data").GetProperty("year").GetInt32());
+        }
+
+        var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
+        var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["EmployeeId"] = employeeId.ToString(),
+                ["LeaveTypeId"] = leaveTypeId.ToString(),
+                ["LeaveYear"] = "2041",
+                ["OpeningDays"] = "3",
+                ["Remarks"] = "Standalone opening balance",
+                ["__RequestVerificationToken"] = openingToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, openingCreate.StatusCode);
+        using (var json = JsonDocument.Parse(await openingCreate.Content.ReadAsStringAsync()))
+        {
+            Assert.Contains(json.RootElement.GetProperty("data").GetProperty("id").GetGuid().ToString(),
+                await adminClient.GetStringAsync(
+                    $"/HRM/LeaveOpeningBalance/List?leaveYear=2041&employeeId={employeeId}&leaveTypeId={leaveTypeId}"));
         }
 
         // --- Sub Menu 3: Leave Application pages ---
@@ -6545,6 +6559,9 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
                 ["__RequestVerificationToken"] = balancePolicyToken
             }));
         Assert.Equal(HttpStatusCode.OK, balancePolicyCreate.StatusCode);
+
+        var leaveYearToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveYearSelection");
+        await EnsureLeaveYearAsync(adminClient, leaveYearToken, currentYear, $"Y-{currentYear}", isCurrent: true);
 
         var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await adminClient.PostAsync("/HRM/LeaveOpeningBalance/Create",
@@ -7158,6 +7175,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
         Assert.Contains(globalPoliciesInSectionB.EnumerateArray(), x => x.GetProperty("id").GetGuid() == policyId);
 
         // Opening balances snapshot each employee's org assignment and respect filters.
+        var leaveYearToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveYearSelection");
+        await EnsureLeaveYearAsync(adminClient, leaveYearToken, year, $"Y-{year}");
         var openingToken = await GetAntiforgeryTokenAsync(adminClient, "/HRM/LeaveOpeningBalance");
         foreach (var employeeId in new[] { employeeAId, employeeBId })
         {
@@ -8741,6 +8760,8 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             }));
         Assert.Equal(HttpStatusCode.OK, leavePolicyCreate.StatusCode);
 
+        var analyticsLeaveYearToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveYearSelection");
+        await EnsureLeaveYearAsync(acmeClient, analyticsLeaveYearToken, 2033, "Y-2033");
         var openingToken = await GetAntiforgeryTokenAsync(acmeClient, "/HRM/LeaveOpeningBalance");
         var openingCreate = await acmeClient.PostAsync(
             "/HRM/LeaveOpeningBalance/Create",
@@ -11470,6 +11491,33 @@ public sealed class SmokeTests : IClassFixture<MultiTerpAppFactory>
             Regex.Escape(email) + ".*?Permissions/Edit\\?userId=([0-9a-fA-F-]{36})",
             RegexOptions.Singleline);
         return match.Success ? match.Groups[1].Value : string.Empty;
+    }
+
+    private static async Task EnsureLeaveYearAsync(
+        HttpClient client,
+        string token,
+        int year,
+        string name,
+        bool isCurrent = false)
+    {
+        var response = await client.PostAsync(
+            "/HRM/LeaveYearSelection/Create",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Year"] = year.ToString(CultureInfo.InvariantCulture),
+                ["Name"] = name,
+                ["StartDate"] = $"{year}-01-01",
+                ["EndDate"] = $"{year}-12-31",
+                ["IsCurrent"] = isCurrent ? "true" : "false",
+                ["IsClosed"] = "false",
+                ["IsActive"] = "true",
+                ["__RequestVerificationToken"] = token
+            }));
+        if (response.StatusCode != HttpStatusCode.OK)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains("already exists", body, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static async Task<string> GetAntiforgeryTokenAsync(HttpClient client, string url)

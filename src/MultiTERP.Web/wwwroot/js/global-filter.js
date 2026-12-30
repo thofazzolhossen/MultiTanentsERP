@@ -379,7 +379,28 @@
                 return;
             }
             let items = [];
-            if (source === "years" || source === "previousYears") {
+            if (source === "leaveYearOptions") {
+                const currentYear = new Date().getFullYear();
+                items = (data.leaveYearOptions || [])
+                    .map(function (option) {
+                        const year = option && option.year !== undefined ? option.year : null;
+                        if (year === null || year === undefined) {
+                            return null;
+                        }
+                        const yearText = String(year);
+                        const name = option.name ? String(option.name).trim() : "";
+                        return {
+                            id: yearText,
+                            name: name && name !== yearText
+                                ? name + " (" + yearText + ")"
+                                : yearText,
+                            isCurrent: option.isCurrent === true,
+                            isClosed: option.isClosed === true,
+                            isActive: option.isActive !== false
+                        };
+                    })
+                    .filter(function (item) { return item !== null; });
+            } else if (source === "years" || source === "previousYears") {
                 const currentYear = new Date().getFullYear();
                 items = (data.years || [])
                     .filter(function (year) {

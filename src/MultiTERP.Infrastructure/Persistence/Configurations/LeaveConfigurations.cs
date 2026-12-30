@@ -61,6 +61,7 @@ public sealed class LeaveOpeningBalanceConfiguration : IEntityTypeConfiguration<
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
         builder.HasIndex(x => new { x.TenantId, x.LeaveYear });
+        builder.HasIndex(x => x.LeaveYearSettingId);
 
         builder.HasOne(x => x.Employee)
             .WithMany()
@@ -69,6 +70,10 @@ public sealed class LeaveOpeningBalanceConfiguration : IEntityTypeConfiguration<
         builder.HasOne(x => x.LeaveType)
             .WithMany()
             .HasForeignKey(x => x.LeaveTypeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.LeaveYearSetting)
+            .WithMany()
+            .HasForeignKey(x => x.LeaveYearSettingId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -8338,6 +8338,9 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("LeaveYear")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("LeaveYearSettingId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("OpeningDays")
                         .HasPrecision(8, 2)
                         .HasColumnType("decimal(8,2)");
@@ -8361,6 +8364,8 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("LeaveTypeId");
+
+                    b.HasIndex("LeaveYearSettingId");
 
                     b.HasIndex("SectionId");
 
@@ -13876,6 +13881,11 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("MultiTERP.Domain.HRM.Entities.LeaveYearSetting", "LeaveYearSetting")
+                        .WithMany()
+                        .HasForeignKey("LeaveYearSettingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MultiTERP.Domain.HRM.Entities.Section", null)
                         .WithMany()
                         .HasForeignKey("SectionId")
@@ -13884,6 +13894,8 @@ namespace MultiTERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("LeaveType");
+
+                    b.Navigation("LeaveYearSetting");
                 });
 
             modelBuilder.Entity("MultiTERP.Domain.HRM.Entities.LeavePolicy", b =>

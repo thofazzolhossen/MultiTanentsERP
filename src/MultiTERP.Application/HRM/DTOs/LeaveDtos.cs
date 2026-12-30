@@ -225,7 +225,9 @@ public sealed record LeaveOpeningBalanceMatrixDto(
     IReadOnlyList<LeaveOpeningBalanceMatrixRowDto> Employees,
     string? LeaveYearName = null,
     bool IsLeaveYearClosed = false,
-    int DefaultLeaveYear = 0);
+    int DefaultLeaveYear = 0,
+    int? NextLeaveYear = null,
+    string? NextLeaveYearName = null);
 
 public sealed class LeaveOpeningBalanceMatrixSaveCell
 {
@@ -405,6 +407,13 @@ public sealed record LeaveHistoryStatusSummaryDto(
     decimal RejectedDays,
     decimal CancelledDays);
 
+public sealed record LeaveYearOptionDto(
+    int Year,
+    string Name,
+    bool IsCurrent,
+    bool IsClosed,
+    bool IsActive);
+
 public sealed record LeaveLookupsDto(
     IReadOnlyList<EmployeeMovementEmployeeDto> Employees,
     IReadOnlyList<HrmOptionDto> LeaveTypes,
@@ -413,7 +422,8 @@ public sealed record LeaveLookupsDto(
     IReadOnlyList<HrmOptionDto> Branches,
     IReadOnlyList<HrmOptionDto> Sections,
     IReadOnlyList<int> Years,
-    int CurrentLeaveYear = 0);
+    int CurrentLeaveYear = 0,
+    IReadOnlyList<LeaveYearOptionDto>? LeaveYearOptions = null);
 
 public sealed record LeaveSupportingDocumentLookupsDto(
     IReadOnlyList<HrmOptionDto> Applications);

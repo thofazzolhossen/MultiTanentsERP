@@ -59,6 +59,21 @@ public sealed class LeaveYearSettingService : ILeaveYearSettingService
         entity.Apply(request);
         _db.LeaveYearSettings.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
+
+        // Link any legacy opening balances that were saved for this year before the
+        // leave year was configured in Leave Year Selection.
+        var unlinkedBalances = await _db.LeaveOpeningBalances
+            .Where(x => x.LeaveYear == entity.Year && x.LeaveYearSettingId == null)
+            .ToListAsync(cancellationToken);
+        if (unlinkedBalances.Count > 0)
+        {
+            foreach (var balance in unlinkedBalances)
+            {
+                balance.LeaveYearSettingId = entity.Id;
+            }
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
         return entity.ToDto();
     }
 
@@ -71,6 +86,13 @@ public sealed class LeaveYearSettingService : ILeaveYearSettingService
             ?? throw new NotFoundException(nameof(LeaveYearSetting), id);
 
         await EnsureValidAsync(request, id, cancellationToken);
+
+        if (entity.Year != request.Year &&
+            await HasOpeningBalancesAsync(entity, cancellationToken))
+        {
+            throw new ValidationAppException(
+                "The leave year cannot be changed because employee opening balances exist for this leave year.");
+        }
 
         if (request.IsCurrent)
         {
@@ -89,9 +111,25 @@ public sealed class LeaveYearSettingService : ILeaveYearSettingService
         var entity = await _db.LeaveYearSettings.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             ?? throw new NotFoundException(nameof(LeaveYearSetting), id);
 
+        if (await HasOpeningBalancesAsync(entity, cancellationToken))
+        {
+            throw new ValidationAppException(
+                $"Cannot delete leave year {entity.Year} because employee opening balances exist for it.");
+        }
+
         _db.LeaveYearSettings.Remove(entity);
         await _db.SaveChangesAsync(cancellationToken);
     }
+
+    private Task<bool> HasOpeningBalancesAsync(
+        LeaveYearSetting entity,
+        CancellationToken cancellationToken) =>
+        _db.LeaveOpeningBalances.AnyAsync(
+            x => x.LeaveYearSettingId == entity.Id ||
+                 (x.LeaveYearSettingId == null &&
+                  x.TenantId == entity.TenantId &&
+                  x.LeaveYear == entity.Year),
+            cancellationToken);
 
     private async Task EnsureValidAsync(
         LeaveYearSettingRequest request,

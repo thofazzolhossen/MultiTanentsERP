@@ -37,14 +37,25 @@
         const state = {
             leaveYear: 0,
             defaultLeaveYear: 0,
-            isLeaveYearClosed: false,
+            nextLeaveYear: 0,
             leaveYearName: "",
+            nextLeaveYearName: "",
+            isLeaveYearClosed: false,
             columns: [],
             rows: [],
             changes: new Map(),
             saving: false,
             copying: false
         };
+
+        function leaveYearLabel(year, name) {
+            const yearText = year ? String(year) : "";
+            const nameText = name ? String(name).trim() : "";
+            if (!nameText || nameText === yearText) {
+                return yearText;
+            }
+            return nameText + " (" + yearText + ")";
+        }
 
         function cellKey(employeeId, leaveTypeId) {
             return employeeId + "|" + leaveTypeId;
@@ -97,19 +108,26 @@
             $saveButton.prop("disabled", disabled);
             $discardButton.prop("disabled", busy || count === 0);
 
+            const targetYear = Number(state.nextLeaveYear) || 0;
             const canCopy = canUpdate &&
                 !busy &&
                 state.leaveYear > 0 &&
-                state.leaveYear < 2100 &&
+                targetYear > state.leaveYear &&
                 state.columns.length > 0 &&
                 state.rows.length > 0;
             $copyButton.prop("disabled", !canCopy);
-            $copyButtonLabel.text(state.leaveYear > 0
-                ? "Copy to " + (state.leaveYear + 1)
-                : "Copy to next year");
-            $copyButton.attr("title", state.leaveYear > 0
-                ? "Copy opening balances from " + state.leaveYear + " to " + (state.leaveYear + 1)
-                : "Copy this year's opening balances to the next leave year");
+            if (targetYear > 0) {
+                const targetLabel = leaveYearLabel(targetYear, state.nextLeaveYearName);
+                $copyButtonLabel.text("Copy to " + targetLabel);
+                $copyButton.attr("title",
+                    "Copy opening balances from " +
+                    leaveYearLabel(state.leaveYear, state.leaveYearName) +
+                    " to " + targetLabel);
+            } else {
+                $copyButtonLabel.text("Copy to next year");
+                $copyButton.attr("title",
+                    "No later leave year is configured in Leave Year Selection.");
+            }
         }
 
         function updateCellState($input) {
@@ -229,8 +247,10 @@
         function renderMatrix(data) {
             state.leaveYear = Number(data.leaveYear) || 0;
             state.defaultLeaveYear = Number(data.defaultLeaveYear) || state.leaveYear;
+            state.nextLeaveYear = Number(data.nextLeaveYear) || 0;
             state.isLeaveYearClosed = data.isLeaveYearClosed === true;
             state.leaveYearName = data.leaveYearName || "";
+            state.nextLeaveYearName = data.nextLeaveYearName || "";
             state.columns = data.leaveTypes || [];
             state.rows = data.employees || [];
             state.changes.clear();
@@ -241,6 +261,11 @@
             }
             renderYearInfo(data);
 
+            if (!state.leaveYear) {
+                showEmpty("No leave years are configured. Create a leave year on the Leave Year Selection page first.");
+                updateToolbar();
+                return;
+            }
             if (!state.columns.length) {
                 showEmpty("No leave types are configured yet.");
                 updateToolbar();
@@ -470,14 +495,20 @@
             }
 
             const sourceYear = state.leaveYear;
-            const targetYear = sourceYear + 1;
+            const targetYear = Number(state.nextLeaveYear) || 0;
+            if (!targetYear) {
+                toast("info", "No later leave year is configured in Leave Year Selection.");
+                return;
+            }
             const query = window.GlobalFilter
                 ? window.GlobalFilter.getQuery($filterForm)
                 : {};
+            const sourceLabel = leaveYearLabel(sourceYear, state.leaveYearName);
+            const targetLabel = leaveYearLabel(targetYear, state.nextLeaveYearName);
             const confirmed = window.confirm(
-                "Copy opening balances from leave year " + sourceYear + " to " + targetYear +
+                "Copy opening balances from leave year " + sourceLabel + " to " + targetLabel +
                 " for the selected scope?\n\n" +
-                "Existing opening balances in " + targetYear +
+                "Existing opening balances in " + targetLabel +
                 " for the same employees and leave types will be overwritten.");
             if (!confirmed) {
                 return;
@@ -511,7 +542,12 @@
                     const empty = data && Number(data.sourceCount) === 0;
                     toast(empty ? "info" : "success", (response && response.message) || "Opening balances copied.");
                     if (data && Number(data.copiedCount) > 0) {
-                        setYearSelect(targetYear);
+                        const targetOptionExists = $yearSelect.find('option').filter(function () {
+                            return String($(this).val()) === String(targetYear);
+                        }).length > 0;
+                        if (targetOptionExists) {
+                            setYearSelect(targetYear);
+                        }
                         loadMatrix().always(function () {
                             state.copying = false;
                             updateToolbar();
@@ -565,7 +601,12 @@
         if (window.GlobalFilter && typeof window.GlobalFilter.loadLookups === "function") {
             window.GlobalFilter.loadLookups($filterForm).then(function (data) {
                 if (data && data.currentLeaveYear && !$yearSelect.val()) {
-                    setYearSelect(data.currentLeaveYear);
+                    const hasOption = $yearSelect.find('option').filter(function () {
+                        return String($(this).val()) === String(data.currentLeaveYear);
+                    }).length > 0;
+                    if (hasOption) {
+                        setYearSelect(data.currentLeaveYear);
+                    }
                 }
                 loadMatrix();
             });

@@ -55,6 +55,8 @@ public sealed partial class LeaveOpeningBalance : AuditableEntity, ITenantEntity
     public Employee? Employee { get; set; }
     public Guid LeaveTypeId { get; set; }
     public LeaveType? LeaveType { get; set; }
+    public Guid? LeaveYearSettingId { get; set; }
+    public LeaveYearSetting? LeaveYearSetting { get; set; }
     public int LeaveYear { get; set; } = DateTime.UtcNow.Year;
     public decimal OpeningDays { get; set; }
     public string? Remarks { get; set; }

@@ -9,7 +9,8 @@ internal static class LeaveLookups
 {
     public static async Task<LeaveLookupsDto> BuildAsync(
         IApplicationDbContext db,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool configuredYearsOnly = false)
     {
         var lifecycle = await EmployeeLifecycleLookups.BuildAsync(db, cancellationToken);
 
@@ -26,22 +27,33 @@ internal static class LeaveLookups
             .ToListAsync(cancellationToken);
 
         var currentYear = DateTime.UtcNow.Year;
-        var configuredYears = await db.LeaveYearSettings
+        var leaveYearOptions = await db.LeaveYearSettings
             .AsNoTracking()
-            .Select(x => x.Year)
+            .OrderByDescending(x => x.Year)
+            .ThenBy(x => x.Name)
+            .Select(x => new LeaveYearOptionDto(x.Year, x.Name, x.IsCurrent, x.IsClosed, x.IsActive))
             .ToListAsync(cancellationToken);
-        var currentLeaveYear = await db.LeaveYearSettings
-            .AsNoTracking()
+        var configuredYears = leaveYearOptions
+            .Select(x => x.Year)
+            .Distinct()
+            .ToArray();
+        var configuredCurrentYear = leaveYearOptions
             .Where(x => x.IsCurrent && x.IsActive)
             .OrderByDescending(x => x.Year)
             .Select(x => (int?)x.Year)
-            .FirstOrDefaultAsync(cancellationToken) ?? currentYear;
-        var years = Enumerable.Range(currentYear - 2, 5)
-            .Concat(configuredYears)
-            .Append(currentLeaveYear)
-            .Distinct()
-            .OrderByDescending(x => x)
-            .ToArray();
+            .FirstOrDefault();
+        var currentLeaveYear = configuredCurrentYear ??
+            (configuredYearsOnly
+                ? configuredYears.OrderByDescending(x => x).FirstOrDefault()
+                : currentYear);
+        var years = configuredYearsOnly
+            ? configuredYears.OrderByDescending(x => x).ToArray()
+            : Enumerable.Range(currentYear - 2, 5)
+                .Concat(configuredYears)
+                .Append(currentLeaveYear)
+                .Distinct()
+                .OrderByDescending(x => x)
+                .ToArray();
 
         return new LeaveLookupsDto(
             lifecycle.Employees,
@@ -51,7 +63,8 @@ internal static class LeaveLookups
             lifecycle.Branches,
             lifecycle.Sections,
             years,
-            currentLeaveYear);
+            currentLeaveYear,
+            leaveYearOptions);
     }
 }
 
